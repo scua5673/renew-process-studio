@@ -1702,7 +1702,8 @@ function bldPreview(){
   const sc=Math.min(av/H, avw/W);
   ifr.style.width=W+'px'; ifr.style.height=H+'px'; ifr.style.transform='scale('+sc+')';
   box.style.width=Math.round(W*sc)+'px'; box.style.height=Math.round(H*sc)+'px';
-  ifr.srcdoc=myDoc(bldCur);
+  /* 3.389 — 치는 대로 같은 틀에 잇달아 넣는다: 웹킷은 앞 문서가 서기 전에 넣은 뒤엣것을 버려 미리보기가 마지막 글자 · 블록 앞에서 굳었다 → pdf-export.js setDoc(번호 주석 · load 때 확인) */
+  const _doc=myDoc(bldCur);if(window.PSPdfExport&&PSPdfExport.setDoc)PSPdfExport.setDoc(ifr,_doc);else ifr.srcdoc=_doc;
   // 블록이 A4 한 장을 넘겼는지 알려준다 (넘치면 잘려서 인쇄된다). 생성기와 같은 blockH 를 써야 숫자가 맞는다
   let used=0; (bldCur.blocks||[]).forEach(b=>{ used += (b.w==='half'?blockH(b,land)/2:blockH(b,land))+9; });
   let el=$('bldList').querySelector('.bfull');

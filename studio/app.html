@@ -36,7 +36,7 @@
 <script src="storage-keys.js"></script>
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
-<script src="autosave-status.js?v=3.388"></script>
+<script src="autosave-status.js?v=3.389"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -534,7 +534,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.388';</script>
+<script>window.PS_BUILD='3.389';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -5256,6 +5256,9 @@ window.psFailAlert=function(lead,e,stage){
     document.getElementById('shPvIfr').style.transform='scale('+sc+')';
     var mh=document.getElementById('shPvHint');if(mh)mh.style.display=mob?'block':'none';}
   var pvRebuild=null;
+  /* 3.389 — 종이는 틀을 새로 세워 넣는다. 웹킷은 한 틀에 잇달아 넣은 srcdoc(닫기의 지우기 포함)의 뒤엣것을 버려 «잉크 절약»을 잇달아 누르면
+     체크와 다른 종이 · 닫자마자 다시 열면 빈 종이였다. 새 틀의 첫 문서는 버려지지 않는다(문서 저장소 판-기록 2026-11-30 «srcdoc 훑기»). */
+  function pvPut(doc){var o=document.getElementById('shPvIfr'),f=o.cloneNode(false);f.srcdoc=doc;o.parentNode.replaceChild(f,o);}
   function openPv(doc,land,rebuild){
     pvRebuild=rebuild||null;
     var ov=document.getElementById('shPv');
@@ -5270,14 +5273,14 @@ window.psFailAlert=function(lead,e,stage){
       document.getElementById('shPvGo').onclick=function(){var f=document.getElementById('shPvIfr');try{f.contentWindow.focus();f.contentWindow.print();}catch(_){}};
       window.addEventListener('resize',fit);
       document.getElementById('shPvInkCb').addEventListener('change',function(e){
-        if(pvRebuild){try{document.getElementById('shPvIfr').srcdoc=pvRebuild(!!e.target.checked);}catch(_){}}
+        if(pvRebuild){try{pvPut(pvRebuild(!!e.target.checked));}catch(_){}}
       });
     }
     var ik=document.getElementById('shPvInk');if(ik)ik.style.display=pvRebuild?'inline-flex':'none';
     var ikc=document.getElementById('shPvInkCb');if(ikc)ikc.checked=false;
     var W=land?1100:760,H=land?780:1080;
     ov.dataset.w=W;ov.dataset.h=H;
-    var f=document.getElementById('shPvIfr');f.style.width=W+'px';f.style.height=H+'px';f.srcdoc=doc;
+    var f=document.getElementById('shPvIfr');f.style.width=W+'px';f.style.height=H+'px';pvPut(doc);
     ov.style.display='flex';fit();
   }
   pv.addEventListener('click',function(e){
@@ -7916,18 +7919,18 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="sync-sched-blob.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.388"></script>
-<script src="autosave-merge.js?v=3.388"></script>
-<script src="autosave-runtime.js?v=3.388"></script>
-<script src="autosave-recovery.js?v=3.388"></script>
+<script src="autosave-journal.js?v=3.389"></script>
+<script src="autosave-merge.js?v=3.389"></script>
+<script src="autosave-runtime.js?v=3.389"></script>
+<script src="autosave-recovery.js?v=3.389"></script>
 <script src="roster-outbox.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.388"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.389"></script>
 <script src="team-files.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.388">
+<link rel="stylesheet" href="support.css?v=3.389">
 <link rel="stylesheet" href="support-image.css?v=20261023">
 <script src="support-image.js?v=20261023"></script>
 <script src="support.js?v=20261023"></script>
@@ -8193,7 +8196,7 @@ html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__){m
 html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__):not(#___){min-height:44px!important}
 }
 </style>
-<link rel="stylesheet" href="team-mobile.css?v=3.388">
+<link rel="stylesheet" href="team-mobile.css?v=3.389">
 <link rel="stylesheet" href="mobile-navigation.css">
 <script src="board-phone-nav.js"></script><script src="mobile-navigation.js"></script>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
