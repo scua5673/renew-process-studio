@@ -142,6 +142,51 @@
     }
     return d;
   }
+  /* ══ 3.386 · 겹친 «자리 없음» 줄 접기 + 화면 쪽 줄 지키기(제보 a1e2b866 «자꾸 중복이 뜨기도 합니다») ════════════
+     운영 실측(11/29): 한 후보에 배치 줄 3(자리 하나 + 자리 없음 둘) · 새로 등록한 후보에 1분 30초 동안 자리 없는 줄 6.
+     경로: 동기화 회차 동안(후보 문서 scout_not_ready) 선수단 문서가 다시 읽히면(scout.html load) 화면 쪽 후보 줄이 통째로 빠졌고,
+           그 상태에서 프로필을 열면(scOpenCandidate) 문서에 줄이 있는데도 새 줄을 만들었다. 저장은 빠진 줄을 지우지 않으므로 쌓이기만 했다.
+     ① keeper — 지금만 못 읽는 다시 읽기에서는 화면에 있던 후보 줄을 그대로 둔다(같은 계정 · 같은 팀일 때만).
+     ② fold — 이미 쌓인 줄은 지우지 않고 화면에 올릴 때만 접는다: 같은 후보의 자리 없는 줄 가운데, 적힌 것이 다른 줄에 다 들어 있는 줄.
+        문서(다른 기기 · 옛 판 앱이 같이 읽는다)는 손대지 않는다. 자리에 붙은 줄 · 다른 내용이 적힌 줄은 그대로 보인다. */
+  var SHELL=['id','type','posId','posName','dbId','profile','_scoutRef','_scoutHidden','_scoutMove'].concat(BASIC);
+  function blank(v){
+    if(v==null||v===''||v===false)return true;
+    if(typeof v==='string')return !v.trim();
+    if(Array.isArray(v))return v.every(blank);
+    return obj(v)&&Object.keys(v).every(function(k){return blank(v[k]);});
+  }
+  function extra(p){var o={};Object.keys(p).forEach(function(k){if(SHELL.indexOf(k)<0&&!blank(p[k]))o[k]=p[k];});return o;}
+  function spare(rows){
+    var by={},out={};
+    (rows||[]).forEach(function(p){if(!obj(p))return;var id=idOf(p);(by[id]=by[id]||[]).push(p);});
+    Object.keys(by).forEach(function(id){
+      var g=by[id];if(g.length<2)return;
+      var kept=g.filter(function(p){return !!p.posId;});
+      g.filter(function(p){return !p.posId;}).map(function(p,i){var x=extra(p);return {p:p,x:x,n:Object.keys(x).length,i:i};})
+        .sort(function(a,b){return b.n-a.n||a.i-b.i;})   /* 적힌 것이 많은 줄부터 남긴다 · 같으면 먼저 만든 줄 */
+        .forEach(function(r){
+          if(kept.some(function(k){return Object.keys(r.x).every(function(f){return same(r.x[f],k[f]);});}))out[r.p.id]=1;
+          else kept.push(r.p);
+        });
+    });
+    return out;
+  }
+  function fold(rows){var s=spare(rows);return (rows||[]).filter(function(p){return !obj(p)||!s[p.id];});}
+  function keeper(){
+    var scope=null,why='';
+    return {
+      ok:function(now){scope=String(now||'');why='';},
+      lost:function(e){why=String(e&&e.psCode||'unknown');return [];},
+      why:function(){return why;},
+      /* prev = 다시 읽기 직전 화면의 후보 줄 · players = 다시 읽은 명단 · now = 지금 계정 · 팀 */
+      back:function(prev,players,now){
+        if(why!=='scout_not_ready'||!scope||scope!==String(now||''))return [];
+        var ids={};(players||[]).forEach(function(p){if(p)ids[p.id]=1;});
+        return (prev||[]).filter(function(p){return p&&p.type==='target'&&!ids[p.id];});
+      }
+    };
+  }
   function project(d,p,onEdit){
     var id=idOf(p),current=function(){return (typeof d==='function'?d():d).scoutRegistry.candidates[id];};if(!current())return p;
     BASIC.forEach(function(k){Object.defineProperty(p,k,{configurable:true,enumerable:true,get:function(){var value=current().info[k];return value==null?'':value;},set:function(v){onEdit(id,k,v);}});});
@@ -217,5 +262,5 @@
     function retry(){var owner=state.owner,raw=state.raw;if(context(win,false)!==owner||win.localStorage.getItem(KEY)!==raw)return Promise.reject(new Error('후보 자료가 바뀌어 이전 저장을 다시 쓰지 않습니다.'));return win.PSStorage.sharedVerified(KEY,raw).then(function(){if(context(win,false)!==owner||win.localStorage.getItem(KEY)!==raw)throw new Error('후보 저장 확인 중 팀이나 자료가 바뀌었습니다.');state.verified=true;return true;});}
     return {read:read,prepare:prepare,check:check,unchanged:unchanged,save:save,retry:retry,stamp:stamp,state:state};
   }
-  return {KEY:KEY,MAXLEN:MAXLEN,BASIC:BASIC,valid:valid,idOf:idOf,copy:copy,sameRaw:sameRaw,reconcile:reconcile,edit:edit,score:score,archive:archive,importLegacy:importLegacy,project:project,parsePoints:parsePoints,context:context,createClient:createClient};
+  return {KEY:KEY,MAXLEN:MAXLEN,BASIC:BASIC,valid:valid,idOf:idOf,copy:copy,sameRaw:sameRaw,reconcile:reconcile,edit:edit,score:score,archive:archive,importLegacy:importLegacy,project:project,parsePoints:parsePoints,context:context,createClient:createClient,spare:spare,fold:fold,keeper:keeper};
 });

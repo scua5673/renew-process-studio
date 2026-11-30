@@ -6456,8 +6456,11 @@ function scMakePlacement(cid,posId){
   var p={id:uid('pl'),type:'target',posId:posId||'',levels:{},memo:'',_scoutRef:{id:cid,base:{}}};
   if(cid.indexOf('db:')===0)p.dbId=cid.slice(3);PSScoutStore.BASIC.forEach(function(k){p[k]=c.info[k]||'';});return scProject(p);
 }
+/* 3.386 — 화면 목록에 없으면 후보 문서에서 다시 읽은 뒤 찾는다(문서에 줄이 있는데 새 줄을 만들던 길 · 제보 a1e2b866) */
+var scKeep=PSScoutStore.keeper();
+function scRowOf(cid,free){var f=function(x){return x.type==='target'&&PSScoutStore.idOf(x)===cid;};if(!data.players.some(f))scAdoptTargets();return free&&data.players.find(function(x){return f(x)&&!x.posId;})||data.players.find(f);}
 function scOpenCandidate(cid){
-  try{scStore().check();var p=data.players.find(function(p){return p.type==='target'&&PSScoutStore.idOf(p)===cid;});if(!p){p=scMakePlacement(cid,'');data.players.push(p);save();}openPlayer(p.id);}catch(e){scWarn(e);}
+  try{scStore().check();var p=scRowOf(cid);if(!p){p=scMakePlacement(cid,'');data.players.push(p);save();}openPlayer(p.id);}catch(e){scWarn(e);}
 }
 function scAdoptTargets(){
   var existing=data.players;var incoming=loadTargets().map(function(p){var old=existing.find(function(x){return x.id===p.id&&x.type==='target';});if(!old)return p;
@@ -6564,9 +6567,9 @@ function scPrepare(){
   return scPreparing;
 }
 function loadTargets(){
-  try{var t=scStore().read();if(!scStore().state.verified)setTimeout(scPrepare,0);
-    var tomb=plTombs();return t.players.filter(function(p){return !p._scoutHidden&&!t.scoutRegistry.candidates[PSScoutStore.idOf(p)].archivedAt&&(!tomb[p.id]||p._scoutMove&&p._scoutMove.at>tomb[p.id]);}).map(scProject);
-  }catch(_){return [];}
+  try{var t=scStore().read();scKeep.ok(scEventScope());if(!scStore().state.verified)setTimeout(scPrepare,0);
+    var tomb=plTombs();return PSScoutStore.fold(t.players.filter(function(p){return !p._scoutHidden&&!t.scoutRegistry.candidates[PSScoutStore.idOf(p)].archivedAt&&(!tomb[p.id]||p._scoutMove&&p._scoutMove.at>tomb[p.id]);})).map(scProject);
+  }catch(e){return scKeep.lost(e);}
 }
 
 let data={attrs:[],positions:[],players:[],meta:{}};
@@ -6675,7 +6678,7 @@ function load(){
      사용자 입력이 아니므로 저장 실패 표시나 권한 차단 쓰기를 만들지 않는다. */
   var previousReadOnly=scoutReadOnlyLoad;scoutReadOnlyLoad=previousReadOnly||!scoutAutomaticWriteAllowed();
   try{
-  const d=scoutStore.get(KEY);
+  const d=scoutStore.get(KEY),_pt=(data.players||[]).filter(isTargetPl);
   try{if(d&&Array.isArray(d.players)&&rosterOutboxOwner())d.players=rosterOutbox().overlay(d.players);}
   catch(e){teamSaves.track(KEY,Promise.reject(e));}
   try{rosterRemember(d&&Array.isArray(d.players)?d.players:[]);}
@@ -6843,6 +6846,7 @@ function load(){
       data.players=(data.players||[]).filter(function(p){ return !isTargetPl(p); });
     }
     if(_tg.length){var loadedIds=new Set((data.players||[]).map(function(p){return p.id;}));data.players=(data.players||[]).concat(_tg.filter(function(p){return !loadedIds.has(p.id);}));}
+    else if(_pt.length&&canSeeTargets())data.players=data.players.concat(scKeep.back(_pt,data.players,scEventScope()));   /* 3.386 */
   }catch(_){}
   try{ data.players=plTombApply(data.players||[]); }catch(_){}   /* 2.612 — 다른 기기의 옛 통짜가 되살린 선수를 다시 걸러 낸다 */
   posSelfHeal();   /* 1.626 — 후보까지 합쳐진 뒤에 자리를 잇는다 */
@@ -21269,7 +21273,7 @@ document.addEventListener('beforeinput',function(e){if(!editingPlayer||!e.target
   function attach(posId){
     var p=pending;if(!p)return;
     try{scStore().check();var doc=scStore().state.doc,c=doc.scoutRegistry.candidates[p.id];if(!c||c.archivedAt)throw new Error("보관한 후보는 먼저 복원해 주세요.");
-      var t=data.players.find(function(x){return x.type==="target"&&PSScoutStore.idOf(x)===p.id&&!x.posId;})||data.players.find(function(x){return x.type==="target"&&PSScoutStore.idOf(x)===p.id;});
+      var t=scRowOf(p.id,1);
       if(!t){t=scMakePlacement(p.id,posId);data.players.push(t);}else{t.posId=posId;delete t.sbSeat;}
       save();renderScoutCands();renderScoutBoard();el("scAttachSheet").hidden=true;pending=null;
     }catch(e){scWarn(e);}
@@ -22083,7 +22087,7 @@ html.ps-page-scout body.fmdark .match-shell .mrow.on{background:color-mix(in srg
 </style>
 <link rel="stylesheet" href="team-criteria.css">
 <link rel="stylesheet" href="player-workspace.css"><script src="roster-season.js"></script><script src="player-workspace.js"></script><script src="player-bulk-add.js"></script>
-<link rel="stylesheet" href="team-mobile.css?v=3.385">
+<link rel="stylesheet" href="team-mobile.css?v=3.386">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>
