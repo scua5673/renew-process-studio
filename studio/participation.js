@@ -143,7 +143,7 @@
       else Object.keys(info).sort().forEach(function(k){var d=dateNumber(k);if(!hit&&d!==null&&d>=cur.a&&d<=cur.b&&object(info[k]))hit=info[k];});
       var open=t!==null&&cur.b===t&&span(currentStatus);
       var e={from:from,to:to,open:open,days:cur.b-cur.a+1,injury:cur.injury,rehab:cur.rehab,notes:cur.notes,part:'',side:'',when:'',memo:''};
-      if(hit){['part','side','when'].forEach(function(k){if(typeof hit[k]==='string')e[k]=hit[k];});if(typeof hit.n==='string')e.memo=hit.n;}
+      if(hit){['part','side','when','z'].forEach(function(k){if(typeof hit[k]==='string')e[k]=hit[k];});if(typeof hit.n==='string')e.memo=hit.n;}
       out.push(e);cur=null;
     }
     runs.forEach(function(r){

@@ -9,7 +9,7 @@ try{ if(window.parent&&window.parent!==window){ document.documentElement.classLi
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script src="storage.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="weather-request.js"></script><script src="match-home.js"></script>
-<link rel="stylesheet" href="team-audience.css"><script src="team-audience.js"></script><script src="roster-audience.js"></script><script src="avail-table.js"></script><script src="injury-report.js"></script>
+<link rel="stylesheet" href="team-audience.css"><script src="team-audience.js"></script><script src="roster-audience.js"></script><script src="avail-table.js"></script><script src="injury-report.js"></script><script src="injury-body.js"></script><script src="injury-zone.js"></script>
 <script src="scouting-store.js"></script>
 <script src="roster-recovery.js"></script>
 <script src="roster-outbox.js?v=2.826"></script>
@@ -7223,7 +7223,7 @@ function rosterPersist(main,options){
   if(currentBrand&&currentBrand.meta){
     main.meta=Object.assign({},main.meta||{});
     /* 2.948 — 기록 칸은 저장본에만 있으면 옮겨 담는다(지우는 경로가 없는 칸 — 빠졌다면 낡은 문서가 덮으려는 것) */
-    ['statusRuns','participationDays','injuryInfo'].forEach(function(k){
+    ['statusRuns','participationDays','injuryInfo','injuryNotes'].forEach(function(k){
       if(!Object.prototype.hasOwnProperty.call(main.meta,k)&&Object.prototype.hasOwnProperty.call(currentBrand.meta,k)){
         main.meta[k]=JSON.parse(JSON.stringify(currentBrand.meta[k]));
         try{if(data&&data.meta&&!Object.prototype.hasOwnProperty.call(data.meta,k))data.meta[k]=JSON.parse(JSON.stringify(currentBrand.meta[k]));}catch(_){}   /* 화면 계산도 같은 기록으로 */
@@ -7984,29 +7984,16 @@ document.addEventListener("click",function(e){
    칩 목록은 남긴다(키보드 · «기타» · 모형에 없는 부위). */
 var INJ_PARTS=["발목","무릎","햄스트링","허벅지 앞","종아리","정강이","사타구니","엉덩이","발","허리","등","가슴","어깨","팔","손","목","머리","얼굴","기타"];
 var INJ_SIDE={L:"왼쪽",R:"오른쪽",B:"양쪽"},INJ_WHEN={match:"경기 중",train:"훈련 중",out:"팀 밖"};
-var INJ_BODY=(function(){ var R=function(x,y,w,h,r){return {t:"rect",x:x,y:y,w:w,h:h,r:r};},E=function(cx,cy,rx,ry){return {t:"ell",cx:cx,cy:cy,rx:rx,ry:ry};};
-  /* [부위, "pair"(좌우 한 쌍 — 화면 왼쪽 모양을 적고 오른쪽은 x=60 기준으로 비춘다) | ""(가운데), 모양] · 그리는 차례 = 겹침 차례(뒤에 적은 것이 위) · viewBox 0 0 120 252 */
-  return {front:[["머리","",E(60,14,15,11)],["얼굴","",E(60,31,12.5,12)],["목","",R(54,41,12,10,3)],["가슴","",R(42,50,36,56,8)],
-      ["어깨","pair",E(37,56,9,8)],["팔","pair",R(24,62,10,58,5)],["손","pair",E(29,128,6,8)],["허벅지 앞","pair",R(44,121,15,46,6)],["사타구니","",E(60,116,14,9)],
-      ["무릎","pair",E(51.5,172,7.5,7.5)],["정강이","pair",R(45,181,13,42,5)],["발목","pair",E(51.5,228,5.5,5.5)],["발","pair",R(43,235,17,12,5)]],
-    back:[["머리","",E(60,22,15,17)],["목","",R(54,41,12,10,3)],["등","",R(42,50,36,34,8)],["허리","",R(42,86,36,22,6)],
-      ["어깨","pair",E(37,56,9,8)],["팔","pair",R(24,62,10,58,5)],["손","pair",E(29,128,6,8)],["엉덩이","pair",R(42,109,17,17,6)],["햄스트링","pair",R(44,128,15,42,6)],
-      ["무릎","pair",E(51.5,174,7.5,7.5)],["종아리","pair",R(45,183,13,40,5)],["발목","pair",E(51.5,228,5.5,5.5)],["발","pair",R(43,235,17,12,5)]]}; })();
-function injBodySvg(view){
-  var f=function(n){return Math.round(n*10)/10;},mir=function(s){return s.t==="rect"?{t:"rect",x:120-s.x-s.w,y:s.y,w:s.w,h:s.h,r:s.r}:{t:"ell",cx:120-s.cx,cy:s.cy,rx:s.rx,ry:s.ry};};
-  var tag=function(s,part,side){var a=' data-part="'+esc(part)+'" data-side="'+side+'" role="button" aria-pressed="false"><title>'+esc((INJ_SIDE[side]?INJ_SIDE[side]+" ":"")+part)+'</title></';
-    return s.t==="rect"?'<rect x="'+f(s.x)+'" y="'+f(s.y)+'" width="'+f(s.w)+'" height="'+f(s.h)+'" rx="'+f(s.r)+'"'+a+'rect>':'<ellipse cx="'+f(s.cx)+'" cy="'+f(s.cy)+'" rx="'+f(s.rx)+'" ry="'+f(s.ry)+'"'+a+'ellipse>';};
-  var left=view==="front"?"R":"L",right=view==="front"?"L":"R",o="";
-  (INJ_BODY[view]||[]).forEach(function(p){ if(p[1]==="pair")o+=tag(p[2],p[0],left)+tag(mir(p[2]),p[0],right); else o+=tag(p[2],p[0],""); });
-  return '<svg viewBox="0 0 120 252" data-inj-view="'+view+'" aria-label="'+(view==="front"?"앞":"뒤")+' 모형">'+o+'</svg>';
-}
+/* 3.386 — 그림 · 자리 사전은 injury-body.js(부상 리포트와 같이 쓴다), 자리 고르기 · 메모 저장은 injury-zone.js */
+function injBodySvg(view){return PSInjuryBody.svg(view);}
 function stEpisodes(p){try{return (p&&window.PSParticipation&&PSParticipation.episodes)?PSParticipation.episodes(data.meta||{},p.id,plStatusOf(p),stYmd()):[];}catch(_){return [];}}
 function stOpenEpisode(p){var L=stEpisodes(p),e=L[L.length-1];return e&&e.open?e:null;}
-function stInjLabel(e){if(!e)return "";var a=[e.part||"부위 미정"];if(INJ_SIDE[e.side])a.push(INJ_SIDE[e.side]);return a.join(" · ");}
+function stInjLabel(e){if(!e)return "";var a=[e.part||"부위 미정"];if(INJ_SIDE[e.side])a.push(INJ_SIDE[e.side]);if(e.part&&e.z)a.push(e.z);return a.join(" · ");}
 function stInjInfoSet(pid,from,info){
   data.meta=data.meta||{};var root=data.meta.injuryInfo=data.meta.injuryInfo||{},m=root[pid]=root[pid]||{},o={at:Date.now()};
   if(info.part&&INJ_PARTS.indexOf(info.part)>=0)o.part=info.part;
   if(INJ_SIDE[info.side])o.side=info.side;
+  var z=typeof PSInjuryBody!=="undefined"&&PSInjuryBody.clean(o.part,info.z);if(z)o.z=z;
   if(INJ_WHEN[info.when])o.when=info.when;
   var n=String(info.n||"").trim().slice(0,200);if(n)o.n=n;
   m[from]=o;
@@ -8017,7 +8004,7 @@ function stInjurySheet(pl,opts){
   if(!(tmCanApprove()||tmCanEditStatus())){try{toast("부상 기록은 팀 편집 권한이 있는 코치가 적어요");}catch(_){}return;}
   var L=stEpisodes(pl),e=opts.from?L.filter(function(x){return x.from===opts.from;})[0]:(L.length&&L[L.length-1].open?L[L.length-1]:null);
   if(!e)return;
-  var sel={part:e.part||"",side:e.side||"",when:e.when||""},askRet=opts.ret!==false&&e.open&&!!ST_SPAN[plStatusOf(pl)],retSel=pl.statusUntil?String(pl.statusUntil):"";
+  var sel={part:e.part||"",side:e.side||"",when:e.when||""},zn=injZoneStart(sel,e,opts),askRet=opts.ret!==false&&e.open&&!!ST_SPAN[plStatusOf(pl)],retSel=pl.statusUntil?String(pl.statusUntil):"";
   var old=document.getElementById("stInjOv");if(old)old.remove();
   var ov=document.createElement("div");ov.className="ts-ov";ov.id="stInjOv";
   var sub=e.open?("부상 기록 · "+stMD(e.from)+"부터 "+e.days+"일째"):("지난 부상 · "+stMD(e.from)+"–"+stMD(e.to)+" · "+e.days+"일");
@@ -8026,10 +8013,11 @@ function stInjurySheet(pl,opts){
     +'<div class="inj-g"><b>부위 <em>꼭 골라 주세요</em></b>'
     +'<div class="inj-body"><figure>'+injBodySvg("front")+'<figcaption>앞</figcaption></figure><figure>'+injBodySvg("back")+'<figcaption>뒤</figcaption></figure></div>'   /* 3.035 */
     +'<div class="inj-pick" data-inj-pick aria-live="polite"></div><div class="inj-c" data-f="part"></div></div>'
+    +zn.html
     +'<div class="inj-g"><b>어느 쪽 <i>선택</i></b><div class="inj-c" data-f="side"></div></div>'
     +'<div class="inj-g"><b>언제 <i>선택</i></b><div class="inj-c" data-f="when"></div></div>'
     +(askRet?'<div class="inj-g"><b>복귀 예상</b><div class="inj-c" data-f="ret"></div></div>':'')
-    +'<div class="inj-g"><b>메모 <i>선택</i></b><textarea class="inp" maxlength="200" data-f="n" placeholder="예: 슈팅하다 당김 · 10/7 병원 진료"></textarea></div>'
+    +'<div class="inj-g"><b>다칠 때 메모 <i>선택</i></b><textarea class="inp" maxlength="200" data-f="n" placeholder="예: 슈팅하다 당김 · 10/7 병원 진료"></textarea></div>'
     +'<div class="ts-ft inj-ft"><button type="button" class="btn" data-inj-later>나중에</button><button type="button" class="btn primary" data-inj-ok>기록하기</button></div></div>';
   document.body.appendChild(ov);
   var memo=ov.querySelector('[data-f="n"]');memo.value=e.memo||"";
@@ -8047,7 +8035,7 @@ function stInjurySheet(pl,opts){
     /* 3.035 — 모형: 고른 부위를 칠한다. 쪽을 안 골랐거나 «양쪽»이면 그 부위 양쪽 다, 왼쪽 · 오른쪽이면 그 쪽만 */
     [].forEach.call(ov.querySelectorAll(".inj-body [data-part]"),function(r){var sd=r.getAttribute("data-side")||"",on=!!sel.part&&r.getAttribute("data-part")===sel.part&&(!sd||!sel.side||sel.side==="B"||sd===sel.side);r.classList.toggle("on",on);r.setAttribute("aria-pressed",on?"true":"false");});
     var pk=ov.querySelector("[data-inj-pick]");if(pk){pk.textContent=sel.part?("고른 부위 · "+stInjLabel({part:sel.part,side:sel.side})):"모형에서 누르거나 아래 목록에서 고르세요";pk.classList.toggle("has",!!sel.part);}
-    ov.querySelector("[data-inj-ok]").disabled=!sel.part;
+    ov.querySelector("[data-inj-ok]").disabled=!sel.part;zn.draw(ov,draw);
   }
   draw();
   /* 3.035 — 모형의 부위를 누르면 부위 + 그 쪽. 같은 곳을 다시 누르면 푼다. «양쪽»을 골라 둔 채 다른 부위를 누르면 양쪽 그대로, 가운데 부위는 쪽이 없다 */
@@ -8060,11 +8048,11 @@ function stInjurySheet(pl,opts){
   ov.addEventListener("keydown",function(ev){if(ev.key==="Escape")close();});
   ov.querySelector("[data-inj-ok]").onclick=function(){
     if(!sel.part)return;
-    stInjInfoSet(pl.id,e.from,{part:sel.part,side:sel.side,when:sel.when,n:memo.value});
+    stInjInfoSet(pl.id,e.from,{part:sel.part,side:sel.side,when:sel.when,n:memo.value,z:sel.z});
     if(askRet){if(retSel)pl.statusUntil=retSel;else delete pl.statusUntil;}
     save();close();
     try{renderTeam();}catch(_){}try{renderTeamHome();}catch(_){}try{var av=document.getElementById("availView");if(av&&av.offsetParent!==null)renderAvail();}catch(_){}
-    try{toast((pl.name||"선수")+" — "+stInjLabel({part:sel.part,side:sel.side})+" 기록");}catch(_){}
+    try{toast((pl.name||"선수")+" — "+stInjLabel(sel)+" 기록");}catch(_){}
   };
   setTimeout(function(){try{var b=ov.querySelector('.inj-c[data-f="part"] button');if(b)b.focus();}catch(_){}},0);
 }
@@ -8072,7 +8060,7 @@ document.addEventListener("click",function(ev){
   var b=ev.target&&ev.target.closest&&ev.target.closest("[data-inj-edit]");if(!b)return;
   ev.stopPropagation();ev.preventDefault();
   var pl=(data.players||[]).find(function(x){return String(x.id)===String(b.dataset.injEdit);});if(!pl)return;
-  stInjurySheet(pl,{from:b.dataset.injFrom||""});
+  stInjurySheet(pl,{from:b.dataset.injFrom||"",part:b.dataset.injPart,side:b.dataset.injSide,view:b.dataset.injView});
 },true);
 /* 2.094 — 명단 행 상태를 네 단계로(사용자: "정상, 재활, 부상, 불참"). 'out'(불참)이 새 값이다.
    그 전엔 부상 하나가 "부상·불참"을 겸했다 — 다치지 않았는데 안 온 날까지 부상으로 쌓여 참여 집계가 틀어졌다.
@@ -22087,7 +22075,7 @@ html.ps-page-scout body.fmdark .match-shell .mrow.on{background:color-mix(in srg
 </style>
 <link rel="stylesheet" href="team-criteria.css">
 <link rel="stylesheet" href="player-workspace.css"><script src="roster-season.js"></script><script src="player-workspace.js"></script><script src="player-bulk-add.js"></script>
-<link rel="stylesheet" href="team-mobile.css?v=3.386">
+<link rel="stylesheet" href="team-mobile.css?v=3.387">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>
