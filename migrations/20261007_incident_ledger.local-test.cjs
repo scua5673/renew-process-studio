@@ -91,11 +91,18 @@ async function run(){
   await denied(()=>as(db,COACH,()=>db.query('select * from public.ps_incidents')),'42501','authenticated cannot read table directly');
   await denied(()=>as(db,ADMIN,()=>db.query("insert into public.ps_incidents(kind,title) values('loss','x')")),'42501','even admin cannot insert directly');
 
+  /* 심어 둔 사고 셋의 날짜(2026-10-05 21:51 ~ 10-07 00:07 KST)는 고정이라, 56일 창으로 그대로 세면 2026-11-30 21:51 KST 부터 하나씩 창 밖으로 나간다
+     — 그날 23:38 KST staging CI 가 «three seeded incidents in window 2 !== 3»으로 떨어졌다(코드 변화 없이 날짜만으로).
+     날짜 자체는 먼저 적힌 그대로인지 보고, 창 · 마지막 사고 · 지난 날 수는 셋을 간격 · 차례 그대로 «가장 최근이 7일 전»으로 옮겨 놓고 센다(시험이 도는 날과 무관). */
+  const iso=x=>new Date(x).toISOString();
+  equal((await db.query("select at from public.ps_incidents where seed_key is not null order by at")).rows.map(x=>iso(x.at)),
+    ['2026-10-05T21:51:00+09:00','2026-10-06T13:38:00+09:00','2026-10-07T00:07:00+09:00'].map(iso),'seed dates are the recorded incident times');
+  const moved=(await db.query("update public.ps_incidents set at=at+(date_trunc('second',now())-interval '168 hours'-timestamptz '2026-10-07 00:07+09') where seed_key is not null returning at")).rows.map(x=>new Date(x.at).getTime());
   let r=await call(db);
   equal(r.goal_days,56,'goal is eight weeks');
   equal(r.log.length,3,'three seeded incidents in window');
-  equal(new Date(r.last_loss_at).toISOString(),new Date('2026-10-07T00:07:00+09:00').toISOString(),'last loss = latest seeded restore');
-  assert.ok(r.since_days>=0);passed++;
+  equal(new Date(r.last_loss_at).getTime(),Math.max(...moved),'last loss = latest seeded restore');
+  equal(r.since_days,7,'days since the last loss are counted from that incident');
   equal(r.log.every(x=>x.ws===null),true,'seed team column empty when production team id is absent');
 
   const drops=Object.fromEntries(r.drops.map(x=>[x.k+'@'+x.ws,x]));
