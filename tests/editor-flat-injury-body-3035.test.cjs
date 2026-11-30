@@ -38,7 +38,7 @@ test('3.035 a grid board in 3D fills the stage: no fit margin, grass bleeding on
 
 /* 사용자 «부상 부위 사람 모형으로 해서 선택할 수 있게». 가용인원 › 부상 기록 창(2.943)의 부위 칩 위에 앞 · 뒤 사람 모형 */
 test('3.035 the injury sheet has a front and a back body figure; a click picks the part and its side',()=>{
-  const c=vm.createContext({data:{meta:{}},Date,String,Math,esc:s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))});
+  const c=vm.createContext({data:{meta:{}},Date,String,Math,PSInjuryBody:require('../studio/injury-body.js'),esc:s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))});
   vm.runInContext(scout.slice(scout.indexOf('var INJ_PARTS='),scout.indexOf('function stEpisodes(')),c);
   assert.equal(c.INJ_PARTS.length,19);
   for(const p of ['목','가슴','손','엉덩이','정강이'])assert.ok(c.INJ_PARTS.includes(p),p);
@@ -54,7 +54,7 @@ test('3.035 the injury sheet has a front and a back body figure; a click picks t
   const kneeBack=[...back.matchAll(/<ellipse cx="([\d.]+)"[^>]*data-part="무릎" data-side="([LR])"/g)].map(m=>[+m[1],m[2]]);
   assert.deepEqual(kneeFront.sort((a,b)=>a[0]-b[0]).map(k=>k[1]),['R','L'],'front: right knee on the viewer\'s left');
   assert.deepEqual(kneeBack.sort((a,b)=>a[0]-b[0]).map(k=>k[1]),['L','R'],'back: left knee on the viewer\'s left');
-  assert.ok(Math.abs(kneeFront[0][0]+kneeFront[1][0]-120)<.01,'mirrored around x=60');
+  assert.ok(Math.abs(kneeFront[0][0]+kneeFront[1][0]-200)<.01,'mirrored around x=100(3.386 — 새 그림 200×460)');
   for(const p of new Set([...pf,...pb].map(x=>x.split('/')[0])))assert.ok(c.INJ_PARTS.includes(p),'every figure part is in the list: '+p);
   assert.match(front,/<title>왼쪽 무릎<\/title>/);assert.match(front,/<title>얼굴<\/title>/);
   assert.match(scout,/'<div class="inj-body"><figure>'\+injBodySvg\("front"\)\+'<figcaption>앞<\/figcaption><\/figure><figure>'\+injBodySvg\("back"\)\+'<figcaption>뒤<\/figcaption><\/figure><\/div>'/);

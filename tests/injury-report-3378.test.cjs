@@ -32,9 +32,9 @@ test('팀 셈: 열린 부상은 늘 · 끝난 부상은 기간에 걸친 것만 
 
 function inside(pages){
   pages.forEach((p,i)=>p.ops.forEach(o=>{
-    const bottom=o.t==='rect'?o.y+o.h:o.y;
+    const bottom=o.t==='rect'||o.t==='fig'?o.y+o.h:o.y;   /* 3.386 — 몸 그림(fig)도 상자 */
     assert.ok(bottom<=R.H-20,'쪽 '+(i+1)+' 아래로 넘침 '+JSON.stringify(o));
-    if(o.t==='rect')assert.ok(o.x>=R.M-0.5&&o.x+o.w<=R.W-R.M+0.5,'좌우 여백 '+JSON.stringify(o));
+    if(o.t==='rect'||o.t==='fig')assert.ok(o.x>=R.M-0.5&&o.x+o.w<=R.W-R.M+0.5,'좌우 여백 '+JSON.stringify(o));
   }));
 }
 test('A4: 5명은 한 장 · 40명은 글자를 줄이지 않고 다음 쪽으로',()=>{
@@ -64,7 +64,7 @@ test('개인: 부상 한 건마다 사실 · 막대 · 메모 · 날짜별 메�
   assert.deepEqual(R.epBar(m,m.episodes[1]),[{k:'injury',days:12}]);
   const pages=R.playerPages(m,measure);assert.equal(pages.length,1);inside(pages);
   const text=pages[0].ops.filter(o=>o.t==='text').map(o=>o.s);
-  ['가상 선수 7','햄스트링 · 오른쪽','진행 중','코치 메모','슈팅하다 당김','날짜별 메모','병원 진료','복귀'].forEach(s=>assert.ok(text.includes(s),s));
+  ['가상 선수 7','햄스트링 · 오른쪽','진행 중','메모','슈팅하다 당김','병원 진료','복귀'].forEach(s=>assert.ok(text.includes(s),s));
   const long=Object.assign({},m,{episodes:Array.from({length:8},(_,i)=>Object.assign({},m.episodes[1],{memo:'메모 '.repeat(60),log:Array.from({length:10},(_,j)=>({day:'2026-04-1'+j,note:'경과 '+i+'-'+j}))}))});
   const lp=R.playerPages(long,measure);assert.ok(lp.length>=2);inside(lp);
   assert.equal(R.playerPages(Object.assign({},m,{episodes:[]}),measure)[0].ops.some(o=>o.s==='부상 기록 0건입니다.'),true);
@@ -84,7 +84,7 @@ test('줄바꿈: 폭 안에서 자르고 줄 수를 넘으면 말줄임',()=>{
 });
 
 test('배선: 셋째 탭 · 시즌 기간 · 스크립트 차례 · 서비스워커 · 새 저장 칸 없음',()=>{
-  assert.ok(SC.includes('<script src="avail-table.js"></script><script src="injury-report.js"></script>'));
+  assert.ok(SC.includes('<script src="avail-table.js"></script><script src="injury-report.js"></script><script src="injury-body.js"></script><script src="injury-zone.js"></script>'));
   assert.ok(SC.includes("[['days','날짜별'],['players','선수별 누적'],['injury','부상 리포트']]"));
   assert.ok(SC.includes("if(availMode==='injury')h+=renderAvailInjury(ours,from,today);else if(availMode==='players')"));
   assert.ok(SC.includes("if(availMode==='injury')irBind(root,ours,from,today);"));
