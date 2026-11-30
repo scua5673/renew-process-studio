@@ -6,17 +6,21 @@
    데이터는 모두 있던 것(상태 · 그날 사유 · 부상 기록 · 조 · 학년 · 포지션) — 새 저장 칸 없음. 새 시험 avail-table-3308. */
 'use strict';
 var AV_TABLE_COLS=7,AV_TABLE_PHONE_COLS=3;
+/* 3.390 — 칩 꼬리(«누르면 고른다»는 꺾쇠)는 글자가 아니라 CSS 로 그린다(.av-cv — 테두리 둘을 45° 돌린 것 · 색은 글자색). 조 · 포지션 칩과 scout.html 의 상태 단추(avEditButton)가 같이 쓴다.
+   전엔 글자 U+2304 였다 — 앱 글꼴(Pretendard)에도 맥 기본 글꼴에도 없는 글자라 브라우저가 다른 글꼴에서 빌려 그렸고, 빌리기가 실패한 창에서는 «없는 글자» 상자(네모 안 물음표)가 됐다(사용자 12/1 «?는 왜 뜨는거야?»).
+   ⚠ 단추 끝의 «고르기» 표시에 글꼴 글자(화살표 · 꺾쇠)를 다시 쓰지 않는다. */
+var AV_CV='<i class="av-cv" aria-hidden="true"></i>';
 /* 조 칩 — 편집 권한이 있으면 단추(누르면 조 고르개), 없으면 글자만 */
 function avGrpChip(p){
   var g=plGrpOf(p),lb=g?(tmGrpLabel(g)||g):'조 없음',can=typeof tmAudienceEditable==='function'&&tmAudienceEditable();
   if(!can)return '<span class="av-grp-chip ro">'+esc(lb)+'</span>';
-  return '<button type="button" class="av-grp-chip" data-av-grp="'+esc(p.id)+'" aria-label="'+esc((p.name||'선수')+' 조 고르기 — 지금 '+lb)+'">'+esc(lb)+'<span aria-hidden="true"> ⌄</span></button>';
+  return '<button type="button" class="av-grp-chip" data-av-grp="'+esc(p.id)+'" aria-label="'+esc((p.name||'선수')+' 조 고르기 — 지금 '+lb)+'">'+esc(lb)+AV_CV+'</button>';
 }
 /* 3.363 포지션 칩 — 편집 권한이 있으면 단추(누르면 선수단 표와 같은 포지션 고르개), 없으면 글자만 */
 function avPosChip(p){
   var pos=avPosition(p),gk=avIsGk(p),can=typeof tmAudienceEditable==='function'&&tmAudienceEditable();
   if(!can)return '<span class="av-pos'+(gk?' gk':'')+'">'+esc(pos)+'</span>';
-  return '<button type="button" class="av-pos av-pos-chip'+(gk?' gk':'')+(pos?'':' none')+'" data-av-pos="'+esc(p.id)+'" aria-label="'+esc((p.name||'선수')+' 포지션 고르기 — 지금 '+(pos||'미지정'))+'">'+esc(pos||'–')+'<span aria-hidden="true"> ⌄</span></button>';
+  return '<button type="button" class="av-pos av-pos-chip'+(gk?' gk':'')+(pos?'':' none')+'" data-av-pos="'+esc(p.id)+'" aria-label="'+esc((p.name||'선수')+' 포지션 고르기 — 지금 '+(pos||'미지정'))+'">'+esc(pos||'–')+AV_CV+'</button>';
 }
 /* 부상 칸 — 그날 상태가 부상 · 재활일 때, 그날에 걸친 부상 기록의 부위 · 며칠째(선수 카드의 부상 기록과 같은 값). 적는 곳은 상태 칩 › 부상 시트 그대로 */
 function avOutDays(p,day){
@@ -161,7 +165,6 @@ if(typeof document!=='undefined'&&document.head){
     +'html.ps-page-scout #availView .av-pos.gk{color:var(--red,#C24A46);font-weight:700}'
     +'html.ps-page-scout #availView .av-pos-chip{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line,#E3E6EA);background:var(--panel2,#F1F3F5);font:inherit;font-size:12px;font-weight:600;color:var(--ink,#14161A);cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}'
     +'html.ps-page-scout #availView .av-pos-chip.gk{color:var(--red,#C24A46)}'
-    +'html.ps-page-scout #availView .av-pos-chip span{color:var(--gray,#646A73);font-weight:600}'
     +'html.ps-page-scout body #availView:not(#_):not(#__):not(#___):not(#____) .av-day-table.phone .av-pos-chip{height:22px!important;min-height:22px!important;min-width:0!important;padding:0 7px;vertical-align:middle}'
     +'html.ps-page-scout #availView .av-inj{font-size:12px;font-weight:600;color:var(--red,#C24A46)}'
     +'html.ps-page-scout #availView .av-inj.nopart{color:var(--gray,#646A73)}'
@@ -169,7 +172,8 @@ if(typeof document!=='undefined'&&document.head){
     +'html.ps-page-scout #availView .av-day-table .av-player-note{margin:0;font-size:12px}'
     +'html.ps-page-scout #availView .av-grp-chip{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line,#E3E6EA);background:var(--panel2,#F1F3F5);color:var(--ink,#14161A);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}'
     +'html.ps-page-scout #availView .av-grp-chip.ro{cursor:default;background:transparent}'
-    +'html.ps-page-scout #availView .av-grp-chip span{color:var(--gray,#646A73)}'
+    +'html.ps-page-scout #availView .av-cv{display:inline-block;flex:none;box-sizing:border-box;width:4px;height:4px;margin:0 1px 0 4px;border:solid currentColor;border-width:0 1.25px 1.25px 0;transform:translateY(-1.5px) rotate(45deg);vertical-align:middle}'   /* 3.390 — 꺾쇠 그림. 상태 단추(.av-chip)에서는 글자색 그대로 */
+    +'html.ps-page-scout #availView .av-grp-chip .av-cv,html.ps-page-scout #availView .av-pos-chip .av-cv{color:var(--gray,#646A73)}'
     +'html.ps-page-scout #availView .av-gsum-wrap{margin:2px 0 12px}'
     +'html.ps-page-scout #availView .av-gsum{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}'
     +'html.ps-page-scout #availView .av-gsum th,html.ps-page-scout #availView .av-gsum td{height:36px;padding:0 10px;border-bottom:1px solid var(--line,#E3E6EA);text-align:right;font-size:14px;font-weight:500;color:var(--ink,#14161A);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:transparent}'
