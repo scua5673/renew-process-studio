@@ -82,6 +82,40 @@
     return typeof Blob === 'function' ? new Blob([out], { type: 'application/pdf' }) : out;
   }
 
+  /* ── 3.389 — 미리보기 틀에 문서 넣기 ──
+     웹킷(사파리 · 아이패드 · 아이폰)은 앞서 넣은 srcdoc(또는 srcdoc 지우기)의 문서가 서기 전(넣은 다음 회차)에 다시 넣은 srcdoc 을 버린다 —
+     틀은 앞 문서로 굳고 load 는 그 문서로 한 번만 온다(크로미움은 나중 것이 이긴다). 이 창은 틀 하나를 계속 쓰므로
+     고르개 둘을 잇달아 누르면 «고른 값과 다른 종이», 닫자마자 다시 열면 빈 종이 — 인쇄 · PDF 내려받기 · 개인 노트로가 그 문서를 쓴다.
+     작전판 인쇄 미리보기(board-print-pick.js setDoc · 3.388)와 같은 처방: 넣을 때마다 문서 맨 앞(DOCTYPE 앞 — 표준 모드 그대로)에
+     번호 주석을 달고, load 때 선 문서의 번호가 마지막 번호와 다르면 다시 넣는다(한 문서에 DOC_RETRY 번까지).
+     html 이 null 이면 «닫기»: srcdoc 을 지우고 그 뒤 load 는 살피지 않는다. 탐침 · 실측은 문서 저장소 판-기록 2026-11-30 «srcdoc 훑기». */
+  var DOC_MARK = 'ps-pdfx-doc:', DOC_RETRY = 4;
+  function docSeq(d) {
+    var c = d && d.firstChild, m = c && c.nodeType === 8 ? /^ps-pdfx-doc:(\d+)$/.exec(String(c.data || '')) : null;
+    return m ? +m[1] : 0;
+  }
+  function docPut(frame, st) {
+    st.n++;
+    if (st.html == null) frame.removeAttribute('srcdoc'); else frame.srcdoc = '<!--' + DOC_MARK + st.n + '-->' + st.html;
+  }
+  // load 때 부른다 — 선 문서가 마지막으로 넣은 것이면(또는 닫힌 틀이면) true, 아니면 다시 넣고 false
+  function docCheck(frame) {
+    var st = frame && frame.__psDoc, d = frame && frame.contentDocument;
+    if (!st || !d || st.html == null) return true;
+    if (docSeq(d) === st.n) return true;
+    if (st.retry >= DOC_RETRY) return false;
+    st.retry++; st.fixed++; docPut(frame, st); return false;
+  }
+  function setDoc(frame, html) {
+    if (!frame) return;
+    var st = frame.__psDoc;
+    if (!st) {
+      st = frame.__psDoc = { n: 0, html: null, retry: 0, fixed: 0 };
+      if (frame.addEventListener) frame.addEventListener('load', function () { docCheck(frame); });
+    }
+    st.html = html == null ? null : String(html); st.retry = 0; docPut(frame, st);
+  }
+
   function install(win) {
     var doc = win.document;
     if (!doc || win.__psPdfExportOn) return null;
@@ -292,7 +326,7 @@
       }).catch(function () { toast('개인 노트용 PDF를 만들지 못했어요'); }).then(function () { busy(btn, false, '개인 노트로'); });
     }
     function print() { var f = ov && ov.querySelector('iframe'); try { f.contentWindow.focus(); f.contentWindow.print(); } catch (_) { toast('브라우저의 인쇄 기능을 사용해 주세요'); } }
-    function close() { if (!ov) return; ov.classList.remove('on'); var f = ov.querySelector('iframe'); if (f) f.removeAttribute('srcdoc'); doc.documentElement.classList.remove('ps-pdfx-open'); }
+    function close() { if (!ov) return; ov.classList.remove('on'); var f = ov.querySelector('iframe'); if (f) setDoc(f, null); doc.documentElement.classList.remove('ps-pdfx-open'); }
     // 종이 한 장을 화면에 맞춘다(줄이기만 — 폰은 폭에 맞추고 위아래로 넘겨 본다)
     function fit() {
       if (!ov || !ov.classList.contains('on')) return;
@@ -364,7 +398,7 @@
       try { if (typeof cfg.onOption === 'function') cfg.onOption(key, val, cfg.values); } catch (_) {}
       if (typeof cfg.rebuild !== 'function') return;
       var html = ''; try { html = cfg.rebuild(cfg.values); } catch (_) { return; }
-      if (html) { cfg.html = html; ov.querySelector('iframe').srcdoc = html; }
+      if (html) { cfg.html = html; setDoc(ov.querySelector('iframe'), html); }
     }
     // cfg: {title, html, fname, land, size:[W,H], pages:{sel, land(el)}, source, noteKind, note, options:[{key,label,choices:[[값,이름]…]}], values:{key:값}, rebuild(values)→html, onOption(key,val,values)}
     function open(c) {
@@ -374,12 +408,12 @@
       opts();
       var inApp = false; try { inApp = win.parent && win.parent !== win; } catch (_) {}
       ov.querySelector('[data-px="note"]').style.display = (inApp && cfg.note !== false) ? '' : 'none';
-      var f = ov.querySelector('iframe'); f.srcdoc = cfg.html || '';
+      setDoc(ov.querySelector('iframe'), cfg.html || '');
       ov.classList.add('on'); doc.documentElement.classList.add('ps-pdfx-open'); fit();
     }
     return { open: open, close: close, blob: blobOf, rasterize: rasterize };
   }
-  var api = { A4: A4, safeName: safeName, parseFaces: parseFaces, pick: pick, faceCss: faceCss, jpegPagesToPdf: jpegPagesToPdf, install: install };
+  var api = { A4: A4, safeName: safeName, parseFaces: parseFaces, pick: pick, faceCss: faceCss, jpegPagesToPdf: jpegPagesToPdf, install: install, setDoc: setDoc, docCheck: docCheck, docSeq: docSeq };
   if (typeof window !== 'undefined' && window.document) {
     var inst = install(window);
     if (inst) { api.open = inst.open; api.close = inst.close; api.blob = inst.blob; }
