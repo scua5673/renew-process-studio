@@ -32,6 +32,7 @@ suites.identity.push('crash-crumb-lag-3321');   /* 3.321 — 데스크톱 탭 �
 suites.records.push('multipitch-rotation','board-settings-pitches');
 suites.board.push('board-scout-import','board-roster-import');
 suites.idp.push('squad-group-change');
+suites.idp.push('scout-dup-rows-3386');   /* 3.386 — 스카우팅 후보 줄이 겹쳐 쌓이지 않는다(제보 a1e2b866): 회차 중 다시 읽기 · 프로필 열기 · 자리에 붙이기 · 겹친 줄 접기 */
 suites.idp.push('avail-held-row-3281');suites.idp.push('items-stale-held');suites.idp.push('avail-table-3308');suites.idp.push('avail-absent-keep');   /* 3.295 — 보관된 선수 행(journal + 기기 묶음 영수증)은 새 판 적용 · 화면 떠나기 전 저장 확인을 막지 않는다(held) · 알약 «일부 변경 보관» · 고르면 풀림 */   /* 3.281 — 보관된 선수 행(sq:<id>)이 있는 기기에서 가용인원 기록: 통짜 문서만 기다려 기록 · 보관 그대로 · 멈추면 까닭과 가는 길(e6fc5d26 · de2e508c) */
 suites.records.push('training-toolbar-layout');
 suites.records.push('schedule-thumb-ref-3315');
@@ -69,6 +70,7 @@ suites.selection.push('board-tv-clean-3304');   /* 3.304 — 장면 줄은 번�
 suites.selection.push('board-fold-top-3306');suites.selection.push('board-header-row-3309');
 suites.selection.push('board-anim-pause-3335');   /* 3.335 — 작전판 «일시 정지»는 그 자리에서 멈춤 · ▶ 이어서 · ■ 재생 전으로 · 멈춘 판을 누르면 재생 전 장면(제보 a076fa6e) */
 suites.selection.push('board-reports-3311');   /* 3.311 — 그리기 도구 제보 묶음: 토큰 안의 화살 머리는 가장자리에 · 끝 모양은 집안마다 · 우클릭 창은 고른 그림에만 · 채움 없음 · 단축키 여섯 */   /* 3.306 — 아래 도크의 «도구 접기»(단추 · ⌘.)는 위쪽 띠도 같이 접고 «도구 펼치기»로 같이 편다 · 판은 제자리 · 새로고침 뒤에도 같이 · 보관함 편집기의 맨 위 줄(저장 · 나가기)은 남는다 */
+suites.selection.push('board-lob-front-3391');   /* 3.391 — 로빙 패스의 곡선 · 머리는 선수 토큰 위(#lobFrontLayer) · 그림자 · 누르는 선은 아래 · 곡선 밑 선수 끌기 · «맨 뒤 · 맨 앞» · 내보내기(제보 2c7a6efe) */
 suites.board.push('vault-edit-update-3291');   /* 3.291 — 보관함 항목을 연 채 저장할 게 없으면 새 판 적용 통과 · 저장 안 한 변경은 blocked:vault-edit · 저장이 editedAt 을 찍어 팀 서버에 올라간다 */   /* 3.271 — 페이지 추가 · 복제 · 삭제 되돌리기(1bc9b7d4) — board2 웹킷은 20분 한도에 닿아 board 로 */
 suites.selection.push('board-shape-delete-carry-3282');   /* 3.282 — 지운 그림은 이 장면부터 뒤 장면에서도(74e59fd4) · 알림의 «이 장면만» */
 suites.entry.push('sync-diagnosis','team-mobile','mobile-navigation');

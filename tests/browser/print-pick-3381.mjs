@@ -1,6 +1,7 @@
 // 3.381 — 보관함 훈련 파일 PDF «넣을 훈련» 줄(board-print-pick.js · 문서 저장소 목업 UI-보관함-훈련-골라인쇄 A안).
 // 훈련 여섯 · 한 장에 4개 = 2쪽 → 칩 1 · 6 끄기 = 1쪽(번호 2 · 3 · 4 · 5 · 머리글 4개) → 한 장에 1개 = 4쪽 → 마지막 하나는 남음 →
 // «모두» → PDF 내려받기도 고른 쪽만(데스크톱) → 닫고 다시 열면 전부 → 훈련 하나는 줄 없음. 세 폭(데스크톱 1280 · 아이패드 1100 · 폰 375) 실측.
+// 3.388 — 닫자마자 다시 열기 · 칩 둘 잇달아 누르기(웹킷이 잇단 srcdoc 의 뒤엣것을 버리던 틈 — board-print-pick.js setDoc).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +33,12 @@ try{
         chipH:chips.length?Math.min(...chips.map(c=>c.getBoundingClientRect().height)):0,
         nmShown:chips.length?getComputedStyle(chips[0].querySelector('.ppb-nm')).display!=='none':null,
         bar:R(document.querySelector('#printPrevB .ppb-bar')),frame:R(fr)};});
-    const pages=n=>f.waitForFunction(n=>{const d=document.getElementById('ppbFrame').contentDocument;return !!d&&d.readyState==='complete'&&d.querySelectorAll('.page').length===n;},n,{timeout:10000});
+    /* 3.388 — 쪽 수만 보지 않고 «선 문서 = 마지막으로 넣은 것»(번호)까지 본다. 닫기 → 열기 직후 몇 ms 는 닫기 전 문서(같은 쪽 수 · complete)가 아직 서 있어
+       쪽 수만으로는 참이다 — PR #992 둘째 CI(웹킷)에서 ⑦-2 의 pages(6) 가 그 틈에 통과했고 바로 뒤 st() 가 사이의 빈 문서(닫기의 것)를 읽어 떨어졌다.
+       못 서면 틀 상태(선 문서 번호 seq · 마지막 번호 n · 다시 넣은 횟수)를 실패 줄에 찍는다. */
+    const docState=()=>f.evaluate(()=>{const fr=document.getElementById('ppbFrame'),d=fr&&fr.contentDocument,s=(fr&&fr.__psDoc)||{},P=window.PSPrintPick;return {rs:d?d.readyState:'-',pages:d?d.querySelectorAll('.page').length:-1,seq:P&&P.docSeq?P.docSeq(d):null,n:s.n,retry:s.retry,fixed:s.fixed};}).catch(()=>null);
+    const pages=n=>f.waitForFunction(n=>{const fr=document.getElementById('ppbFrame'),d=fr.contentDocument,s=fr.__psDoc;return !!d&&d.readyState==='complete'&&d.querySelectorAll('.page').length===n&&(!s||window.PSPrintPick.docSeq(d)===s.n);},n,{timeout:10000})
+      .catch(async e=>{throw new Error('pages('+n+') 틀 '+JSON.stringify(await docState())+' — '+e.message);});
     const chip=i=>f.click('#ppbPick [data-pi="'+i+'"]');
     const open=d=>f.evaluate(d=>{printDrill(d);},d);
 
@@ -82,6 +88,21 @@ try{
     await chip(2);await pages(5);await f.click('#ppbClose');
     await open({name:'화요일 MD-4',trainings:TR});await pages(6);
     s=await st();assert.deepEqual(s.on,[0,1,2,3,4,5],'다시 열면 전부');
+
+    // ⑦-2 (3.388) 닫자마자 다시 열기 — 웹킷은 앞서 넣은 문서(닫기의 빈 문서)의 이동이 떠 있는 동안 넣은 문서를 버려 틀이 빈 문서로 굳었다
+    //   (CI 웹킷이 ⑦ 에서 세 번 떨어진 까닭 — 시험의 «닫기 누름 → 열기» 왕복이 느린 실행기에서 그 틈에 들었다).
+    //   틈을 강제한다: 닫기 → 타이머 0(앞 이동이 막 떠난 뒤) → 열기 → 25ms 바쁜 대기(앞 문서가 먼저 서게). 고치기 전 코드는 웹킷에서 여기서 떨어진다.
+    const tight=(first,second)=>f.evaluate(([first,second,d])=>new Promise(res=>{
+      const run=a=>a==='close'?document.getElementById('ppbClose').click():a==='open'?printDrill(d):document.querySelector('#ppbPick [data-pi="'+a+'"]').click();
+      run(first);setTimeout(()=>{run(second);const t=performance.now();while(performance.now()-t<25){}res();},0);}),[first,second,{name:'화요일 MD-4',trainings:TR}]);
+    for(let i=0;i<3;i++){await tight('close','open');await pages(6);}
+    s=await st();assert.ok(s.open);assert.deepEqual(s.on,[0,1,2,3,4,5]);assert.deepEqual(s.nos,['1','2','3','4','5','6'],'바로 다시 열어도 미리보기가 선다 '+JSON.stringify(await docState()));
+    // ⑦-3 칩 둘을 잇달아 — 앞 칩의 문서가 떠 있는 동안 누른 둘째 칩도 종이에 닿는다(고치기 전 웹킷: 칩은 4개 · 미리보기는 5쪽 그대로)
+    await tight(0,1);await pages(4);
+    s=await st();assert.deepEqual(s.on,[2,3,4,5]);assert.deepEqual(s.nos,['3','4','5','6'],'칩과 종이가 같다');
+    await tight(1,0);await pages(6);
+    s=await st();assert.deepEqual(s.on,[0,1,2,3,4,5]);assert.deepEqual(s.nos,['1','2','3','4','5','6']);
+    log.steps.push({tight:await f.evaluate(()=>{const fr=document.getElementById('ppbFrame'),d=fr.__psDoc||{};return {puts:d.n,fixed:d.fixed,seq:window.PSPrintPick.docSeq(fr.contentDocument)};})});   /* fixed = 다시 넣은 횟수(웹킷 > 0 · 크로미움 0) — 기록만 */
 
     // ⑧ 훈련 하나인 파일은 줄 없음(세로 한 장)
     await f.click('#ppbClose');await open({name:'한 개',trainings:[TR[0]]});await pages(1);

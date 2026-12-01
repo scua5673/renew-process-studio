@@ -118,7 +118,7 @@ test('board.html 배선 — 채움 «없음» · 메뉴 길은 고른 그림에�
   for(const k of ['if(!selOnly){ state.drawLw=w; state.drawOp=o; }','if(!selOnly)state.drawLineStyle=v;','if(!selOnly)state.drawFillStyle=v;','if(!selOnly)state.drawHead2=both;','if(!selOnly)state.drawLob=on;','if(!selOnly){ if(window.PSShapeMenu)PSShapeMenu.setHeadDefault(state,state.tool,v); else state.drawHead=v; }'])assert.ok(h.includes(k),k);
   assert.ok(h.includes('PSShapeMenu.headShown(state,state.tool)'));
   assert.ok(h.includes('PSShapeMenu.headDefault(state,state.tool):undefined'),'새로 그릴 때의 끝 모양');
-  assert.ok(h.includes('const b=_tp(1,b0,cpt||a0),a=d.head2?_tp(0,a0,cpt||b0):a0;'),'그릴 끝점만 물린다');
+  assert.ok(h.includes('const b=_tp(1,b0,cpt||a0),a=(d.head2||_lf)?_tp(0,a0,cpt||b0):a0;'),'그릴 끝점만 물린다(3.391 — 토큰 위 로빙은 시작도)');
   assert.ok(h.includes('[a0,b0].forEach((pt,idx)=>{'),'핸들은 자료의 끝점');
   assert.ok(h.includes('21*_tokScaleOf(p),3)'),'토큰 반지름 21 × 배율 + 틈 3');
   assert.ok(h.includes('>그림 모두 지우기</button>')&&!h.includes('>선 지우기</button>'));
