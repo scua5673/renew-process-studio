@@ -33,7 +33,12 @@ try{
         chipH:chips.length?Math.min(...chips.map(c=>c.getBoundingClientRect().height)):0,
         nmShown:chips.length?getComputedStyle(chips[0].querySelector('.ppb-nm')).display!=='none':null,
         bar:R(document.querySelector('#printPrevB .ppb-bar')),frame:R(fr)};});
-    const pages=n=>f.waitForFunction(n=>{const d=document.getElementById('ppbFrame').contentDocument;return !!d&&d.readyState==='complete'&&d.querySelectorAll('.page').length===n;},n,{timeout:10000});
+    /* 3.388 — 쪽 수만 보지 않고 «선 문서 = 마지막으로 넣은 것»(번호)까지 본다. 닫기 → 열기 직후 몇 ms 는 닫기 전 문서(같은 쪽 수 · complete)가 아직 서 있어
+       쪽 수만으로는 참이다 — PR #992 둘째 CI(웹킷)에서 ⑦-2 의 pages(6) 가 그 틈에 통과했고 바로 뒤 st() 가 사이의 빈 문서(닫기의 것)를 읽어 떨어졌다.
+       못 서면 틀 상태(선 문서 번호 seq · 마지막 번호 n · 다시 넣은 횟수)를 실패 줄에 찍는다. */
+    const docState=()=>f.evaluate(()=>{const fr=document.getElementById('ppbFrame'),d=fr&&fr.contentDocument,s=(fr&&fr.__psDoc)||{},P=window.PSPrintPick;return {rs:d?d.readyState:'-',pages:d?d.querySelectorAll('.page').length:-1,seq:P&&P.docSeq?P.docSeq(d):null,n:s.n,retry:s.retry,fixed:s.fixed};}).catch(()=>null);
+    const pages=n=>f.waitForFunction(n=>{const fr=document.getElementById('ppbFrame'),d=fr.contentDocument,s=fr.__psDoc;return !!d&&d.readyState==='complete'&&d.querySelectorAll('.page').length===n&&(!s||window.PSPrintPick.docSeq(d)===s.n);},n,{timeout:10000})
+      .catch(async e=>{throw new Error('pages('+n+') 틀 '+JSON.stringify(await docState())+' — '+e.message);});
     const chip=i=>f.click('#ppbPick [data-pi="'+i+'"]');
     const open=d=>f.evaluate(d=>{printDrill(d);},d);
 
@@ -91,7 +96,7 @@ try{
       const run=a=>a==='close'?document.getElementById('ppbClose').click():a==='open'?printDrill(d):document.querySelector('#ppbPick [data-pi="'+a+'"]').click();
       run(first);setTimeout(()=>{run(second);const t=performance.now();while(performance.now()-t<25){}res();},0);}),[first,second,{name:'화요일 MD-4',trainings:TR}]);
     for(let i=0;i<3;i++){await tight('close','open');await pages(6);}
-    s=await st();assert.ok(s.open);assert.deepEqual(s.on,[0,1,2,3,4,5]);assert.deepEqual(s.nos,['1','2','3','4','5','6'],'바로 다시 열어도 미리보기가 선다');
+    s=await st();assert.ok(s.open);assert.deepEqual(s.on,[0,1,2,3,4,5]);assert.deepEqual(s.nos,['1','2','3','4','5','6'],'바로 다시 열어도 미리보기가 선다 '+JSON.stringify(await docState()));
     // ⑦-3 칩 둘을 잇달아 — 앞 칩의 문서가 떠 있는 동안 누른 둘째 칩도 종이에 닿는다(고치기 전 웹킷: 칩은 4개 · 미리보기는 5쪽 그대로)
     await tight(0,1);await pages(4);
     s=await st();assert.deepEqual(s.on,[2,3,4,5]);assert.deepEqual(s.nos,['3','4','5','6'],'칩과 종이가 같다');
