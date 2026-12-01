@@ -88,7 +88,7 @@ async function metric(frame,pid,name){const row=frame.locator('[data-av-player-t
 let browser;const results=[];
 try{
   browser=await pw[engine].launch({headless:true,...(engine==='chromium'?{executablePath:process.env.PS_CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{})});
-  for(const width of [1280,393]){
+  for(const width of [1280,768,393]){   /* 3.390 — 아이패드 세로(768)도: 표는 데스크톱과 같은 모양(tmPhoneRows 는 ≤600) */
     const context=await makeContext(browser,width),page=await context.newPage(),errors=[];page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+'/fixture-attendance.html');let frame=await ready(page);
     await frame.evaluate(async({fixture,schedule,UID,WID})=>{
@@ -104,7 +104,7 @@ try{
       return {tables:tables.length,heads:tables.map(t=>[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim())),
         groups:[...card.querySelectorAll('tr.av-grp-row th, .av-grp .gh')].map(e=>e.textContent.replace(/\s+/g,' ').trim()),
         rows:[...card.querySelectorAll('tr.av-pl')].map(tr=>tr.dataset.avPid+(tr.classList.contains('rest')?'*':'')),
-        chips:[...card.querySelectorAll('[data-av-grp]')].map(b=>b.dataset.avGrp+':'+b.textContent.replace(/[\s⌄]+/g,'')).sort(),
+        chips:[...card.querySelectorAll('[data-av-grp]')].map(b=>b.dataset.avGrp+':'+b.textContent.replace(/\s+/g,'')).sort(),
         inj:[...card.querySelectorAll('tr.av-pl')].map(tr=>tr.dataset.avPid+':'+(tr.querySelector('.av-inj')||{textContent:''}).textContent.replace(/\s+/g,' ').trim()),
         notRow:[...card.querySelectorAll('tr.av-pl')].filter(tr=>getComputedStyle(tr).display!=='table-row').length,
         chipBox:(()=>{const b=card.querySelector('[data-av-grp="p1"]'),r=b.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];})()};});
@@ -116,6 +116,26 @@ try{
     assert.match(shape.inj.find(x=>x.startsWith('p2:')),/^p2:부위 미정\s?\d+일째$/,'부상 선수 칸: 부위 미정 + 며칠째');
     assert.equal(shape.inj.find(x=>x.startsWith('p1:')),'p1:','가능 선수는 빈 칸');
     if(!phone)assert.equal(shape.groups[0],'A팀 3명','3.372 — 조 줄은 이름 · 인원: '+shape.groups[0]);
+    // ①-1 3.390 칩 꼬리(조 · 포지션 · 상태 끝의 꺾쇠)는 글꼴 글자 U+2304 가 아니라 그림 — 글에 그 글자가 없고, 꼬리 요소가 칩 안에 0 이 아닌 크기 · 보이는 선으로 그려진다.
+    //      전엔 글자였다: 앱 글꼴에도 기기 기본 글꼴에도 없는 글자라, 빌려 그리기가 실패한 창에서는 «없는 글자» 상자(네모 안 물음표)가 됐다(사용자 12/1). 고치기 전 코드는 여기서 떨어진다.
+    const tail=await frame.evaluate(()=>{const card=document.querySelector('#avDailyCard'),bad=[];let n=0;
+      const alpha=c=>{const m=/rgba?\(([^)]+)\)/.exec(c);if(!m)return 0;const p=m[1].split(/[\s,\/]+/).filter(Boolean);return p.length>3?parseFloat(p[3]):1;};
+      for(const sel of ['[data-av-grp]','[data-av-pos]','[data-av-st]'])for(const b of card.querySelectorAll(sel)){
+        n++;const id=sel+' '+(b.dataset.avGrp||b.dataset.avPos||b.dataset.avSt),t=b.querySelector('.av-cv');
+        if(b.textContent.includes('\u2304')){bad.push(id+' — 글자 U+2304');continue;}
+        if(!t||b.querySelectorAll('.av-cv').length!==1||t.getAttribute('aria-hidden')!=='true'||t.textContent!==''||b.lastElementChild!==t){bad.push(id+' — 꼬리 요소 없음');continue;}
+        const r=t.getBoundingClientRect(),br=b.getBoundingClientRect(),cs=getComputedStyle(t),bw=parseFloat(cs.borderBottomWidth),rw=parseFloat(cs.borderRightWidth);
+        if(!(r.width>=4&&r.height>=4))bad.push(id+' — 크기 '+r.width+'×'+r.height);
+        if(!(bw>=1&&rw>=1&&cs.borderBottomStyle==='solid'&&cs.borderRightStyle==='solid'&&alpha(cs.borderBottomColor)>0.5&&alpha(cs.borderRightColor)>0.5&&cs.display!=='none'&&cs.visibility==='visible'&&Number(cs.opacity)>0.5))bad.push(id+' — 선 '+bw+'/'+rw+' '+cs.borderBottomColor);
+        if(!(r.left>=br.left-0.5&&r.right<=br.right+0.5&&r.top>=br.top-0.5&&r.bottom<=br.bottom+0.5))bad.push(id+' — 칩 밖 '+JSON.stringify([r.left-br.left,br.right-r.right,r.top-br.top,br.bottom-r.bottom].map(v=>Math.round(v*10)/10)));
+      }
+      const g=card.querySelector('[data-av-grp] .av-cv'),po=card.querySelector('[data-av-pos] .av-cv'),st=[...card.querySelectorAll('[data-av-st] .av-cv')],gray=getComputedStyle(card.querySelector('.av-day-table thead th')).color;
+      return {n,bad,html:card.innerHTML.includes('\u2304'),gray:!!g&&!!po&&getComputedStyle(g).borderBottomColor===gray&&getComputedStyle(po).borderBottomColor===gray,
+        ink:st.length>0&&st.every(t=>getComputedStyle(t).borderBottomColor===getComputedStyle(t.parentElement).color)};});
+    assert.equal(tail.n,15,'칩 셋 × 선수 다섯');
+    assert.deepEqual(tail.bad,[],'칩 꼬리: 글자 U+2304 없음 · 꼬리 요소 하나 · 0 이 아닌 크기 · 칩 안');
+    assert.equal(tail.html,false,'명단 카드 어디에도 U+2304 없음');
+    assert.ok(tail.gray,'조 · 포지션 칩의 꼬리는 회색(표 머리 글자와 같은 --gray)');assert.ok(tail.ink,'상태 단추의 꼬리는 그 단추 글자색');
     // ①-2 3.372 날짜 밑 조별 요약 표 — 날짜 줄과 명단 사이 · 조마다 한 줄 + 전체 · 폰에도 필드 · GK · 넘침 없음
     const gs=await frame.evaluate(()=>{const card=document.querySelector('#avDailyCard'),t=card.querySelector('table.av-gsum'),tr=t.getBoundingClientRect(),nav=card.querySelector('.av-dnav').getBoundingClientRect(),list=card.querySelector('.av-dsched').getBoundingClientRect();
       const cells=[...t.querySelectorAll('th,td')].filter(c=>c.scrollWidth>c.clientWidth+1).map(c=>c.textContent);

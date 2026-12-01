@@ -72,8 +72,8 @@ test('desktop: one table — group rows with the field/GK split, year rows, rest
   assert.equal(c.avSummary([],DAY),'','선수가 없으면 요약도 없다');
   assert.ok(!/<tfoot>/.test(c.avSummary(c.data.players.filter(p=>p.grp==='A팀'),DAY)),'조가 하나면 «전체» 줄 없음');
   assert.ok(h.includes('1학년 <span class="n">가능 1 / 2명</span>')&&h.includes('2학년 <span class="n">가능 0 / 1명</span>'),'학년 줄은 «가능 n / m명»(3.283 과 같은 셈)');
-  assert.ok(h.includes('<td class="c-grp"><button type="button" class="av-grp-chip" data-av-grp="p1" aria-label="가상 강민 조 고르기 — 지금 A팀">A팀<span aria-hidden="true"> ⌄</span></button></td><td class="c-nm"><button class="av-player-link" data-av-player-edit="p1">'),'이름 앞 조 칩 → 이름(프로필 링크)');
-  assert.ok(/<td class="c-pos"><button type="button" class="av-pos av-pos-chip gk" data-av-pos="p1"[^>]*>GK<span aria-hidden="true"> ⌄<\/span><\/button><\/td>/.test(h),'GK 는 포지션 강조 · 3.363 편집 권한이 있으면 포지션 칩(단추)');
+  assert.ok(h.includes('<td class="c-grp"><button type="button" class="av-grp-chip" data-av-grp="p1" aria-label="가상 강민 조 고르기 — 지금 A팀">A팀<i class="av-cv" aria-hidden="true"></i></button></td><td class="c-nm"><button class="av-player-link" data-av-player-edit="p1">'),'이름 앞 조 칩 → 이름(프로필 링크)');
+  assert.ok(/<td class="c-pos"><button type="button" class="av-pos av-pos-chip gk" data-av-pos="p1"[^>]*>GK<i class="av-cv" aria-hidden="true"><\/i><\/button><\/td>/.test(h),'GK 는 포지션 강조 · 3.363 편집 권한이 있으면 포지션 칩(단추)');
   assert.ok(h.includes('<td class="c-memo"><span class="av-player-note">치료</span></td>'),'메모 = 그날 사유');
   assert.ok(h.includes('data-av-player-edit="p2">가상 &lt;부상&gt;</button>')&&!h.includes('<부상>'),'이름은 esc');
   assert.equal((h.match(/data-av-st="/g)||[]).length,5,'상태 칩은 선수마다 하나(한 번만 그린다)');
@@ -96,7 +96,7 @@ test('phone (≤600): three columns, a table per group inside «운동» and «�
   assert.ok(h.includes('<div class="av-restbox av-split-rest"><div class="rh">참여 못 함 <span class="n">2명</span></div>'));
   assert.equal((h.match(/<table class="av-day-table phone">/g)||[]).length,4,'운동 A · B + 참여 못 함 A · B');
   assert.deepEqual([...h.matchAll(/<th class="c-([a-z]+)">([^<]+)<\/th>/g)].map(m=>m[2]),['이름','상태','부상 · 메모','이름','상태','부상 · 메모'],'머리줄은 운동 표에만');
-  assert.ok(/<td class="c-nm"><button class="av-player-link" data-av-player-edit="p1">가상 강민<\/button><small class="av-yr">1학년<\/small><button type="button" class="av-grp-chip" data-av-grp="p1"[^>]*>A팀<span aria-hidden="true"> ⌄<\/span><\/button><small class="sub">1 · <button type="button" class="av-pos av-pos-chip gk" data-av-pos="p1"[^>]*>GK<span aria-hidden="true"> ⌄<\/span><\/button><\/small><\/td>/.test(h),'이름(학년 꼬리표는 CSS 가 숨긴다) 옆 조 칩 · 아래 번호 · 포지션');
+  assert.ok(/<td class="c-nm"><button class="av-player-link" data-av-player-edit="p1">가상 강민<\/button><small class="av-yr">1학년<\/small><button type="button" class="av-grp-chip" data-av-grp="p1"[^>]*>A팀<i class="av-cv" aria-hidden="true"><\/i><\/button><small class="sub">1 · <button type="button" class="av-pos av-pos-chip gk" data-av-pos="p1"[^>]*>GK<i class="av-cv" aria-hidden="true"><\/i><\/button><\/small><\/td>/.test(h),'이름(학년 꼬리표는 CSS 가 숨긴다) 옆 조 칩 · 아래 번호 · 포지션');
   const ok=h.slice(0,h.indexOf('av-split-rest')),rest=h.slice(h.indexOf('av-split-rest'));
   assert.equal((ok.match(/class="av-ysub"/g)||[]).length,3,'운동 쪽 학년 줄 셋(1 · 2 · 미지정)');assert.equal((rest.match(/class="av-ysub"/g)||[]).length,0);
   assert.deepEqual([...rest.matchAll(/data-av-player-edit="(p\d)">[^<]*<\/button><small class="av-yr">(\d학년)/g)].map(m=>m[1]+':'+m[2]),['p2:1학년','p3:2학년'],'참여 못 함 쪽만 자리 옆 학년');
@@ -113,6 +113,38 @@ test('group chip: a button only for editors; picking writes p.grp through save()
   assert.equal(p2.grp,'A팀');assert.equal(c.st.saved,2);assert.equal(c.st.rendered,3);
   c.st.editable=false;c.st.picked=[];c.avGrpPick({dataset:{avGrp:'p1'}});assert.deepEqual(c.st.picked,[],'권한 없으면 고르개를 안 연다');assert.match(c.st.toasts.pop(),/권한/);
   assert.equal(c.avGrpChip(c.data.players[2]),'<span class="av-grp-chip ro">A팀</span>','권한 없으면 글자만');
+});
+
+/* 3.390 — 칩 꼬리(«누르면 고른다»는 꺾쇠)는 글꼴 글자가 아니라 그림이다. 전엔 글자 U+2304 — 앱 글꼴(Pretendard)에도 맥 기본 글꼴에도 없어
+   브라우저가 다른 글꼴에서 빌려 그렸고, 빌리기가 실패한 창에서는 «없는 글자» 상자(네모 안 물음표)가 됐다(사용자 12/1 «?는 왜 뜨는거야?»). */
+test('chip tails are drawn, not typed: no U+2304 in the three chips, one aria-hidden .av-cv before the closing tag, labels kept',()=>{
+  const c=ctx(),p1=c.data.players[0],G='\u2304',TAIL='<i class="av-cv" aria-hidden="true"></i>';
+  assert.equal(c.AV_CV,TAIL,'꼬리 마크업은 한 곳(AV_CV)');
+  const grp=c.avGrpChip(p1),pos=c.avPosChip(p1);
+  for(const [name,h] of [['조',grp],['포지션',pos]]){
+    assert.ok(!h.includes(G),name+' 칩에 U+2304 없음');
+    assert.ok(h.endsWith(TAIL+'</button>')&&h.split(TAIL).length===2,name+' 칩 끝에 꼬리 하나: '+h);
+    assert.ok(!/<span/.test(h),name+' 칩 안에 옛 글자 span 없음');
+  }
+  assert.ok(grp.includes('aria-label="가상 강민 조 고르기 — 지금 A팀">A팀'+TAIL),'조 칩 이름표 · 글 그대로');
+  assert.ok(pos.includes('aria-label="가상 강민 포지션 고르기 — 지금 GK">GK'+TAIL),'포지션 칩 이름표 · 글 그대로');
+  c.st.editable=false;
+  assert.ok(!c.avGrpChip(p1).includes('av-cv')&&!c.avPosChip(p1).includes('av-cv'),'권한 없으면(글자만) 꼬리도 없다');
+  /* 상태 단추 — scout.html 의 avEditButton 을 그대로 돌린다 */
+  const a=SC.indexOf('function avEditButton('),src=SC.slice(a,SC.indexOf('\nfunction ',a+10));
+  assert.ok(a>0&&!src.includes(G),'avEditButton 에 U+2304 없음');
+  const s=vm.createContext({esc,AV_CV:c.AV_CV,avRenderCache:{canEdit:true},avDayLabel:d=>d,avStateLabel:r=>r.s==='out'?'불참':'가능'});
+  vm.runInContext(src,s);
+  const on=s.avEditButton({id:'p1',name:'가상 강민'},DAY,{s:'out'});
+  assert.ok(on.endsWith('>불참'+TAIL+'</button>')&&!on.includes(G)&&on.includes('aria-label="가상 강민 '+DAY+' 불참 기록 수정"'),'상태 단추: 글 + 꼬리 · 이름표 그대로: '+on);
+  s.avRenderCache={canEdit:false};
+  const ro=s.avEditButton({id:'p1',name:'가상 강민'},DAY,{s:'out'});
+  assert.ok(ro.endsWith(' disabled>불참</button>')&&!ro.includes('av-cv'),'조회만이면 꼬리 없음: '+ro);
+  /* 모듈 전체에 그 글자가 없다 · 그림은 테두리 둘 + 글자색(currentColor) */
+  assert.ok(!AT.includes(G),'avail-table.js 에 U+2304 없음');
+  const rule=(AT.match(/#availView \.av-cv\{[^}]*\}/)||[''])[0];
+  assert.ok(/border:solid currentColor/.test(rule)&&/border-width:0 [\d.]+px [\d.]+px 0/.test(rule)&&/rotate\(45deg\)/.test(rule)&&/flex:none/.test(rule),'꼬리는 CSS 로 그린다: '+rule);
+  assert.ok(/\.av-grp-chip \.av-cv,[^{]*\.av-pos-chip \.av-cv\{color:var\(--gray,#646A73\)\}/.test(AT),'조 · 포지션 칩의 꼬리는 회색');
 });
 
 test('roster-audience avYearLead: daily table mode keeps the «가능 n / m명» text on a tr.av-ysub row',()=>{

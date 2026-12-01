@@ -91,7 +91,7 @@ async function open(frame){
   await frame.locator('#avDailyCard [data-av-st="p4"]').waitFor();
 }
 async function row(frame,pid){return frame.evaluate(pid=>{const p=data.players.find(x=>x.id===pid),b=document.querySelector('#avDailyCard [data-av-st="'+pid+'"]'),tr=b.closest('tr'),_s=b.scrollIntoView({block:'center'}),r=b.getBoundingClientRect(),ij=tr.querySelector('.c-ij'),ir=ij.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-  return {mem:p.status,until:p.statusUntil||'',now:plStatusOf(p),chip:b.textContent.replace(/[\s⌄]+/g,''),inj:ij.textContent.replace(/\s+/g,' ').trim(),rest:tr.classList.contains('rest'),
+  return {mem:p.status,until:p.statusUntil||'',now:plStatusOf(p),chip:b.textContent.replace(/\s+/g,''),inj:ij.textContent.replace(/\s+/g,' ').trim(),rest:tr.classList.contains('rest'),
     box:[Math.round(r.width),Math.round(r.height)],hit:!!(hit&&hit.closest('[data-av-st="'+pid+'"]')),injIn:ir.left>=0&&ir.right<=innerWidth+1,over:document.documentElement.scrollWidth-document.documentElement.clientWidth,
     runs:((data.meta.statusRuns||{})[pid]||[]).map(x=>x.s+':'+x.from+'~'+x.to)};},pid);}
 async function tomorrow(page,iso){await page.evaluate(({NOW,iso})=>localStorage.setItem(NOW,iso),{NOW,iso});await page.reload();const frame=await ready(page);await open(frame);return frame;}
@@ -133,7 +133,7 @@ try{
     await frame.evaluate(()=>{const set=(id,o)=>Object.assign(data.players.find(p=>p.id===id),o);set('p3',{grp:'A팀'});set('p4',{grp:'A팀'});set('p6',{grp:'A팀',status:'rest',statusUntil:stYmd()});save();renderAvail();});
     await frame.locator('#avDailyCard [data-av-st="p6"]').waitFor();
     const ord=await frame.evaluate(()=>{const grp=id=>data.players.find(p=>p.id===id).grp;
-      return [...document.querySelectorAll('#avDailyCard tr.av-pl')].filter(tr=>grp(tr.dataset.avPid)==='A팀').map(tr=>tr.querySelector('[data-av-st]').textContent.replace(/[\s⌄]+/g,''));});
+      return [...document.querySelectorAll('#avDailyCard tr.av-pl')].filter(tr=>grp(tr.dataset.avPid)==='A팀').map(tr=>tr.querySelector('[data-av-st]').textContent.replace(/\s+/g,''));});
     const rank=['가능','재활','부상','불참','휴식'],seq=ord.filter((s,i)=>s!==ord[i-1]);
     assert.deepEqual(seq,rank,'A팀 줄 차례: '+ord.join(','));
     assert.deepEqual(ord.map(s=>rank.indexOf(s)),ord.map(s=>rank.indexOf(s)).slice().sort((a,b)=>a-b),'차례가 뒤섞이지 않는다: '+ord.join(','));
