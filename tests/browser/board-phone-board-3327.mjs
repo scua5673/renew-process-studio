@@ -343,9 +343,13 @@ try{
   await f.locator('[data-phb="scene-dup"]').tap();m=await model(f);assert.deepEqual([m.doc.scenes.length,m.doc.at],[3,2]);
   /* 선수단 이름 */
   await ptr(f,[[m.doc.players[0].x,m.doc.players[0].y]]);await f.locator('#phbTok').waitFor({state:'visible'});
-  await f.locator('[data-phb="roster"]').tap();await f.waitForFunction(()=>/선수단/.test(document.getElementById('phbToast').textContent||''));
-  const rt=await toastText(f);m=await model(f);
-  if(/이름 \d+명/.test(rt))assert.ok(m.doc.players.filter(p=>p.team==='us'&&p.name).length>=1,'names came from the squad');
+  /* 3.393 — «선수 불러오기» 시트(가용인원)로 — 자세한 흐름은 phone-board-roster-3393 */
+  await f.locator('#phbTok [data-phb="roster"]').tap();
+  await f.waitForFunction(()=>!document.getElementById('phbRos').hidden||/선수단/.test(document.getElementById('phbToast').textContent||''));
+  if(await f.locator('#phbRos').isVisible()){
+    await f.locator('#phbRosGo').tap();await f.locator('#phbRos').waitFor({state:'hidden'});
+    m=await model(f);assert.ok(m.doc.players.filter(p=>p.team==='us'&&p.name).length>=1,'names came from the squad');
+  }
   if(await f.locator('#phbTok').isVisible())await f.locator('[data-phb="tok-ok"]').tap();
   await shot(page,'10-drill');
   /* 이미지로 보내기 — 공유가 없는 브라우저는 내려받기 */

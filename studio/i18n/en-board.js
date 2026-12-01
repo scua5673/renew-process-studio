@@ -504,3 +504,11 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{"넣을 훈련":"Drills to print",
 "하나 이상 골라야 인쇄합니다":"Pick at least one to print"},{"{}/{} · {}분":"{}/{} · {} min"},{});
+/* 3.393 — 폰보드 선수 불러오기 */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"선수 불러오기":"Load players","선수 불러오기 · 가용인원":"Load players · availability","불러오기":"Load","가능만":"Available only",
+"선수단이 바뀌었습니다. 다시 열어 주세요":"The squad changed. Please open it again"},
+{"{}월 {}일 가용인원 기준":"Availability on {}/{}","{}명 불러오기":"Load {}","선수 {}명을 넣었습니다":"Filled {} players","선수 {}명을 놓았습니다":"Placed {} players",
+"선수 {}명을 넣었습니다 · {}명은 자리가 없습니다":"Filled {} players · no spot for {}","선수 {}명을 놓았습니다 · {}명은 자리가 없습니다":"Placed {} players · no room for {}"});
