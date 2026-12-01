@@ -92,6 +92,52 @@
     if (!(t > 0)) return { x: center.x + ux * R, y: center.y + uy * R };
     return { x: tip.x - ux * t, y: tip.y - uy * t };
   }
+  // 3.391 — 로빙 곡선은 토큰 위로(제보 2c7a6efe «로빙패스는 화살표가 토큰보다 앞에 그려져야»). 공은 떠서 선수 위를 지나간다.
+  // 본문 drawingEl 이 로빙(d.front!==false)의 곡선 · 머리 · 선택 빛을 g.lob-air(누르기 없음)로 묶어 두면, 여기서 #lobFrontLayer
+  // (tokenLayer 바로 위 · 앞 글 층 아래)로 옮긴다. 그림 g(누르는 선 · 바닥 그림자 · 손잡이)는 drawLayer 제자리라
+  // 그림 차례(drawLayer 자식 = state.drawings) · 누르기 · 곡선 밑 선수 잡기 · 내보내기 경계는 그대로다.
+  // g 를 끄는 동안의 transform 과 투명도(op · 장면 사이 _fade)는 옮긴 묶음이 따라간다. «맨 뒤»는 d.front=false → 토큰 아래(예전 그림).
+  function lobFront(win) {
+    var doc = win.document, NS = 'http://www.w3.org/2000/svg', seen = null, mo = null;
+    function mirror(g, a) {
+      ['transform', 'opacity'].forEach(function (k) { var v = g.getAttribute(k); if (v == null) { if (a.hasAttribute(k)) a.removeAttribute(k); } else if (a.getAttribute(k) !== v) a.setAttribute(k, v); });
+      var st = g.style || {}, as = a.style; if (as) { if (as.display !== (st.display || '')) as.display = st.display || ''; if (as.visibility !== (st.visibility || '')) as.visibility = st.visibility || ''; }
+    }
+    function airOf(g) { for (var c = g.firstElementChild; c; c = c.nextElementSibling) if (c.classList && c.classList.contains('lob-air')) return c; return null; }
+    function place() {
+      var tl = doc.getElementById('tokenLayer'), P = tl && tl.parentNode; if (!P) return null;
+      var L = doc.getElementById('lobFrontLayer');
+      if (!L) { L = doc.createElementNS(NS, 'g'); L.setAttribute('id', 'lobFrontLayer'); L.setAttribute('pointer-events', 'none'); }
+      if (L.parentNode !== P || L.previousElementSibling !== tl) P.insertBefore(L, tl.nextSibling);
+      return L;
+    }
+    function watch(dl) {
+      if (seen === dl || typeof win.MutationObserver !== 'function') return;
+      if (!mo) mo = new win.MutationObserver(function (recs) {
+        var again = false;
+        recs.forEach(function (r) {
+          if (r.type !== 'attributes') { again = true; return; }
+          var a = r.target.__psLobAir; if (a && a.__psLobOf === r.target && a.parentNode && a.parentNode !== r.target) mirror(r.target, a);
+        });
+        if (again) sync();
+      });
+      mo.disconnect(); mo.observe(dl, { childList: true, subtree: true, attributes: true, attributeFilter: ['transform', 'opacity', 'style'] }); seen = dl;
+    }
+    function sync() {
+      var dl = doc.getElementById('drawLayer'), L = place(); if (!dl || !L) return;
+      watch(dl);
+      Array.prototype.slice.call(L.children).forEach(function (a) { var g = a.__psLobOf; if (!g || g.parentNode !== dl || g.__psLobAir !== a) L.removeChild(a); });   // 지워졌거나 새로 그려진 그림의 옛 곡선
+      var want = [];
+      Array.prototype.forEach.call(dl.children, function (g) {
+        var a = airOf(g); if (a) { a.__psLobOf = g; g.__psLobAir = a; }
+        a = g.__psLobAir; if (a && a.__psLobOf === g) { mirror(g, a); want.push(a); }
+      });
+      var same = L.children.length === want.length;
+      for (var i = 0; same && i < want.length; i++) if (L.children[i] !== want[i]) same = false;
+      if (!same) want.forEach(function (a) { L.appendChild(a); });   // 그림 차례 그대로
+    }
+    return { sync: sync, place: place, fail: null };   // fail = 마지막으로 던진 것(감싼 자리의 catch 가 적는다 — 시험 · 진단용)
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // 창 자리: 누른 점 오른쪽 아래, 화면을 벗어나면 안쪽으로
   function place(x, y, w, h, vw, vh) {
@@ -474,6 +520,13 @@
       var _el = win.drawingEl;
       if (typeof _el === 'function') win.drawingEl = function (d) { var g = _el.apply(this, arguments); try { if (g) g.__psD = d; } catch (_) {} return g; };
       try { var L = layer(), ds = draws(); if (L && L.children && L.children.length === ds.length) Array.prototype.forEach.call(L.children, function (g, i) { g.__psD = ds[i]; }); } catch (_) {}   // 부팅 중 그린 것
+      // 3.391 — 로빙 곡선을 토큰 위 층으로: 다 그린 뒤(renderDrawings · redrawOne) 곧바로 옮기고, 그리는 중 바뀐 그림은 drawLayer 지켜보기가.
+      // 층 자리는 tokenLayer 를 맨 뒤로 보낸 직후 부르는 _rotHandleOnTop 에서(renderTokens · renderDrawings 둘 다).
+      var lob = lobFront(win); win.__psLobFront = lob;
+      ['renderDrawings', 'redrawOne'].forEach(function (fn) { var f = win[fn]; if (typeof f === 'function') win[fn] = function () { var r = f.apply(this, arguments); try { lob.sync(); } catch (e) { lob.fail = e; } return r; }; });
+      var _top = win._rotHandleOnTop;
+      if (typeof _top === 'function') win._rotHandleOnTop = function () { try { lob.place(); } catch (e) { lob.fail = e; } return _top.apply(this, arguments); };
+      try { lob.sync(); } catch (e) { lob.fail = e; }
       carryWrap('removeDrawing'); carryWrap('deleteSelected');
       var _clip = win.tokClipCopy;
       if (typeof _clip === 'function') win.tokClipCopy = function () { cutting = true; try { Promise.resolve().then(function () { cutting = false; }); } catch (_) { cutting = false; } return _clip.apply(this, arguments); };
@@ -489,7 +542,7 @@
     return api;
   }
 
-  var api = { lineStyleOf: lineStyleOf, setLineStyle: setLineStyle, dashArray: dashArray, headFamily: headFamily, headDefault: headDefault, headShown: headShown, setHeadDefault: setHeadDefault, trimTip: trimTip, positionTexts:positionTexts,resetDrawings: resetDrawings, removeDrawings: removeDrawings, name: name, clampLw: clampLw, clampOp: clampOp, isRightClick: isRightClick, findDrawing: findDrawing, targets: targets, place: place, css: css, install: install };
+  var api = { lineStyleOf: lineStyleOf, setLineStyle: setLineStyle, dashArray: dashArray, headFamily: headFamily, headDefault: headDefault, headShown: headShown, setHeadDefault: setHeadDefault, trimTip: trimTip, lobFront: lobFront, positionTexts:positionTexts,resetDrawings: resetDrawings, removeDrawings: removeDrawings, name: name, clampLw: clampLw, clampOp: clampOp, isRightClick: isRightClick, findDrawing: findDrawing, targets: targets, place: place, css: css, install: install };
   if (typeof window !== 'undefined' && window.document) { try { install(window); } catch (_) {} }
   return api;
 });

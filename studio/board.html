@@ -4216,10 +4216,10 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.388"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.391"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-anim-pause.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.388"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-anim-pause.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.391"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script>
 "use strict";
 document.addEventListener("click",()=>{document.querySelectorAll(".cmenu-pop.on").forEach(p=>p.classList.remove("on"));document.querySelectorAll(".drill").forEach(d2=>d2.style.zIndex="");});
@@ -5943,7 +5943,7 @@ function zOrderItems(its,front){
   its.forEach(function(o){ var t=typeOfItem(o); if(t==="player"&&o.id!=null){ids.players[o.id]=1;tok=true;} else if(t==="equip"&&o.id!=null){ids.equipment[o.id]=1;tok=true;} else if(t==="ball"){ids.ball=true;tok=true;} else if(t==="drawing")drw=true; });
   if(!tok&&!drw)return false;
   pushUndo();
-  if(drw){ its.forEach(o=>{if(o.type==="text"){if(front)o.front=true;else delete o.front;}}); var arr=state.drawings,pick=arr.filter(function(o){return its.indexOf(o)>=0;}),rest=arr.filter(function(o){return its.indexOf(o)<0;}); arr.length=0; (front?rest.concat(pick):pick.concat(rest)).forEach(function(o){arr.push(o);}); }
+  if(drw){ its.forEach(o=>{if(o.type==="text"){if(front)o.front=true;else delete o.front;}else if(o.lob){if(front)delete o.front;else o.front=false;}}); var arr=state.drawings,pick=arr.filter(function(o){return its.indexOf(o)>=0;}),rest=arr.filter(function(o){return its.indexOf(o)<0;}); arr.length=0; (front?rest.concat(pick):pick.concat(rest)).forEach(function(o){arr.push(o);}); }
   if(tok){ _zOrderTokens(state,ids,front,true);
     try{ var ch=0;
       /* 지금 페이지의 장면은 snap 을 사본으로 갈아 끼운다 — 되돌리기 기록이 같은 snap 객체를 들고 있어, 제자리에서 고치면 ⌘Z 가 다른 장면을 못 되돌린다(2.975 와 같은 함정) */
@@ -6958,16 +6958,16 @@ function drawingEl(d){const g=el("g");const isSel=(sel&&sel.ref===d)||(typeof mu
   }else{_anchorPt(d,0);_anchorPt(d,1);   /* 2.719 — 토큰에 묶인 끝점은 토큰의 지금 자리 */
     const a0=d.pts[0],b0=d.pts[1]||d.pts[0],type=d.type;
     const canCurve=(type==="pass"||type==="run"||type==="line"||type==="dashline");
-    const _lob=(type==="pass"&&!!d.lob);                                // 2.902 — 로빙: 공중 곡선 + 바닥 그림자
+    const _lob=(type==="pass"&&!!d.lob),_lf=_lob&&d.front!==false;      // 2.902 — 로빙: 공중 곡선 + 바닥 그림자 · 3.391 _lf: 곡선은 토큰 위(lob-air → board-shape-menu.js)
     const cpt=canCurve?(d.pts[2]||(_lob?_lobCtrl(a0,b0):null)):null;      // 커브 제어점(있으면 곡선)
     /* 2.902 — 끝 모양(FmStadio 참고): 화살 · 막기(T자) · 원 · 없음. 지정이 없으면 직선·점선은 없음, 나머지는 화살(옛 자료 그대로). */
     const _hd=d.head||((type==="line"||type==="dashline")?"none":"arrow");
     /* 3.311 — 머리가 있는 끝이 토큰에 묶였거나(d.tk) 토큰 안이면 토큰 가장자리까지만 그린다(제보 dd59a8b4 «화살표 머리가 가려진다»). d.pts 는 그대로 — 핸들은 원래 자리. */
     const _tp=(i,pt,fr)=>{ if(_hd==="none"||!window.PSShapeMenu||!PSShapeMenu.trimTip)return pt; var id=d.tk&&d.tk[i],P=state.players||[],p=(id!=null)?P.find(q=>q.id===id):null; if(!p)p=P.find(q=>Math.hypot(q.x-pt.x,q.y-pt.y)<21*_tokScaleOf(q)+3); return p?PSShapeMenu.trimTip(pt,fr,p,21*_tokScaleOf(p),3):pt; };
-    const b=_tp(1,b0,cpt||a0),a=d.head2?_tp(0,a0,cpt||b0):a0;
+    const b=_tp(1,b0,cpt||a0),a=(d.head2||_lf)?_tp(0,a0,cpt||b0):a0;
     const _pd=cpt?`M ${a.x} ${a.y} Q ${cpt.x} ${cpt.y} ${b.x} ${b.y}`:`M ${a.x} ${a.y} L ${b.x} ${b.y}`;
-    const _tan=cpt||a;                                                 // 끝 화살표 각도: 곡선이면 제어점→끝점 접선
-    if(isSel)g.appendChild(el("path",{d:_pd,fill:"none",stroke:"#ffd60a","stroke-width":9,opacity:".55","stroke-linecap":"round","stroke-linejoin":"round"}));
+    const _tan=cpt||a,G=_lf?el("g",{"class":"lob-air","pointer-events":"none"}):g;   // 끝 화살표 각도: 곡선이면 제어점→끝점 접선
+    if(isSel)G.appendChild(el("path",{d:_pd,fill:"none",stroke:"#ffd60a","stroke-width":9,opacity:".55","stroke-linecap":"round","stroke-linejoin":"round"}));
     if(_lob){ g.appendChild(el("line",{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:"rgba(0,0,0,.58)","stroke-width":(5.5*LW).toFixed(1),"stroke-linecap":"round","class":"lob-shadow"}));
       g.appendChild(el("ellipse",{cx:b.x,cy:b.y,rx:7,ry:7,fill:"rgba(0,0,0,.32)","class":"lob-shadow"})); }
     if(type==="dribble"){
@@ -6981,10 +6981,11 @@ function drawingEl(d){const g=el("g");const isSel=(sel&&sel.ref===d)||(typeof mu
       /* 2.681 — 선 모양: 둥근 점선(dot)은 어느 선에도, 점선(dash)은 실선 계열에 */
       if(d.dot){at["stroke-dasharray"]="0.1 "+(12*LW).toFixed(1);at["stroke-linecap"]="round";}
       else if(d.dash&&type!=="dashline"&&type!=="run"){at["stroke-dasharray"]=(11*LW)+" "+(8*LW);}
-      g.appendChild(el("path",at));}
+      G.appendChild(el("path",at));}
     /* 화살촉 크기·각도를 선 굵기와 분리한다. 굵기를 바꾸거나 길게 그려도 같은 모양을 유지한다. */
-    _drawHeadAt(g,_hd,b,_tan,C,LW);
-    if(d.head2)_drawHeadAt(g,_hd,a,cpt||b,C,LW);   /* 2.980 — 양쪽: 시작 쪽에도 같은 모양(↔ · ├─┤) */
+    _drawHeadAt(G,_hd,b,_tan,C,LW);
+    if(d.head2)_drawHeadAt(G,_hd,a,cpt||b,C,LW);   /* 2.980 — 양쪽: 시작 쪽에도 같은 모양(↔ · ├─┤) */
+    if(G!==g)g.appendChild(G);
     g.appendChild(el("path",{d:_pd,fill:"none",stroke:"#000","stroke-width":22,opacity:"0","pointer-events":"stroke"}));
     if(isSel){                                   // 끝점 핸들 — 끌어서 기울기·길이 조절
       [a0,b0].forEach((pt,idx)=>{   /* 3.311 — 핸들은 자료의 끝점(토큰 가운데)에 */
