@@ -18,3 +18,11 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "주간 부하":"Weekly load","빈 세션":"Incomplete sessions","가장 높은 날":"Highest day","RPE나 시간이 빈 세션":"Session missing RPE or time","분 –":"min –","회복":"Recovery",
 "RPE × 분 · 경기 기준(MD)":"RPE × min · by match day (MD)","RPE × 분":"RPE × min","계획만":"Planned"
 },{"부하 {}":"Load {}","낮음 ~{}":"Low ~{}","보통 {}–{}":"Moderate {}–{}","높음 {}–{}":"High {}–{}","매우 높음 {}+":"Very high {}+"},{});
+/* 3.394 — 세션 채우기 «＋ 블록»의 «보관함» 묶음(schedule-lib-page.js) */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"찾는 훈련이 없습니다":"No matching drills","보관함에 훈련이 없습니다":"No drills in the vault yet",
+"한 장을 누르면 그 훈련만 쌓습니다":"Tap a page to add just that drill","보관함에서 찾기 · 이름 · 폴더 · 태그":"Search the vault · name · folder · tag",
+"보관함에서 이 훈련을 찾지 못했습니다":"This drill is no longer in the vault","· 시간을 정해 주세요":"· set the time"},
+{"{}{} 쌓기":"Add {}{}","· 주제 {}":"· topic {}","«{}» 쌓았습니다{}{}":"Added «{}»{}{}"});
