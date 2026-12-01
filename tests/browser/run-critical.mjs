@@ -13,7 +13,14 @@ const suites={
     'board-player-eye','vault-browse','patternbook','textbook-midfield'],
   /* 2.991 — board 가 25개로 늘어 WebKit 잡이 14~15분 걸렸고, release-gate 를 12분만 기다리는 Netlify 게시(scripts/verify-release.mjs)가
      staging 마다 멈췄다. 같은 테스트를 시간(WebKit 실측)으로 둘에 나눠 CI 가 나란히 돌린다 — board: 판·보관함 / board2: 애니메이션·내보내기·미팅·패턴북 등. */
-  board:['gamemodel-sync','board-depth','board-palette-colors','vault-board-isolation','vault-board-draft','vault-bridge-3317','board-rescue-3278','board-fmstadio','board-fmstadio2','board-jersey','board-edit-view','board-kit-preview','board-kit-more','board-savebar','board-vault-save','vault-folder-delete','vault-folder-visibility','team-library-load','gamemodel-vault-import','board-new-board','board-settings-strip','board-look-per-work','board-3d-default','board-3d-look','board-stadium-ground','board-3d-marquee','board-3d-ipad-safe','board-editor-flat','board-settings-hierarchy','board-full-name','team-load-position','team-photo-crop','shape-menu-3141','board-popups-3141'],
+  board:['gamemodel-sync','board-depth','board-palette-colors','board-fmstadio','board-fmstadio2','board-jersey','board-edit-view','board-kit-preview','board-kit-more','team-library-load','board-settings-strip','board-3d-default','board-3d-look','board-stadium-ground','board-3d-marquee','board-3d-ipad-safe','board-editor-flat','board-settings-hierarchy','board-full-name','team-load-position','team-photo-crop','shape-menu-3141','board-popups-3141'],
+  /* 2026-12-01(판 번호 없음 — 시험 묶음만) — 웹킷 board 잡이 20분 한도에 닿았다: 48개의 시험 시간 합이 실행기에 따라 13.2 ~ 19.4분(11/27 뒤 29번 중 10번이 18분 넘김),
+     PR #992 CI 에서는 48개가 다 통과하고도 잡이 20분 2초에 취소돼 release-gate 가 빨강. 한도를 올리지 않고(Netlify 짓기는 18분쯤에 끊긴다) 보관함 · 초안 · 저장 길 14개
+     (웹킷 중앙값 합 6.0분)를 board3 으로 뗐다 — 같은 29번에 대입하면 board 잡 15.8 → 9.9분(가장 느린 실행 20.0 → 12.7) · board3 잡 6.6분(가장 느린 실행 7.9).
+     ⚠ 이 계정이 동시에 돌리는 잡은 20개다(로그 실측 — 넘으면 남은 잡이 줄을 선다). regression 1 + 크로미움 9 + 웹킷 10 = 20 이라 board3 은 웹킷만 따로 돌고,
+     크로미움은 board 잡이 PS_TEST_GROUP=board,board3 으로 같이 돈다(.github/workflows/storage-safety.yml 의 include — 크로미움 board 는 예전처럼 14.5분).
+     새 보관함 · 초안 · 저장 시험은 board3 에. 묶음을 더 나누기 전에 잡 수부터 본다(tests/ci-browser-matrix.test.cjs 가 20 을 지킨다). */
+  board3:['gamemodel-vault-import','vault-board-isolation','vault-board-draft','vault-bridge-3317','board-rescue-3278','board-savebar','board-vault-save','vault-folder-delete','vault-folder-visibility','board-new-board','board-look-per-work'],
   board2:['board-pitch-all-pages','player-eye-renderer','meeting-work-pages','meeting-formation','meeting-new-look','meeting-view-3130','meeting-pitch-pick','board-quick-export','board-pdf-save-3204','board-import-safe-3123','board-vault-pages-3137','team-load-all-scenes','page-switch-play','anim-erase-export','anim-export-once','meeting-names-video','meeting-upgrade','gamemodel-anim','gamemodel-attach-pages','board-feedback-2975','anim-all-pages','anim-photo-pages','anim-photo-missing','anim-export-fit','anim-orient','shaper-ball','phone-page-strip','vault-phone-view-3134','rondo-grid','board-pitch-photo','board-shortcuts-3143','board-text-polish','board-reports-3254','board-grass-mow-3255'],
   identity:['board-open-chooser-3297','session-team-picker','month-quick-detail','admin-content-play','admin-user-made','admin-safety','board-boot','cache-wait','admin-errors','service-worker-update','update-notice','account-team-switch','workspace-held-review-3146','workspace-guard-storage','workspace-late-save','workspace-board-draft','mobile-oauth-recovery','schedule-phone','phone-app-more','board-settings-manual','year-weekdays'],
   storage:['storage-conditional','items-stale-round-block','storage-optimize-coalesce','svg-guard','storage-safety','personal-docs-sync','library-insert-ack','library-read-revision','team-library','private-board-isolation','board-guest-save','roster-main-save','scout-unread-roster','roster-storage-failure-3144','autosave-journal-recovery','letter-pack','vault-file-import','community-process','letter-social','community-quality','community-elmiha','community-board','community-view-look','community-library','community-detail','community-cards','vault-examples','warm-tabs','thumb-diet','phone-boot-vault','vault-open-memory','match-wait-schedule-quota','match-mirror-quota-recovery','process-save-quota','sync-stall-report','crash-breadcrumb','storage-kept-prune'],
@@ -44,15 +51,15 @@ suites.board2.push('board-training-edit','meeting-cover','meeting-reserve','meet
 suites.board2.push('meeting-slide-transition');   /* 3.256 — 미팅 슬라이드 넘김: 같은 팀 · 번호만 잇기 · 넘기는 중 저장 막기 */
 suites.board2.push('meeting-page-flip-3369');   /* 3.369 — 미팅 «페이지 보기» 넘길 때 깜빡임: 틀을 다시 싣지 않고 같은 문서에서 바꾼다 */
 suites.board.push('board-flat-turf-3263');   /* 3.263 — 평면 잔디: 잎결 · 실사 잔디 줄 약 4m · 가로 · 세로 · 운동장 카드마다(board2 웹킷은 20분 한도에 닿아 board 로) */
-suites.board.push('board-page-thumb-diet-3288');   /* 3.288 — 페이지 장면 썸네일은 저장으로 나가는 사본에서만 뗀다 · 다시 열면 장면 줄이 다시 그린다(제보 de2e508c) */
+suites.board3.push('board-page-thumb-diet-3288');   /* 3.288 — 페이지 장면 썸네일은 저장으로 나가는 사본에서만 뗀다 · 다시 열면 장면 줄이 다시 그린다(제보 de2e508c) */
 suites.board.push('team-load-team34-3288');   /* 3.288 — 저장 팀을 팀 3 · 4 에도(제보 29c97fc5): 자리 그대로 · 남는 선수와 판에 없는 팀은 대기 줄 둘째 줄 · 다른 팀을 덮지 않는다 */
 suites.selection.push('board-more-teams-3294');   /* 3.294 — 팀 추가: 팀 넷 + «팀 추가» → 팀 10까지 두 줄 · 쓰는 만큼만(저장 → 새로고침) · 새 팀 색 · 유니폼 · 그림 · 저장 팀 불러오기 · «한 번에 놓기»가 겹치지 않는다 */
 suites.selection.push('board-quick-depth-3300');   /* 3.300 — 휴대폰 빠른 보드: 포메이션 · 선수단 순서 · 자리 시트 · 붙여넣기 → 보관함 작전판(뒤 순번 depth) → 보기 · 이름 고치기 · 쓰던 보드 이어서 · 아이패드 같은 판 */
 suites.selection.push('board-phone-board-3327');   /* 3.320 — 폰보드: 폰 아래 메뉴 탭 · 세로 편집기 · 보관함 작전판(phone 표시 · «폰보드» 칩) · 다시 고치기 · 아이패드엔 탭 없음 */
 suites.selection.push('board-vision-carry-3271','board-position-direct-3271');   /* 3.271 — 시야 · 시선은 이 페이지에만 + 이 장면부터 뒤로(756c0a48) · 오른쪽 클릭 창의 포지션(0033117a) */
 suites.board.push('board-page-undo-3271');
-suites.board.push('board-draft-divergent-3302');   /* 3.302 — 초안의 두 사본이 달라도 편집이 저장되고 알약이 뜨지 않는다 · 두 사본은 보관 키에 그대로 · 보관 실패면 예전처럼 막음 · 저장 뒤 알약 걷힘 */
-suites.board.push('board-draft-two-window-3336');   /* 3.336 — 같은 계정 창 둘: 다른 창이 초안 칸을 고친 뒤에도 이 창의 편집이 저장되고 새 판 적용 장벽이 막히지 않는다 · 다른 창의 초안은 보관 키에 그대로 */
+suites.board3.push('board-draft-divergent-3302');   /* 3.302 — 초안의 두 사본이 달라도 편집이 저장되고 알약이 뜨지 않는다 · 두 사본은 보관 키에 그대로 · 보관 실패면 예전처럼 막음 · 저장 뒤 알약 걷힘 */
+suites.board3.push('board-draft-two-window-3336');   /* 3.336 — 같은 계정 창 둘: 다른 창이 초안 칸을 고친 뒤에도 이 창의 편집이 저장되고 새 판 적용 장벽이 막히지 않는다 · 다른 창의 초안은 보관 키에 그대로 */
 suites.board.push('board-train-grid-3338');   /* 3.338 — 훈련 격자: 운동장 가운데 기준 · 칸이 딱 맞게(11인제 · 8인제 · 운동장 여럿은 카드마다) · 격자 자석은 그 카드 칸 · 선 골대(둥근 ㄷ 자 · 망 없음 · 3D 입구 여섯) · 내보내기 */
 suites.board.push('multipitch-fit-3340');   /* 3.340 — 운동장 여럿 «모양 그대로»(B안): 옛 판(표식 없음)은 예전 배치 · 선수 그대로 · 같은 개수를 다시 누르면 새 배치 + 되돌리기 · 2 · 3 · 4 · 6 × 규격 셋 실제 비율 · 판 안 · 예전보다 큼 · 가로 카드 골대 좌 · 우(3D 바깥 · 높이) · 세로 판 · 왕복 · 내보내기 · 훈련 격자 · 3D 띠 — 데스크톱 · 아이패드 · 폰 */
 suites.board.push('print-pick-3381');   /* 3.381 — 보관함 훈련 파일 PDF «넣을 훈련» 줄: 끄면 종이에서 빠지고 번호는 파일 순서 · 한 장에 N개 · 마지막 하나 · 모두 · PDF 쪽 수 · 다시 열면 전부 · 세 폭 */
@@ -112,9 +119,10 @@ const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스�
    Chromium 을 한 번 더 돌릴 뿐이라, WebKit 잡에서는 건너뛰고 그렇다고 적는다 — Chromium 잡이 그대로 지킨다. */
 // community-library exercises desktop Chromium and phone/tablet WebKit in one run.
 const CHROMIUM_ONLY=new Set(['player-eye-renderer','guidance','quiet-entry','training-context','community-library','community-detail','community-cards']);
-const group=process.env.PS_TEST_GROUP||'all',engines=(process.env.PS_BROWSER_ENGINE||'chromium,webkit').split(',');
-if(group!=='all'&&!suites[group])throw Error('Unknown browser test group: '+group);
-const tests=group==='all'?Object.values(suites).flat():suites[group],results=[];
+/* PS_TEST_GROUP 은 쉼표로 여럿을 받는다(board,board3) — CI 의 크로미움 board 잡이 그렇게 돈다(위 board3 주석). 차례는 적은 그대로. */
+const group=process.env.PS_TEST_GROUP||'all',groups=group.split(','),engines=(process.env.PS_BROWSER_ENGINE||'chromium,webkit').split(',');
+if(group!=='all')for(const g of groups)if(!suites[g])throw Error('Unknown browser test group: '+g);
+const tests=group==='all'?Object.values(suites).flat():groups.flatMap(g=>suites[g]),results=[];
 for(const engine of engines){
   if(!['chromium','webkit'].includes(engine))throw Error('Unknown browser engine: '+engine);
   for(const test of tests){
@@ -130,6 +138,6 @@ for(const engine of engines){
   }
 }
 fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
-fs.writeFileSync(path.join(root,'test-results',`critical-${group}-${engines.join('-')}.json`),JSON.stringify(results,null,2));
+fs.writeFileSync(path.join(root,'test-results',`critical-${groups.join('+')}-${engines.join('-')}.json`),JSON.stringify(results,null,2));
 if(results.some(r=>!r.passed))process.exitCode=1;
 suites.entry.push('gamemodel-sheet-3368');   /* 3.368 — 보관함 게임모델 «한 장에서 고르기»: 고르기 · 직접 쓰기 · 다시 고르기 · 자세히 · 세 폭 · 팀 판 그대로 */
