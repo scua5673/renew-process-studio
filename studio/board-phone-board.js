@@ -80,6 +80,37 @@
   function slotNum(form,i){var a=NUMS[form];return String(a&&a[i]!=null?a[i]:i+1);}
   /* 새로 놓는 선수 — 그 팀이 아직 안 쓴 가장 작은 번호. 1(골키퍼 색)은 그 팀의 첫 선수일 때만 */
   function freeNum(players,team){var used={},any=false;players.forEach(function(q){if(q.team===team){used[String(q.num)]=1;any=true;}});for(var n=any?2:1;n<100;n++)if(!used[String(n)])return String(n);return '';}
+  /* 3.393 선수 불러오기 — 고른 선수단 선수(sel:[{id,name,no,pos}] · 선수단 차례)를 우리 팀에.
+     우리 팀 토큰이 있으면 그 자리에 이름만(번호는 자리 번호 그대로): 등번호가 같은 토큰 먼저 → 번호 1 토큰엔 골키퍼 → 남은 자리는 차례로(필드 먼저).
+     못 채운 토큰은 이름을 비운다(명단 교체 — 빠진 선수 이름이 남지 않게). 우리 팀 토큰이 없으면(훈련 판) 아래쪽부터 다섯씩 줄지어 새로 놓는다 */
+  function rosGK(pos){return /GK|GOALKEEPER|골키퍼|키퍼/.test(String(pos||'').toUpperCase());}
+  function rosterPlan(doc,sel){
+    var sp=specOf(doc.n),us=doc.players.filter(function(q){return q.team==='us';}),set={},used={},add=[],n=0;
+    sel=(sel||[]).filter(function(r){return r&&clean(r.name);});
+    function take(ok){for(var i=0;i<sel.length;i++)if(!used[sel[i].id]&&ok(sel[i])){used[sel[i].id]=1;return sel[i];}return null;}
+    function give(q,r){if(r){set[q.id]=clean(r.name);n++;}}
+    if(us.length){
+      us.forEach(function(q){give(q,take(function(r){return r.no!==''&&r.no!=null&&String(r.no)===String(q.num);}));});
+      us.forEach(function(q){if(set[q.id]==null&&String(q.num)==='1')give(q,take(function(r){return rosGK(r.pos);}));});
+      us.filter(function(q){return String(q.num)!=='1';}).concat(us.filter(function(q){return String(q.num)==='1';})).forEach(function(q){
+        if(set[q.id]==null)give(q,take(function(r){return !rosGK(r.pos);})||take(function(){return true;}));
+      });
+      us.forEach(function(q){if(set[q.id]==null)set[q.id]='';});
+    }else{
+      var room=Math.max(0,MAX_PLAYERS-doc.players.length),list=sel.slice(0,room),cols=Math.min(5,list.length)||1,gx=sp.w/(cols+1),gy=sp.w*0.19,id=nextId(doc),nums={};
+      doc.players.forEach(function(q){if(q.team==='us')nums[String(q.num)]=1;});
+      list.forEach(function(r,i){
+        used[r.id]=1;n++;
+        var no=cleanNum(r.no),k;
+        if(!no||nums[no]){no='';if(rosGK(r.pos)&&!nums['1'])no='1';else for(k=2;k<100;k++)if(!nums[String(k)]){no=String(k);break;}}
+        nums[no]=1;
+        var x=gx*(i%cols+1),y=sp.h-sp.w*0.1-Math.floor(i/cols)*gy;
+        if(sp.grid){x=Math.round(x*2)/2;y=Math.round(y*2)/2;}
+        add.push({id:id++,team:'us',num:no,name:clean(r.name),x:r2(bound(x,0,sp.w)),y:r2(bound(y,0,sp.h))});
+      });
+    }
+    return {set:set,add:add,n:n,left:sel.filter(function(r){return !used[r.id];}).length};
+  }
   var KINDS=['run','pass','dribble'],CURVE={run:1,pass:1},TEAM={us:'blue',op:'red',ne:'yellow'},SIDE={blue:'us',red:'op',yellow:'ne'};   /* ne = 중립(조끼 노랑 · 큰 작전판 팀 3) */
   /* 토큰 크기 다섯 단계(사용자 «토큰크기 조절할 수 있게») — 문서의 tok(1~5 · 3 이 처음 값), 보관함 항목엔 phone.tok 과 판의 tokenScale 로 */
   var TOKF=[0.72,0.86,1,1.15,1.3],TOK0=3,TOK_BASE=0.8;
@@ -534,6 +565,13 @@
     '#psPhoneBoard .phb-opt i.cn{background:var(--phb-cone);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}'+
     '#psPhoneBoard .phb-opt svg{width:30px;height:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}'+
     '#psPhoneBoard .phb-hint{font-size:12px;color:var(--phb-dim);padding:0 2px}'+
+    '#psPhoneBoard .phb-roshead{display:flex;align-items:center;justify-content:space-between;gap:8px}#psPhoneBoard .phb-roshead .phb-btn{min-height:36px;padding:0 10px;font-size:13px}'+
+    '#psPhoneBoard .phb-rosl{display:flex;flex-direction:column;max-height:36vh;min-height:88px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--phb-line);border-radius:10px}'+
+    '#psPhoneBoard .phb-ros{flex:none;display:grid;grid-template-columns:22px 30px minmax(0,1fr) auto auto;gap:8px;align-items:center;width:100%;min-height:46px;padding:4px 12px;border:0;border-top:1px solid var(--phb-line);background:transparent;text-align:left;font-size:14px}'+
+    '#psPhoneBoard .phb-ros:first-child{border-top:0}#psPhoneBoard .phb-ros b{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}#psPhoneBoard .phb-ros .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}#psPhoneBoard .phb-ros .ps{font-size:12px;color:var(--phb-dim)}'+
+    '#psPhoneBoard .phb-ros i{display:block;width:20px;height:20px;border:1.5px solid var(--phb-dim);border-radius:6px}#psPhoneBoard .phb-ros[aria-pressed="true"] i{border-color:var(--phb-act);background:var(--phb-act) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 20 20%27%3E%3Cpath d=%27M5 10.5l3.2 3.2L15 7%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/18px no-repeat}'+
+    '#psPhoneBoard .phb-ros em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--phb-fill);color:var(--phb-dim)}#psPhoneBoard .phb-ros em.st-injury{background:#FDE7E7;color:#B42318}#psPhoneBoard .phb-ros em.st-rehab{background:#FEF0C7;color:#93590B}'+
+    '#psPhoneBoard .phb-ros.off:not([aria-pressed="true"]) .nm,#psPhoneBoard .phb-ros.off:not([aria-pressed="true"]) b{opacity:.5}'+
         '#psPhoneBoard .phb-size{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--phb-dim)}#psPhoneBoard .phb-size b{min-width:18px;text-align:center;color:var(--phb-ink);font-size:14px;font-variant-numeric:tabular-nums}'+
     '#psPhoneBoard .phb-size button{width:44px;height:44px;border:1px solid var(--phb-line);border-radius:12px;background:var(--phb-fill);color:var(--phb-ink);font-size:20px;font-weight:600;line-height:1;padding:0}#psPhoneBoard .phb-size button:disabled{opacity:.35}'+
     '#psPhoneBoard .phb-dock{flex:none;position:relative;z-index:1;background:var(--phb-surface);border-top:1px solid var(--phb-line);box-shadow:0 -6px 18px rgba(16,24,40,.12)}'+
@@ -656,7 +694,7 @@
           '<label class="phb-fld"><span>번호</span><input id="phbNum" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></label>'+
           '<label class="phb-fld"><span>이름</span><input id="phbNm" type="text" maxlength="'+NAME_LEN+'" autocomplete="off"></label>'+
           '<div class="phb-fld"><span>크기</span><span class="phb-size" role="group" aria-label="토큰 크기 · 모든 선수"><button type="button" data-phb="tok" data-v="-1" aria-label="토큰 작게">−</button><b id="phbTokN"></b><button type="button" data-phb="tok" data-v="1" aria-label="토큰 크게">＋</button><span>모든 선수</span></span></div>'+
-          '<button type="button" class="phb-btn" data-phb="roster">선수단 이름 넣기 · 우리 팀 전체</button>'+
+          '<button type="button" class="phb-btn" data-phb="roster">선수 불러오기 · 가용인원</button>'+
           '<div class="phb-end"><button type="button" class="phb-btn phb-txt" data-phb="tok-del">이 선수 지우기</button><button type="button" class="phb-btn phb-pri" data-phb="tok-ok">확인</button></div></div></div>'+
         '<div class="phb-shade" id="phbScene" hidden><div class="phb-sheet"><h3 id="phbSceneH"></h3>'+
           '<div id="phbDurBox"><p class="phb-cap">앞 장면에서 여기까지</p><div class="phb-opts" id="phbDur"></div></div>'+
@@ -666,6 +704,12 @@
           '<label><p class="phb-cap">방법</p><textarea id="phbMethod" maxlength="'+NOTE_LEN+'"></textarea></label>'+
           '<label><p class="phb-cap">코칭 포인트</p><textarea id="phbCoach" maxlength="'+NOTE_LEN+'"></textarea></label>'+
           '<div class="phb-end"><button type="button" class="phb-btn" data-phb="note-cancel">취소</button><button type="button" class="phb-btn phb-pri" data-phb="note-ok">확인</button></div></div></div>'+
+        '<div class="phb-shade" id="phbRos" hidden><div class="phb-sheet"><h3>선수 불러오기</h3><p class="phb-hint" id="phbRosDay"></p>'+
+          '<div id="phbRosGrpBox"><p class="phb-cap">조</p><div class="phb-opts" id="phbRosGrp"></div></div>'+
+          '<div><p class="phb-cap">상태</p><div class="phb-opts" id="phbRosAv"></div></div>'+
+          '<div class="phb-roshead"><p class="phb-cap" id="phbRosCnt"></p><span><button type="button" class="phb-btn phb-txt" data-phb="ros-all">모두</button><button type="button" class="phb-btn phb-txt" data-phb="ros-none">없음</button></span></div>'+
+          '<div class="phb-rosl" id="phbRosList"></div>'+
+          '<div class="phb-end"><button type="button" class="phb-btn" data-phb="ros-cancel">취소</button><button type="button" class="phb-btn phb-pri" data-phb="ros-go" id="phbRosGo"></button></div></div></div>'+
         '<div class="phb-shade" id="phbAsk" hidden><div class="phb-sheet"><h3>저장하지 않은 판이 있습니다</h3><p class="phb-hint" id="phbAskMsg"></p>'+
           '<div class="phb-end"><button type="button" class="phb-btn" data-phb="ask-drop">버리기</button><button type="button" class="phb-btn phb-pri" data-phb="ask-keep">계속 만들기</button></div></div></div>'+
         '<div class="phb-toast" id="phbToast" role="status" hidden></div>'+
@@ -707,7 +751,7 @@
     }
     /* ── 화면 바꾸기 ── */
     function show(scr){if(scr!=='edit')setFull(false);M.scr=scr;$('phbHome').hidden=scr!=='home';$('phbEdit').hidden=scr!=='edit';}
-    function hideSheets(){['phbNew','phbTok','phbScene','phbAsk','phbNote'].forEach(function(id){$(id).hidden=true;});}
+    function hideSheets(){['phbNew','phbTok','phbScene','phbAsk','phbNote','phbRos'].forEach(function(id){$(id).hidden=true;});}
     function quick(){var Q=win.PSQuickDepth;return Q&&typeof Q.open==='function'?Q:null;}
     /* 뎁스 차트(예전 «빠른 보드», board-quick-depth.js) — 폰보드의 한 종류. 그 창을 이 덮개 위에 띄우고, 저장하면 목록으로 돌아온다 */
     function openQuick(d){
@@ -763,7 +807,7 @@
       var s='',sub=$('phbSub'),two=false;
       if(M.tool==='put'){
         two=true;
-        s='<div class="phb-subrow">'+[['us','우리','us'],['op','상대','op'],['ne','중립','ne'],['ball','공','bl']].map(function(x){return '<button type="button" class="phb-opt" data-phb="put" data-v="'+x[0]+'" aria-pressed="'+(M.put===x[0])+'"><i class="'+x[2]+'"></i><span>'+x[1]+'</span></button>';}).join('')+'</div>'+
+        s='<div class="phb-subrow">'+[['us','우리','us'],['op','상대','op'],['ne','중립','ne'],['ball','공','bl']].map(function(x){return '<button type="button" class="phb-opt" data-phb="put" data-v="'+x[0]+'" aria-pressed="'+(M.put===x[0])+'"><i class="'+x[2]+'"></i><span>'+x[1]+'</span></button>';}).join('')+'<button type="button" class="phb-opt" data-phb="roster" aria-label="선수 불러오기"><span>불러오기</span></button></div>'+
           '<div class="phb-eqs" role="group" aria-label="장비">'+EQ.map(function(k){var v=eqVal(k);return '<button type="button" class="phb-eq" data-phb="put" data-v="'+v+'" aria-pressed="'+(M.put===v)+'" aria-label="'+EQ_LB[k]+'" title="'+EQ_LB[k]+'"><svg viewBox="-24 -18 48 36" aria-hidden="true" style="color:'+(k==='goalH'||k==='minigoal'?'#3a4250':EQ_COL[k])+'">'+(k==='cone'?CONE:eqArt(k,{equip:gfn('equipSVGInner')}))+'</svg></button>';}).join('')+'</div>';
       }
       else if(M.tool==='line')s=[['run','이동','M1 5H29" stroke-dasharray="4 3'],['pass','패스','M1 5H29'],['dribble','드리블','M1 5L4 2 8 8 12 2 16 8 20 2 24 8 27 5H29']].map(function(x){return '<button type="button" class="phb-opt" data-phb="line" data-v="'+x[0]+'" aria-pressed="'+(M.line===x[0])+'"><svg viewBox="0 0 30 10" aria-hidden="true"><path d="'+x[2]+'"/></svg><span>'+x[1]+'</span></button>';}).join('');
@@ -986,23 +1030,50 @@
       img.onerror=function(){toast('그림을 만들지 못했습니다');};
       img.src=url;
     }
-    /* ── 선수단 이름 넣기(우리 팀 전체) — 등번호가 같은 선수 먼저, 남은 자리는 선수단 차례로. 선수단 자료는 읽기만 ── */
-    function rosterNames(){
+    /* ── 선수 불러오기(3.393) — 선수단을 오늘 가용인원과 함께 보이고(큰 작전판 «명단 불러오기»와 같은 셈 PSBoardScoutImport.dayState),
+       고른 선수를 우리 팀에(rosterPlan). 선수단 자료는 읽기만 · 조건은 창 메모리에만(새 저장 키 없음) ── */
+    function ymd(){try{if(typeof win.todayStr==='function'){var t=String(win.todayStr());if(/^\d{4}-\d{2}-\d{2}$/.test(t))return t;}}catch(e){note(e);}var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+    function rosPool(){var R=M.ros;return R.rows.filter(function(r){return R.grp==='__none'?!r.status:(!R.grp||r.status===R.grp);});}
+    function rosReset(){var R=M.ros;R.sel={};rosPool().forEach(function(r){if(R.avail==='all'||r.availability==='ok')R.sel[r.id]=1;});}
+    function renderRos(){
+      var R=M.ros,pool=rosPool(),cnt={},n=0,S=win.PSBoardScoutImport,ST=S&&S.STATES||{};
+      $('phbRosDay').textContent=(+R.day.slice(5,7))+'월 '+(+R.day.slice(8,10))+'일 가용인원 기준';
+      $('phbRosGrpBox').hidden=R.groups.length<2;
+      $('phbRosGrp').innerHTML=[['','전체']].concat(R.groups.map(function(g){return [g,R.labels[g]||g];})).map(function(x){return '<button type="button" class="phb-opt" data-phb="ros-grp" data-v="'+esc(x[0])+'" aria-pressed="'+(R.grp===x[0])+'">'+esc(x[1])+'</button>';}).join('');
+      $('phbRosAv').innerHTML=[['ok','가능만'],['all','전부']].map(function(x){return '<button type="button" class="phb-opt" data-phb="ros-av" data-v="'+x[0]+'" aria-pressed="'+(R.avail===x[0])+'">'+x[1]+'</button>';}).join('');
+      pool.forEach(function(r){cnt[r.availability]=(cnt[r.availability]||0)+1;if(R.sel[r.id])n++;});
+      $('phbRosCnt').textContent=['ok','injury','rehab','out','rest'].filter(function(k){return k==='ok'||cnt[k];}).map(function(k){return (ST[k]||k)+' '+(cnt[k]||0);}).join(' · ');
+      $('phbRosList').innerHTML=pool.map(function(r){var ok=r.availability==='ok';
+        return '<button type="button" class="phb-ros'+(ok?'':' off')+'" data-phb="ros-pick" data-id="'+esc(r.id)+'" aria-pressed="'+!!R.sel[r.id]+'"><i></i><b>'+esc(r.no)+'</b><span class="nm">'+esc(r.name)+'</span><span class="ps">'+esc(r.pos)+'</span>'+(ok?'<span></span>':'<em class="st-'+esc(r.availability)+'">'+esc(ST[r.availability]||r.availability)+'</em>')+'</button>';}).join('');
+      var go=$('phbRosGo');go.textContent=n+'명 불러오기';go.disabled=!n;
+    }
+    function openRoster(){
       var S=win.PSBoardScoutImport;
-      try{if(!S||!S.teamContext||!S.read||!S.teamRows)throw Error('none');S.teamContext(win);}catch(e){note(e);toast('팀 선수단이 있는 팀에서 쓸 수 있습니다');return;}
+      try{if(!S||!S.teamContext||!S.read||!S.teamRows||!S.dayState)throw Error('none');S.teamContext(win);}catch(e){note(e);toast('팀 선수단이 있는 팀에서 쓸 수 있습니다');return;}
+      if(M.rosBusy)return;M.rosBusy=true;
       Promise.resolve().then(function(){return S.read(win,'team');}).then(function(src){
-        var rows=S.teamRows(src.team,src.tombs,win.posCode||function(v){return v;}).filter(function(r){return clean(r.name);});
+        M.rosBusy=false;
+        var td=ymd(),P=win.PSParticipation||null,meta=src.team&&src.team.meta||{},labels={};
+        var rows=S.teamRows(src.team,src.tombs,win.posCode||function(v){return v;}).filter(function(r){return clean(r.name);}).map(function(r){var st=S.dayState(meta,r,td,td,P);r.availability=st.s;if(r.status)labels[r.status]=r.club;return r;});
         if(!rows.length){toast('선수단에 선수가 없습니다');return;}
-        var us=M.doc.players.filter(function(q){return q.team==='us';}),used={},set={},n=0;
-        us.forEach(function(q){var r=rows.filter(function(x){return !used[x.id]&&x.no&&String(x.no)===String(q.num);})[0];if(r){used[r.id]=1;set[q.id]=clean(r.name);}});
-        var rest=rows.filter(function(x){return !used[x.id];});
-        us.forEach(function(q){if(set[q.id]==null&&rest.length){set[q.id]=clean(rest.shift().name);}});
-        snapHist();
-        var put=function(list){list.forEach(function(q){if(set[q.id]!=null){q.name=set[q.id];}});};
-        put(M.doc.players);others(M.doc,function(s2){put(s2.players);});
-        for(var k in set)n++;
-        $('phbTok').hidden=true;paint();toast('선수단 이름 '+n+'명을 넣었습니다');
-      },function(e){note(e);toast('선수단을 읽지 못했습니다');});
+        var groups=S.groupsOf?S.groupsOf(rows):[],keep=M.ros||{};labels.__none='조 없음';
+        M.ros={rows:rows,check:src.check,day:td,groups:groups,labels:labels,grp:groups.indexOf(keep.grp)>=0?keep.grp:'',avail:keep.avail==='all'?'all':'ok',sel:{}};
+        rosReset();hideSheets();renderRos();$('phbRos').hidden=false;
+      },function(e){M.rosBusy=false;note(e);toast('선수단을 읽지 못했습니다');});
+    }
+    function rosterGo(){
+      var R=M.ros,D=M.doc;if(!R||!D)return;
+      try{R.check();}catch(e){note(e);$('phbRos').hidden=true;toast('선수단이 바뀌었습니다. 다시 열어 주세요');return;}
+      var sel=R.rows.filter(function(r){return R.sel[r.id];});if(!sel.length)return;
+      var had=D.players.some(function(q){return q.team==='us';}),plan=rosterPlan(D,sel);
+      $('phbRos').hidden=true;
+      if(!plan.n){toast('선수는 '+MAX_PLAYERS+'명까지 놓을 수 있습니다');return;}
+      snapHist();
+      var put=function(list){list.forEach(function(q){if(q.team==='us'&&plan.set[q.id]!=null)q.name=plan.set[q.id];});};
+      put(D.players);others(D,function(s2){put(s2.players);});
+      plan.add.forEach(function(np){D.players.push(np);others(D,function(s2){s2.players.push(copy(np));});});
+      M.tool='move';renderTools();   /* 놓기 옵션 칸이 아래쪽을 가린다 — 불러온 선수가 보이고 바로 끌 수 있게 «옮기기»로 */
+      paint();toast('선수 '+plan.n+'명을 '+(had?'넣었습니다':'놓았습니다')+(plan.left?' · '+plan.left+'명은 자리가 없습니다':''));
     }
     /* ── 저장 ── */
     function canWrite(){
@@ -1085,7 +1156,13 @@
       else if(k==='tool'){M.tool=v;renderTools();paint();}
       else if(k==='drill'){M.drill=DRILLS.some(function(x){return x[0]===v;})?v:'';renderNew();}
       else if(k==='share'){stop();shareImg();}
-      else if(k==='roster')rosterNames();
+      else if(k==='roster'){stop();openRoster();}
+      else if(k==='ros-cancel')$('phbRos').hidden=true;
+      else if(k==='ros-grp'){if(M.ros){M.ros.grp=v||'';rosReset();renderRos();}}
+      else if(k==='ros-av'){if(M.ros){M.ros.avail=v==='all'?'all':'ok';rosReset();renderRos();}}
+      else if(k==='ros-all'||k==='ros-none'){if(M.ros){var ra=k==='ros-all';rosPool().forEach(function(r){if(ra)M.ros.sel[r.id]=1;else delete M.ros.sel[r.id];});renderRos();}}
+      else if(k==='ros-pick'){if(M.ros){var ri=b.getAttribute('data-id'),lt=$('phbRosList').scrollTop;if(M.ros.sel[ri])delete M.ros.sel[ri];else M.ros.sel[ri]=1;renderRos();$('phbRosList').scrollTop=lt;}}
+      else if(k==='ros-go')rosterGo();
       else if(k==='note'){$('phbMethod').value=M.doc.method||'';$('phbCoach').value=M.doc.coaching||'';$('phbNote').hidden=false;}
       else if(k==='note-cancel')$('phbNote').hidden=true;
       else if(k==='note-ok'){var mt=note2($('phbMethod').value),co=note2($('phbCoach').value);if(mt!==(M.doc.method||'')||co!==(M.doc.coaching||'')){snapHist();if(mt)M.doc.method=mt;else delete M.doc.method;if(co)M.doc.coaching=co;else delete M.doc.coaching;}$('phbNote').hidden=true;}
@@ -1149,7 +1226,7 @@
   }
   function open(win){win=win||(typeof window!=='undefined'?window:null);var q=win&&(win.__psPhoneBoard||install(win));return q?q.open():false;}
 
-  return {eqPut:eqPut,eqVal:eqVal,EQ:EQ,DRILLS:DRILLS,drillFill:drillFill,eqLine:eqLine,sceneDup:sceneDup,lineMid:lineMid,TAG:TAG,SPECS:SPECS,FORMS:FORMS,NUMS:NUMS,KIT:KIT,kitOf:kitOf,gkOf:gkOf,slotNum:slotNum,freeNum:freeNum,world:world,local:local,docNew:docNew,snapFor:snapFor,itemFor:itemFor,editable:editable,docFrom:docFrom,applyEdit:applyEdit,mine:mine,
+  return {eqPut:eqPut,eqVal:eqVal,EQ:EQ,DRILLS:DRILLS,drillFill:drillFill,eqLine:eqLine,sceneDup:sceneDup,lineMid:lineMid,TAG:TAG,SPECS:SPECS,FORMS:FORMS,NUMS:NUMS,KIT:KIT,kitOf:kitOf,gkOf:gkOf,slotNum:slotNum,freeNum:freeNum,world:world,local:local,docNew:docNew,snapFor:snapFor,itemFor:itemFor,editable:editable,docFrom:docFrom,applyEdit:applyEdit,mine:mine,rosterPlan:rosterPlan,
     hit:hit,tokOf:tokOf,TOKF:TOKF,proj:proj,unproj:unproj,pitchSVG:pitchSVG,docSVG:docSVG,lineSVG:lineSVG,ghostSVG:ghostSVG,
     MAX_SCENES:MAX_SCENES,sceneCount:sceneCount,sceneAt:sceneAt,sceneGo:sceneGo,sceneAdd:sceneAdd,sceneDel:sceneDel,advance:advance,tween:tween,ease:ease,framesFor:framesFor,landscape:landscape,title:title,install:install,open:open};
 });
