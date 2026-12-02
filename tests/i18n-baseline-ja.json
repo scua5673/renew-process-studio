@@ -1,0 +1,46 @@
+{
+ "note": "node scripts/i18n-coverage.mjs --lang ja --write-baseline — 영역마다 번역 안 된 글 수(늘면 시험이 막는다) · 앱 전체 번역 비율(내려가면 막는다)",
+ "areas": {
+  "shell": {
+   "total": 2390,
+   "untranslated": 2
+  },
+  "board": {
+   "total": 3369,
+   "untranslated": 10
+  },
+  "team": {
+   "total": 3122,
+   "untranslated": 4
+  },
+  "schedule": {
+   "total": 1129,
+   "untranslated": 1
+  },
+  "idp": {
+   "total": 2836,
+   "untranslated": 1
+  },
+  "gamemodel": {
+   "total": 1068,
+   "untranslated": 0
+  },
+  "community": {
+   "total": 675,
+   "untranslated": 0
+  },
+  "note": {
+   "total": 266,
+   "untranslated": 0
+  },
+  "common": {
+   "total": 346,
+   "untranslated": 0
+  }
+ },
+ "app": {
+  "total": 15201,
+  "translated": 15183,
+  "pct": 99.9
+ }
+}

@@ -27,7 +27,7 @@
   if(win.PSI18n)return;
   var doc=win.document;
   var LANGS={ko:0,ja:1,en:2,zh:3,es:4,pt:5};
-  var PACK_LANGS={en:1};
+  var PACK_LANGS={en:1,ja:1};
   var HANGUL=/[ㄱ-ㆎ가-힣]/;
   var ATTRS=['placeholder','title','aria-label','aria-description','aria-placeholder','aria-valuetext','aria-roledescription','alt','data-tip','data-ph','data-title','data-short','data-df-label','data-sel-note','label'];
   var LABEL_TAGS={OPTGROUP:1,OPTION:1,TRACK:1};
@@ -51,12 +51,12 @@
       return true;
     }catch(_){return false;}
   }
-  /* 저장된 선택이 없고 · 이 기기를 처음 쓰며 · 브라우저 언어가 한국어가 아니면 영어로 시작한다(저장된 선택은 안 건드린다) */
+  /* 저장된 선택이 없고 · 이 기기를 처음 쓰며 · 브라우저 언어가 한국어가 아니면 일본어(브라우저가 일본어) 또는 영어로 시작한다(저장된 선택은 안 건드린다) */
   function initialLang(){
     var s=stored();
     if(s&&LANGS.hasOwnProperty(s))return s;
     var nav='';try{nav=String(win.navigator.language||'');}catch(_){}
-    if(nav&&!/^ko\b/i.test(nav)&&firstRun()){auto=true;try{win.localStorage.setItem('cs_lang','en');}catch(_){}return 'en';}
+    if(nav&&!/^ko\b/i.test(nav)&&firstRun()){var a0=/^ja\b/i.test(nav)?'ja':'en';auto=true;try{win.localStorage.setItem('cs_lang',a0);}catch(_){}return a0;}
     return 'ko';
   }
   function norm(s){return String(s).replace(/\s+/g,' ').trim();}
@@ -75,6 +75,8 @@
         r[2]=lit.length;
         /* 한글이 두 자 이하인 틀(«{}에서 {}» · «{}명»)은 구멍이 숫자 · 영문일 때만 — 문장을 잘못 물지 않게 */
         r[3]=lit.replace(/[^\u3131-\u318E\uAC00-\uD7A3]/g,'').length<3;
+        /* 3.396 — «·» 없는 틀의 구멍은 « · » 이음을 넘지 않는다(«{} 팀 훈련»이 «화 12/1 · 팀 훈련»을 통째로 물면 앞 토막이 그대로 남는다 — 토막마다로 넘긴다) */
+        r[4]=lit.indexOf('·')<0;
       });
       XR.sort(function(p,q){return q[2]-p[2];});
       seenRules=R.length;changed=true;
@@ -116,6 +118,7 @@
       if(typeof XR[i][1][lang]!=='string')continue;
       m=k.match(XR[i][0]);
       if(!m||(XR[i][3]&&HANGUL.test(m.slice(1).join(''))))continue;
+      if(XR[i][4]&&/(^|\s)·(\s|$)/m.test(m.slice(1).join('\n')))continue;
       return fill(XR[i][1][lang],m,lang,deep);
     }
     var B=base;
@@ -244,8 +247,31 @@
   function areaOfDoc(d){
     try{var m=String(d.location&&d.location.pathname||'').match(/([^\/]+\.html)$/);return m&&AREA_OF[m[1]]||'';}catch(_){return '';}
   }
+  /* 일본어 화면: ① 가나 · 한자는 일본어 글꼴로(Pretendard 는 가나와 한국식 한자 일부만 있어 한 줄에 글꼴이 섞인다 —
+     같은 이름의 @font-face 를 뒤에 더하면 그 글자 범위에서 먼저 쓰인다. 한글 · 라틴은 그대로 Pretendard)
+     ② 줄바꿈: 앱 곳곳의 word-break:keep-all 은 빈칸 없는 일본어를 한 줄로 밀어 넘치게 한다 — 일본어 규칙(normal · strict)으로 */
+  var JA_W=[['1 449','W3','Regular','Regular'],['450 549','W4','Regular','Medium'],['550 649','W5','Semibold','Medium'],['650 1000','W6','Bold','Bold']];
+  function jaCss(){
+    var faces='',fam=["'Pretendard Variable'","'Pretendard'"];
+    for(var i=0;i<JA_W.length;i++){
+      var w=JA_W[i],src=['Hiragino Sans '+w[1],'HiraginoSans-'+w[1],'Hiragino Kaku Gothic ProN '+(i<2?'W3':'W6'),'HiraKakuProN-'+(i<2?'W3':'W6'),
+        'Yu Gothic UI '+w[2],'YuGothicUI-'+w[2],i<3?'Meiryo':'Meiryo Bold',i<3?'Meiryo':'Meiryo-Bold','Noto Sans JP '+w[3],'NotoSansJP-'+w[3],'Noto Sans CJK JP '+w[3],'NotoSansCJKjp-'+w[3]]
+        .map(function(n){return 'local("'+n+'")';}).join(',');
+      for(var j=0;j<fam.length;j++)faces+='@font-face{font-family:'+fam[j]+';src:'+src+';font-weight:'+w[0]+';font-display:swap;unicode-range:U+3000-30FF,U+31F0-31FF,U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF,U+FF00-FFEF}';
+    }
+    return faces+'html[data-ps-lang=ja] body *:not([style*="break-all"]){word-break:normal!important;line-break:strict}'
+      +'html[data-ps-lang=ja] :is(.rz-link,.rs-link,.p2-vid,.vid b,.foot .who){word-break:break-all!important}';
+  }
+  function jaStyle(d){
+    try{
+      var el=d.getElementById('psJaCss');
+      if(cur==='ja'){if(!el&&(d.head||d.documentElement)){el=d.createElement('style');el.id='psJaCss';el.textContent=jaCss();(d.head||d.documentElement).appendChild(el);}}
+      else if(el)el.parentNode.removeChild(el);
+    }catch(e){jaStyle.fail=e;}
+  }
   function setDocLang(d){
     try{var h=d.documentElement;if(h.getAttribute('lang')!==cur)h.setAttribute('lang',cur);if(h.getAttribute('data-ps-lang')!==cur)h.setAttribute('data-ps-lang',cur);}catch(_){}
+    jaStyle(d);
   }
   function register(d,w){
     if(!d||!d.body||d.__csI18n)return;
@@ -257,33 +283,40 @@
     var area=d===doc?'':areaOfDoc(d);
     if(area&&PACK_LANGS[cur])need(area);
     try{walk(d,cur);}catch(_){}
-    /* 감시자는 대상 문서의 창에서 만든다 — realm 이 다르면 observe() 가 Node 를 거부한다 */
-    var MO=w&&w.MutationObserver,NodeCtor=w&&w.Node;
-    if(!MO||!NodeCtor||!(d.body instanceof NodeCtor))return;
-    var mo=new MO(function(muts){
-      if(cur==='ko'&&!touched){
-        for(var q=0;q<muts.length;q++){var an=muts[q].addedNodes;if(an)for(var z=0;z<an.length;z++)if(an[z].nodeType===1)frames(an[z]);}
-        return;
-      }
-      for(var k=0;k<muts.length;k++){
-        var m=muts[k];
-        try{
-          if(m.type==='characterData'){
-            var nd=m.target,v=nd.nodeValue;
-            if(nd.nodeType===3&&v!==expected(nd,cur)){oText.delete(nd);setText(nd,cur);}
-          }else if(m.type==='attributes'){
-            attrChanged(m.target,m.attributeName,cur);
-          }else{
-            for(var j=0;j<m.addedNodes.length;j++){
-              var n2=m.addedNodes[j];
-              if(n2.nodeType===3){ if(n2.nodeValue!==expected(n2,cur)){oText.delete(n2);setText(n2,cur);} }
-              else if(n2.nodeType===1)walk(n2,cur);
-            }
+    watch(d,w);
+  }
+  /* 감시자는 대상 문서의 창에서 만든다. 3.396 — 작전판 틀처럼 본문이 바깥 창의 realm 에서 온 문서(instanceof 가 거짓)도 있어
+     그 창 · 이 창의 MutationObserver 를 차례로 붙여 본다(예전엔 instanceof 로 걸러 감시자 없이 처음 한 번만 바꿨다 — 영어도).
+     번역하지 않는 한국어는 예전 그대로(같은 realm 일 때만 — 틀 찾기뿐이라 작전판의 잦은 그리기에 일을 더하지 않는다) — 언어를 바꾸면 applyAll 이 다시 붙인다 */
+  function watch(d,w){
+    var MOS=[w&&w.MutationObserver,win.MutationObserver],idle=cur==='ko'&&!touched;
+    for(var c=0;c<MOS.length&&!d.__csI18nObserver;c++){
+      if(!MOS[c]||(c&&MOS[c]===MOS[0])||(idle&&(c||!(w&&d.body instanceof w.Node))))continue;
+      try{var mo=new MOS[c](onMut);mo.observe(d.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});d.__csI18nObserver=mo;}catch(e){watch.fail=e;}
+    }
+  }
+  function onMut(muts){
+    if(cur==='ko'&&!touched){
+      for(var q=0;q<muts.length;q++){var an=muts[q].addedNodes;if(an)for(var z=0;z<an.length;z++)if(an[z].nodeType===1)frames(an[z]);}
+      return;
+    }
+    for(var k=0;k<muts.length;k++){
+      var m=muts[k];
+      try{
+        if(m.type==='characterData'){
+          var nd=m.target,v=nd.nodeValue;
+          if(nd.nodeType===3&&v!==expected(nd,cur)){oText.delete(nd);setText(nd,cur);}
+        }else if(m.type==='attributes'){
+          attrChanged(m.target,m.attributeName,cur);
+        }else{
+          for(var j=0;j<m.addedNodes.length;j++){
+            var n2=m.addedNodes[j];
+            if(n2.nodeType===3){ if(n2.nodeValue!==expected(n2,cur)){oText.delete(n2);setText(n2,cur);} }
+            else if(n2.nodeType===1)walk(n2,cur);
           }
-        }catch(_){}
-      }
-    });
-    try{mo.observe(d.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});d.__csI18nObserver=mo;}catch(_){}
+        }
+      }catch(_){}
+    }
   }
   function hookFrame(f){
     if(!f||f.__psI18nHook)return;
@@ -298,9 +331,9 @@
   function applyAll(){
     try{doc.title='PROCESS STUDIO';}catch(_){}
     var list=alive();
-    for(var i=0;i<list.length;i++){setDocLang(list[i]);try{walk(list[i],cur);}catch(_){}}
+    for(var i=0;i<list.length;i++){setDocLang(list[i]);try{walk(list[i],cur);}catch(_){}if(cur!=='ko'&&list[i].body)watch(list[i],list[i].defaultView);}
   }
-  /* 영역 사전 받기 — 영어일 때만. 받으면 사전을 합치고 열린 화면을 다시 걷는다 */
+  /* 영역 사전 받기 — 영어 · 일본어일 때만. 받으면 사전을 합치고 열린 화면을 다시 걷는다 */
   function need(area){
     if(!area||!PACK_LANGS[cur])return Promise.resolve(false);
     var id=cur+'-'+area;
@@ -351,12 +384,13 @@
   }
   function boot(){
     if(!PACK_LANGS[cur]){start();return;}
-    /* 영어: 셸 사전을 받은 뒤 첫 걸음(최대 1.5초 — 못 받으면 기본 사전으로 걷고, 받는 대로 다시 걷는다) */
+    /* 영어 · 일본어: 셸 사전을 받은 뒤 첫 걸음(최대 1.5초 — 못 받으면 기본 사전으로 걷고, 받는 대로 다시 걷는다) */
     var t=win.setTimeout(start,1500);
     shellPacks().then(function(){win.clearTimeout(t);start();});
   }
   cur=initialLang();
   try{doc.documentElement.setAttribute('lang',cur);doc.documentElement.setAttribute('data-ps-lang',cur);}catch(_){}
+  jaStyle(doc);
   if(PACK_LANGS[cur]){need('common');need('shell');}
   if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot);else boot();
 

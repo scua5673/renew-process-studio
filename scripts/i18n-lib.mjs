@@ -245,8 +245,8 @@ export function byArea(files){
   return areas;
 }
 
-/* 사전 읽기: app.html 의 DICT · RULES + studio/i18n/en-*.js */
-export function loadDictionaries({packs:usePacks=true}={}){
+/* 사전 읽기: app.html 의 DICT · RULES + studio/i18n/<lang>-*.js(lang: 'en' 기본 · 'ja') */
+export function loadDictionaries({packs:usePacks=true,lang='en'}={}){
   const app=fs.readFileSync(path.join(root,'studio/app.html'),'utf8');
   const a=app.indexOf('var DICT = {'),b=app.indexOf('window.PS_I18N_BASE',a);
   if(a<0||b<0)throw new Error('app.html DICT block not found');
@@ -255,29 +255,29 @@ export function loadDictionaries({packs:usePacks=true}={}){
   const win={};const packs={};
   const dir=path.join(root,'studio/i18n');
   for(const f of usePacks&&fs.existsSync(dir)?fs.readdirSync(dir).sort():[]){
-    const m=/^en-([a-z]+)\.js$/.exec(f);if(!m)continue;
+    const m=/^([a-z]+)-([a-z]+)\.js$/.exec(f);if(!m||m[1]!==lang)continue;m.shift();
     const before=new Set(Object.keys(win.PS_I18N_EXTRA||{})),rb=(win.PS_I18N_RULES_EXTRA||[]).length;
     const c={window:win};vm.createContext(c);
     vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),c,{filename:f});
     packs[m[1]]={file:'studio/i18n/'+f,keys:Object.keys(win.PS_I18N_EXTRA||{}).filter(k=>!before.has(k)),rules:(win.PS_I18N_RULES_EXTRA||[]).slice(rb)};
   }
   /* 찾기는 앱과 같은 코드(studio/i18n.js)로 한다 — 가짜 창에 사전을 싣고 PSI18n.has 를 부른다 */
-  const store={cs_lang:'en'};
-  Object.assign(win,{PS_I18N_BASE:{D:ctx.D,R:ctx.R},navigator:{language:'en'},setTimeout(){return 0;},clearTimeout(){},addEventListener(){},
+  const store={cs_lang:lang};
+  Object.assign(win,{PS_I18N_BASE:{D:ctx.D,R:ctx.R},navigator:{language:lang},setTimeout(){return 0;},clearTimeout(){},addEventListener(){},
     localStorage:{getItem:k=>store[k]??null,setItem(k,v){store[k]=String(v);},key:()=>null,length:0},
     document:{readyState:'loading',currentScript:{src:''},addEventListener(){},documentElement:{setAttribute(){},getAttribute(){return null;}},getElementById(){return null;},createElement(){return {setAttribute(){}};},head:{appendChild(){}}}});
   win.window=win;
   const mod={window:win,Promise,Map,WeakMap,Object,String,RegExp};vm.createContext(mod);
   vm.runInContext(fs.readFileSync(path.join(root,'studio/i18n.js'),'utf8'),mod,{filename:'i18n.js'});
   const XR=win.PS_I18N_RULES_EXTRA||[];
-  const en=t=>win.PSI18n.has(t,'en');
+  const en=t=>win.PSI18n.has(t,lang);
   /* 틀({})은 구멍에 보기 값을 넣어 규칙이 받는지 본다 */
   function covered(s){
     if(!s.includes('{}'))return en(s);
     for(const sample of ['3','Kim','12:30'])if(en(s.split('{}').join(sample)))return true;
     return false;
   }
-  return {base:ctx,extra:win.PS_I18N_EXTRA||{},rules:XR,packs,en,covered};
+  return {lang,base:ctx,extra:win.PS_I18N_EXTRA||{},rules:XR,packs,en,has:en,covered};
 }
 
 export function coverage(files=extractAll(),dict=loadDictionaries()){
