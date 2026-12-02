@@ -75,6 +75,7 @@ suites.selection.push('board-reports-3311');   /* 3.311 — 그리기 도구 제
 suites.selection.push('board-lob-front-3391');   /* 3.391 — 로빙 패스의 곡선 · 머리는 선수 토큰 위(#lobFrontLayer) · 그림자 · 누르는 선은 아래 · 곡선 밑 선수 끌기 · «맨 뒤 · 맨 앞» · 내보내기(제보 2c7a6efe) */
 suites.board.push('vault-edit-update-3291');   /* 3.291 — 보관함 항목을 연 채 저장할 게 없으면 새 판 적용 통과 · 저장 안 한 변경은 blocked:vault-edit · 저장이 editedAt 을 찍어 팀 서버에 올라간다 */   /* 3.271 — 페이지 추가 · 복제 · 삭제 되돌리기(1bc9b7d4) — board2 웹킷은 20분 한도에 닿아 board 로 */
 suites.selection.push('board-shape-delete-carry-3282');   /* 3.282 — 지운 그림은 이 장면부터 뒤 장면에서도(74e59fd4) · 알림의 «이 장면만» */
+suites.selection.push('board-arrange-3396');   /* 3.396 — 배치 줄: 고르면 뜨는 정렬 · 간격(0.5m) · 장비 한 번에 돌리기 · 구역 정가운데 · 둘레에 세우기(훈련 만들기에서도) */
 suites.entry.push('sync-diagnosis','team-mobile','mobile-navigation');
 suites.entry.push('admin-metrics');
 suites.entry.push('player-bulk-touch','phone-consistency');
