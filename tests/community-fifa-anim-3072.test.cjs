@@ -93,7 +93,7 @@ test('the community page opens an animated card in the coach-post viewer and kee
   assert.match(comm,/function fifaOpen\(e,card,k\)\{/);
   assert.match(comm,/F\.render\(grid,\{group:fifaG,q:searchF,count:\$\('commCount'\),onOpen:fifaOpen,/,'3.091 — 카드를 누르면 바로 뷰어(미리보기 창 없음)');
   assert.match(comm,/else if\(!p\.fifa\)\{   \/\* 3\.072/,'조회수 서버 호출 없음');
-  assert.match(comm,/if\(!p\.fifa\)try\{fetch\(base\(\)\+'\/rest\/v1\/rpc\/ps_comm_copied'/,'담김 숫자 서버 호출 없음');
+  assert.match(comm,/if\(!p\.fifa&&!p\.col\)try\{fetch\(base\(\)\+'\/rest\/v1\/rpc\/ps_comm_copied'/,'담김 숫자 서버 호출 없음');
   assert.match(comm,/if\(!p\)p=procFind\(id\)\|\|fifaFind\(id\);/,'뷰어의 담기가 FIFA 글을 찾는다');
   assert.match(comm,/proc:!!p\.proc,fifa:!!p\.fifa\};/);
   assert.match(board,/\+\(post\.fifa\?\('<b>FIFA 훈련 애니메이션<\/b> — FIFA Training Centre 참고/,'뷰어 띠의 출처');
