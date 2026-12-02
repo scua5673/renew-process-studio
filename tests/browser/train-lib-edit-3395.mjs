@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {startFixture,openApp,SIZES,SHOTS} from '../fixtures/team-app.mjs';
+// 3.395 — 저장한 훈련을 보관함에서 다시 열어 고칠 때도 훈련 탭 줄 끝에 «보관함에서 불러오기»(제보 1209cd3d «처음 훈련을 만들 때는
+// 보관함에서 불러오기가 됐는데 저장 후 보관함에서 다시 수정을 하려고 하면 없어졌습니다»). 1.704 부터 그 단추는 «새 훈련 만들기» 마법사에서만 그려졌다.
+// ① 새 훈련(마법사): 단추 있음 — 예전 그대로 ② 저장 → 보관함 «편집»으로 다시 열기: 단추 있음 · 눌린다(elementFromPoint)
+// ③ 목록에 고치는 중인 카드 자신은 없다 · 다른 카드를 고르면 훈련이 복사되고(탭 줄도 바로) 원본 카드는 그대로 ④ 저장하면 훈련이 늘어난 채로 남는다
+// ⑤ 보기 전용 · 세트피스 편집에는 단추 없음 ⑥ 폰은 보기 전용이라 단추 없음. 합성 팀 fixture 에서만 돈다.
+const engine=process.env.PS_BROWSER_ENGINE||'chromium',fx=await startFixture(),browsers={};
+for(const s of Object.values(SIZES))s.engine=engine;
+const NAME='다시 고칠 훈련 3395',SRC='src3395',SP='sp3395',results=[];
+try{for(const size of ['desktop','ipad','phone']){
+  const {page,logs}=await openApp(fx,size,{browsers});
+  await page.evaluate(()=>document.querySelector('#appSeg [data-app="design"]').click());
+  const f=await(await page.waitForSelector('#fBoard')).contentFrame();
+  await f.waitForFunction(()=>window.__boardReady&&window.__boardRestoreDone&&window._boardPrivateLoaded&&typeof boardPrivateCurrent==='function'&&boardPrivateCurrent(window._boardPrivateOwner),null,{timeout:30000});
+  await page.waitForTimeout(600);
+  // 가져올 카드(훈련 둘) · 세트피스 카드
+  await f.evaluate(async([SRC,SP])=>{const lib=((await boardStore.get('cs_drill_lib_v1'))||[]).filter(d=>d.libId!==SRC&&d.libId!==SP);
+    const sn=n=>({players:[{id:'p'+n,team:'red',num:String(n),x:300+n*40,y:300}],equipment:[],drawings:[],ball:{x:500,y:300},pitchTheme:'train'});
+    lib.push({libId:SRC,name:'가져올 카드',type:'train',savedAt:Date.now()-9000,snap:sn(1),trainings:[{name:'3팀 론도',type:'train',snap:sn(1)},{name:'빌드업 연습',type:'train',snap:sn(2)}]});
+    lib.push({libId:SP,name:'코너킥 약속',type:'setpiece',savedAt:Date.now()-8000,snap:sn(3)});
+    await libWrite(lib);},[SRC,SP]);
+  const tabs=()=>f.evaluate(()=>[...document.querySelectorAll('#trainingStrip .tr-tab')].map(b=>b.firstChild&&b.firstChild.textContent));
+  const libBtn=()=>f.evaluate(()=>{const b=document.querySelector('#trainingStrip .tr-lib');if(!b)return {n:0};
+    const before=b.getBoundingClientRect(),inView=before.width>0&&before.left>=0&&before.right<=innerWidth+.5&&before.top>=0&&before.bottom<=innerHeight+.5;
+    b.scrollIntoView({block:'nearest',inline:'nearest'});const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return {n:document.querySelectorAll('#trainingStrip .tr-lib').length,text:b.textContent.trim(),w:Math.round(r.width),h:Math.round(r.height),inView,reach:!!hit&&(hit===b||b.contains(hit))};});
+  const openLib=async(id,ro)=>{await f.evaluate(([id,ro])=>openLibDrawEditor(id,ro),[id,ro]);await f.locator('body.editing #editorModal.on').waitFor();await page.waitForTimeout(500);};
+  const close=async()=>{await f.evaluate(()=>closeEditor(false));await f.waitForFunction(()=>!document.body.classList.contains('editing'));await page.waitForTimeout(400);};
+  const row={size,engine};
+
+  if(size==='phone'){
+    // ⑥ 폰 — 보관함 훈련은 보기 전용으로 열리고 단추가 없다
+    await openLib(SRC,false);
+    assert.equal(await f.evaluate(()=>editorReadOnly),true,'phone opens the stored training read-only');
+    row.phone=await libBtn();assert.equal(row.phone.n,0,'no import button on a read-only phone editor');
+    await page.screenshot({path:path.join(SHOTS,'train-lib-edit-3395-'+engine+'-phone.png')});
+    await close();
+  }else{
+    if(size==='ipad')await page.setViewportSize({width:768,height:1024});
+    // ① 새 훈련(마법사) — 예전 그대로 단추가 있다
+    await f.locator('#dfNew').waitFor({state:'visible'});await f.locator('#dfNew').click();
+    await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련 설계'}).click();await f.locator('body.editing #editorModal.on').waitFor();
+    row.wizard=await libBtn();assert.equal(row.wizard.n,1,'wizard keeps the import button '+JSON.stringify(row.wizard));
+    // 마법사에서 불러오기 — 탭 줄이 바로 늘어난다(예전엔 _activateTraining 만이라 탭 줄이 «훈련 1» 그대로였다)
+    await f.locator('#trainingStrip .tr-lib').click();await f.locator('#twImportOverlay').waitFor({state:'visible'});
+    await f.locator('#twImportOverlay button.btn',{hasText:'가져올 카드'}).click();await f.locator('#twImportOverlay').waitFor({state:'detached'});
+    row.wizardTabs=await tabs();assert.deepEqual(row.wizardTabs.slice(1),['3팀 론도','빌드업 연습'],'wizard import redraws the tab strip '+JSON.stringify(row.wizardTabs));
+    assert.equal(await f.evaluate(()=>[editorTrainIdx,document.querySelector('#trainingStrip .tr-tab.on')?.firstChild?.textContent].join()),'2,빌드업 연습','the copied training is the open tab');
+    // ② 저장 → 보관함 «편집»으로 다시 열기
+    await f.locator('#epNameTop').fill(NAME+' '+size);
+    await f.locator('#editorDone').click();await f.waitForFunction(()=>!document.body.classList.contains('editing'));
+    await f.waitForFunction(async n=>(await libGet()).some(d=>d.name===n),NAME+' '+size);
+    const id=await f.evaluate(async n=>(await libGet()).find(d=>d.name===n).libId,NAME+' '+size);
+    await openLib(id,false);
+    assert.equal(await f.evaluate(()=>[editorReadOnly,__trainingWizardActive,editorLibId].join()),'false,false,'+id,'opened as an edit of the stored card, not the wizard');
+    row.edit=await libBtn();
+    assert.deepEqual([row.edit.n,row.edit.text,row.edit.reach],[1,'보관함에서 불러오기',true],'edit mode shows a reachable import button '+JSON.stringify(row.edit));
+    assert.ok(row.edit.h>=28,'button height '+row.edit.h);
+    const tabs0=await tabs();assert.equal(tabs0.length,3,'saved with the wizard import');
+    await page.screenshot({path:path.join(SHOTS,'train-lib-edit-3395-'+engine+'-'+size+'-edit.png')});
+    // ③ 목록 — 고치는 중인 카드 자신은 없다 · 다른 카드를 고르면 훈련이 복사된다
+    await f.locator('#trainingStrip .tr-lib').click();await f.locator('#twImportOverlay').waitFor({state:'visible'});
+    row.list=await f.evaluate(()=>[...document.querySelectorAll('#twImportOverlay button.btn b')].map(b=>b.textContent));
+    assert.ok(row.list.includes('가져올 카드'),'other stored trainings are listed '+JSON.stringify(row.list));
+    assert.ok(!row.list.some(n=>n.startsWith(NAME)&&n.endsWith(size)),'the card being edited is not listed '+JSON.stringify(row.list));
+    assert.ok(!row.list.includes('코너킥 약속'),'set pieces are not listed');
+    await page.screenshot({path:path.join(SHOTS,'train-lib-edit-3395-'+engine+'-'+size+'-list.png')});
+    await f.locator('#twImportOverlay button.btn',{hasText:'가져올 카드'}).click();await f.locator('#twImportOverlay').waitFor({state:'detached'});
+    row.tabs=await tabs();
+    assert.deepEqual(row.tabs.slice(3),['3팀 론도','빌드업 연습'],'two trainings copied after the existing three '+JSON.stringify(row.tabs));
+    assert.equal(await f.evaluate(()=>editorTrainIdx),4,'the last copied training is open');
+    assert.equal((await libBtn()).n,1,'the button stays after the import');
+    // ④ 저장 — 이 카드는 훈련 셋, 가져온 카드는 그대로
+    await f.locator('#editorDone').click();await f.waitForFunction(()=>!document.body.classList.contains('editing'));
+    row.saved=await f.evaluate(async([id,SRC])=>{for(let i=0;i<30;i++){const l=await libGet(),d=l.find(x=>x.libId===id),s=l.find(x=>x.libId===SRC);
+      if(d&&Array.isArray(d.trainings)&&d.trainings.length===5)return {mine:d.trainings.map(t=>t.name),src:s.trainings.map(t=>t.name)};await new Promise(r=>setTimeout(r,250));}return null;},[id,SRC]);
+    assert.ok(row.saved,'saved with five trainings');
+    assert.deepEqual(row.saved.mine.slice(1),['3팀 론도','빌드업 연습','3팀 론도','빌드업 연습']);assert.deepEqual(row.saved.src,['3팀 론도','빌드업 연습'],'the source card is unchanged');
+    // ⑤ 보기 전용 · 세트피스 — 단추 없음
+    await openLib(id,true);row.view=await libBtn();assert.equal(row.view.n,0,'view-only has no import button');await close();
+    await openLib(SP,false);
+    assert.equal(await f.evaluate(()=>editorDraft&&editorDraft.type),'setpiece');
+    row.setpiece=await libBtn();assert.equal(row.setpiece.n,0,'set piece editor has no import button');await close();
+  }
+  const errs=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));
+  assert.deepEqual(errs,[],JSON.stringify(errs));
+  results.push(row);
+  await page.context().close().catch(()=>{});
+}
+console.log(JSON.stringify({engine,passed:true,results}));
+}finally{for(const b of Object.values(browsers))await b.close().catch(()=>{});await fx.close();}
