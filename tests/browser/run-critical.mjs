@@ -39,7 +39,7 @@ const suites={
      같은 39번에 대입하면 records 8.7분(가장 느린 실행 11.0) · records2 7.5분(9.4). 새 시험: 기록 · 선수단 · IDP · 일정은 records, 작전판 · 훈련 편집 화면은 records2.
      잡 수(동시 20개 — 위 board3 주석)를 지키려고 records2 는 웹킷만 따로 돌고 크로미움은 records 잡이 records,records2 를 이어서 돈다(크로미움 records 는 예전처럼 12분).
      자리는 크로미움 identity 잡이 boardperf 를 이어서 돌아 냈다(7 + 9분 → 약 15분 — .github/workflows/storage-safety.yml 의 include).
-     같은 날 웹킷 idp 잡도(시험 합 중앙값 14 · 느린 실행 19.3분) 새 잡 없이 여유 있는 두 묶음으로 일곱을 옮겼다 — 선수단 셋(roster-season · squad-depth-drag · squad-group-change)은 records,
+     같은 날 웹킷 idp 잡도(시험 합 중앙값 14.5 · 느린 실행 19.3분) 새 잡 없이 여유 있는 두 묶음으로 일곱을 옮겼다 — 선수단 셋(roster-season · squad-depth-drag · squad-group-change)은 records,
      경기 작전판 · 훈련 되돌아보기 넷(match-board-vault · match-board-show · match-board-tools · review-training)은 records2.
      실측 24번(idp) · 39번(records)으로 어림한 웹킷 시험 합: idp 10.2분(느린 실행 13.9) · records 11.2분(13.9 — 3.395 포함) · records2 9.1분(11.4). 크로미움 records 잡은 12 → 약 15분. */
   records2:['training-dock-layout','board-reports-3155','board-rotation-fade','board-feedback-3163','board-page-history','match-board-vault','match-board-show','match-board-tools','review-training']
