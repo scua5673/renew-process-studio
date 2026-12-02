@@ -32,22 +32,29 @@ const suites={
      비교하는 일회용 점검이라 넣지 않는다). Chromium 실측 합 7분 남짓이라 둘로 나눠 다른 묶음과 나란히 돈다 — entry: 진입·계정·안내 / records: 기록·저장·선수단·훈련.
      first-work 는 guidance.mjs 를 import 만 하는 옛 이름이라 넣지 않는다(같은 시험이 두 번 돈다). */
   entry:['admin-logout-handoff','admin-operations','admin-support','autosave-status','root-child-save-state','guidance','ipad-team-navigation','mobile-oauth','oauth-same-document','quiet-entry','phone-start','install-door','board-cold-restore','vault-hidden-previews','permissions-filter','csp-report-only'],   /* 3.085 install-door — 홈 화면 설치 문 · 한 번 뜨는 안내 */
-  records:['team-criteria','idp-player-matches','idp-start','idp-weekly-growth','match-lineup','personal-large-upload','roster-history-review','roster-projection','roster-recovery','save-status-layout','storage-commit','team-position-delete','training-context','training-dock-layout','coach-idp-entry','invite-link-export','board-reports-3155','board-rotation-fade','board-feedback-3163','board-page-history','squad-cards','schedule-group-visibility']
+  records:['team-criteria','idp-player-matches','idp-start','idp-weekly-growth','match-lineup','personal-large-upload','roster-history-review','roster-projection','roster-recovery','save-status-layout','storage-commit','team-position-delete','training-context','coach-idp-entry','invite-link-export','squad-cards','schedule-group-visibility'],
+  /* 2026-12-02(판 번호 없음 — 시험 묶음만) — 웹킷 records 잡이 20분 한도에 닿았다: PR #1004 첫 CI(run 46667329884)에서 잡이 정확히 20분에 취소 → release-gate 빨강.
+     11/27 뒤 웹킷 39번의 시험 시간 합이 실행기에 따라 12.6 ~ 19.3분이었고, 3.394 sched-lib-page · 3.395 train-lib-edit 를 더하면 중앙값 16.1 · 느린 열에 하나 20.3분.
+     작전판 · 훈련 화면 시험 10개(보드 리포트 · 회전 · 피드백 · 페이지 기록 · 훈련 독 · 툴바 · 운동장 회전 · 운동장 설정 · 일정에서 여는 작전판 ▶ 둘)를 records2 로 뗐다 —
+     같은 39번에 대입하면 records 8.7분(가장 느린 실행 11.0) · records2 7.5분(9.4). 새 시험: 기록 · 선수단 · IDP · 일정은 records, 작전판 · 훈련 편집 화면은 records2.
+     잡 수(동시 20개 — 위 board3 주석)를 지키려고 records2 는 웹킷만 따로 돌고 크로미움은 records 잡이 records,records2 를 이어서 돈다(크로미움 records 는 예전처럼 12분).
+     자리는 크로미움 identity 잡이 boardperf 를 이어서 돌아 냈다(7 + 9분 → 약 15분 — .github/workflows/storage-safety.yml 의 include). */
+  records2:['training-dock-layout','board-reports-3155','board-rotation-fade','board-feedback-3163','board-page-history']
 };
 suites.identity.push('update-delivery','update-client-lifecycle','one-window-3276');   /* 3.275 한 기기 한 창 */
 suites.identity.push('crash-crumb-lag-3321');   /* 3.321 — 데스크톱 탭 종료 기록: 방금 떠난 창(잠금은 놓였는데 표식 삭제가 늦게 닿음)은 죽은 탭이 아니다 · 남은 표식은 그대로 보낸다 — one-window-3276 흔들림의 까닭 */
-suites.records.push('multipitch-rotation','board-settings-pitches');
+suites.records2.push('multipitch-rotation','board-settings-pitches');
 suites.board.push('board-scout-import','board-roster-import');
 suites.idp.push('squad-group-change');
 suites.idp.push('scout-dup-rows-3386');   /* 3.386 — 스카우팅 후보 줄이 겹쳐 쌓이지 않는다(제보 a1e2b866): 회차 중 다시 읽기 · 프로필 열기 · 자리에 붙이기 · 겹친 줄 접기 */
 suites.idp.push('avail-held-row-3281');suites.idp.push('items-stale-held');suites.idp.push('avail-table-3308');suites.idp.push('avail-absent-keep');   /* 3.295 — 보관된 선수 행(journal + 기기 묶음 영수증)은 새 판 적용 · 화면 떠나기 전 저장 확인을 막지 않는다(held) · 알약 «일부 변경 보관» · 고르면 풀림 */   /* 3.281 — 보관된 선수 행(sq:<id>)이 있는 기기에서 가용인원 기록: 통짜 문서만 기다려 기록 · 보관 그대로 · 멈추면 까닭과 가는 길(e6fc5d26 · de2e508c) */
-suites.records.push('training-toolbar-layout');
+suites.records2.push('training-toolbar-layout');
 suites.records.push('schedule-thumb-ref-3315');
-suites.records.push('sched-board-play-3329');
+suites.records2.push('sched-board-play-3329');
 suites.records.push('sched-pic-view-3379');   /* 3.379 — 그림 한 장인 일정 줄의 «그림 보기»(제보 c1bad13d) */
 suites.records.push('sched-lib-page-3394');   /* 3.394 — 세션 채우기 «＋ 블록»에서 보관함 훈련 한 장만 쌓기 */
 suites.records.push('sched-vacation-3380');   /* 3.380 — 일정 종류 «휴가»(제보 9f762d66) */
-suites.records.push('train-play-status-3331');   /* 3.331 — 일정 훈련 ▶ 를 닫고 돌아오면 상태 줄이 «기기에 저장 중…»에 머물던 것(보관함 목록으로 떠날 때 초안 영수증 확인) */   /* 3.329 — 일정에 가져온 작전판 줄의 ▶ → 보기 전용 슬라이드쇼(그 페이지부터 · 재생) → 닫으면 일정 · 보관함 · 작업 보드 그대로 */   /* 3.315 — 일정 사본의 그림은 참조만(화면 · 저장 · 새로고침 · 옛 사본 다이어트) */
+suites.records2.push('train-play-status-3331');   /* 3.331 — 일정 훈련 ▶ 를 닫고 돌아오면 상태 줄이 «기기에 저장 중…»에 머물던 것(보관함 목록으로 떠날 때 초안 영수증 확인) */   /* 3.329 — 일정에 가져온 작전판 줄의 ▶ → 보기 전용 슬라이드쇼(그 페이지부터 · 재생) → 닫으면 일정 · 보관함 · 작업 보드 그대로 */   /* 3.315 — 일정 사본의 그림은 참조만(화면 · 저장 · 새로고침 · 옛 사본 다이어트) */
 suites.board2.push('board-training-edit','meeting-cover','meeting-reserve','meeting-reserve-edit');
 suites.board2.push('meeting-slide-transition');   /* 3.256 — 미팅 슬라이드 넘김: 같은 팀 · 번호만 잇기 · 넘기는 중 저장 막기 */
 suites.board2.push('meeting-page-flip-3369');   /* 3.369 — 미팅 «페이지 보기» 넘길 때 깜빡임: 틀을 다시 싣지 않고 같은 문서에서 바꾼다 */

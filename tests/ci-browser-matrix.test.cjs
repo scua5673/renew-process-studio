@@ -1,6 +1,8 @@
 // CI 브라우저 잡의 짜임 — 묶음 목록(tests/browser/run-critical.mjs)과 워크플로 matrix(.github/workflows/storage-safety.yml)가 어긋나지 않게 지킨다.
 // 2026-12-01 — 웹킷 board 잡이 20분 한도에 닿아 board3 을 뗐다. 이 계정이 동시에 돌리는 잡은 20개라 board3 은 웹킷만 따로 돌고
 // 크로미움은 board 잡이 board,board3 을 같이 돈다(include). 한쪽 파일만 고치면 어느 엔진에서 묶음 하나가 조용히 빠지거나 잡이 줄을 선다.
+// 2026-12-02 — 웹킷 records 잡도 20분에 취소돼 records2 를 뗐다(같은 틀: 웹킷만 따로 · 크로미움은 records,records2). 잡 수를 지키려고
+// 크로미움 identity 잡이 boardperf 를 이어서 돈다(boardperf 는 matrix 의 group 목록에서 빠지고 include 로만 — 웹킷 boardperf 는 제 잡).
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const run=read('tests/browser/run-critical.mjs'),yml=read('.github/workflows/storage-safety.yml');
@@ -55,4 +57,5 @@ test('CI — 시험은 한 묶음에만 있고 파일이 있다',()=>{
   assert.deepEqual(all.filter((t,i)=>all.indexOf(t)!==i),[],'두 묶음에 든 시험');
   assert.deepEqual(all.filter(t=>!fs.existsSync(path.join(root,'tests/browser',t+'.mjs'))),[],'파일이 없는 시험');
   assert.ok(S.board3.length&&S.board.length,'board · board3 둘 다 시험이 있다');
+  assert.ok(S.records.length&&S.records2.length,'records · records2 둘 다 시험이 있다');
 });

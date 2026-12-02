@@ -47,7 +47,8 @@ jobs:
         engine: [chromium, webkit]
         # 2.991 — board 를 board·board2 로 나눴다(WebKit board 한 잡이 14~15분 → Netlify 의 12분 대기를 넘겼다). tests/browser/run-critical.mjs 참고.
         # 3.012 — boardperf(보드 끌기 성능 혼자) · entry · records(CI 밖에 있던 브라우저 시험 22개)를 더했다. 묶음은 나란히 돌아 배포 대기 시간은 가장 긴 묶음 하나다.
-        group: [selection, board, board2, boardperf, identity, storage, idp, entry, records]
+        # 2026-12-02 — boardperf 는 아래 include 로 옮겼다(웹킷은 제 잡 · 크로미움은 identity 잡이 이어서). records2 자리를 내느라.
+        group: [selection, board, board2, identity, storage, idp, entry, records]
         # 2026-12-01 — WebKit board 잡이 20분 한도에 닿아(시험은 다 통과했는데 잡이 취소 → release-gate 빨강) 보관함 · 초안 · 저장 길 14개를 board3 으로 뗐다.
         # 한도(timeout-minutes)는 올리지 않는다 — Netlify 짓기가 18분쯤에 끊긴다. 이 계정이 동시에 돌리는 잡은 20개(regression 1 + 브라우저 19)라
         # board3 은 WebKit 만 따로 돌고, Chromium 은 board 잡이 board 와 board3 을 이어서 돈다(Chromium board 는 예전처럼 14 ~ 15분).
@@ -58,6 +59,20 @@ jobs:
             groups: board,board3
           - engine: webkit
             group: board3
+          # 2026-12-02 — WebKit records 잡도 20분 한도에 닿아(PR #1004 첫 CI 가 20분에 취소) 작전판 · 훈련 화면 시험 10개를 records2 로 뗐다.
+          # records2 는 WebKit 만 따로, Chromium 은 records 잡이 이어서(12분). 그러면 잡이 21개라 Chromium identity(7분)가 boardperf(9분)를 이어서 돌아
+          # 자리를 낸다 — regression 1 + Chromium 8 + WebKit 11 = 20. 이제 Chromium 에 더 합칠 짧은 잡이 없다(가장 짧은 둘 idp 11 + board2 12분) —
+          # 묶음을 더 나누기 전에 여유 있는 WebKit 잡(identity 8 · board3 7 · records2 8분)으로 시험을 옮길 수 있는지 먼저 본다.
+          - engine: chromium
+            group: records
+            groups: records,records2
+          - engine: webkit
+            group: records2
+          - engine: chromium
+            group: identity
+            groups: identity,boardperf
+          - engine: webkit
+            group: boardperf
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
