@@ -24,7 +24,7 @@ const suites={
   board2:['board-pitch-all-pages','player-eye-renderer','meeting-work-pages','meeting-formation','meeting-new-look','meeting-view-3130','meeting-pitch-pick','board-quick-export','board-pdf-save-3204','board-import-safe-3123','board-vault-pages-3137','team-load-all-scenes','page-switch-play','anim-erase-export','anim-export-once','meeting-names-video','meeting-upgrade','gamemodel-anim','gamemodel-attach-pages','board-feedback-2975','anim-all-pages','anim-photo-pages','anim-photo-missing','anim-export-fit','anim-orient','shaper-ball','phone-page-strip','vault-phone-view-3134','rondo-grid','board-pitch-photo','board-shortcuts-3143','board-text-polish','board-reports-3254','board-grass-mow-3255'],
   identity:['board-open-chooser-3297','session-team-picker','month-quick-detail','admin-content-play','admin-user-made','admin-safety','board-boot','cache-wait','admin-errors','service-worker-update','update-notice','account-team-switch','workspace-held-review-3146','workspace-guard-storage','workspace-late-save','workspace-board-draft','mobile-oauth-recovery','schedule-phone','phone-app-more','board-settings-manual','year-weekdays'],
   storage:['storage-conditional','items-stale-round-block','storage-optimize-coalesce','svg-guard','storage-safety','personal-docs-sync','library-insert-ack','library-read-revision','team-library','private-board-isolation','board-guest-save','roster-main-save','scout-unread-roster','roster-storage-failure-3144','autosave-journal-recovery','letter-pack','vault-file-import','community-process','letter-social','community-quality','community-elmiha','community-board','community-view-look','community-library','community-detail','community-cards','vault-examples','warm-tabs','thumb-diet','phone-boot-vault','vault-open-memory','match-wait-schedule-quota','match-mirror-quota-recovery','process-save-quota','sync-stall-report','crash-breadcrumb','storage-kept-prune'],
-  idp:['eval-paper-3361','eval-paper-team-3361','match-board-tools','match-formats-8','match-fmt-3118','match-ob-tray','match-board-vault','match-meet-parts','match-lock-3137','match-large-schedule','match-board-show','availability','avail-year-split','idp-recovery','idp-story-dedup','support','support-image','squad-phone','player-workspace','player-bulk-depth','squad-depth-drag','scouting-integration','review-training','idp-coach-goals','team-heads','learn-gm-loop','idp-update-reload','idp-pub-wipe','idp-cache-source'],
+  idp:['eval-paper-3361','eval-paper-team-3361','match-formats-8','match-fmt-3118','match-ob-tray','match-meet-parts','match-lock-3137','match-large-schedule','availability','avail-year-split','idp-recovery','idp-story-dedup','support','support-image','squad-phone','player-workspace','player-bulk-depth','scouting-integration','idp-coach-goals','team-heads','learn-gm-loop','idp-update-reload','idp-pub-wipe','idp-cache-source'],
   /* 3.012 — 보드 끌기 성능은 WebKit 에서 혼자 149~223초(테스트 하나 240초 한도)였다. 느린 러너 하나가 board 잡 전체와 배포(release-gate)를 막지 않게
      자기 묶음으로 떼고, 이 테스트만 한도를 360초로 둔다(PER_TEST_MS) — 묶음이 혼자라 잡은 7분 안쪽, Netlify 의 12분 대기 안이다. */
   boardperf:['board-portrait-goal-3145','board-drag-performance','board-pencil','board-bounds-3320'],   /* 3.025 — 펜슬 그리기(손바닥 · 중간 점 · 프레임당 한 번 · 3D 투영 · 호버) */
@@ -32,20 +32,23 @@ const suites={
      비교하는 일회용 점검이라 넣지 않는다). Chromium 실측 합 7분 남짓이라 둘로 나눠 다른 묶음과 나란히 돈다 — entry: 진입·계정·안내 / records: 기록·저장·선수단·훈련.
      first-work 는 guidance.mjs 를 import 만 하는 옛 이름이라 넣지 않는다(같은 시험이 두 번 돈다). */
   entry:['admin-logout-handoff','admin-operations','admin-support','autosave-status','root-child-save-state','guidance','ipad-team-navigation','mobile-oauth','oauth-same-document','quiet-entry','phone-start','install-door','board-cold-restore','vault-hidden-previews','permissions-filter','csp-report-only'],   /* 3.085 install-door — 홈 화면 설치 문 · 한 번 뜨는 안내 */
-  records:['team-criteria','idp-player-matches','idp-start','idp-weekly-growth','match-lineup','personal-large-upload','roster-history-review','roster-projection','roster-recovery','save-status-layout','storage-commit','team-position-delete','training-context','coach-idp-entry','invite-link-export','squad-cards','schedule-group-visibility'],
+  records:['team-criteria','idp-player-matches','idp-start','idp-weekly-growth','match-lineup','personal-large-upload','roster-history-review','roster-projection','roster-recovery','save-status-layout','storage-commit','team-position-delete','training-context','coach-idp-entry','invite-link-export','squad-cards','schedule-group-visibility','squad-depth-drag'],
   /* 2026-12-02(판 번호 없음 — 시험 묶음만) — 웹킷 records 잡이 20분 한도에 닿았다: PR #1004 첫 CI(run 46667329884)에서 잡이 정확히 20분에 취소 → release-gate 빨강.
      11/27 뒤 웹킷 39번의 시험 시간 합이 실행기에 따라 12.6 ~ 19.3분이었고, 3.394 sched-lib-page · 3.395 train-lib-edit 를 더하면 중앙값 16.1 · 느린 열에 하나 20.3분.
      작전판 · 훈련 화면 시험 10개(보드 리포트 · 회전 · 피드백 · 페이지 기록 · 훈련 독 · 툴바 · 운동장 회전 · 운동장 설정 · 일정에서 여는 작전판 ▶ 둘)를 records2 로 뗐다 —
      같은 39번에 대입하면 records 8.7분(가장 느린 실행 11.0) · records2 7.5분(9.4). 새 시험: 기록 · 선수단 · IDP · 일정은 records, 작전판 · 훈련 편집 화면은 records2.
      잡 수(동시 20개 — 위 board3 주석)를 지키려고 records2 는 웹킷만 따로 돌고 크로미움은 records 잡이 records,records2 를 이어서 돈다(크로미움 records 는 예전처럼 12분).
-     자리는 크로미움 identity 잡이 boardperf 를 이어서 돌아 냈다(7 + 9분 → 약 15분 — .github/workflows/storage-safety.yml 의 include). */
-  records2:['training-dock-layout','board-reports-3155','board-rotation-fade','board-feedback-3163','board-page-history']
+     자리는 크로미움 identity 잡이 boardperf 를 이어서 돌아 냈다(7 + 9분 → 약 15분 — .github/workflows/storage-safety.yml 의 include).
+     같은 날 웹킷 idp 잡도(시험 합 중앙값 14 · 느린 실행 19.3분) 새 잡 없이 여유 있는 두 묶음으로 일곱을 옮겼다 — 선수단 셋(roster-season · squad-depth-drag · squad-group-change)은 records,
+     경기 작전판 · 훈련 되돌아보기 넷(match-board-vault · match-board-show · match-board-tools · review-training)은 records2.
+     실측 24번(idp) · 39번(records)으로 어림한 웹킷 시험 합: idp 10.2분(느린 실행 13.9) · records 11.2분(13.9 — 3.395 포함) · records2 9.1분(11.4). 크로미움 records 잡은 12 → 약 15분. */
+  records2:['training-dock-layout','board-reports-3155','board-rotation-fade','board-feedback-3163','board-page-history','match-board-vault','match-board-show','match-board-tools','review-training']
 };
 suites.identity.push('update-delivery','update-client-lifecycle','one-window-3276');   /* 3.275 한 기기 한 창 */
 suites.identity.push('crash-crumb-lag-3321');   /* 3.321 — 데스크톱 탭 종료 기록: 방금 떠난 창(잠금은 놓였는데 표식 삭제가 늦게 닿음)은 죽은 탭이 아니다 · 남은 표식은 그대로 보낸다 — one-window-3276 흔들림의 까닭 */
 suites.records2.push('multipitch-rotation','board-settings-pitches');
 suites.board.push('board-scout-import','board-roster-import');
-suites.idp.push('squad-group-change');
+suites.records.push('squad-group-change');
 suites.idp.push('scout-dup-rows-3386');   /* 3.386 — 스카우팅 후보 줄이 겹쳐 쌓이지 않는다(제보 a1e2b866): 회차 중 다시 읽기 · 프로필 열기 · 자리에 붙이기 · 겹친 줄 접기 */
 suites.idp.push('avail-held-row-3281');suites.idp.push('items-stale-held');suites.idp.push('avail-table-3308');suites.idp.push('avail-absent-keep');   /* 3.295 — 보관된 선수 행(journal + 기기 묶음 영수증)은 새 판 적용 · 화면 떠나기 전 저장 확인을 막지 않는다(held) · 알약 «일부 변경 보관» · 고르면 풀림 */   /* 3.281 — 보관된 선수 행(sq:<id>)이 있는 기기에서 가용인원 기록: 통짜 문서만 기다려 기록 · 보관 그대로 · 멈추면 까닭과 가는 길(e6fc5d26 · de2e508c) */
 suites.records2.push('training-toolbar-layout');
@@ -115,7 +118,7 @@ suites.boardperf.push('xss-synced-docs-team');   /* 3.272 — 명단 · 경기 �
 suites.boardperf.push('depth-panel-reorder-3273');   /* 3.273 — «선택한 포지션» 목록에서 끌어 순서 · 이름을 누르면 프로필 바로 */
 suites.entry.push('oauth-callback-gate');   /* 3.272 — 남이 만든 #access_token 링크로는 로그인되지 않는다 · 단추로 시작한 로그인 · 초대 링크 · 다른 창 콜백 · 관리자 화면은 그대로 */
 suites.entry.push('logout-direct-pages');   /* 3.272 — 로그아웃한 기기에서 팀 화면을 주소로 바로 열어도 자료를 그리지 않는다(data-lock-guard.js) */
-suites.idp.push('roster-season');   /* 시즌별 선수단 — 새 시즌 시작 · 되돌리기 · 지난 시즌 · 졸업생 · 선수별 행은 살아 있다 */
+suites.records.push('roster-season');   /* 시즌별 선수단 — 새 시즌 시작 · 되돌리기 · 지난 시즌 · 졸업생 · 선수별 행은 살아 있다 */
 suites.idp.push('roster-season-scout');   /* 미리 만든 시즌 · 예상 명단 · 스카우팅 후보를 시즌에 담기 · 새 시즌에 넘기기 · 되돌리기 */
 suites.idp.push('roster-inline-edit-3354');   /* 3.354 — 명단 조별 묶음 · 조/학년 칸 고르개(신입생) · 줄 «⋯» 프로필 수정 · 졸업 처리 */
 suites.idp.push('injury-report-3378');   /* 3.378 — 가용인원 › 부상 리포트(팀 · 개인 · A4 그림) */

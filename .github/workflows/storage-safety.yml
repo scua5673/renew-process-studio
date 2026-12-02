@@ -62,7 +62,8 @@ jobs:
           # 2026-12-02 — WebKit records 잡도 20분 한도에 닿아(PR #1004 첫 CI 가 20분에 취소) 작전판 · 훈련 화면 시험 10개를 records2 로 뗐다.
           # records2 는 WebKit 만 따로, Chromium 은 records 잡이 이어서(12분). 그러면 잡이 21개라 Chromium identity(7분)가 boardperf(9분)를 이어서 돌아
           # 자리를 낸다 — regression 1 + Chromium 8 + WebKit 11 = 20. 이제 Chromium 에 더 합칠 짧은 잡이 없다(가장 짧은 둘 idp 11 + board2 12분) —
-          # 묶음을 더 나누기 전에 여유 있는 WebKit 잡(identity 8 · board3 7 · records2 8분)으로 시험을 옮길 수 있는지 먼저 본다.
+          # 묶음을 더 나누기 전에 여유 있는 WebKit 잡(identity 8 · board3 7분)으로 시험을 옮길 수 있는지 먼저 본다.
+          # 같은 날 WebKit idp(느린 실행 19.9분)도 그렇게 했다 — 시험 일곱을 records · records2 로 옮겼고 잡 수는 그대로다(run-critical.mjs 주석).
           - engine: chromium
             group: records
             groups: records,records2
