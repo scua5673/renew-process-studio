@@ -75,6 +75,7 @@ suites.selection.push('board-reports-3311');   /* 3.311 — 그리기 도구 제
 suites.selection.push('board-lob-front-3391');   /* 3.391 — 로빙 패스의 곡선 · 머리는 선수 토큰 위(#lobFrontLayer) · 그림자 · 누르는 선은 아래 · 곡선 밑 선수 끌기 · «맨 뒤 · 맨 앞» · 내보내기(제보 2c7a6efe) */
 suites.board.push('vault-edit-update-3291');   /* 3.291 — 보관함 항목을 연 채 저장할 게 없으면 새 판 적용 통과 · 저장 안 한 변경은 blocked:vault-edit · 저장이 editedAt 을 찍어 팀 서버에 올라간다 */   /* 3.271 — 페이지 추가 · 복제 · 삭제 되돌리기(1bc9b7d4) — board2 웹킷은 20분 한도에 닿아 board 로 */
 suites.selection.push('board-shape-delete-carry-3282');   /* 3.282 — 지운 그림은 이 장면부터 뒤 장면에서도(74e59fd4) · 알림의 «이 장면만» */
+suites.selection.push('board-arrange-3396');   /* 3.396 — 배치 줄: 고르면 뜨는 정렬 · 간격(0.5m) · 장비 한 번에 돌리기 · 구역 정가운데 · 둘레에 세우기(훈련 만들기에서도) */
 suites.entry.push('sync-diagnosis','team-mobile','mobile-navigation');
 suites.entry.push('admin-metrics');
 suites.entry.push('player-bulk-touch','phone-consistency');
@@ -111,6 +112,7 @@ suites.idp.push('team-level-3359');   /* 3.359 — 학교급(초 · 중 · 고 �
 suites.idp.push('roster-future-depth-3358');   /* 3.358 — 미리 만든 시즌에도 «포지션» 보기(읽기 전용 판 · 합류 예정 칸 · 보기 이어 가기) · 명단 표 선수 칸 너비 */
 suites.idp.push('roster-future-import-3356');   /* 3.356 — 미리 만든 시즌에서 스카우팅 불러오기는 그 시즌에만(지금 명단 그대로) · 빼기 · 새 시즌 시작 때 신입 */
 suites.idp.push('roster-quick-edit-3339');   /* 3.339 — 선수단 «명단» 표에서 바로 넣기(Enter · 맨 위 초록 줄) · 여러 명 골라 조 바꾸기 · 명단에서 빼기(삭제 기록 먼저) · 스카우팅에서 불러오기(후보 원장 그대로) · 잠긴 명단 · PS_SIZE=ipad|phone 도 */
+suites.entry.push('community-column-3396');   /* 3.396 — 커뮤니티 «칼럼» 칸: 필진 글만 · 읽기 · 쓰기 · 사진 · 보관함 작전판 */
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
 /* 3.012 — 엔진과 상관없이 Chromium 을 직접 띄우는 시험(PS_BROWSER_ENGINE 을 읽지 않는다). WebKit 잡에서는 Chrome 경로가 없어 바로 죽거나
    Chromium 을 한 번 더 돌릴 뿐이라, WebKit 잡에서는 건너뛰고 그렇다고 적는다 — Chromium 잡이 그대로 지킨다. */

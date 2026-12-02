@@ -33,7 +33,7 @@ html.ps-page-community #wrap#wrap#wrap{
   border:0;border-bottom:1px solid var(--c-line);border-radius:0;
 }
 #wrap#wrap#wrap #prSeg{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));order:2;flex:1 0 100%;align-items:stretch;gap:0;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));order:2;flex:1 0 100%;align-items:stretch;gap:0;
   padding:0;background:transparent;border:0;border-radius:0;min-width:0;overflow:visible;
 }
 #wrap#wrap#wrap #prSeg button{

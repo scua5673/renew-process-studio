@@ -512,3 +512,11 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "선수단이 바뀌었습니다. 다시 열어 주세요":"The squad changed. Please open it again"},
 {"{}월 {}일 가용인원 기준":"Availability on {}/{}","{}명 불러오기":"Load {}","선수 {}명을 넣었습니다":"Filled {} players","선수 {}명을 놓았습니다":"Placed {} players",
 "선수 {}명을 넣었습니다 · {}명은 자리가 없습니다":"Filled {} players · no spot for {}","선수 {}명을 놓았습니다 · {}명은 자리가 없습니다":"Placed {} players · no room for {}"});
+
+/* 3.396 — 배치 줄 */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"배치":"Arrange","가로 줄":"Row","세로 줄":"Column","간격 좁게":"Narrower gap","간격 넓게":"Wider gap","왼쪽으로 15도":"Rotate left 15°","오른쪽으로 15도":"Rotate right 15°",
+"정가운데":"Center","둘레에 세우기":"Along the edge","이미 구역 정가운데입니다":"Already at the center of the zone","구역 정가운데로 옮겼습니다":"Moved to the center of the zone"},
+{"구역 둘레에 {}개를 같은 간격으로 세웠습니다":"Placed {} along the zone edge at equal spacing"});
