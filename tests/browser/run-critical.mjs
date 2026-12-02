@@ -45,6 +45,7 @@ suites.records.push('training-toolbar-layout');
 suites.records.push('schedule-thumb-ref-3315');
 suites.records.push('sched-board-play-3329');
 suites.records.push('sched-pic-view-3379');   /* 3.379 — 그림 한 장인 일정 줄의 «그림 보기»(제보 c1bad13d) */
+suites.records.push('sched-lib-page-3394');   /* 3.394 — 세션 채우기 «＋ 블록»에서 보관함 훈련 한 장만 쌓기 */
 suites.records.push('sched-vacation-3380');   /* 3.380 — 일정 종류 «휴가»(제보 9f762d66) */
 suites.records.push('train-play-status-3331');   /* 3.331 — 일정 훈련 ▶ 를 닫고 돌아오면 상태 줄이 «기기에 저장 중…»에 머물던 것(보관함 목록으로 떠날 때 초안 영수증 확인) */   /* 3.329 — 일정에 가져온 작전판 줄의 ▶ → 보기 전용 슬라이드쇼(그 페이지부터 · 재생) → 닫으면 일정 · 보관함 · 작업 보드 그대로 */   /* 3.315 — 일정 사본의 그림은 참조만(화면 · 저장 · 새로고침 · 옛 사본 다이어트) */
 suites.board2.push('board-training-edit','meeting-cover','meeting-reserve','meeting-reserve-edit');
@@ -55,6 +56,7 @@ suites.board3.push('board-page-thumb-diet-3288');   /* 3.288 — 페이지 장�
 suites.board.push('team-load-team34-3288');   /* 3.288 — 저장 팀을 팀 3 · 4 에도(제보 29c97fc5): 자리 그대로 · 남는 선수와 판에 없는 팀은 대기 줄 둘째 줄 · 다른 팀을 덮지 않는다 */
 suites.selection.push('board-more-teams-3294');   /* 3.294 — 팀 추가: 팀 넷 + «팀 추가» → 팀 10까지 두 줄 · 쓰는 만큼만(저장 → 새로고침) · 새 팀 색 · 유니폼 · 그림 · 저장 팀 불러오기 · «한 번에 놓기»가 겹치지 않는다 */
 suites.selection.push('board-quick-depth-3300');   /* 3.300 — 휴대폰 빠른 보드: 포메이션 · 선수단 순서 · 자리 시트 · 붙여넣기 → 보관함 작전판(뒤 순번 depth) → 보기 · 이름 고치기 · 쓰던 보드 이어서 · 아이패드 같은 판 */
+suites.selection.push('phone-board-roster-3393');   /* 3.393 — 폰보드 선수 불러오기(가용인원) */
 suites.selection.push('board-phone-board-3327');   /* 3.320 — 폰보드: 폰 아래 메뉴 탭 · 세로 편집기 · 보관함 작전판(phone 표시 · «폰보드» 칩) · 다시 고치기 · 아이패드엔 탭 없음 */
 suites.selection.push('board-vision-carry-3271','board-position-direct-3271');   /* 3.271 — 시야 · 시선은 이 페이지에만 + 이 장면부터 뒤로(756c0a48) · 오른쪽 클릭 창의 포지션(0033117a) */
 suites.board.push('board-page-undo-3271');
@@ -77,6 +79,7 @@ suites.selection.push('board-tv-clean-3304');   /* 3.304 — 장면 줄은 번�
 suites.selection.push('board-fold-top-3306');suites.selection.push('board-header-row-3309');
 suites.selection.push('board-anim-pause-3335');   /* 3.335 — 작전판 «일시 정지»는 그 자리에서 멈춤 · ▶ 이어서 · ■ 재생 전으로 · 멈춘 판을 누르면 재생 전 장면(제보 a076fa6e) */
 suites.selection.push('board-reports-3311');   /* 3.311 — 그리기 도구 제보 묶음: 토큰 안의 화살 머리는 가장자리에 · 끝 모양은 집안마다 · 우클릭 창은 고른 그림에만 · 채움 없음 · 단축키 여섯 */   /* 3.306 — 아래 도크의 «도구 접기»(단추 · ⌘.)는 위쪽 띠도 같이 접고 «도구 펼치기»로 같이 편다 · 판은 제자리 · 새로고침 뒤에도 같이 · 보관함 편집기의 맨 위 줄(저장 · 나가기)은 남는다 */
+suites.selection.push('board-lob-front-3391');   /* 3.391 — 로빙 패스의 곡선 · 머리는 선수 토큰 위(#lobFrontLayer) · 그림자 · 누르는 선은 아래 · 곡선 밑 선수 끌기 · «맨 뒤 · 맨 앞» · 내보내기(제보 2c7a6efe) */
 suites.board.push('vault-edit-update-3291');   /* 3.291 — 보관함 항목을 연 채 저장할 게 없으면 새 판 적용 통과 · 저장 안 한 변경은 blocked:vault-edit · 저장이 editedAt 을 찍어 팀 서버에 올라간다 */   /* 3.271 — 페이지 추가 · 복제 · 삭제 되돌리기(1bc9b7d4) — board2 웹킷은 20분 한도에 닿아 board 로 */
 suites.selection.push('board-shape-delete-carry-3282');   /* 3.282 — 지운 그림은 이 장면부터 뒤 장면에서도(74e59fd4) · 알림의 «이 장면만» */
 suites.entry.push('sync-diagnosis','team-mobile','mobile-navigation');

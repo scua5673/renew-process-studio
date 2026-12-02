@@ -124,7 +124,7 @@ test('line ends: the filled arrow is unchanged, the open arrow is a stroked V, �
 });
 
 test('«both ends» draws the same shape at the start, pointing away from the line (a curve uses its control point)',()=>{
-  assert.match(src,/_drawHeadAt\(g,_hd,b,_tan,C,LW\);\n\s*if\(d\.head2\)_drawHeadAt\(g,_hd,a,cpt\|\|b,C,LW\);/);
+  assert.match(src,/_drawHeadAt\(G,_hd,b,_tan,C,LW\);\n\s*if\(d\.head2\)_drawHeadAt\(G,_hd,a,cpt\|\|b,C,LW\);/);   // 3.391 — 그리는 곳은 G(로빙이면 토큰 위 묶음 lob-air, 아니면 g)
   const h=headCtx(); h.c._drawHeadAt(h.g,'arrow',{x:0,y:0},{x:100,y:0},'#fff',1);
   const nums=h.made[0].at.d.match(/-?\d+(\.\d+)?/g).map(v=>Math.round(+v*10)/10);
   assert.deepEqual(nums,[0,0,15,-6.6,15,6.6],'the start head opens toward the line');
