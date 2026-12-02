@@ -97,7 +97,7 @@ try{
   await c.fill('.pc-blk textarea','본문 첫 문단.\n\n본문 둘째 문단.');
   await c.click('[data-col-add="h"]');await c.fill('.pc-blk:last-child input','가상 소제목');
   await c.setInputFiles('#pcFile',{name:'a.png',mimeType:'image/png',buffer:Buffer.from(PNG.split(',')[1],'base64')});
-  await c.waitForSelector('.pc-blk img');
+  await c.waitForSelector('.pc-blk img',{timeout:20000}).catch(async e=>{console.error('[community-column] photo',await c.evaluate(()=>({diag:String(PSCommunityColumn.tab.state().diag||''),toast:document.getElementById('toast').textContent,blocks:document.querySelectorAll('.pc-blk').length})));throw e;});
   await c.fill('.pc-blk:last-child input[data-f="cap"]','올린 사진');
   await c.click('[data-col-add="board"]');
   await c.waitForSelector('[data-col-lib]');

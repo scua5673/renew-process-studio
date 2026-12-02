@@ -170,20 +170,25 @@
         +'<p class="pc-note">사진은 '+MAX.img+'장, 작전판은 '+MAX.board+'개까지 넣을 수 있습니다. 사진 속 사람의 동의와 저작권은 올리기 전에 확인해 주세요. 작전판의 선수 이름 · 사진은 자동으로 빠집니다. 쓰던 글은 이 창을 닫거나 새로 고치면 사라집니다.</p></div>';
     }
     function countOf(t){return draft.blocks.filter(function(b){return b.t===t;}).length;}
-    function shrink(file,side,q){
-      return new Promise(function(done,fail){
-        var url=win.URL.createObjectURL(file),im=new win.Image();
-        im.onload=function(){try{var k=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)),c=doc.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
-          var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);win.URL.revokeObjectURL(url);done(c.toDataURL('image/jpeg',q));}catch(e){win.URL.revokeObjectURL(url);fail(e);}};
-        im.onerror=function(){win.URL.revokeObjectURL(url);fail(Error('image'));};im.src=url;
-      });
+    /* 3.396 — 사진은 FileReader 로 읽는다(blob: 주소의 그림은 웹킷 시험 환경에서 안 열렸다). src 는 File · Blob 또는 data URL */
+    function dataOf(src){
+      if(typeof src==='string')return Promise.resolve(src);
+      return new Promise(function(done,fail){var fr=new win.FileReader();fr.onload=function(){done(String(fr.result||''));};fr.onerror=function(){fail(Error('read'));};fr.readAsDataURL(src);});
+    }
+    function shrink(src,side,q){
+      return dataOf(src).then(function(url){return new Promise(function(done,fail){
+        var im=new win.Image();
+        im.onload=function(){try{var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,side/Math.max(w,h,1)),c=doc.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+          var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);done(c.toDataURL('image/jpeg',q));}catch(e){fail(e);}};
+        im.onerror=function(){fail(Error('image'));};im.src=url;
+      });});
     }
     function addPhotos(files){
       var room=MAX.img-countOf('img'),rows=[].slice.call(files||[]).filter(function(f){return /^image\/(jpeg|png|webp)$/.test(f.type);}).slice(0,Math.max(0,room));
       if(!rows.length){say(room>0?'JPG · PNG · WEBP 사진을 골라 주세요':'사진은 '+MAX.img+'장까지 넣을 수 있습니다');return;}
       var d=draft;
       rows.reduce(function(chain,f){return chain.then(function(){return shrink(f,1280,.82).then(function(src){if(draft===d&&okImg(src))d.blocks.push({t:'img',src:src,cap:''});});});},Promise.resolve())
-        .then(function(){if(draft===d&&active())paintEdit();},function(){say('사진을 읽지 못했습니다');if(draft===d&&active())paintEdit();});
+        .then(function(){if(draft===d&&active())paintEdit();},function(e){note(e);say('사진을 읽지 못했습니다');if(draft===d&&active())paintEdit();});
     }
     function boardOf(sel){
       D.pubReset();
@@ -218,7 +223,7 @@
       if(!blocks.some(function(b){return b.t==='p';})){say('글을 한 문단 이상 적어 주세요');return;}
       var firstImg=blocks.filter(function(b){return b.t==='img';})[0];
       busy=true;paintEdit();
-      (firstImg?win.fetch(firstImg.src).then(function(r){return r.blob();}).then(function(bl){return shrink(bl,640,.72);}).catch(function(){return '';}):Promise.resolve('')).then(function(cover){
+      (firstImg?shrink(firstImg.src,640,.72).catch(function(e){note(e);return '';}):Promise.resolve('')).then(function(cover){
         var body={title:title,summary:d.summary.trim(),thumb:okImg(cover),item:{type:CAT,v:1,blocks:blocks}};
         if(!d.id){body.id='K'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);body.owner=s.uid;body.owner_name=w.name||'필진';body.cat=CAT;body.age='';body.players='';}
         var payload=JSON.stringify(body),bytes=D.commBytes(payload);
