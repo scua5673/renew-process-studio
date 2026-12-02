@@ -40,11 +40,13 @@
 (function(){
   'use strict';
   var LOCK='ps-app-window-v1',gone=false;
-  /* 영어 화면(cs_lang==='en')이면 영어로 — 번역기(i18n.js)를 싣지 않는다(이 창은 아무것도 쓰지 않는다). 같은 글이 i18n/en-common.js 에 있다 */
-  try{if(localStorage.getItem('cs_lang')==='en'){
-    var EN=["You're continuing in another window",'PROCESS STUDIO saves from one window per device. The window you opened last is the one that saves now.','Continue in this window','This window will take over saving, and the other window will show this notice.'];
-    ['#ewTitle','.ew p','#ewHere','.ew-note'].forEach(function(q,i){var el=document.querySelector(q);if(el)el.textContent=EN[i];});
-    document.documentElement.lang='en';
+  /* 영어 · 일본어 화면(cs_lang)이면 그 말로 — 번역기(i18n.js)를 싣지 않는다(이 창은 아무것도 쓰지 않는다). 같은 글이 i18n/en-common.js · ja-common.js 에 있다 */
+  try{var LG=localStorage.getItem('cs_lang'),TX={
+    en:["You're continuing in another window",'PROCESS STUDIO saves from one window per device. The window you opened last is the one that saves now.','Continue in this window','This window will take over saving, and the other window will show this notice.'],
+    ja:['別のウィンドウで続けています','PROCESS STUDIO は1台の端末につき1つのウィンドウで保存します。最後に開いたウィンドウが、いま保存しているウィンドウです。','このウィンドウで続ける','押すとこのウィンドウが保存するウィンドウになり、別のウィンドウにこの案内が表示されます。']}[LG];
+  if(TX){
+    ['#ewTitle','.ew p','#ewHere','.ew-note'].forEach(function(q,i){var el=document.querySelector(q);if(el)el.textContent=TX[i];});
+    document.documentElement.lang=LG;
   }}catch(_){}
   /* 돌아갈 곳은 app.html(+ 떠날 때의 검색어)만 — 다른 주소로 보내지 않는다 */
   function back(){var b='';try{b=sessionStorage.getItem('ps_elsewhere_back')||'';}catch(_){}return /^app\.html(\?[^#]*)?$/.test(b)?b:'app.html';}

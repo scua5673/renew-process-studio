@@ -51,6 +51,7 @@
       var bar='';
       if(c.load)bar='<div class="wki-bar k'+c.k+'" style="height:'+c.h+'%">'+c.segs.map(function(v){return '<i style="flex:'+v+' 0 0"></i>';}).join('')+'</div>';
       else if(c.hole)bar='<div class="wki-bar hole" style="height:'+c.h+'%"></div>';
+      /* 3.396 — 날마다 « · »로 이어 번역이 토막마다 옮긴다(예전 «, ») */
       said.push((c.md?c.md+' ':'')+c.d+' '+(c.load?'부하 '+c.val:(c.hole?'빈 세션':'–')));
       var v=c.val?'<span class="wki-v'+(c.load?'':' q')+'" style="bottom:'+c.h+'%">'+esc(c.val)+'</span>':'';
       return '<div class="wki-col'+(c.tone?' '+c.tone:'')+(c.today?' today':'')+'">'
@@ -65,7 +66,7 @@
       +'<span><i class="k3"></i>높음 '+CUTS[1]+'–'+(CUTS[2]-1)+'</span><span><i class="k4"></i>매우 높음 '+CUTS[2]+'+</span>';
     if(m.empty)leg+='<span><i class="hole"></i>RPE나 시간이 빈 세션</span>';
     return '<div class="wki-stat">'+stat+'</div>'
-      +'<div class="wki-grid" role="img" aria-label="'+esc(said.join(', '))+'">'+cols+'</div>'
+      +'<div class="wki-grid" role="img" aria-label="'+esc(said.join(' · '))+'">'+cols+'</div>'
       +'<div class="wki-leg">'+leg+'</div>';
   }
 
