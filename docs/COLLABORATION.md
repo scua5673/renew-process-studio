@@ -41,7 +41,7 @@ PS_TEST_GROUP=board PS_BROWSER_ENGINE=chromium,webkit node tests/browser/run-cri
 gh pr create --repo scua5673/renew-process-studio --base staging
 ```
 
-- 브라우저 묶음 이름: `selection` · `board` · `board2` · `boardperf` · `identity` · `storage` · `idp` · `entry` · `records`. 목록의 원본은 `tests/browser/run-critical.mjs`.
+- 브라우저 묶음 이름: `selection` · `board` · `board2` · `board3` · `boardperf` · `identity` · `storage` · `idp` · `entry` · `records`. 목록의 원본은 `tests/browser/run-critical.mjs`. `PS_TEST_GROUP=board,board3` 처럼 쉼표로 여럿을 이어 돌릴 수 있다.
 - 한 컴퓨터에서 에이전트 여럿이 같은 폴더를 쓰면 가지 전환이 서로를 밟는다. `git worktree add ../.wt-<이름> -b <가지> origin/staging` 으로 따로 연다.
 - PR 본문은 `.github/pull_request_template.md` 양식을 채운다.
 
@@ -74,7 +74,7 @@ gh pr list --repo scua5673/renew-process-studio --state open              # 열�
 
 ### PR 을 열면
 
-- CI «Storage safety» 가 돈다: `regression`(단위 시험 · SQL 복원 · 배포 묶음 짓기) + `browser`(9 묶음 × Chromium · WebKit = 18 잡) + `release-gate`(앞의 것이 모두 초록이어야 초록). 보통 13 ~ 18분, 실행기가 밀리면 20분 넘는다.
+- CI «Storage safety» 가 돈다: `regression`(단위 시험 · SQL 복원 · 배포 묶음 짓기) + `browser`(10 묶음 — Chromium 9 잡 · WebKit 10 잡 = 19 잡. `board3` 은 WebKit 만 따로 돌고 Chromium 은 `board` 잡이 같이 돈다: 이 계정이 동시에 돌리는 잡이 20개라 `regression` 까지 딱 20 이다) + `release-gate`(앞의 것이 모두 초록이어야 초록). 보통 13 ~ 18분, 실행기가 밀리면 20분 넘는다.
 - Netlify 가 PR 미리보기 사이트를 만든다. 미리보기가 `ready` 인 것은 CI 통과와 상관없다.
 
 ### `staging` 에 합치면
