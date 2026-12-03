@@ -81,7 +81,7 @@ test('chips show «전체» plus every topic that has trainings, and picking one
 
 test('the community page wires a fourth «FIFA» tab that reads the module and never calls the server',()=>{
   assert.match(comm,/<script src="community-fifa\.js"><\/script>/);
-  assert.match(comm,/<button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA<span id="prFifaN"><\/span><\/button><button type="button" id="prTabManager"/);
+  assert.match(comm,/<div class="pr-src" id="prSrc"[^>]*hidden><button type="button" id="prSrcProc" data-pr-tab="training"[^>]*>프로세스<span id="prSrcProcN"><\/span><\/button><button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA<span id="prFifaN"><\/span><\/button><\/div>/,'3.399 — FIFA 는 «트레이닝» 칸 안의 출처');assert.ok(!/id="prSeg"[^\n]*id="prTabFifa"[^\n]*id="prTabManager"/.test(comm));
   assert.match(comm,/<link rel="stylesheet" href="community-fifa\.css">/);
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaRender\(\);return;\}/,'render');
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaChips\(\);return;\}/,'주제 칩');

@@ -363,9 +363,10 @@
   </section>
   <div class="top">
     <!-- 2.999 — 커뮤니티 안의 두 칸: 코치들이 올린 자료 | 프로세스가 만든 훈련 세션 · 3.018 — 셋째 칸: 엘미하(유튜브 «엘미하의 전술노트»)가 올린 전술 애니메이션 -->
-    <div class="pr-seg" id="prSeg" role="group" aria-label="커뮤니티 칸"><button type="button" id="prTabCoach" data-pr-tab="coach" aria-pressed="true" aria-label="코치 자료">코치자료<span id="prCoachN"></span></button><button type="button" id="prTabProc" data-pr-tab="proc" aria-pressed="false" aria-label="프로세스 레터">레터<span id="prProcN"></span></button><button type="button" id="prTabTraining" data-pr-tab="training" aria-pressed="false" aria-label="프로세스 트레이닝">트레이닝<span id="prTrainingN"></span></button><button type="button" id="prTabElm" data-pr-tab="elmiha" aria-pressed="false">전술노트<span id="prElmN"></span></button><button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA<span id="prFifaN"></span></button><button type="button" id="prTabManager" data-pr-tab="manager" aria-pressed="false" aria-label="내가 감독이라면">감독</button><button type="button" id="prTabFiles" data-pr-tab="files" aria-pressed="false">칼럼</button></div>
+    <div class="pr-seg" id="prSeg" role="group" aria-label="커뮤니티 칸"><button type="button" id="prTabCoach" data-pr-tab="coach" aria-pressed="true" aria-label="코치 자료">코치자료<span id="prCoachN"></span></button><button type="button" id="prTabProc" data-pr-tab="proc" aria-pressed="false" aria-label="프로세스 레터">레터<span id="prProcN"></span></button><button type="button" id="prTabTraining" data-pr-tab="training" aria-pressed="false" aria-label="프로세스 트레이닝">트레이닝<span id="prTrainingN"></span></button><button type="button" id="prTabElm" data-pr-tab="elmiha" aria-pressed="false">전술노트<span id="prElmN"></span></button><button type="button" id="prTabManager" data-pr-tab="manager" aria-pressed="false" aria-label="내가 감독이라면">감독</button><button type="button" id="prTabFiles" data-pr-tab="files" aria-pressed="false">칼럼</button></div>
     <span class="sub" id="prSub">작전판·훈련·경기 분석 탐색</span>
   </div>
+  <div class="pr-src" id="prSrc" role="group" aria-label="트레이닝 출처" hidden><button type="button" id="prSrcProc" data-pr-tab="training" aria-pressed="true">프로세스<span id="prSrcProcN"></span></button><button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA<span id="prFifaN"></span></button></div><!-- 3.399 — «트레이닝» 칸 안의 출처 둘(FIFA 는 칸이 아니라 여기) -->
   <div class="comm-shell">
     <aside class="comm-nav" aria-label="커뮤니티 탐색">
       <div class="nav-sec">
@@ -1915,7 +1916,7 @@ function prCounts(){
   var a=$('prCoachN'),b=$('prProcN');
   if(a)a.textContent=(ready&&!tableMissing&&posts.length)?(posts.length>=100?'100+':String(posts.length)):'';
   if(b)b.textContent=procLetters&&procLetters.count()!=null?String(procLetters.count()):'';
-  var tr=$('prTrainingN');if(tr)tr.textContent=processTraining&&processTraining.count()!=null?String(processTraining.count()):'';
+  var tn=processTraining&&processTraining.count()!=null?processTraining.count():null,fn=window.PSCommFifa?PSCommFifa.list().length:0,tr=$('prTrainingN'),ts=$('prSrcProcN');if(ts)ts.textContent=tn?String(tn):'';if(tr)tr.textContent=tn!=null?String(tn+fn):'';   /* 3.399 — «트레이닝» = 프로세스 + FIFA */
   var e=$('prElmN');   /* 3.018 — 엘미하 칸: 글이 있을 때만 */
   if(e)e.textContent=(elm.ready&&elm.list.length)?String(elm.list.length):'';
   var f=$('prFifaN'); if(f&&window.PSCommFifa)f.textContent=String(PSCommFifa.list().length);   /* 3.071 */
@@ -2107,7 +2108,7 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   tabF=t; document.body.classList.toggle('pr-proc',t==='proc'||t==='fifa'||t==='training'||t==='manager'||t==='files');   /* 3.071 — FIFA 칸도 프로세스 칸의 화면 규칙(고르개 · 올리기 없음 · 카드 격자)을 쓴다 */
   document.body.classList.toggle('pr-elm',t==='elmiha'); document.body.classList.toggle('pr-fifa',t==='fifa');
   if(!boot)try{localStorage.setItem(PROC_TAB_KEY,t);}catch(_){}
-  [['prTabCoach','coach'],['prTabProc','proc'],['prTabTraining','training'],['prTabElm','elmiha'],['prTabFifa','fifa'],['prTabManager','manager'],['prTabFiles','files']].forEach(function(x){ var b=$(x[0]); if(b)b.setAttribute('aria-pressed',x[1]===t?'true':'false'); });
+  [['prTabCoach','coach'],['prTabProc','proc'],['prTabTraining','training'],['prSrcProc','training'],['prTabElm','elmiha'],['prTabFifa','fifa'],['prTabManager','manager'],['prTabFiles','files']].forEach(function(x){ var b=$(x[0]); if(b)b.setAttribute('aria-pressed',(x[1]===t||(t==='fifa'&&x[0]==='prTabTraining'))?'true':'false'); }); var src=$('prSrc'); if(src)src.hidden=!(t==='training'||t==='fifa');   /* 3.399 — FIFA 는 «트레이닝» 칸 안 */
   var sub=$('prSub'); if(sub)sub.textContent=(t==='manager')?'경기마다 한 팀의 감독이 되어 만드는 미팅':(t==='files')?'내려받아 쓰는 양식과 파일':(t==='training')?'책에서 찾은 훈련 · 프로세스가 재구성한 재생 자료':(t==='proc')?'프로세스 레터 · 본문과 관련 훈련':(t==='elmiha')?'엘미하가 만든 전술 애니메이션':(t==='fifa')?'FIFA 훈련센터의 훈련 세션':'작전판·훈련·경기 분석 탐색';
   var lb=$('prCatLb'); if(lb)lb.textContent=(t==='proc')?'세션 주제':'훈련 주제';
   var q=$('commSearch'); if(q)q.placeholder=(t==='manager')?'미팅 제목·아이디 검색':(t==='files')?'칼럼 제목 검색':(t==='training')?'훈련 이름·목적 검색':(t==='proc')?'레터 호수·제목·훈련 검색':(t==='elmiha')?'제목·내용 검색':(t==='fifa')?'훈련·지도자 이름 검색':'제목·작성자·내용 검색';
@@ -2130,6 +2131,7 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   try{window.scrollTo(0,0);}catch(_){}
 }
 $('prSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-pr-tab]'); if(b)procSetTab(b.getAttribute('data-pr-tab')); });
+$('prSrc').addEventListener('click',function(e){ var b=e.target.closest('[data-pr-tab]'); if(b)procSetTab(b.getAttribute('data-pr-tab')); });
 /* 칸 이름 옆의 개수 — 목록은 20KB 안팎이고 10분 동안 탭에 적어 둔다. 셸은 탭들을 미리 띄워 두므로(2.252) 이 화면이 실제로 보일 때 처음 받는다. */
 (function(){
   var done=false;
