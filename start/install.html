@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>앱 설치 안내 — 홈 화면에 추가하기 | PROCESS STUDIO</title>
+<meta name="description" content="PROCESS STUDIO를 앱처럼 설치하는 방법 — 아이폰·아이패드, 안드로이드, 컴퓨터에서 홈 화면에 추가하는 순서를 화면과 함께 안내합니다.">
+<meta name="theme-color" content="#ECEDF0">
+<link rel="icon" href="/assets/brand/studio-64-v1.png">
+<link rel="apple-touch-icon" href="/assets/brand/studio-180-v1.png">
+<link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.026">
+<style>
+/* 3.399 — 설치 안내. start/idp.html 과 같은 토큰. 그림 속 앱 화면은 실제 캡처, 브라우저 메뉴는 예시 그림 */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#ECEDF0; --surface:#FFFFFF; --line:#E3E5E9; --text:#16181C; --text-2:#5C6068; --text-3:#646A73;
+  --purple:#7C4DFF; --mark:#FFB300; --maxw:1040px;
+  --f:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0F141B; --surface:#1A212B; --line:#2C3744; --text:#E7EBF1; --text-2:#9AA4B3; --text-3:#8B929C; --purple:#9D7BFF; --mark:#FFD24A; }
+}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--f);font-size:16px;line-height:1.7;overflow-x:hidden;-webkit-font-smoothing:antialiased;word-break:keep-all;}
+img{display:block;max-width:100%;}
+a{color:inherit;text-decoration:none;}
+.wm{font-weight:400;letter-spacing:.02em;white-space:nowrap;}
+.wm b{font-weight:800;}
+.container{max-width:var(--maxw);margin:0 auto;padding:0 32px;position:relative;z-index:1;}
+
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:14px 32px;padding-top:max(14px,env(safe-area-inset-top));background:var(--surface);border-bottom:1px solid var(--line);}
+.nav-logo{font-size:17px;color:var(--text);}
+.nav-back{font-size:13.5px;color:var(--text-2);}
+.nav-back:hover{color:var(--text);}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:var(--f);font-size:16px;font-weight:800;cursor:pointer;border:0;border-radius:13px;padding:14px 26px;min-height:50px;}
+.btn-primary{background:var(--purple);color:#fff;}
+
+.kicker{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--purple);margin-bottom:12px;}
+
+/* ---------- hero ---------- */
+.hero{padding:76px 0 56px;}
+.hero h1{font-weight:800;font-size:clamp(32px,5.4vw,60px);line-height:1.16;letter-spacing:-.01em;color:var(--text);}
+.hero h1 span{color:var(--text-2);}
+.hero .lead{margin-top:20px;max-width:620px;font-size:clamp(15px,1.7vw,17.5px);color:var(--text-2);font-weight:400;line-height:1.85;}
+.hero .lead b{color:var(--text);font-weight:800;}
+.urlbox{margin-top:30px;display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;}
+.url{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;padding:0 6px 0 16px;background:var(--surface);min-height:50px;max-width:100%;}
+.url code{font-family:var(--f);font-size:15px;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
+.url button{font-family:var(--f);font-size:13px;font-weight:700;color:var(--text-2);background:var(--bg);border:0;border-radius:9px;padding:9px 12px;cursor:pointer;white-space:nowrap;}
+
+/* ---------- 3 steps summary ---------- */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:64px;background:var(--surface);}
+.sum div{padding:26px 26px 24px;border-right:1px solid var(--line);}
+.sum div:last-child{border-right:0;}
+.sum .n{font-family:var(--f);font-size:12px;font-weight:600;letter-spacing:.2em;color:var(--purple);}
+.sum h3{font-size:17px;font-weight:700;color:var(--text);margin:10px 0 6px;}
+.sum p{font-size:13.5px;color:var(--text-2);font-weight:400;line-height:1.75;}
+
+/* ---------- tabs ---------- */
+.sec-title{font-weight:800;font-size:clamp(24px,3.4vw,38px);color:var(--text);line-height:1.2;margin-bottom:10px;}
+.sec-sub{color:var(--text-2);font-weight:400;font-size:15px;margin-bottom:26px;}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px;position:sticky;top:56px;z-index:50;padding:10px 0;background:var(--bg);}
+.tab{font-family:var(--f);font-size:15px;font-weight:800;color:var(--text-2);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 18px;min-height:46px;cursor:pointer;}
+.tab[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text);}
+.panel{margin-bottom:72px;}
+.js .panel[hidden]{display:none;}
+.panel-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:22px;}
+.panel-h h3{font-size:21px;font-weight:700;color:var(--text);}
+.panel-h span{font-size:13px;color:var(--text-3);}
+.note{border-left:3px solid var(--purple);background:var(--surface);padding:12px 16px;font-size:14.5px;color:var(--text-2);margin-bottom:22px;border-radius:0 10px 10px 0;}
+.note b{color:var(--text);font-weight:800;}
+
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;list-style:none;}
+.steps.wide{grid-template-columns:repeat(3,1fr);}
+.step{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;}
+.shot{background:var(--bg);padding:22px 18px 0;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;}
+.steps.wide .shot{padding:22px 18px;align-items:center;}
+.step-body{padding:18px 20px 22px;border-top:1px solid var(--line);flex:1;}
+.step-body .n{font-family:var(--f);font-size:11px;font-weight:600;letter-spacing:.18em;color:var(--purple);}
+.step-body h4{font-size:16px;font-weight:700;color:var(--text);margin:6px 0 6px;line-height:1.45;}
+.step-body p{font-size:13.5px;color:var(--text-2);font-weight:400;line-height:1.75;}
+.step-body p b{color:var(--text);font-weight:800;}
+.key{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:12.5px;color:var(--text);line-height:1.6;vertical-align:1px;white-space:nowrap;}
+
+/* ---------- phone mock (화면 예시) ---------- */
+.ph{width:100%;max-width:216px;aspect-ratio:9/16.4;background:#000;border-radius:26px 26px 0 0;padding:8px 8px 0;position:relative;font-family:var(--f);}
+.scr{width:100%;height:100%;border-radius:19px 19px 0 0;overflow:hidden;position:relative;background:#f2f4f7;color:#111;display:flex;flex-direction:column;}
+.scr .app{flex:1;min-height:0;position:relative;overflow:hidden;}
+.scr .app img{width:100%;height:100%;object-fit:cover;object-position:top;}
+.dim::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.42);}
+.hl{position:relative;outline:2px solid var(--mark);outline-offset:2px;border-radius:7px;animation:pulse 1.6s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,74,.55);}50%{box-shadow:0 0 0 7px rgba(255,210,74,0);}}
+@media(prefers-reduced-motion:reduce){.hl{animation:none;}html{scroll-behavior:auto;}}
+.ic{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;}
+
+/* iOS Safari */
+.sf-bar{background:#f7f7f8;border-top:1px solid #d9d9de;padding:6px 8px 9px;}
+.sf-url{background:#e6e6ea;border-radius:8px;font-size:8.5px;text-align:center;padding:5px 4px;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sf-ics{display:flex;justify-content:space-between;align-items:center;padding:8px 6px 0;color:#0a7aff;}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#f2f2f6;border-radius:12px 12px 0 0;padding:9px 8px 10px;z-index:2;box-shadow:0 -8px 24px rgba(0,0,0,.25);}
+.sheet-h{display:flex;align-items:center;gap:7px;padding:0 3px 8px;}
+.sheet-h img{width:24px;height:24px;border-radius:6px;}
+.sheet-h b{font-size:9.5px;font-weight:600;display:block;line-height:1.3;}
+.sheet-h span{font-size:8px;color:#777;display:block;line-height:1.3;}
+.rows{background:#fff;border-radius:9px;}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:8px 10px;border-bottom:1px solid #ececf0;color:#111;}
+.row:last-child{border-bottom:0;}
+.row.on{background:#fff8dc;font-weight:700;}
+.rows .hl{border-radius:6px;}
+.ios-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;padding:12px 11px 10px;background:#f7f7f8;border-bottom:1px solid #dedee3;color:#0a7aff;}
+.ios-top b{color:#111;font-weight:600;}
+.ios-top .add{font-weight:700;padding:1px 5px;}
+.ios-add{background:#f2f2f6;flex:1;padding:12px 9px;}
+.ios-add .rows{display:flex;align-items:center;gap:9px;padding:9px;}
+.ios-add img{width:34px;height:34px;border-radius:8px;}
+.ios-add b{font-size:10px;display:block;font-weight:500;}
+.ios-add span{font-size:8px;color:#888;display:block;}
+
+/* home screen */
+.home{flex:1;background:linear-gradient(165deg,#27506f,#0b1c2c 70%);padding:26px 13px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 9px;align-content:start;}
+.home i{display:block;aspect-ratio:1;border-radius:22%;background:rgba(255,255,255,.2);}
+.home .me{min-width:0;text-align:center;}
+.home .me img{width:100%;border-radius:22%;}
+.home .me em{font-style:normal;font-size:6.5px;color:#fff;display:block;margin-top:3px;white-space:nowrap;letter-spacing:-.02em;overflow:hidden;text-overflow:clip;}
+
+/* Android Chrome */
+.ch-bar{display:flex;align-items:center;gap:6px;background:#fff;border-bottom:1px solid #e3e5e8;padding:8px 7px;color:#444;}
+.ch-url{flex:1;min-width:0;background:#eef1f5;border-radius:999px;font-size:8.5px;padding:5px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#222;}
+.ch-dots{display:flex;padding:2px 3px;}
+.menu{position:absolute;top:6px;right:6px;width:62%;background:#fff;border-radius:8px;box-shadow:0 8px 26px rgba(0,0,0,.35);z-index:2;padding:4px 0;}
+.menu .row{border:0;justify-content:flex-start;gap:8px;padding:7px 10px;font-size:9.5px;}
+.menu .ic{width:13px;height:13px;color:#555;}
+.dlg{position:absolute;left:6%;right:6%;top:50%;transform:translateY(-50%);background:#fff;border-radius:12px;z-index:2;padding:13px 13px 10px;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+.dlg b{font-size:11px;display:block;margin-bottom:9px;}
+.dlg .who{display:flex;gap:8px;align-items:center;}
+.dlg .who img{width:28px;height:28px;border-radius:7px;}
+.dlg .who span{font-size:7.5px;color:#555;line-height:1.4;min-width:0;white-space:nowrap;}
+.dlg .who span strong{display:block;color:#111;font-size:9.5px;}
+.dlg .acts{display:flex;justify-content:flex-end;gap:12px;margin-top:11px;font-size:10px;color:#1a66d6;font-weight:600;align-items:center;}
+.dlg .acts .go{background:#1a66d6;color:#fff;border-radius:999px;padding:4px 12px;}
+
+/* desktop browser */
+.win{width:100%;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative;font-family:var(--f);color:#111;box-shadow:0 8px 24px rgba(0,0,0,.14);}
+.win-top{display:flex;align-items:center;gap:7px;background:#e8eaee;padding:7px 9px;}
+.win-top .d{display:flex;gap:4px;}
+.win-top .d i{width:7px;height:7px;border-radius:50%;background:#b9bcc4;display:block;}
+.win-url{flex:1;min-width:0;background:#fff;border-radius:999px;font-size:9px;padding:4px 6px 4px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;color:#222;}
+.win-url span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.win-url .ic{width:14px;height:14px;color:#333;}
+.win-url .hl{border-radius:5px;padding:1px;display:flex;}
+.win .app{aspect-ratio:16/9;position:relative;overflow:hidden;}
+.win .app img{width:100%;height:100%;object-fit:cover;object-position:top left;}
+.win .dlg{left:auto;right:5%;top:34px;transform:none;width:58%;}
+.win.alone .win-top{background:#15171c;color:#fff;font-size:9px;justify-content:space-between;}
+.win.alone .win-top .d i{background:#4a4d55;}
+
+.cap{font-size:12.5px;color:var(--text-3);margin-top:18px;}
+
+/* ---------- login ---------- */
+.login{display:grid;grid-template-columns:260px 1fr;gap:44px;align-items:center;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:34px 40px 0;margin-bottom:64px;overflow:hidden;}
+.login .ph{max-width:240px;margin:0 auto;}
+.login-copy{padding-bottom:34px;}
+.login-copy h3{font-size:clamp(21px,2.6vw,28px);font-weight:800;color:var(--text);line-height:1.3;margin-bottom:12px;}
+.login-copy p{color:var(--text-2);font-weight:400;font-size:15px;line-height:1.85;}
+.good{list-style:none;margin-top:18px;}
+.good li{display:flex;gap:10px;font-size:14.5px;color:var(--text);margin-bottom:8px;align-items:flex-start;}
+.good svg{width:17px;height:17px;flex:0 0 auto;margin-top:5px;color:var(--purple);}
+.login-tag{position:absolute;top:1.5%;right:17%;width:25%;height:7.5%;}
+
+/* ---------- faq ---------- */
+.faq{margin-bottom:84px;}
+.faq details{border-bottom:1px solid var(--line);}
+.faq details:first-of-type{border-top:1px solid var(--line);}
+.faq summary{cursor:pointer;list-style:none;padding:20px 34px 20px 0;font-size:16px;font-weight:500;color:var(--text);position:relative;}
+.faq summary::-webkit-details-marker{display:none;}
+.faq summary::after{content:"+";position:absolute;right:4px;top:16px;font-size:22px;font-weight:400;color:var(--text-2);}
+.faq details[open] summary::after{content:"–";}
+.faq details p{padding:0 0 22px;color:var(--text-2);font-weight:400;font-size:14.5px;line-height:1.85;max-width:760px;}
+.faq details p b{color:var(--text);font-weight:800;}
+
+.cta{text-align:center;padding:10px 0 96px;}
+.cta h2{font-weight:800;font-size:clamp(24px,3.6vw,40px);color:var(--text);line-height:1.25;}
+.cta p{color:var(--text-2);font-weight:400;margin:12px 0 26px;}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;font-size:13px;color:var(--text-3);}
+footer a{color:var(--text-2);font-weight:700;text-decoration:none;}
+
+@media(max-width:980px){
+  .steps{grid-template-columns:repeat(2,1fr);}
+  .steps.wide{grid-template-columns:1fr;max-width:520px;}
+  .login{grid-template-columns:1fr;gap:26px;padding:30px 26px 0;}
+  .login-copy{order:-1;padding-bottom:0;}
+}
+@media(max-width:680px){
+  .container{padding:0 16px;}
+  nav{padding:14px 16px;}
+  .hero{padding:48px 0 40px;}
+  .sum{grid-template-columns:1fr;margin-bottom:60px;}
+  .sum div{border-right:0;border-bottom:1px solid var(--line);padding:20px;}
+  .sum div:last-child{border-bottom:0;}
+  .urlbox .btn{flex:1 1 100%;}
+  .url{flex:1 1 100%;justify-content:space-between;}
+  .tabs{top:54px;}
+  .tab{flex:1 1 auto;padding:11px 12px;}
+  .steps{gap:12px;}
+  .shot{padding:16px 12px 0;}
+  .step-body{padding:14px 14px 18px;}
+  .step-body h4{font-size:15px;}
+}
+@media(max-width:420px){
+  .steps{grid-template-columns:1fr;}
+  .ph{max-width:210px;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo wm" href="/start/"><b>PRO</b>CESS <b>STUDIO</b></a>
+  <a class="nav-back" href="/start/">← 시작 가이드</a>
+</nav>
+
+<main class="container">
+
+  <header class="hero">
+    <div class="kicker">INSTALL GUIDE</div>
+    <h1>PROCESS STUDIO,<br><span>앱처럼 설치해서 쓰세요</span></h1>
+    <p class="lead">네, 앱처럼 설치해서 쓰실 수 있어요. 다만 앱스토어·플레이스토어에서 받는 방식이 아니라, <b>사이트를 홈 화면에 추가</b>하는 방식입니다. 1분이면 끝나요.</p>
+    <div class="urlbox">
+      <div class="url"><code id="url">studio.processfootball.com</code><button type="button" id="copy">주소 복사</button></div>
+      <a class="btn btn-primary" href="/studio/">PROCESS STUDIO 열기 →</a>
+    </div>
+  </header>
+
+  <section class="sum" aria-label="설치 순서 요약">
+    <div><span class="n">01</span><h3>주소로 접속</h3><p>위 주소를 휴대폰이나 컴퓨터의 브라우저로 엽니다.</p></div>
+    <div><span class="n">02</span><h3>홈 화면에 추가</h3><p>기기에 따라 메뉴 이름이 조금 달라요. 아래에서 내 기기를 골라 보세요.</p></div>
+    <div><span class="n">03</span><h3>아이콘으로 열고 로그인</h3><p>홈 화면에 생긴 PROCESS STUDIO 아이콘을 눌러 시작합니다.</p></div>
+  </section>
+
+  <section id="how">
+    <h2 class="sec-title">내 기기를 골라 주세요</h2>
+    <p class="sec-sub">지금 쓰는 기기에 맞춰 자동으로 골라 두었어요.</p>
+
+    <div class="tabs" role="tablist" aria-label="기기 선택">
+      <button class="tab" role="tab" id="t-ios" aria-controls="p-ios" aria-selected="true">아이폰 · 아이패드</button>
+      <button class="tab" role="tab" id="t-and" aria-controls="p-and" aria-selected="false">안드로이드</button>
+      <button class="tab" role="tab" id="t-pc" aria-controls="p-pc" aria-selected="false">컴퓨터</button>
+    </div>
+
+    <!-- ===== iOS ===== -->
+    <div class="panel" id="p-ios" role="tabpanel" aria-labelledby="t-ios">
+      <div class="panel-h"><h3>아이폰 · 아이패드</h3><span>사파리(Safari)</span></div>
+      <p class="note"><b>꼭 사파리로 열어 주세요.</b> 카카오톡·인스타그램 안에서 열린 화면에는 «홈 화면에 추가»가 없어요. 주소를 복사해 사파리에 붙여 넣으면 됩니다.</p>
+      <ol class="steps">
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="app"><img src="/start/img/install/app-phone.jpg" alt="사파리로 연 PROCESS STUDIO 화면" loading="lazy"></div>
+            <div class="sf-bar"><div class="sf-url">studio.processfootball.com</div>
+              <div class="sf-ics">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+                <svg class="ic" viewBox="0 0 24 24" style="opacity:.35"><path d="M9 5l7 7-7 7"/></svg>
+                <span class="hl"><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></span>
+                <svg class="ic" viewBox="0 0 24 24"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg>
+                <svg class="ic" viewBox="0 0 24 24"><rect x="4" y="8" width="12" height="12" rx="2"/><path d="M8 8V4h12v12h-4"/></svg>
+              </div></div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 1</span><h4>사파리로 열고 공유 버튼 누르기</h4><p>화면 아래(아이패드는 위)의 <b>공유 버튼</b> <span class="key">□↑</span> 을 누릅니다.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="app dim"><img src="/start/img/install/app-phone.jpg" alt="" loading="lazy"></div>
+            <div class="sheet">
+              <div class="sheet-h"><img src="/assets/brand/studio-180-v1.png" alt=""><div><b>PROCESS STUDIO</b><span>studio.processfootball.com</span></div></div>
+              <div class="rows">
+                <div class="row">복사<svg class="ic" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4h12"/></svg></div>
+                <div class="row">읽기 목록에 추가<svg class="ic" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><circle cx="16" cy="12" r="4"/></svg></div>
+                <div class="row">책갈피 추가<svg class="ic" viewBox="0 0 24 24"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg></div>
+                <div class="row on hl">홈 화면에 추가<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div>
+              </div>
+            </div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 2</span><h4>«홈 화면에 추가» 고르기</h4><p>목록을 아래로 조금 내리면 보입니다. 안 보이면 맨 아래 «동작 편집»에서 켤 수 있어요.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="ios-top"><span>취소</span><b>홈 화면에 추가</b><span class="add hl">추가</span></div>
+            <div class="ios-add"><div class="rows"><img src="/assets/brand/studio-180-v1.png" alt=""><div><b>PROCESS STUDIO</b><span>studio.processfootball.com</span></div></div></div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 3</span><h4>오른쪽 위 «추가» 누르기</h4><p>이름은 그대로 두셔도 되고, 원하는 이름으로 바꿔도 됩니다.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="home"><i></i><i></i><i></i><i></i><i></i><i></i><div class="me"><img class="hl" src="/assets/brand/studio-180-v1.png" alt="홈 화면에 생긴 PROCESS STUDIO 아이콘"><em>PROCESS…</em></div><i></i><i></i><i></i></div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 4</span><h4>홈 화면 아이콘으로 열기</h4><p>이제부터는 이 <b>아이콘</b>으로 여세요. 주소창 없이 전체 화면으로 열립니다.</p></div>
+        </li>
+      </ol>
+    </div>
+
+    <!-- ===== Android ===== -->
+    <div class="panel" id="p-and" role="tabpanel" aria-labelledby="t-and">
+      <div class="panel-h"><h3>안드로이드</h3><span>크롬(Chrome)</span></div>
+      <p class="note"><b>크롬으로 열어 주세요.</b> 삼성 인터넷에서는 주소창 옆 메뉴(≡)의 «현재 페이지 추가 → 홈 화면»으로 같은 설치가 됩니다.</p>
+      <ol class="steps">
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="ch-bar"><svg class="ic" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M4 11l8-7 8 7v9H4z"/></svg><div class="ch-url">studio.processfootball.com</div>
+              <span class="ch-dots hl"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></span></div>
+            <div class="app"><img src="/start/img/install/app-phone.jpg" alt="크롬으로 연 PROCESS STUDIO 화면" loading="lazy"></div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 1</span><h4>크롬으로 열고 ⋮ 누르기</h4><p>오른쪽 위의 <b>점 세 개</b> <span class="key">⋮</span> 메뉴를 누릅니다.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="ch-bar"><svg class="ic" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M4 11l8-7 8 7v9H4z"/></svg><div class="ch-url">studio.processfootball.com</div><span class="ch-dots"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></span></div>
+            <div class="app dim"><img src="/start/img/install/app-phone.jpg" alt="" loading="lazy"></div>
+            <div class="menu">
+              <div class="row"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>새 탭</div>
+              <div class="row"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>방문 기록</div>
+              <div class="row"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>다운로드</div>
+              <div class="row"><svg class="ic" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>북마크</div>
+              <div class="row on hl"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v6M9.5 11.5L12 14l2.5-2.5"/></svg>앱 설치</div>
+              <div class="row"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>설정</div>
+            </div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 2</span><h4>«앱 설치» 고르기</h4><p>기기에 따라 <b>«홈 화면에 추가»</b>라고 나오기도 해요. 같은 기능입니다.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="ch-bar"><svg class="ic" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M4 11l8-7 8 7v9H4z"/></svg><div class="ch-url">studio.processfootball.com</div><span class="ch-dots"><svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/></svg></span></div>
+            <div class="app dim"><img src="/start/img/install/app-phone.jpg" alt="" loading="lazy"></div>
+            <div class="dlg"><b>앱 설치</b><div class="who"><img src="/assets/brand/studio-180-v1.png" alt=""><span><strong>PROCESS STUDIO</strong>studio.processfootball.com</span></div><div class="acts"><span>취소</span><span class="go hl">설치</span></div></div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 3</span><h4>«설치» 누르기</h4><p>확인 창에서 <b>설치</b>를 누르면 몇 초 안에 끝납니다.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="ph"><div class="scr">
+            <div class="home"><i></i><i></i><i></i><i></i><i></i><i></i><div class="me"><img class="hl" src="/assets/brand/studio-180-v1.png" alt="홈 화면에 생긴 PROCESS STUDIO 아이콘"><em>PROCESS…</em></div><i></i><i></i><i></i></div>
+          </div></div></div>
+          <div class="step-body"><span class="n">STEP 4</span><h4>홈 화면 아이콘으로 열기</h4><p>홈 화면이나 앱 서랍에 생긴 <b>아이콘</b>으로 여세요.</p></div>
+        </li>
+      </ol>
+    </div>
+
+    <!-- ===== PC ===== -->
+    <div class="panel" id="p-pc" role="tabpanel" aria-labelledby="t-pc">
+      <div class="panel-h"><h3>컴퓨터</h3><span>크롬 · 엣지 (윈도우 · 맥)</span></div>
+      <ol class="steps wide">
+        <li class="step">
+          <div class="shot"><div class="win">
+            <div class="win-top"><span class="d"><i></i><i></i><i></i></span>
+              <div class="win-url"><span>studio.processfootball.com</span><span class="hl"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 7v6M9.5 10.5L12 13l2.5-2.5M8 21h8"/></svg></span></div></div>
+            <div class="app"><img src="/start/img/install/app-desktop.jpg" alt="컴퓨터 크롬으로 연 PROCESS STUDIO 작전판 화면" loading="lazy"></div>
+          </div></div>
+          <div class="step-body"><span class="n">STEP 1</span><h4>주소창 오른쪽 설치 아이콘 누르기</h4><p>크롬으로 열면 주소창 끝에 <b>설치 아이콘</b>(모니터에 ↓)이 나타납니다. 안 보이면 <span class="key">⋮</span> → «저장 및 공유» → «페이지를 앱으로 설치».</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="win">
+            <div class="win-top"><span class="d"><i></i><i></i><i></i></span>
+              <div class="win-url"><span>studio.processfootball.com</span><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 7v6M9.5 10.5L12 13l2.5-2.5M8 21h8"/></svg></div></div>
+            <div class="app dim"><img src="/start/img/install/app-desktop.jpg" alt="" loading="lazy"></div>
+            <div class="dlg"><b>앱을 설치하시겠습니까?</b><div class="who"><img src="/assets/brand/studio-180-v1.png" alt=""><span><strong>PROCESS STUDIO</strong>studio.processfootball.com</span></div><div class="acts"><span>취소</span><span class="go hl">설치</span></div></div>
+          </div></div>
+          <div class="step-body"><span class="n">STEP 2</span><h4>«설치» 누르기</h4><p>확인 창에서 <b>설치</b>를 누릅니다.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="win alone">
+            <div class="win-top"><span class="d"><i></i><i></i><i></i></span><span>PROCESS STUDIO</span><span style="width:30px"></span></div>
+            <div class="app"><img src="/start/img/install/app-desktop.jpg" alt="주소창 없이 따로 열린 PROCESS STUDIO 창" loading="lazy"></div>
+          </div></div>
+          <div class="step-body"><span class="n">STEP 3</span><h4>따로 뜨는 앱 창으로 쓰기</h4><p>주소창 없는 창으로 열리고, 바탕화면·시작 메뉴(맥은 Dock·런치패드)에 <b>아이콘</b>이 생깁니다.</p></div>
+        </li>
+      </ol>
+      <p class="cap">맥 사파리는 메뉴 막대의 «파일» → «Dock에 추가»로 같은 설치가 됩니다.</p>
+    </div>
+
+    <p class="cap" style="margin:-48px 0 72px;">안내 그림 속 앱 화면은 실제 PROCESS STUDIO 화면이고, 브라우저 메뉴 부분은 이해를 돕기 위한 예시입니다. 기기·버전에 따라 메뉴 위치나 이름이 조금 다를 수 있어요.</p>
+  </section>
+
+  <!-- ===== login ===== -->
+  <section class="login">
+    <div class="ph"><div class="scr"><div class="app"><img src="/start/img/install/app-phone.jpg" alt="PROCESS STUDIO 첫 화면 오른쪽 위의 로그인 버튼" loading="lazy"><span class="login-tag hl"></span></div></div></div>
+    <div class="login-copy">
+      <div class="kicker">LAST STEP</div>
+      <h3>아이콘으로 열고,<br>로그인하면 끝</h3>
+      <p>홈 화면에 생긴 PROCESS STUDIO 아이콘으로 열고 오른쪽 위 «로그인»을 눌러 주세요. 컴퓨터에서는 왼쪽 메뉴 아래쪽에 있습니다.</p>
+      <ul class="good">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 6"/></svg>일반 앱처럼 전체 화면으로 열려요</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 6"/></svg>업데이트는 자동 — 따로 받을 것이 없어요</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 6"/></svg>같은 계정으로 폰·태블릿·컴퓨터에서 이어서</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== faq ===== -->
+  <section class="faq">
+    <h2 class="sec-title" style="margin-bottom:24px;">자주 묻는 질문</h2>
+    <details><summary>앱스토어·플레이스토어에서 검색하면 왜 안 나오나요?</summary><p>PROCESS STUDIO는 스토어에 올리는 앱이 아니라, <b>사이트를 홈 화면에 추가해서 쓰는 웹 앱</b>입니다. 스토어를 거치지 않아 설치가 빠르고 용량도 거의 차지하지 않아요.</p></details>
+    <details><summary>«홈 화면에 추가» 메뉴가 안 보여요.</summary><p>카카오톡·인스타그램·네이버 앱 안에서 열린 화면일 가능성이 높습니다. 아이폰·아이패드는 <b>사파리</b>, 안드로이드는 <b>크롬</b>에 주소를 직접 붙여 넣고 다시 해 보세요. 아이폰에서는 공유 목록을 아래로 내려야 보입니다.</p></details>
+    <details><summary>업데이트는 어떻게 하나요?</summary><p>따로 하실 것이 없습니다. 앱을 열 때 새 판이 있으면 <b>자동으로</b> 받아옵니다.</p></details>
+    <details><summary>설치하지 않고 그냥 써도 되나요?</summary><p>네. 브라우저에서 주소로 접속해도 똑같이 쓸 수 있습니다. 다만 설치하면 화면을 넓게 쓰고 아이콘으로 바로 열 수 있어 더 편합니다.</p></details>
+    <details><summary>지우고 싶을 땐 어떻게 하나요?</summary><p>일반 앱과 같습니다. 폰은 아이콘을 길게 눌러 삭제, 컴퓨터는 앱 창 오른쪽 위 <span class="key">⋮</span> → «PROCESS STUDIO 제거»를 누르면 됩니다.</p></details>
+  </section>
+
+  <section class="cta">
+    <h2>지금 바로 설치해 보세요</h2>
+    <p>열고, 홈 화면에 추가하고, 로그인. 1분이면 됩니다.</p>
+    <a class="btn btn-primary" href="/studio/">PROCESS STUDIO 열기 →</a>
+  </section>
+</main>
+
+<footer><div class="container"><a href="/start/">팀 시작 가이드</a> · <a href="/start/idp.html">선수 IDP 시작</a> · <a href="/guide/">사용 설명서</a> · PROCESS STUDIO</div></footer>
+
+<script>
+(function(){
+  document.documentElement.className+=' js';
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  function pick(id){
+    tabs.forEach(function(t){
+      var on=t.id===id;
+      t.setAttribute('aria-selected',on?'true':'false');
+      t.tabIndex=on?0:-1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+    });
+  }
+  var ua=navigator.userAgent||'';
+  var ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  pick(ios?'t-ios':/Android/.test(ua)?'t-and':'t-pc');
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){pick(t.id);});
+    t.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+      var n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];
+      pick(n.id);n.focus();
+    });
+  });
+  var b=document.getElementById('copy');
+  b.addEventListener('click',function(){
+    var u='https://studio.processfootball.com';
+    function done(){b.textContent='복사했어요';setTimeout(function(){b.textContent='주소 복사';},1800);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){});}
+    else{var r=document.createRange();r.selectNodeContents(document.getElementById('url'));var s=getSelection();s.removeAllRanges();s.addRange(r);}
+  });
+})();
+</script>
+</body>
+</html>
