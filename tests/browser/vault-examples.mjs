@@ -34,27 +34,27 @@ try{
   await bf.evaluate(async()=>{ const lib=await libGet(); lib.unshift({libId:'VMINE',type:'board',name:'내 작전판',folder:'',thumb:'',tags:[],savedAt:Date.now(),
     snap:{players:[{id:1,team:'blue',num:'9',pos:'',x:500,y:300}],equipment:[],drawings:[],ball:null,pitchN:1}}); stampCreator(lib[0]); await libWrite(lib); libTouch(); });
   await openVault();
-  let L=await waitLib(6);
+  let L=await waitLib(7);
   console.log('seeded',JSON.stringify(L.map(x=>[x.ex,x.libId,x.folder,new Date(x.savedAt).toISOString().slice(0,10)])));
-  assert.equal(L.length,6,'five examples joined my board');
+  assert.equal(L.length,7,'six examples joined my board');
   const exs=L.filter(x=>x.ex);
-  assert.deepEqual(exs.map(x=>x.ex),['book','train','setpiece','board','meeting'],'in the order a newcomer should meet them');
-  assert.deepEqual(exs.map(x=>x.libId),['book','train','setpiece','board','meeting'].map(pxId),'a fixed number per user — two devices meet on one row');
+  assert.deepEqual(exs.map(x=>x.ex),['book','train','setpiece','board','meeting','book8'],'in the order a newcomer should meet them');
+  assert.deepEqual(exs.map(x=>x.libId),['book','train','setpiece','board','meeting','book8'].map(pxId),'a fixed number per user — two devices meet on one row');
   assert.ok(exs.every(x=>x.folder==='프로세스'&&x.by&&x.savedAt<Date.UTC(2026,0,2)),'«프로세스», stamped, an old date');
   assert.ok(exs.every(x=>x.thumb),'card pictures are drawn on the way in');
-  await bf.waitForFunction(()=>document.querySelectorAll('#drillFiles .vcard').length===6,null,{timeout:12000}); await page.waitForTimeout(400);
+  await bf.waitForFunction(()=>document.querySelectorAll('#drillFiles .vcard').length===7,null,{timeout:12000}); await page.waitForTimeout(400);
   const view=await bf.evaluate(()=>({folder:libFilter.folder,first:(document.querySelector('#drillFiles .vcard')||{}).textContent||'',seeded:Object.keys(JSON.parse(localStorage.getItem('ps_vault_px_v1')||'{}')).length,
     side:[...document.querySelectorAll('button,a,div,span')].some(e=>e.childElementCount===0&&(e.textContent||'').trim()==='프로세스')}));
   console.log('view',JSON.stringify({...view,first:view.first.slice(0,40)}));
   assert.equal(view.folder,'__mine','an existing coach keeps the view they had'); assert.match(view.first,/내 작전판/,'my own work stays on top');
-  assert.equal(view.seeded,1,'marked once for this user and workspace'); assert.equal(view.side,true,'the «프로세스» folder is listed');
+  assert.equal(view.seeded,2,'marked once for this user and workspace (and the 3.399 «|8» mark)'); assert.equal(view.side,true,'the «프로세스» folder is listed');
   // 미리보기 — 패턴북을 고르면 첫 시퀀스 그림. 그림 안의 공(안쪽 svg)이 칸을 덮지 않는다
   await bf.evaluate(()=>{ const c=[...document.querySelectorAll('#drillFiles .vcard')].find(c=>c.textContent.includes('4-3-3 패턴북')); (c.querySelector('.vc-name,.vc-nm,b')||c).click(); });
   await bf.waitForFunction(()=>!!document.querySelector('.vx-preview-thumb svg'),null,{timeout:12000}); await page.waitForTimeout(500);
   assert.equal(await bf.evaluate(()=>[...document.querySelectorAll('.vx-preview-thumb svg svg')].filter(e=>e.getBoundingClientRect().width>40).length),0,'no giant ball over the preview');
   await shot('1-seeded');
   // 다시 그려도 두 벌이 되지 않는다
-  await bf.evaluate(()=>renderDrillFiles()); await page.waitForTimeout(1200); assert.equal((await lib()).length,6);
+  await bf.evaluate(()=>renderDrillFiles()); await page.waitForTimeout(1200); assert.equal((await lib()).length,7);
 
   // ── 2. 패턴북 — 국면 지도로 열리고, 열기만 해서는 «변경 있음»이 아니다 ──
   await openCard('4-3-3 패턴북');
@@ -121,20 +121,20 @@ try{
   // ── 7. 지운 예시는 다시 생기지 않는다 — 다시 그려도, 이 기기 표식을 지워도(새 기기처럼) ──
   await bf.evaluate(i=>delFromLib(i),pxId('meeting')); await page.waitForTimeout(500);
   await bf.evaluate(()=>renderDrillFiles()); await page.waitForTimeout(1500);
-  assert.equal((await lib()).length,5,'not back after a re-render');
+  assert.equal((await lib()).length,6,'not back after a re-render');
   await bf.evaluate(()=>{ localStorage.removeItem('ps_vault_px_v1'); renderDrillFiles(); }); await page.waitForTimeout(2500);
-  L=await lib(); assert.deepEqual([L.length,L.some(x=>x.ex==='meeting')],[5,false],'not back on a «new device» either — the delete record wins');
-  assert.equal(Object.keys(await bf.evaluate(()=>JSON.parse(localStorage.getItem('ps_vault_px_v1')||'{}'))).length,1,'marked again, nothing added');
+  L=await lib(); assert.deepEqual([L.length,L.some(x=>x.ex==='meeting')],[6,false],'not back on a «new device» either — the delete record wins');
+  assert.equal(Object.keys(await bf.evaluate(()=>JSON.parse(localStorage.getItem('ps_vault_px_v1')||'{}'))).length,2,'marked again, nothing added');
 
   // ── 8. ＋ 만들기 창의 «예시 담기» — 지운 것만 새 번호로 다시 담는다 ──
   await bf.evaluate(()=>document.getElementById('dfNew').click()); await bf.waitForSelector('#vCreateChooser .vcc-ex');
   assert.match(await bf.evaluate(()=>document.querySelector('#vCreateChooser .vcc-ex').textContent),/«프로세스» 폴더/); await shot('8-chooser');
   await bf.evaluate(()=>document.getElementById('vccEx').click());
-  L=await waitLib(6);
+  L=await waitLib(7);
   const again=L.find(x=>x.ex==='meeting');
   assert.ok(again&&again.folder==='프로세스'&&again.libId!==pxId('meeting')&&again.savedAt>Date.now()-60000,'the meeting is back with a new number and today\'s date: '+JSON.stringify(again));
-  assert.equal(L.filter(x=>x.ex).length,5,'no doubles');
-  await bf.waitForFunction(()=>libFilter.folder==='프로세스'&&document.querySelectorAll('#drillFiles .vcard').length===5,null,{timeout:12000});
+  assert.equal(L.filter(x=>x.ex).length,6,'no doubles');
+  await bf.waitForFunction(()=>libFilter.folder==='프로세스'&&document.querySelectorAll('#drillFiles .vcard').length===6,null,{timeout:12000});
   await shot('9-folder');
 
   // ── 9. 보관함을 통째로 비우면 — 첫 화면에 예시 카드(자동으로 다시 넣지는 않는다). 카드를 누르면 그것 하나를 담아 연다 ──
@@ -142,12 +142,35 @@ try{
   await bf.waitForSelector('.vault-start .vs-ex',{timeout:12000});
   const st=await bf.evaluate(()=>({head:document.querySelector('.vault-start .vs-head').textContent,cards:[...document.querySelectorAll('.vault-start [data-vx]')].map(b=>b.querySelector('.vs-nm').textContent),all:document.querySelector('.vault-start [data-vxall]').textContent}));
   console.log('starter',JSON.stringify(st)); await shot('10-starter');
-  assert.deepEqual(st,{head:'보관함이 비어 있습니다',cards:['패턴북','훈련 세션','세트피스','작전판','미팅 자료'],all:'예시 5개 모두 담기'});
+  assert.deepEqual(st,{head:'보관함이 비어 있습니다',cards:['패턴북','훈련 세션','세트피스','작전판','미팅 자료','8인제 원칙집'],all:'예시 6개 모두 담기'});
   await page.waitForTimeout(1200); assert.equal((await lib()).length,0,'an emptied vault is not refilled on its own');
   await bf.evaluate(()=>document.querySelector('.vault-start [data-vx="train"]').click());
   await bf.waitForFunction(()=>document.getElementById('editorModal').classList.contains('on')&&document.querySelectorAll('#trainingStrip .tr-tab').length===3,null,{timeout:15000});
   L=await lib(); assert.deepEqual(L.map(x=>[x.ex,x.folder]),[['train','프로세스']]);
   await bf.evaluate(()=>{window.__closingEditor=1;try{closeEditor(false);}finally{window.__closingEditor=0;}});
+
+  // ── 10. 3.399 — 예시 다섯을 이미 받은 사람(옛 표식만 있음)에게는 8인제 원칙집 하나만 온다. 다른 예시는 다시 넣지 않는다 ──
+  await bf.waitForFunction(()=>!document.getElementById('editorModal').classList.contains('on'),null,{timeout:12000});
+  /* 9 단계에서 지운 원칙집의 기록(이 기기 · 서버 줄)만 걷는다 — 이 판 전에는 원칙집이 없었다. 다른 예시의 지운 기록은 그대로 */
+  for(const [k,r] of [...fx.lib])if(r.lib_id===pxId('book8'))fx.lib.delete(k);
+  await bf.evaluate(id=>{ const who=psMyUid()+'|'+String((psActiveWs()||{}).id||localStorage.getItem('ps_active_ws')||''); localStorage.setItem('ps_vault_px_v1',JSON.stringify({[who]:1}));
+    const t=JSON.parse(localStorage.getItem('ps_tomb_v1')||'[]').filter(x=>!(x&&x.id===id)); localStorage.setItem('ps_tomb_v1',JSON.stringify(t)); renderDrillFiles(); },pxId('book8'));
+  L=await waitLib(2);
+  console.log('old user',JSON.stringify(L.map(x=>[x.ex,x.libId,x.folder])));
+  assert.deepEqual(L.map(x=>[x.ex,x.folder]).sort(),[['book8','프로세스'],['train','프로세스']],'only the 8-a-side book joins');
+  assert.equal(L.find(x=>x.ex==='book8').libId,pxId('book8'));
+  assert.equal(Object.keys(await bf.evaluate(()=>JSON.parse(localStorage.getItem('ps_vault_px_v1')||'{}'))).length,2,'now marked for the 8-a-side book too');
+  await bf.evaluate(()=>renderDrillFiles()); await page.waitForTimeout(1500); assert.deepEqual((await lib()).filter(x=>x.ex).map(x=>x.ex).filter(e=>e!=='train'),['book8'],'and only once — no other example comes back');
+  await openCard('8인제 원칙집');
+  await bf.waitForFunction(()=>window.__csView==='board'&&!!window.__vaultBook&&window.__psPages.book.count()===7&&window.__bkMap&&window.__bkMap.on(),null,{timeout:15000});
+  await page.waitForTimeout(900);
+  const map8=await bf.evaluate(()=>[...document.querySelectorAll('#bkMap .bkm-cell')].filter(c=>c.querySelector('.bkm-s')).map(c=>(c.getAttribute('data-ph')||'')+':'+c.querySelectorAll('.bkm-s').length));
+  assert.deepEqual(map8,['std_ao_1:1','std_ao_2:1','std_ao_3:1','std_do_2:1','std_do_3:1','std_dt_1:1','std_at_1:1'],'one principle per phase');
+  await bf.evaluate(()=>document.querySelector('#bkMap .bkm-s[data-i="0"]').click()); await page.waitForTimeout(900);
+  const s8=await bf.evaluate(()=>({spec:state.pitchSpec,blue:state.players.filter(p=>p.team==='blue').length,red:state.players.filter(p=>p.team==='red').length,frames:anim.frames.length}));
+  assert.deepEqual(s8,{spec:'u12',blue:8,red:8,frames:3},'opens on the 8-a-side pitch, eight a side');
+  await shot('11-book8');
+  await exitBoard();
 
   noErrors();
   console.log('vault-examples ok',engine,size);

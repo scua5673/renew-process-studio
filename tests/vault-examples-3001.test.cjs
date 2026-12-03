@@ -27,12 +27,12 @@ function scenesOf(it){ const out=[];
   return out; }
 
 test('one example per kind, in the order a newcomer should meet them',()=>{
-  assert.deepEqual(X.keys(),['book','train','setpiece','board','meeting']);
+  assert.deepEqual(X.keys(),['book','train','setpiece','board','meeting','book8']);
   assert.equal(X.FOLDER,'프로세스');
   const L=X.list();
-  assert.deepEqual(L.map(x=>x.label),['패턴북','훈련 세션','세트피스','작전판','미팅 자료']);
+  assert.deepEqual(L.map(x=>x.label),['패턴북','훈련 세션','세트피스','작전판','미팅 자료','8인제 원칙집']);
   assert.ok(L.every(x=>/^<svg class="vs-pic" width="84" height="56"/.test(x.pic)&&!/<script|on\w+=/i.test(x.pic)),'small, inert pictures');
-  assert.deepEqual(all().map(it=>[it.ex,it.type,it.book||0,it.folder]),[['book','board',1,'프로세스'],['train','train',0,'프로세스'],['setpiece','setpiece',0,'프로세스'],['board','board',0,'프로세스'],['meeting','meeting',0,'프로세스']]);
+  assert.deepEqual(all().map(it=>[it.ex,it.type,it.book||0,it.folder]),[['book','board',1,'프로세스'],['train','train',0,'프로세스'],['setpiece','setpiece',0,'프로세스'],['board','board',0,'프로세스'],['meeting','meeting',0,'프로세스'],['book8','board',1,'프로세스']]);
 });
 
 test('make() always hands out a fresh copy without vault identity',()=>{
@@ -166,12 +166,13 @@ test('board.html: every user gets the «프로세스» folder once — per accou
   const seed=cut('  function vxSeedSoon(){','  /* ══ 3.001 · 보관함 예시 끝 ══ */');
   assert.match(seed,/if\(_vxSeeding\|\|window\.__csView!=="session"\)return;/,'only on the vault screen — the thumbnails swap the board for a moment');
   assert.match(seed,/if\(document\.body\.classList\.contains\("editing"\)\|\|!psVaultUnlocked\(\)\)return;/,'only once the account data is open');
-  assert.match(seed,/var who=vxSeedWho\(\); if\(!who\|\|vxSeedMap\(\)\[who\]\|\|!vxEx\(\)\|\|!vxExCanWrite\(\)\)return;/,'once per user and workspace on this device, never for view-only');
-  assert.match(seed,/if\(tomb\[vxSeedId\(k\)\]\)return;/,'a deleted example (this device) is not added again');
+  assert.match(seed,/var who=vxSeedWho\(\); if\(!who\|\|vxSeedMap\(\)\[who\+"\|8"\]\|\|!vxEx\(\)\|\|!vxExCanWrite\(\)\)return;/,'once per user and workspace on this device (3.399: the «|8» mark — the 8-a-side book), never for view-only');
+  assert.match(seed,/var old=!!vxSeedMap\(\)\[who\],fresh=\[\]; X\.keys\(\)\.forEach\(function\(k,i\)\{ if\(tomb\[vxSeedId\(k\)\]\|\|\(old&&k!=="book8"\)\)return;/,'a deleted example (this device) is not added again · a user who already got the first five only gets the 8-a-side book');
+  assert.match(src,/function vxSeedMark\(who\)\{ try\{ var m=vxSeedMap\(\); m\[who\]=m\[who\+"\|8"\]=Date\.now\(\);/);
   assert.match(seed,/it\.libId=vxSeedId\(k\); it\.savedAt=VX_SEED_AT-i\*60000; stampCreator\(it\);/,'a fixed number per user and an old date — another device\'s delete wins the merge, two devices meet on one row');
   assert.match(seed,/if\(d&&d\.ex\)have\[d\.ex\]=1; if\(d&&d\.libId\)have\["#"\+d\.libId\]=1;/,'an example already there is not doubled');
   assert.match(seed,/return libSet\(lib\.concat\(add\)\)/,'appended — old-dated examples never stand in front of a card added meanwhile (letter pack)');
-  assert.match(seed,/vxSeedToast\("«"\+X\.FOLDER\+"» 폴더에 예시 "\+r\.n\+"개가 준비되어 있습니다/,'the notice waits for another toast');
+  assert.match(seed,/vxSeedToast\("«"\+X\.FOLDER\+"» 폴더에 "\+\(old\?"«8인제 원칙집»이 생겼습니다":"예시 "\+r\.n\+"개가 준비되어 있습니다/,'the notice waits for another toast');
   assert.match(seed,/if\(t&&t\.getAttribute\("aria-hidden"\)==="false"&&n<10\)\{ setTimeout\(function\(\)\{ vxSeedToast\(msg,n\+1\); \},400\); return; \}/,'never overwrites «훈련 3개를 보관함에 담았어요»');
   assert.match(seed,/vxSeedMark\(who\);[\s\S]*if\(!r\.was\)\{ try\{ var cf=libFilter\.folder\|\|""; if\(cf===""\|\|cf==="__all"\|\|cf==="__mine"\)libFilter\.folder=X\.FOLDER; \}catch\(_\)\{\} \}/,'a newcomer lands in the folder; an existing user keeps their view');
   assert.match(seed,/\},function\(\)\{ return false; \}\);   \/\* 실패하면 표식을 남기지 않는다/,'a failed write is retried next time');
@@ -181,4 +182,22 @@ test('board.html: every user gets the «프로세스» folder once — per accou
   /* 동기화 병합 — 서버가 더 최신이면(지운 기록 포함) 서버가 이긴다: 옛 날짜의 예시는 다른 기기의 삭제를 이기지 못한다 */
   const sync=fs.readFileSync(path.join(__dirname,'..','studio','sync.js'),'utf8');
   assert.match(sync,/if\(srvStamp\(s\)>=lt\)\{ if\(s\.deleted_at&&s\.deleted_at>=\(s\.saved_at\|\|0\)\)delLocal\.push\(id\); else pullIds\.push\(id\); return; \}/);
+});
+
+/* 3.399 — 8인제 원칙집(사용자 «초등 U12 8vs8 관련 전술 정보» → «전부 확인하고 잘 만들어보자»). 패턴이 아니라 국면마다 원칙 하나 — 8인제 운동장 · 3-1-3(예시) · 7 시퀀스 */
+test('the 8-a-side principles book: u12 pitch, eight a side, one principle per phase, nothing outside the pitch',()=>{
+  const b=X.make('book8');
+  assert.equal(b.book,1); assert.ok(b.tags.includes('8인제')); assert.match(b.overview,/포지션은 돌려 가며/,'rotation is part of the message');
+  assert.deepEqual(b.pages.map(p=>p.mo+'/'+p.ph),['ao/std_ao_1','ao/std_ao_2','ao/std_ao_3','do/std_do_2','do/std_do_3','dt/std_dt_1','at/std_at_1']);
+  for(const p of b.pages){ const m=MO.find(x=>x.key===p.mo); assert.ok(m&&m.phases.some(x=>x.id===p.ph),p.ph); assert.equal(p.grp,m.name);
+    assert.ok(p.name.length<=40&&p.call.length<=60&&p.when.length<=200,p.name);
+    assert.equal(p.anim.frames.length,3,p.name);
+    for(const f of p.anim.frames){ const n=f.snap; assert.equal(n.pitchSpec,'u12',p.name);
+      assert.ok(typeof f.sg==='string'&&f.sg.length<=20&&f.sgn.length<=140&&f.cap.length<=80,p.name+' '+f.sg);
+      const blue=n.players.filter(q=>q.team==='blue'),red=n.players.filter(q=>q.team==='red');
+      assert.deepEqual([blue.length,red.length],[8,8],'eight a side: '+p.name);
+      assert.deepEqual(blue.map(q=>q.num).sort(),['1','11','2','3','4','6','7','9'],'3-1-3 with the 4-3-3 book\'s numbers');
+      /* 8인제 운동장 65×48m — 판 가운데(세계 230~880 · 130~610). 공 · 선수 모두 그 안에 */
+      for(const q of n.players.concat(n.ball?[n.ball]:[]))assert.ok(q.x>=230&&q.x<=880&&q.y>=130&&q.y<=610,p.name+' '+JSON.stringify(q)); } }
+  assert.deepEqual(b.snap,b.pages[0].snap);
 });
