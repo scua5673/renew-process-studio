@@ -35,7 +35,7 @@ test('목록 · 글은 값을 글자로만 넣는다',()=>{
   assert.equal((post.match(/class="pf-down"/g)||[]).length,2,'내려받기는 위 · 아래 둘');
   assert.equal((post.match(/<figure>/g)||[]).length,1,'바깥 주소 그림은 그리지 않는다');
   assert.ok(!F.listHTML([evil],'',Date.parse('2027-01-01T00:00:00+09:00')).includes('NEW'),'두 주가 지나면 NEW 없음');
-  assert.ok(F.listHTML([],'없음').includes('찾는 자료가 없습니다.'));
+  assert.ok(F.listHTML([],'없음').includes('찾는 글이 없습니다.'));
   assert.equal(F.sizeLabel(2032111),'1.9MB');assert.equal(F.sizeLabel(500),'1KB');
 });
 
@@ -64,7 +64,7 @@ test('배선 — 칸 · 스크립트 · sw · 배포 묶음',async()=>{
   assert.ok(html.includes("if(tabF==='files'){filesRender();return;}")&&html.includes("else if(t==='files')filesRender();")&&html.includes("if(t!=='files'&&filesTab)filesTab.leave();"));
   assert.ok(read('sw.js').includes("'/studio/community-files.js'"));
   assert.ok(!read('sw.js').includes('.pptx'),'큰 파일은 미리 받지 않는다');
-  assert.ok(read('studio/community-library.css').includes('grid-template-columns:repeat(8,minmax(0,1fr))'));
+  assert.ok(read('studio/community-library.css').includes('grid-template-columns:repeat(7,minmax(0,1fr))'));
   const {isRuntimeFile}=await import('../scripts/package-site.mjs');
   for(const f of F.LIST)assert.equal(isRuntimeFile('studio/'+f.file),true);
   const src=read('studio/community-files.js');

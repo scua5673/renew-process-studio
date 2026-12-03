@@ -24,7 +24,7 @@ try{
     assert.equal(geometry.doc,geometry.vw,'no horizontal document overflow');
     assert.ok(geometry.tabs.left>=0&&geometry.tabs.right<=geometry.vw+1,'source tabs fit');
     assert.ok(geometry.search.bottom<=geometry.tabs.top,'search precedes the six sources');
-    assert.equal(geometry.sourceButtons.length,8);   // 3.396 «칼럼» · 3.398 «감독» · «자료실»
+    assert.equal(geometry.sourceButtons.length,7);   // 3.398 «감독» · 3.399 «칼럼»(자료 게시판 — 필진 칼럼은 걷음)
     for(const button of geometry.sourceButtons)assert.ok(button.left>=0&&button.right<=geometry.vw&&button.width>=44&&button.height>=44&&!button.overflow,'every source remains readable and tappable: '+JSON.stringify(button));
     assert.ok(geometry.card.width>=260,'letter cards retain enough width for natural titles');
     assert.equal(geometry.columns,mode.width<=767?1:geometry.vw<=1100?2:3,'letters form responsive cards');
