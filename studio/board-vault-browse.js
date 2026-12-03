@@ -267,6 +267,7 @@
   function upright(s) {
     if (!s || typeof s !== 'object' || s.orientation === 'v') return s;
     var o = {}; Object.keys(s).forEach(function (k) { o[k] = s[k]; });
+    o.__ao = [s.orientation || 'h', !!s.spFlip];   // 만든 방향 — board-goal-turn.js 가 골대를 운동장과 같이 돌린다
     o.orientation = 'v'; o.spFlip = false; return o;
   }
   function mountPhone(W) {
