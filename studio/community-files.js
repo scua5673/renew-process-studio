@@ -9,7 +9,7 @@
   'use strict';
   var LIST=[
     {id:'process-coach-profile',no:2,kind:'PPT 양식',title:'코치 프로필 덱 — 원칙과 방법론',sum:'프로 구단에 보내는 코치 프로필 틀 21장',by:'프로세스',date:'2026-12-03',
-      file:'files/process-coach-profile.pptx',name:'코치 프로필 덱.pptx',ext:'PPT',bytes:100035,pages:21,cover:'files/process-coach-profile.jpg',
+      file:'files/process-coach-profile.pptx',name:'코치 프로필 덱.pptx',ext:'PPT',bytes:101311,pages:21,cover:'files/process-coach-profile.jpg',
       intro:['프로 구단에 지원할 때 이력서만 보내지는 않습니다. 내 팀이 어떻게 뛰는지, 그것을 어떻게 훈련하는지, 선수를 어떻게 키우는지를 한 묶음으로 보여 주는 자료를 함께 보냅니다.','실제로 프로 구단에 보낸 코치 프로필 한 편을 허락을 받고 참고해, 자기 것으로 채울 수 있는 틀로 만들었습니다. 프로세스에 쌓아 둔 게임모델 · 일정 · 훈련 · IDP로 채웁니다.'],
       parts:['표지 · 플레이 스타일 · 숫자 · 팀 원칙','게임모델 네 국면 — 공을 가졌을 때 · 잃은 순간 · 상대에게 있을 때 · 되찾은 순간','주간 사이클 · 스태프 운영 · 대표 훈련 · 팀 용어','포지션별 선수 기준 · IDP 과정 · 사례'],
       shots:[['files/process-coach-profile-01.jpg','표지'],['files/process-coach-profile-02.jpg','플레이 스타일'],['files/process-coach-profile-03.jpg','네 국면 한 장'],['files/process-coach-profile-04.jpg','공을 가졌을 때'],['files/process-coach-profile-05.jpg','주간 사이클'],['files/process-coach-profile-06.jpg','IDP']],
