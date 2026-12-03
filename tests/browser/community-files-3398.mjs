@@ -21,7 +21,7 @@ try{
   await c.click('#prTabFiles');await c.waitForSelector('#grid button.pf-row');
   let s=await c.evaluate(()=>({rows:[...document.querySelectorAll('button.pf-row .pf-ttl b')].map(x=>x.textContent.replace(/\s*NEW$/,'')),pressed:document.getElementById('prTabFiles').getAttribute('aria-pressed'),
     fab:getComputedStyle(document.getElementById('upBtn')).display,sub:document.getElementById('prSub').textContent,count:document.getElementById('commCount').textContent,
-    tabs:[...document.querySelectorAll('#prSeg button')].map(b=>[b.scrollWidth-b.clientWidth,Math.round(b.getBoundingClientRect().height)]),rowH:Math.round(document.querySelector('button.pf-row').getBoundingClientRect().height)}));
+    tabs:[...document.querySelectorAll('#prSeg button')].map(b=>[Math.round((g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())-b.clientWidth-1),Math.round(b.getBoundingClientRect().height)]),rowH:Math.round(document.querySelector('button.pf-row').getBoundingClientRect().height)}));
   assert.deepEqual([s.rows,s.pressed,s.fab,s.sub,s.count],[['코치 프로필 덱 — 원칙과 방법론','PROCESS 양식 모음'],'true','none','내려받아 쓰는 양식과 파일','자료 2개']);
   assert.ok(s.tabs.every(t=>t[0]<=0&&t[1]>=44),'칸 이름이 잘리지 않는다 '+JSON.stringify(s.tabs));assert.ok(s.rowH>=44);
   assert.ok(await over()<=0,'가로 넘침 없음');
