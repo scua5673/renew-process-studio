@@ -30,7 +30,7 @@ test('the first tab is «프로세스» unless this device last looked at «코�
 test('the tab is chosen once at start, remembered only when the user switches, and an upload lands on «코치 자료»',()=>{
   assert.match(src,/fillFilters\(\);\nprocSetTab\(procTabFirst\(\),true\);[^\n]*\nfetchPosts\(\);\n\}\)\(\);/,'처음 열 때 고른 칸으로 — 코치 자료의 개수는 그대로 받는다');
   const set=src.slice(src.indexOf('function procSetTab(t,boot){'),src.indexOf("$('prSeg').addEventListener('click'"));
-  assert.match(set,/t=\(t==='proc'\|\|t==='elmiha'\|\|t==='fifa'\|\|t==='training'\|\|t==='column'\|\|t==='files'\)\?t:'coach'; if\(t===tabF&&!boot\)return;/,'칸 넷(3.071 — FIFA) · 3.396 칼럼');
+  assert.match(set,/t=\(t==='proc'\|\|t==='elmiha'\|\|t==='fifa'\|\|t==='training'\|\|t==='column'\|\|t==='manager'\|\|t==='files'\)\?t:'coach'; if\(t===tabF&&!boot\)return;/,'칸 넷(3.071 — FIFA) · 3.396 칼럼');
   assert.match(set,/if\(!boot\)try\{localStorage\.setItem\(PROC_TAB_KEY,t\);\}catch\(_\)\{\}/,'적는 것은 사용자가 칸을 바꿀 때만');
   assert.match(set,/if\(boot\)\{ if\(t!=='coach'\)render\(\); return; \}/,'처음 열 때는 받지 않는다(«불러오는 중»만) — 화면이 실제로 보일 때 받는다');
   assert.match(src,/setTimeout\(function\(\)\{ if\(!proc\.ready\)procFetch\(\); if\(!elm\.ready\)elmFetch\(\); \},tabF==='coach'\?800:0\);/,'프로세스(첫 화면)나 엘미하 칸으로 열면 목록을 곧바로');

@@ -114,6 +114,7 @@ suites.idp.push('roster-future-import-3356');   /* 3.356 — 미리 만든 시�
 suites.idp.push('roster-quick-edit-3339');   /* 3.339 — 선수단 «명단» 표에서 바로 넣기(Enter · 맨 위 초록 줄) · 여러 명 골라 조 바꾸기 · 명단에서 빼기(삭제 기록 먼저) · 스카우팅에서 불러오기(후보 원장 그대로) · 잠긴 명단 · PS_SIZE=ipad|phone 도 */
 suites.entry.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
 suites.entry.push('community-column-3396');   /* 3.396 — 커뮤니티 «칼럼» 칸: 필진 글만 · 읽기 · 쓰기 · 사진 · 보관함 작전판 */
+suites.entry.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
 /* 3.012 — 엔진과 상관없이 Chromium 을 직접 띄우는 시험(PS_BROWSER_ENGINE 을 읽지 않는다). WebKit 잡에서는 Chrome 경로가 없어 바로 죽거나
    Chromium 을 한 번 더 돌릴 뿐이라, WebKit 잡에서는 건너뛰고 그렇다고 적는다 — Chromium 잡이 그대로 지킨다. */

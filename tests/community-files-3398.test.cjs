@@ -64,7 +64,7 @@ test('배선 — 칸 · 스크립트 · sw · 배포 묶음',async()=>{
   assert.ok(html.includes("if(tabF==='files'){filesRender();return;}")&&html.includes("else if(t==='files')filesRender();")&&html.includes("if(t!=='files'&&filesTab)filesTab.leave();"));
   assert.ok(read('sw.js').includes("'/studio/community-files.js'"));
   assert.ok(!read('sw.js').includes('.pptx'),'큰 파일은 미리 받지 않는다');
-  assert.ok(read('studio/community-library.css').includes('grid-template-columns:repeat(7,minmax(0,1fr))'));
+  assert.ok(read('studio/community-library.css').includes('grid-template-columns:repeat(8,minmax(0,1fr))'));
   const {isRuntimeFile}=await import('../scripts/package-site.mjs');
   for(const f of F.LIST)assert.equal(isRuntimeFile('studio/'+f.file),true);
   const src=read('studio/community-files.js');

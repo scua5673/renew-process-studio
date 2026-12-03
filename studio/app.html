@@ -3225,6 +3225,18 @@ window.psFailAlert=function(lead,e,stage){
         showApp('design');
         psBoardThen(function(){try{ fBoard.contentWindow.__psPreselectPhases=null; fBoard.contentWindow.__openScheduleDrill && fBoard.contentWindow.__openScheduleDrill(); }catch(_){}},80);
         return;
+      } else if(d.source==='community' && d.type==='managerMeeting' && fComm && e.source===fComm.contentWindow){
+        /* 3.398 — 커뮤니티 «감독» 칸 «＋ 내 미팅 만들기»: 작전판이 팀 색 · 선발 이름을 입힌 새 미팅을 연다(board-manager.js) */
+        currentTeamKey=''; showApp('design');
+        (function(_p){ psBoardThen(function(){ var bw=fBoard&&fBoard.contentWindow; if(bw&&bw.__psManagerMeet)bw.__psManagerMeet(_p); },140); })(d.payload||{});
+        return;
+      } else if(d.source==='board' && d.type==='managerUpload' && fBoard && e.source===fBoard.contentWindow){
+        /* 3.398 — 그 미팅의 «커뮤니티에 올리기»: «감독» 칸의 올리기 화면을 그 자료로 연다 */
+        currentTeamKey=''; showApp('community');
+        var _mgLib=String(d.libId||''),_mgSend=function(){ if(fComm&&fComm.contentWindow)fComm.contentWindow.postMessage({type:'managerUpload',libId:_mgLib},'*'); };
+        if(fComm.contentDocument&&fComm.contentDocument.readyState==='complete')setTimeout(_mgSend,120);
+        else fComm.addEventListener('load',function(){setTimeout(_mgSend,180);},{once:true});
+        return;
       } else if(d.source==='board' && d.type==='captureSaved'){
         if(commCreatePending){ commCreatePending=false; if(commCreateT){clearTimeout(commCreateT);commCreateT=null;} commSendUpload(d.libId||null); }
         else if(captureReq==='process'&&d.libId){ try{ fProcess.contentWindow.postMessage({type:'boardSaved',libId:String(d.libId)},'*'); }catch(_){} }   /* 2.950 — 일정이 방금 그린 훈련 줄을 그 보관함 항목과 잇는다 */
