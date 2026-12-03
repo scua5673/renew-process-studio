@@ -1,0 +1,47 @@
+// «일정 짜는 법» 영상 — node scripts/howto/schedule.mjs <out.mp4>
+import path from 'node:path';import fs from 'node:fs';
+import {startFixture,openApp,SIZES} from '../../tests/fixtures/team-app.mjs';
+import {recorder,build,W,H} from './rec.mjs';
+const out=path.resolve(process.argv[2]||'howto-schedule.mp4'),tmp=out.replace(/\.mp4$/,'')+'-frames',DBG=process.env.DBG;
+SIZES.desktop.ctx={viewport:{width:W,height:H},deviceScaleFactor:1};
+const fx=await startFixture(),browsers={};let code=0;
+try{const {page}=await openApp(fx,'desktop',{browsers}),origin=new URL(page.url()).origin;
+  await page.waitForTimeout(3000);
+  const shot=n=>DBG?page.screenshot({path:path.join(path.dirname(out),'dbs-'+n+'.png')}):0;
+  const R=await recorder(page,tmp),{wait,clickOn,cap,type}=R;
+  const on=async(loc,ms)=>{await loc.scrollIntoViewIfNeeded();await wait(250);await clickOn(loc,ms);};
+  cap('«팀 운영» › «일정» — 한 주가 한눈에 보입니다');await wait(600);
+  await clickOn(page.locator('#appSeg [data-team-hub]'),600);await wait(700);
+  await clickOn(page.locator('#teamNav [data-team-key="training"]'),600);
+  const pf=await (await page.waitForSelector('#fProcess',{state:'attached'})).contentFrame();
+  await pf.waitForFunction(()=>typeof week!=='undefined'&&week&&week.length===7&&document.querySelectorAll('.wks-day').length===7,null,{timeout:30000});
+  // 합성 서버라 뜨는 동기화 경고 줄은 영상에서 가린다(실제 팀에선 «서버 일정 · 방금 받음»)
+  await pf.addStyleTag({content:':has(> #schedSyncNow){visibility:hidden}'});await page.addStyleTag({content:'#psSyncStrip{visibility:hidden}'});
+  await wait(1800);await shot(1);
+  cap('빈 날의 «＋ 세션 추가» — 참여할 팀을 고릅니다');
+  await clickOn(pf.locator('.wks-day').nth(2).locator('button',{hasText:'세션 추가'}),700);await wait(700);
+  await clickOn(pf.locator('#sheet button',{hasText:'전체 선택'}));await wait(400);
+  await clickOn(pf.locator('#sheet button',{hasText:'세션 만들기'}));await wait(900);await shot(2);
+  cap('주제와 강도(RPE)를 고릅니다');
+  await on(pf.locator('#sheet button.fp',{hasText:/^공격$/}));await wait(300);
+  await on(pf.locator('#sheet button[onclick="wksFillRpe(7)"]'));await wait(500);await shot(3);
+  cap('«＋ 블록»으로 훈련을 차례로 쌓습니다');
+  await on(pf.locator('#sheet .wft-ghost'));await wait(600);
+  await on(pf.locator('#sheet .wft-pick button',{hasText:/^Rondo$/}));await wait(600);await shot('4a');
+  if(await pf.locator('#sheet .wft-pick').count()===0||!(await pf.locator('#sheet .wft-pick').isVisible()))await on(pf.locator('#sheet .wft-ghost'));
+  await on(pf.locator('#sheet .wft-pick button',{hasText:/^Possession$/}));await wait(600);
+  if(await pf.locator('#sheet .wft-pick').count()===0||!(await pf.locator('#sheet .wft-pick').isVisible()))await on(pf.locator('#sheet .wft-ghost'));
+  await on(pf.locator('#sheet .wft-pick button',{hasText:/^Game$/}));await wait(900);await shot(4);
+  cap('«완료» — 세션이 일정에 들어갑니다');
+  await on(pf.locator('#sheet button',{hasText:/^완료$/}),600);await wait(1500);await shot(5);
+  cap('쉬는 날은 «일정 ＋»에서 OFF · 휴가로');
+  await clickOn(pf.locator('.wks-day').nth(6).locator('.wks-kbtn'),700);await wait(700);await shot('6a');
+  const off=pf.locator('button, [role=option], .pick-item, li',{hasText:/^\s*OFF\s*$/}).last();
+  await clickOn(off);await wait(1200);await shot(6);
+  cap('아래 «이번 주 요약»에서 훈련 · 경기 · 휴식을 확인합니다');
+  await page.mouse.move(690,400);await page.mouse.wheel(0,330);await wait(2600);await shot(7);
+  const rec=await R.stop();
+  const r=await build(page,rec,{out,title:'일정 짜는 법',target:27,origin});
+  console.log(JSON.stringify({out,...r,real:rec.end/1000,size:fs.statSync(out).size}));
+  if(!DBG)fs.rmSync(tmp,{recursive:true,force:true});
+}catch(e){console.error(e);code=1;}finally{for(const b of Object.values(browsers))await b.close();process.exit(code);}

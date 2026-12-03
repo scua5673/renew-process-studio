@@ -12,6 +12,9 @@
      3.019 까지는 판마다 알렸으므로 3.020 부터 센다(그 전 안내 판 3.010 을 지금 와서 다시 띄우지 않는다). */
   var ANNOUNCE_EVERY=10,ANNOUNCE_FROM=3020;
   var DEFAULT_ENTRIES=[{
+    id:'2026-12-03-v3-400-howto-videos',date:'2026-12-03',title:'v3.400 · 영상으로 배우기',
+    changes:['30초 안팎의 짧은 영상으로 쓰는 법을 보는 페이지가 생겼습니다. 훈련 만드는 법, 일정 짜는 법, 보드 새 기능(배치 줄) 세 편입니다.','주소는 studio.processfootball.com/start/videos.html 입니다. 팀 시작 가이드에서도 들어갈 수 있습니다.']
+  },{
     id:'2026-12-03-v3-399-install-guide',date:'2026-12-03',title:'v3.399 · 앱 설치 안내',
     changes:['앱처럼 설치하는 방법을 화면과 함께 보는 안내 페이지가 생겼습니다. 아이폰 · 아이패드, 안드로이드, 컴퓨터마다 «홈 화면에 추가» 순서를 따라 하면 됩니다.','주소는 studio.processfootball.com/start/install.html 입니다. 팀 시작 가이드의 «설치» 칸에서도 열 수 있습니다.']
   },{
