@@ -1,0 +1,116 @@
+/* PROCESS STUDIO — 3.398 커뮤니티 «자료실» 칸: 게시판 목록 → 글(소개 · 미리보기) → 내려받기.
+   파일은 앱과 함께 배포되는 studio/files/ 에 두고 글은 아래 LIST 한 곳 — 서버 표 · 저장 키 없음(읽기만). 글을 더하려면 files/ 에 파일을 넣고 LIST 맨 앞에 한 묶음. */
+(function(root,factory){
+  'use strict';
+  var api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.PSCommunityFiles=api;
+})(typeof window!=='undefined'?window:null,function(){
+  'use strict';
+  var LIST=[
+    {id:'process-coach-profile',no:2,kind:'PPT 양식',title:'코치 프로필 덱 — 원칙과 방법론',sum:'프로 구단에 보내는 코치 프로필 틀 21장',by:'프로세스',date:'2026-12-03',
+      file:'files/process-coach-profile.pptx',name:'코치 프로필 덱.pptx',ext:'PPT',bytes:101311,pages:21,cover:'files/process-coach-profile.jpg',
+      intro:['프로 구단에 지원할 때 이력서만 보내지는 않습니다. 내 팀이 어떻게 뛰는지, 그것을 어떻게 훈련하는지, 선수를 어떻게 키우는지를 한 묶음으로 보여 주는 자료를 함께 보냅니다.','실제로 프로 구단에 보낸 코치 프로필 한 편을 허락을 받고 참고해, 자기 것으로 채울 수 있는 틀로 만들었습니다. 프로세스에 쌓아 둔 게임모델 · 일정 · 훈련 · IDP로 채웁니다.'],
+      parts:['표지 · 플레이 스타일 · 숫자 · 팀 원칙','게임모델 네 국면 — 공을 가졌을 때 · 잃은 순간 · 상대에게 있을 때 · 되찾은 순간','주간 사이클 · 스태프 운영 · 대표 훈련 · 팀 용어','포지션별 선수 기준 · IDP 과정 · 사례'],
+      shots:[['files/process-coach-profile-01.jpg','표지'],['files/process-coach-profile-02.jpg','플레이 스타일'],['files/process-coach-profile-03.jpg','네 국면 한 장'],['files/process-coach-profile-04.jpg','공을 가졌을 때'],['files/process-coach-profile-05.jpg','주간 사이클'],['files/process-coach-profile-06.jpg','IDP']],
+      howto:['대괄호 [ ] 안은 모두 예시입니다. 내 말로 바꾸고, 해당 없는 장은 지웁니다.','2번 장(채우는 법 안내)은 보내기 전에 지웁니다.','장마다 아래에 프로세스의 어느 메뉴에서 자료를 가져오는지, 발표자 노트에 채우는 방법이 적혀 있습니다.','선수 이름과 영상은 동의받은 것만 넣습니다.']},
+    {id:'process-forms',no:1,kind:'PPT 양식',title:'PROCESS 양식 모음',sum:'일정 · 연간 계획 · 훈련 세션 양식 18장',by:'프로세스',date:'2026-12-03',
+      file:'files/process-forms.pptx',name:'PROCESS 양식 모음.pptx',ext:'PPT',bytes:2032111,pages:18,cover:'files/process-forms.jpg',
+      intro:['일정 · 연간 계획 · 훈련 세션을 파워포인트에서 바로 적는 양식 모음입니다. 스튜디오의 일정 PDF · 훈련 세션 PDF와 같은 모양이라, 인쇄해서 손으로 적거나 파워포인트에서 채워 쓸 수 있습니다.'],
+      parts:['주간 · 월간 · 일간 일정 (3장)','연간 계획 · 월별 계획표 (2장)','선수 · 장비 토큰 모음 — 복사해서 훈련 양식에 붙여 씁니다 (1장)','훈련 세션 양식 — 운동장 · 모눈, 1 · 2 · 3 · 4칸 (8장)','작성 예시 (4장)'],
+      shots:[['files/process-forms-1.jpg','주간 일정'],['files/process-forms-2.jpg','월간 일정'],['files/process-forms-4.jpg','연간 계획'],['files/process-forms-6.jpg','선수 · 장비 토큰'],['files/process-forms-7.jpg','훈련 세션 · 1칸'],['files/process-forms-9.jpg','훈련 세션 · 3칸']],
+      howto:['내려받아 파워포인트 · 키노트 · 구글 슬라이드에서 엽니다.','쓸 양식 장만 복사해 새 파일에 붙입니다.','토큰 모음 장에서 선수 · 콘 · 화살표를 복사해 운동장 위에 놓습니다.']}
+  ];
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function sizeLabel(n){n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';}
+  function okPath(p){p=String(p||'');return /^files\/[a-z0-9][a-z0-9._-]*$/i.test(p)&&p.indexOf('..')<0;}
+  function when(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||''));return m?m[1]+'.'+m[2]+'.'+m[3]:'';}
+  function isNew(d,now){var t=Date.parse(String(d||'')+'T00:00:00+09:00');return !!t&&(now||Date.now())-t<14*864e5&&(now||Date.now())>=t;}
+  function find(list,id){for(var i=0;list&&i<list.length;i++)if(list[i]&&list[i].id===id&&okPath(list[i].file))return list[i];return null;}
+  function select(list,q){
+    q=String(q||'').trim().toLowerCase();
+    return (list||[]).filter(function(f){return f&&okPath(f.file)&&(!q||[f.title,f.kind,f.sum].concat(f.parts||[]).join(' ').toLowerCase().indexOf(q)>=0);});
+  }
+  function fileMeta(f){var m=[f.ext||'파일'];if(f.pages)m.push(f.pages+'장');m.push(sizeLabel(f.bytes));return m.join(' · ');}
+  function rowHTML(f,now){
+    return '<button type="button" class="pf-row" data-file-open="'+esc(f.id)+'"><span class="pf-no">'+esc(f.no||'')+'</span><span class="pf-kind">'+esc(f.kind)+'</span>'
+      +'<span class="pf-ttl"><b>'+esc(f.title)+(isNew(f.date,now)?' <u>NEW</u>':'')+'</b>'+(f.sum?'<i>'+esc(f.sum)+'</i>':'')+'</span>'
+      +'<span class="pf-file">'+esc((f.ext||'파일')+' · '+sizeLabel(f.bytes))+'</span><span class="pf-date">'+esc(when(f.date))+'</span></button>';
+  }
+  function listHTML(shown,q,now){
+    return '<div class="pf-shelf"><div class="pf-head"><h2>자료실</h2></div>'
+      +(shown.length?'<div class="pf-board"><div class="pf-row pf-th" aria-hidden="true"><span class="pf-no">번호</span><span class="pf-kind">분류</span><span class="pf-ttl">제목</span><span class="pf-file">파일</span><span class="pf-date">올린 날</span></div>'
+        +shown.map(function(f){return rowHTML(f,now);}).join('')+'</div>'
+      :'<div class="pf-status" role="status"><p>'+(q?'찾는 자료가 없습니다.':'첫 자료를 준비하고 있습니다.')+'</p></div>')+'</div>';
+  }
+  function downHTML(f,label){return '<a class="pf-down" href="'+esc(f.file)+'" download="'+esc(f.name||'')+'" data-file-down="'+esc(f.id)+'">'+esc(label)+'</a>';}
+  function postHTML(f){
+    var back='<button type="button" class="pf-back" data-file-back>← 자료실 목록</button>';
+    function sec(h,body){return body?'<h4>'+h+'</h4>'+body:'';}
+    var shots=(f.shots||[]).filter(function(s){return s&&okPath(s[0]);});
+    return '<article class="pf-post" data-file-post="'+esc(f.id)+'">'+back
+      +'<header><span class="pf-kind">'+esc(f.kind)+'</span><h1 tabindex="-1">'+esc(f.title)+'</h1><p class="pf-by">'+esc([f.by,when(f.date)].filter(Boolean).join(' · '))+'</p></header>'
+      +'<div class="pf-filebox">'+(okPath(f.cover)?'<img src="'+esc(f.cover)+'" alt="">':'')+'<div><b>'+esc(f.name||f.title)+'</b><span>'+esc(fileMeta(f))+'</span></div>'+downHTML(f,'내려받기')+'</div>'
+      +sec('소개',(f.intro||[]).map(function(p){return '<p>'+esc(p)+'</p>';}).join(''))
+      +sec('들어 있는 양식',(f.parts||[]).length?'<ul>'+f.parts.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ul>':'')
+      +(shots.length?'<div class="pf-shots">'+shots.map(function(s){return '<figure><img src="'+esc(s[0])+'" alt="" loading="lazy"><figcaption>'+esc(s[1])+'</figcaption></figure>';}).join('')+'</div>':'')
+      +sec('쓰는 법',(f.howto||[]).length?'<ol>'+f.howto.map(function(p){return '<li>'+esc(p)+'</li>';}).join('')+'</ol>':'')
+      +'<div class="pf-foot">'+downHTML(f,'내려받기 · '+sizeLabel(f.bytes))+back+'</div></article>';
+  }
+  var L='var(--line,#E3E6EA)',CSS=''
+    +'html body.pr-files #wrap#wrap#wrap .comm-nav{display:none!important}'
+    +'.pf-shelf{max-width:1080px;margin:0 auto}.pf-head{margin:4px 0 12px}.pf-head h2{font-size:18px;margin:0}'
+    +'.pf-board{border-top:2px solid var(--ps-navy,#14213D)}'
+    +'.pf-row{font:inherit;color:inherit;text-align:left;background:transparent;border:0;border-bottom:1px solid '+L+';border-radius:0;width:100%;display:grid;grid-template-columns:56px 96px minmax(0,1fr) 110px 96px;gap:12px;align-items:center;padding:14px 4px;font-size:14px;min-height:56px}'
+    +'#grid .pf-row{border-radius:0}button.pf-row{cursor:pointer}button.pf-row:hover{background:var(--surface-2,#F4F5F8)}'
+    +'.pf-th{min-height:0;padding:10px 4px;font-size:13px;opacity:.7;background:var(--surface-2,#F4F5F8)}'
+    +'.pf-no{text-align:center}.pf-no,.pf-file,.pf-date{opacity:.65;font-variant-numeric:tabular-nums}'
+    +'.pf-kind{justify-self:start;font-size:12px;font-weight:500;border:1px solid '+L+';border-radius:999px;padding:2px 10px;background:var(--surface-2,#F4F5F8);white-space:nowrap}'
+    +'.pf-th .pf-kind{border:0;background:none;padding:0;font-size:13px;font-weight:400}'
+    +'.pf-ttl{display:flex;flex-direction:column;min-width:0}.pf-ttl b{font-size:15px}.pf-ttl i{font-style:normal;font-size:13px;opacity:.65}.pf-ttl u{text-decoration:none;color:#C2362F;font-size:11px;font-weight:700}'
+    +'.pf-status{padding:48px 16px;text-align:center;opacity:.7}'
+    +'.pf-post{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px;font-size:15px;line-height:1.65}'
+    +'.pf-back{font:inherit;font-size:14px;color:inherit;opacity:.7;background:transparent;border:0;padding:0;min-height:40px;cursor:pointer;align-self:flex-start}'
+    +'.pf-post header{border-bottom:1px solid '+L+';padding-bottom:14px}.pf-post h1{font-size:26px;line-height:1.3;margin:8px 0 4px;outline:0}.pf-by{font-size:13px;opacity:.65;margin:0}'
+    +'.pf-post h4{font-size:16px;margin:10px 0 0}.pf-post p,.pf-post ul,.pf-post ol{margin:0}.pf-post ul,.pf-post ol{padding-left:20px}'
+    +'.pf-filebox{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid '+L+';background:var(--surface-2,#F4F5F8);border-radius:12px;padding:12px 14px}'
+    +'.pf-filebox img{width:84px;border:1px solid '+L+';border-radius:6px;display:block}.pf-filebox div{display:flex;flex-direction:column;min-width:0;flex:1 1 180px}.pf-filebox span{font-size:13px;opacity:.65}'
+    +'.pf-down{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:10px;background:var(--ps-navy,#14213D);color:#fff;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}'
+    +'.pf-shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pf-shots figure{margin:0}.pf-shots img{display:block;width:100%;border:1px solid '+L+';border-radius:8px;background:#fff}.pf-shots figcaption{font-size:12px;opacity:.65;margin-top:4px}'
+    +'.pf-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid '+L+';padding-top:16px;margin-top:8px}'
+    +'@media(max-width:700px){.pf-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:12px 4px}.pf-th,.pf-no{display:none}.pf-kind{grid-column:1;grid-row:1}.pf-date{grid-column:2;grid-row:1;font-size:12px}.pf-ttl,.pf-file{grid-column:1/-1}.pf-file{font-size:12px}'
+    +'.pf-post h1{font-size:21px}.pf-shots{grid-template-columns:repeat(2,minmax(0,1fr))}.pf-filebox .pf-down,.pf-foot .pf-down{flex:1 1 100%}}';
+  function create(options){
+    var doc=options.doc,host=doc.getElementById('grid'),count=doc.getElementById('commCount'),selected='',query='',listY=0,bound=false;
+    if(!doc.getElementById('ps-files-css')){var st=doc.createElement('style');st.id='ps-files-css';st.textContent=CSS;doc.head.appendChild(st);}
+    function win(){return doc.defaultView;}
+    function paint(focus){
+      if(!options.active())return;
+      doc.body.classList.add('pr-files');
+      var f=selected&&find(LIST,selected);
+      if(selected&&!f)selected='';
+      if(f){
+        if(count)count.textContent='';
+        host.innerHTML=postHTML(f);
+        if(focus){var h=host.querySelector('h1');if(h&&h.focus)h.focus({preventScroll:true});if(win()&&win().scrollTo)win().scrollTo(0,0);}
+        return;
+      }
+      var shown=select(LIST,query);
+      if(count)count.textContent='자료 '+shown.length+'개';
+      host.innerHTML=listHTML(shown,query);
+    }
+    function click(e){
+      if(!options.active()||!e.target||!e.target.closest)return;
+      var o=e.target.closest('[data-file-open]'),b=e.target.closest('[data-file-back]');
+      if(o){listY=win()?win().scrollY||0:0;selected=o.getAttribute('data-file-open');paint(true);}
+      else if(b){selected='';paint();if(win()&&win().scrollTo)win().scrollTo(0,listY);}
+    }
+    return {
+      render:function(q){q=String(q||'');if(q!==query){query=q;selected='';}if(!bound){bound=true;host.addEventListener('click',click);}paint();},
+      open:function(id){selected=String(id||'');paint(true);},
+      state:function(){return {selected:selected,query:query};},
+      leave:function(){doc.body.classList.remove('pr-files');}
+    };
+  }
+  return {LIST:LIST,create:create,select:select,find:find,listHTML:listHTML,postHTML:postHTML,rowHTML:rowHTML,sizeLabel:sizeLabel,okPath:okPath,when:when,isNew:isNew};
+});

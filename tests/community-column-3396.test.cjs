@@ -41,10 +41,10 @@ test('목록은 필진 계정의 칼럼만 · 이름은 필진 표의 것',()=>{
 test('배선 — 칸 · 코치 자료에서 제외 · 서비스 워커 · 서버 규칙',()=>{
   const html=read('studio/community.html');
   assert.ok(html.includes('<script src="community-column.js"></script>')&&html.includes('id="prTabColumn" data-pr-tab="column"'));
-  assert.ok(html.includes("&cat=neq.column&deleted=eq.false")&&html.includes("p.cat!=='column'"),'코치 자료 목록에 칼럼이 섞이지 않는다');
+  assert.ok(html.includes("&cat=not.in.(column,manager)&deleted=eq.false")&&html.includes("p.cat!=='column'"),'코치 자료 목록에 칼럼이 섞이지 않는다');
   assert.ok(html.includes("if(tabF==='column'){columnRender();return;}"));
   assert.ok(read('sw.js').includes("'/studio/community-column.js'"));
-  assert.ok(read('studio/community-library.css').includes('grid-template-columns:repeat(6,minmax(0,1fr))'),'칸 여섯이 한 줄');
+  assert.ok(read('studio/community-library.css').includes('grid-template-columns:repeat(8,minmax(0,1fr))'),'칸 여덟이 한 줄(3.398 감독 · 자료실)');
   const src=read('studio/community-column.js');
   assert.ok(src.includes("&cat=eq.'+CAT+'&owner=in.("),'목록은 필진 계정으로 거른다');
   assert.ok(!/localStorage|sessionStorage/.test(src),'새 저장 칸 없음');
