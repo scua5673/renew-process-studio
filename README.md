@@ -23,7 +23,7 @@ python3 -m http.server 8080        # 또는 npx serve .  — 저장소 뿌리에
 ```bash
 npm test                 # 단위 시험(node --test tests/*.test.cjs)
 npm run test:sql         # migrations/*.local-test.cjs 전부(PGlite, 가상 DB)
-PS_TEST_GROUP=board PS_BROWSER_ENGINE=chromium node tests/browser/run-critical.mjs   # 브라우저 묶음(board · board2 · boardperf · identity · storage · idp · entry · records)
+PS_TEST_GROUP=board PS_BROWSER_ENGINE=chromium node tests/browser/run-critical.mjs   # 브라우저 묶음(selection · board · board2 · board3 · boardperf · identity · storage · idp · entry · records · records2 — 쉼표로 여럿: board,board3)
 ```
 
 ## 배포 · 운영
