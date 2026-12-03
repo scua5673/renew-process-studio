@@ -38,7 +38,7 @@
       +'<span class="pf-file">'+esc((f.ext||'파일')+' · '+sizeLabel(f.bytes))+'</span><span class="pf-date">'+esc(when(f.date))+'</span></button>';
   }
   function listHTML(shown,q,now){
-    return '<div class="pf-shelf"><div class="pf-head"><h2>칼럼</h2></div>'
+    return '<div class="pf-shelf"><div class="pf-head"><h2>자료실</h2></div>'
       +(shown.length?'<div class="pf-board"><div class="pf-row pf-th" aria-hidden="true"><span class="pf-no">번호</span><span class="pf-kind">분류</span><span class="pf-ttl">제목</span><span class="pf-file">파일</span><span class="pf-date">올린 날</span></div>'
         +shown.map(function(f){return rowHTML(f,now);}).join('')+'</div>'
       :'<div class="pf-status" role="status"><p>'+(q?'찾는 글이 없습니다.':'첫 글을 준비하고 있습니다.')+'</p></div>')+'</div>';
@@ -47,7 +47,7 @@
     return !!(n.share&&w.File&&w.fetch&&(n.maxTouchPoints||0)>0&&/iPhone|iPad|iPod|Macintosh/.test(ua)&&!/Android/.test(ua));}
   function downHTML(f,label){return '<a class="pf-down" href="'+esc(f.file)+'" download="'+esc(f.name||'')+'" data-file-down="'+esc(f.id)+'">'+esc(label)+'</a>';}
   function postHTML(f){
-    var back='<button type="button" class="pf-back" data-file-back>← 칼럼 목록</button>';
+    var back='<button type="button" class="pf-back" data-file-back>← 자료실 목록</button>';
     function sec(h,body){return body?'<h4>'+h+'</h4>'+body:'';}
     var shots=(f.shots||[]).filter(function(s){return s&&okPath(s[0]);});
     return '<article class="pf-post" data-file-post="'+esc(f.id)+'">'+back
