@@ -10,7 +10,7 @@
   var LIST=[
     {id:'process-coach-profile',no:2,kind:'PPT 양식',title:'코치 프로필 덱 — 원칙과 방법론',sum:'프로 구단에 보내는 코치 프로필 틀 21장',by:'프로세스',date:'2026-12-03',
       file:'files/process-coach-profile.pptx',name:'코치 프로필 덱.pptx',ext:'PPT',bytes:101311,pages:21,cover:'files/process-coach-profile.jpg',
-      intro:['프로 구단에 지원할 때 이력서만 보내지는 않습니다. 내 팀이 어떻게 뛰는지, 그것을 어떻게 훈련하는지, 선수를 어떻게 키우는지를 한 묶음으로 보여 주는 자료를 함께 보냅니다.','실제로 프로 구단에 보낸 코치 프로필 한 편을 허락을 받고 참고해, 자기 것으로 채울 수 있는 틀로 만들었습니다. 프로세스에 쌓아 둔 게임모델 · 일정 · 훈련 · IDP로 채웁니다.'],
+      intro:['프로 구단에 지원할 때 이력서만 보내지는 않습니다. 내 팀이 어떻게 뛰는지, 그것을 어떻게 훈련하는지, 선수를 어떻게 키우는지를 한 묶음으로 보여 주는 자료를 함께 보냅니다.','자기 것으로 채울 수 있는 틀로 만들었습니다. 프로세스에 쌓아 둔 게임모델 · 일정 · 훈련 · IDP로 채웁니다.'],
       parts:['표지 · 플레이 스타일 · 숫자 · 팀 원칙','게임모델 네 국면 — 공을 가졌을 때 · 잃은 순간 · 상대에게 있을 때 · 되찾은 순간','주간 사이클 · 스태프 운영 · 대표 훈련 · 팀 용어','포지션별 선수 기준 · IDP 과정 · 사례'],
       shots:[['files/process-coach-profile-01.jpg','표지'],['files/process-coach-profile-02.jpg','플레이 스타일'],['files/process-coach-profile-03.jpg','네 국면 한 장'],['files/process-coach-profile-04.jpg','공을 가졌을 때'],['files/process-coach-profile-05.jpg','주간 사이클'],['files/process-coach-profile-06.jpg','IDP']],
       howto:['대괄호 [ ] 안은 모두 예시입니다. 내 말로 바꾸고, 해당 없는 장은 지웁니다.','2번 장(채우는 법 안내)은 보내기 전에 지웁니다.','장마다 아래에 프로세스의 어느 메뉴에서 자료를 가져오는지, 발표자 노트에 채우는 방법이 적혀 있습니다.','선수 이름과 영상은 동의받은 것만 넣습니다.']},
@@ -43,6 +43,8 @@
         +shown.map(function(f){return rowHTML(f,now);}).join('')+'</div>'
       :'<div class="pf-status" role="status"><p>'+(q?'찾는 글이 없습니다.':'첫 글을 준비하고 있습니다.')+'</p></div>')+'</div>';
   }
+  function iosShare(w){var n=w.navigator||{},ua=String(n.userAgent||'');
+    return !!(n.share&&w.File&&w.fetch&&(n.maxTouchPoints||0)>0&&/iPhone|iPad|iPod|Macintosh/.test(ua)&&!/Android/.test(ua));}
   function downHTML(f,label){return '<a class="pf-down" href="'+esc(f.file)+'" download="'+esc(f.name||'')+'" data-file-down="'+esc(f.id)+'">'+esc(label)+'</a>';}
   function postHTML(f){
     var back='<button type="button" class="pf-back" data-file-back>← 칼럼 목록</button>';
@@ -99,8 +101,34 @@
       if(count)count.textContent='자료 '+shown.length+'개';
       host.innerHTML=listHTML(shown,query);
     }
+    /* 3.401 — 아이폰 · 아이패드: «내려받기» 링크를 그대로 열면 설치 앱 창이 파일 미리보기로 바뀌고 돌아올 길이 없다(사용자 12/3).
+       파일을 받아 공유 시트(«파일에 저장» · 다른 앱으로 열기)로 넘긴다 — 앱 화면은 그대로. 공유를 못 하는 기기는 원래 링크. */
+    var held={},busy='';
+    function shareOut(a,f){
+      var w=win(),nav=w&&w.navigator;
+      function label(t){a.textContent=t;}
+      function give(file){
+        return nav.share({files:[file]}).then(function(){label('내려받기');},function(e){
+          if(e&&e.name==='AbortError'){label('내려받기');return;}
+          held[f.id]=file;label('준비됨 · 한 번 더 눌러 저장');   /* 받는 사이 누름의 효력이 끝난 기기 — 다음 누름은 바로 공유 */
+        });
+      }
+      if(held[f.id])return give(held[f.id]);
+      if(busy)return;
+      busy=f.id;label('받는 중…');
+      w.fetch(a.href).then(function(r){if(!r.ok)throw new Error('http');return r.blob();}).then(function(b){
+        var file=new w.File([b],f.name||'file',{type:b.type||'application/octet-stream'});
+        busy='';
+        if(nav.canShare&&!nav.canShare({files:[file]}))throw new Error('share');
+        return give(file);
+      }).catch(function(){busy='';label('내려받기');if(w.toast)w.toast('파일을 받지 못했습니다. 다시 눌러 주세요.');});
+    }
     function click(e){
       if(!options.active()||!e.target||!e.target.closest)return;
+      var d=e.target.closest('[data-file-down]');
+      if(d){var w0=win(),f0=find(LIST,d.getAttribute('data-file-down'));
+        if(f0&&w0&&iosShare(w0)){e.preventDefault();shareOut(d,f0);}
+        return;}
       var o=e.target.closest('[data-file-open]'),b=e.target.closest('[data-file-back]');
       if(o){listY=win()?win().scrollY||0:0;selected=o.getAttribute('data-file-open');paint(true);}
       else if(b){selected='';paint();if(win()&&win().scrollTo)win().scrollTo(0,listY);}
@@ -112,5 +140,5 @@
       leave:function(){doc.body.classList.remove('pr-files');}
     };
   }
-  return {LIST:LIST,create:create,select:select,find:find,listHTML:listHTML,postHTML:postHTML,rowHTML:rowHTML,sizeLabel:sizeLabel,okPath:okPath,when:when,isNew:isNew};
+  return {LIST:LIST,create:create,select:select,find:find,listHTML:listHTML,postHTML:postHTML,rowHTML:rowHTML,sizeLabel:sizeLabel,okPath:okPath,when:when,isNew:isNew,iosShare:iosShare};
 });
