@@ -69,7 +69,7 @@ try{
   assert.deepEqual(s.matches,['Gopen001','Gopen002','Gpast001']);assert.equal(s.on,'Gopen001');assert.equal(s.theme,'가상 블루 vs 가상 레드');
   assert.equal(s.sub,'가상 블루 감독 0명 · 가상 레드 감독 1명');assert.equal(s.title,ROW.title.slice(0,40));assert.equal(s.side,'가상 레드 감독');
   assert.deepEqual([s.admin,s.make,s.del,s.fab,s.xss,s.count],[false,'＋ 내 미팅 만들기',false,'none',undefined,'미팅 1개']);
-  assert.ok(s.docW<=s.vw+1,'가로 넘침 없음 '+s.docW+'/'+s.vw);assert.equal(s.tops,1,'일곱 칸이 한 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');assert.ok(s.hit.every(h=>h>=36),'누르는 자리 36px+ '+s.hit);
+  assert.ok(s.docW<=s.vw+1,'가로 넘침 없음 '+s.docW+'/'+s.vw);assert.equal(s.tops,s.vw<=383?2:1,'칸 여덟 — 좁은 폰(≤383)은 네 칸 두 줄, 그 밖은 한 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');assert.ok(s.hit.every(h=>h>=36),'누르는 자리 36px+ '+s.hit);
   await shot('list');
   // 맡은 팀으로 가르기 · 지난 경기는 만들기 없음
   await c.click('[data-mg-side="h"]');assert.equal(await c.evaluate(()=>document.querySelectorAll('.mg-post').length),0);
@@ -90,10 +90,10 @@ try{
     // 폰: 만들기는 안내만(작전판 편집은 아이패드 · 컴퓨터)
     await c.click('[data-mg-make]');await c.waitForFunction(()=>/아이패드/.test(document.getElementById('toast').textContent));
     assert.equal((await st()).mode,'');
-    // 가장 좁은 폰(320)에서도 일곱 칸이 한 줄 · 이름이 잘리지 않는다
+    // 가장 좁은 폰(320)은 여덟 칸이 네 칸 두 줄(칸마다 44px+) · 이름이 잘리지 않는다
     await page.setViewportSize({width:320,height:700});await page.waitForTimeout(600);
     const n=await c.evaluate(()=>({tops:[...new Set([...document.querySelectorAll('#prSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)))].length,clip:[...document.querySelectorAll('#prSeg button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent+':'+b.scrollWidth+'/'+b.clientWidth),vw:innerWidth,docW:document.documentElement.scrollWidth}));
-    assert.equal(n.tops,1);assert.deepEqual(n.clip,[],'320 폭 칸 이름');assert.ok(n.docW<=n.vw+1,'320 폭 가로 넘침 '+n.docW+'/'+n.vw);
+    assert.equal(n.tops,2);assert.deepEqual(n.clip,[],'320 폭 칸 이름');assert.ok(n.docW<=n.vw+1,'320 폭 가로 넘침 '+n.docW+'/'+n.vw);
     await shot('320');
     await page.setViewportSize({width:375,height:812});await page.waitForTimeout(600);
   }else{

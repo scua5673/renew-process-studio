@@ -61,7 +61,7 @@ try{
   assert.equal(s.write,false);assert.equal(s.fab,'none');assert.equal(s.pressed,'true');assert.equal(s.count,'칼럼 1편');assert.equal(s.xss,undefined);
   assert.ok(s.docW<=s.vw+1,'가로 넘침 없음 '+s.docW+'/'+s.vw);
   const lay=await c.evaluate(()=>({tops:[...new Set([...document.querySelectorAll('#prSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)))],clip:[...document.querySelectorAll('#prSeg button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent),cover:(r=>Math.round(r.width/r.height*100))(document.querySelector('.pc-cover').getBoundingClientRect())}));
-  assert.equal(lay.tops.length,1,'일곱 칸이 한 줄');assert.deepEqual(lay.clip,[],'칸 이름이 잘리지 않는다');assert.ok(Math.abs(lay.cover-178)<=2,'표지 16:9 '+lay.cover);
+  assert.equal(lay.tops.length,s.vw<=383?2:1,'칸 여덟 — 좁은 폰(≤383)은 네 칸 두 줄, 그 밖은 한 줄');assert.deepEqual(lay.clip,[],'칸 이름이 잘리지 않는다');assert.ok(Math.abs(lay.cover-178)<=2,'표지 16:9 '+lay.cover);
   await shot('list');
 
   // 2) 읽기 — 글은 글자로만, 사진은 base64 그림만, 조회 한 번, 작전판은 읽기 전용 뷰어
