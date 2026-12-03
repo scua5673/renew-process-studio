@@ -111,7 +111,7 @@ try{
   assert.ok(!(await readNumbers()).includes(42),'a body arriving after leaving the tab is not read');
   assert.equal(await c.locator('body').evaluate(e=>e.classList.contains('pr-letters')),false);
   await c.click('#prTabProc');await c.waitForSelector('[data-letter-reader="42"]');
-  await c.click('#prTabFifa');await c.waitForSelector('.fi-card');assert.equal(await c.locator('.pl-reader').count(),0);
+  await c.click('#prTabTraining');await c.click('#prTabFifa');await c.waitForSelector('.fi-card');assert.equal(await c.locator('.pl-reader').count(),0);   // 3.399 — FIFA 는 «트레이닝» 칸 안
   if(!await c.locator('#txBar').isVisible())await c.locator('#commTopics summary').click();
   assert.equal(await c.locator('#txBar').isVisible(),true,'FIFA keeps its existing filters within the topic disclosure');
   assert.deepEqual(writes,[],'reading and importing letter packs never creates public community posts or counters');

@@ -26,3 +26,11 @@ body.pr-training #wrap#wrap#wrap #commSearch{width:100%}
 .pt-note button{margin-left:var(--sp-3,12px)}
 @media(max-width:1000px){ .pt-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){ .pt-shelf{grid-template-columns:1fr}.pt-fields{display:grid;grid-template-columns:1fr}.pt-intro h2{font-size:var(--t-6)}.pt-purpose{gap:var(--sp-2,8px)}}
+
+/* 3.399 — «트레이닝» 칸 안의 출처 고르개(프로세스 · FIFA) */
+.pr-src{display:flex;gap:var(--sp-2,8px);margin:0 0 var(--sp-4,16px)}
+.pr-src[hidden]{display:none}
+.pr-src button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 var(--sp-4,16px);font:inherit;font-size:var(--t-4);font-weight:500;color:var(--c-muted);background:var(--c-surface);border:1px solid var(--c-line);border-radius:999px;cursor:pointer}
+.pr-src button[aria-pressed="true"]{color:var(--c-surface);background:var(--c-ink);border-color:var(--c-ink);font-weight:600}
+.pr-src button span{font-size:var(--t-3);opacity:.7;font-variant-numeric:tabular-nums}
+.pr-src button:focus-visible{outline:2px solid var(--c-act);outline-offset:2px}
