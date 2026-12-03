@@ -33,7 +33,7 @@ html.ps-page-community #wrap#wrap#wrap{
   border:0;border-bottom:1px solid var(--c-line);border-radius:0;
 }
 #wrap#wrap#wrap #prSeg{
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));order:2;flex:1 0 100%;align-items:stretch;gap:0;
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));order:2;flex:1 0 100%;align-items:stretch;gap:0;
   padding:0;background:transparent;border:0;border-radius:0;min-width:0;overflow:visible;
 }
 #wrap#wrap#wrap #prSeg button{
@@ -249,4 +249,8 @@ html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:minmax(0,1fr)!impo
   #wrap#wrap#wrap .cl-topics{margin-bottom:var(--sp-3);border-bottom:1px solid var(--c-line)}
   #wrap#wrap#wrap .cl-topics>summary{display:list-item;min-height:44px;padding:var(--sp-3) 0;font-size:var(--t-3);color:var(--c-muted);cursor:pointer}
   #wrap#wrap#wrap .cl-topics #txBar{margin-bottom:0;border-bottom:0}
+}
+/* 3.398 — 칸이 여덟(«감독» · «자료실»): 좁은 폰(≤383)은 한 줄에 44px 씩 못 들어가므로 네 칸 두 줄 */
+@media (max-width:383px){
+  html body #wrap#wrap#wrap #prSeg{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

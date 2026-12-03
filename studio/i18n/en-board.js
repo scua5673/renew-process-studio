@@ -520,3 +520,8 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 })(window,{"배치":"Arrange","가로 줄":"Row","세로 줄":"Column","간격 좁게":"Narrower gap","간격 넓게":"Wider gap","왼쪽으로 15도":"Rotate left 15°","오른쪽으로 15도":"Rotate right 15°",
 "정가운데":"Center","둘레에 세우기":"Along the edge","이미 구역 정가운데입니다":"Already at the center of the zone","구역 정가운데로 옮겼습니다":"Moved to the center of the zone"},
 {"구역 둘레에 {}개를 같은 간격으로 세웠습니다":"Placed {} along the zone edge at equal spacing"});
+/* 3.398 — 커뮤니티 «감독» 칸(board-manager.js) */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"커뮤니티에 올리기":"Publish to community","저장하고 닫은 뒤 커뮤니티 «감독» 칸의 올리기 화면으로 갑니다":"Saves, closes and opens the publish screen in the community Manager tab","미팅을 만들지 못했습니다. 앱을 새로 고친 뒤 다시 눌러 주세요":"Couldn't create the meeting. Refresh the app and try again","내가 감독이라면":"If I were the manager"},{});
