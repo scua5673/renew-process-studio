@@ -68,5 +68,31 @@ test('배선 — 칸 · 스크립트 · sw · 배포 묶음',async()=>{
   const {isRuntimeFile}=await import('../scripts/package-site.mjs');
   for(const f of F.LIST)assert.equal(isRuntimeFile('studio/'+f.file),true);
   const src=read('studio/community-files.js');
-  assert.ok(!/localStorage|setItem|fetch\(/.test(src),'저장 · 서버 요청 없음');
+  assert.ok(!/localStorage|setItem/.test(src),'저장 없음');
+  assert.equal((src.match(/fetch\(/g)||[]).length,1,'요청은 아이폰 «내려받기»가 그 파일을 받는 한 곳뿐(3.401)');
+});
+
+test('3.401 — 아이폰은 «내려받기»를 공유 시트로(앱 창이 파일 미리보기로 바뀌지 않는다) · 그 밖은 원래 링크',async()=>{
+  const mk=(nav)=>{const shared=[],toasts=[];
+    const w={navigator:Object.assign({share:x=>{shared.push(x);return Promise.resolve();}},nav),File:function(parts,name,o){this.name=name;this.type=o.type;},
+      fetch:u=>Promise.resolve({ok:true,blob:()=>Promise.resolve({type:'application/x'})}),toast:t=>toasts.push(t),scrollY:0,scrollTo(){}};
+    const host={innerHTML:'',l:null,addEventListener(t,f){this.l=f;},querySelector(){return null;}};
+    const doc={getElementById:id=>id==='grid'?host:id==='ps-files-css'?{}:null,body:{classList:{add(){},remove(){}}},defaultView:w};
+    const tab=F.create({doc,active:()=>true});tab.render('');return {w,host,shared,toasts};};
+  const press=(host,id)=>{const a={href:'files/x.pptx',textContent:'내려받기',getAttribute:()=>id};let stopped=false;
+    host.l({target:{closest:s=>s==='[data-file-down]'?a:null},preventDefault(){stopped=true;}});return {a,stopped:()=>stopped};};
+  const ios={userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',maxTouchPoints:5};
+  assert.equal(F.iosShare({navigator:Object.assign({share(){}},ios),File:function(){},fetch(){}}),true);
+  assert.equal(F.iosShare({navigator:{share(){},userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/130',maxTouchPoints:0},File:function(){},fetch(){}}),false,'맥 · 윈도는 원래 내려받기');
+  assert.equal(F.iosShare({navigator:{share(){},userAgent:'Mozilla/5.0 (Linux; Android 14)',maxTouchPoints:5},File:function(){},fetch(){}}),false,'안드로이드는 원래 내려받기');
+  assert.equal(F.iosShare({navigator:{userAgent:ios.userAgent,maxTouchPoints:5},File:function(){},fetch(){}}),false,'공유를 못 하는 기기는 원래 링크');
+  let m=mk(ios),p=press(m.host,F.LIST[0].id);
+  assert.equal(p.stopped(),true);assert.equal(p.a.textContent,'받는 중…');
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(m.shared.length,1);assert.equal(m.shared[0].files[0].name,F.LIST[0].name);assert.equal(p.a.textContent,'내려받기');
+  m=mk({userAgent:'Mozilla/5.0 (Windows NT 10.0) Chrome/130',maxTouchPoints:0});p=press(m.host,F.LIST[0].id);
+  assert.equal(p.stopped(),false,'컴퓨터는 링크 그대로');assert.equal(m.shared.length,0);
+  m=mk(Object.assign({},ios,{share:()=>Promise.reject({name:'NotAllowedError'})}));p=press(m.host,F.LIST[0].id);
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(p.a.textContent,'준비됨 · 한 번 더 눌러 저장','받는 사이 누름의 효력이 끝나면 다음 누름에 바로');
 });
