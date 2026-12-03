@@ -50,7 +50,7 @@ try{
   const shot=n=>page.screenshot({path:path.join(SHOTS,`community-column-${engine}-${size}-${n}.png`)});
 
   // 1) 칸 · 목록 — 필진의 글만, 다른 계정의 cat 흉내는 안 보인다. 필진이 아니면 «쓰기» 없음
-  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['coach','proc','training','elmiha','fifa','column']);
+  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['coach','proc','training','elmiha','fifa','column','files']);
   await c.click('#prTabColumn');
   await c.waitForSelector('#grid .pc-card',{timeout:8000}).catch(async e=>{console.error('DBG',await c.evaluate(()=>({st:PSCommunityColumn.tab&&PSCommunityColumn.tab.state(),grid:document.getElementById('grid').innerHTML.slice(0,300),tab:tabF})),logs.slice(-8));throw e;});
   let s=await c.evaluate(()=>({titles:[...document.querySelectorAll('.pc-card strong')].map(x=>x.textContent),meta:document.querySelector('.pc-card .pc-meta').textContent,write:!!document.querySelector('[data-col-new]'),
