@@ -42,6 +42,17 @@ try{
     assert.notEqual(v.play,'none','«▶ 재생»');assert.match(v.label,/재생 · 장면 3/);
     assert.ok(v.board.h>v.board.w,'세로 판 '+JSON.stringify(v.board));
 
+    // 3.399 — 가로로 만든 판의 골대 · 미니골은 운동장과 같이 돈다(바로 세우기 rotate(90) 없이 제 회전만), 콘 · 허들은 그대로 세운다
+    const gt=await f.evaluate(()=>{const s=captureSnap(),r=PR();s.orientation='h';s.spFlip=false;const eq=(s.equipment||[]).slice();
+      [['minigoal',r.L+120,r.T+150,90],['goalH',r.R-120,r.T+150,-90],['hurdle',r.CX,r.B-120,0]].forEach((a,i)=>eq.push({id:9000+i,team:a[0],x:a[1],y:a[2],rot:a[3]}));
+      s.equipment=eq;const keep=captureSnap();loadSnap(s);
+      const tr=[9000,9001,9002].map(id=>document.querySelector('#tokenLayer [data-id="'+id+'"]').getAttribute('transform').replace(/ scale\([^)]*\)/,''));
+      const o=state.orientation;loadSnap(keep);return {tr,o};});
+    assert.equal(gt.o,'v');
+    assert.match(gt.tr[0],/^translate\([^)]*\) rotate\(90\)$/,'미니골 '+gt.tr[0]);
+    assert.match(gt.tr[1],/^translate\([^)]*\) rotate\(-90\)$/,'골대 '+gt.tr[1]);
+    assert.match(gt.tr[2],/^translate\([^)]*\) rotate\(90\)$/,'허들은 세운다 '+gt.tr[2]);
+
     // 재생 — 판은 세로 그대로, 장면 자막은 단추에 가리지 않는다
     await f.click('#psVvPlay');
     await f.waitForFunction(()=>animPlaying===true,null,{timeout:5000});

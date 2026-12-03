@@ -33,12 +33,12 @@ html.ps-page-community #wrap#wrap#wrap{
   border:0;border-bottom:1px solid var(--c-line);border-radius:0;
 }
 #wrap#wrap#wrap #prSeg{
-  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));order:2;flex:1 0 100%;align-items:stretch;gap:0;
+  display:flex;order:2;flex:1 0 100%;align-items:stretch;gap:0;
   padding:0;background:transparent;border:0;border-radius:0;min-width:0;overflow:visible;
 }
 #wrap#wrap#wrap #prSeg button{
   position:relative;display:inline-flex;align-items:center;gap:6px;justify-content:center;
-  height:48px;min-height:48px;min-width:0;padding:0 var(--sp-1);border:0;
+  height:48px;min-height:48px;min-width:0;padding:0;border:0;flex:1 1 auto;white-space:nowrap;
   border-radius:0;background:transparent;box-shadow:none;
   color:var(--c-muted);font-size:var(--t-5);font-weight:500;
 }
@@ -46,6 +46,8 @@ html.ps-page-community #wrap#wrap#wrap{
 #wrap#wrap#wrap #prSeg button[aria-pressed="true"]:after{
   content:"";position:absolute;height:2px;bottom:-1px;left:0;right:0;background:var(--c-act);
 }
+/* 3.399 — 칸 이름 사이 간격을 고르게: 칸 폭 = 글자 폭 + 같은 몫(flex auto). 글자가 짧은 칸은 누르는 자리만 44px 까지 양옆으로 넓힌다 */
+#wrap#wrap#wrap #prSeg button:before{content:"";position:absolute;top:0;bottom:0;left:min(0px,calc((100% - 44px)/2));right:min(0px,calc((100% - 44px)/2))}
 #wrap#wrap#wrap #prSeg button span{font-size:var(--t-3);font-weight:500;color:var(--c-faint)}
 #wrap#wrap#wrap .top #prSub{display:none}
 #wrap#wrap#wrap .comm-shell{
@@ -187,7 +189,7 @@ html body #upMenu .umt b{font-weight:600}
   #wrap#wrap#wrap .cl-heading p{margin-top:6px}
   #wrap#wrap#wrap #upBtn{margin:0;height:44px;min-height:44px;font-size:var(--t-3);gap:var(--sp-1)}
   #wrap#wrap#wrap .top{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-4)}
-  #wrap#wrap#wrap #prSeg{order:2;display:grid;flex:1 0 100%;gap:0}
+  #wrap#wrap#wrap #prSeg{order:2;display:flex;flex:1 0 100%;gap:0}
   #wrap#wrap#wrap #prSeg button{height:44px;min-height:44px;font-size:var(--t-3);gap:4px}
   #wrap#wrap#wrap #prSeg button span{display:none}
   #wrap#wrap#wrap .top #commSearch{order:0;flex:1 1 0;padding:0 var(--sp-3);font-size:var(--t-6)}
@@ -235,7 +237,7 @@ html body #wrap#wrap#wrap .top{height:auto!important;min-height:0!important;padd
 @media(max-width:1100px){html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}}
 @media(max-width:767px){
 html body #wrap#wrap#wrap .top{row-gap:var(--sp-2)!important}
-html body #wrap#wrap#wrap #prSeg{order:2!important;display:grid!important;flex:1 0 100%!important}
+html body #wrap#wrap#wrap #prSeg{order:2!important;display:flex!important;flex:1 0 100%!important}
 html body #wrap#wrap#wrap #commSearch{width:0!important;flex:1 1 0!important}
 html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:minmax(0,1fr)!important;gap:20px!important}
 }
@@ -250,7 +252,7 @@ html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:minmax(0,1fr)!impo
   #wrap#wrap#wrap .cl-topics>summary{display:list-item;min-height:44px;padding:var(--sp-3) 0;font-size:var(--t-3);color:var(--c-muted);cursor:pointer}
   #wrap#wrap#wrap .cl-topics #txBar{margin-bottom:0;border-bottom:0}
 }
-/* 3.398 — 칸이 여덟(«감독» · «자료실»): 좁은 폰(≤383)은 한 줄에 44px 씩 못 들어가므로 네 칸 두 줄 */
-@media (max-width:383px){
-  html body #wrap#wrap#wrap #prSeg{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* 3.399 — 칸이 일곱(필진 칼럼을 걷고 «자료실»이 «칼럼»): 가장 좁은 폰(≤340)은 칸 줄을 양옆으로 10px 씩 넓혀 이름 사이 틈을 지킨다 */
+@media (max-width:340px){
+  html body #wrap#wrap#wrap #prSeg{margin-left:-10px;margin-right:-10px}
 }

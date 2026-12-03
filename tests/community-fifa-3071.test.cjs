@@ -81,11 +81,11 @@ test('chips show «전체» plus every topic that has trainings, and picking one
 
 test('the community page wires a fourth «FIFA» tab that reads the module and never calls the server',()=>{
   assert.match(comm,/<script src="community-fifa\.js"><\/script>/);
-  assert.match(comm,/<button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA<span id="prFifaN"><\/span><\/button><button type="button" id="prTabColumn"/);
+  assert.match(comm,/<div class="pr-src" id="prSrc"[^>]*hidden><button type="button" id="prSrcProc" data-pr-tab="training"[^>]*>프로세스<span id="prSrcProcN"><\/span><\/button><button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA<span id="prFifaN"><\/span><\/button><\/div>/,'3.399 — FIFA 는 «트레이닝» 칸 안의 출처');assert.ok(!/id="prSeg"[^\n]*id="prTabFifa"[^\n]*id="prTabManager"/.test(comm));
   assert.match(comm,/<link rel="stylesheet" href="community-fifa\.css">/);
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaRender\(\);return;\}/,'render');
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaChips\(\);return;\}/,'주제 칩');
-  assert.match(comm,/document\.body\.classList\.toggle\('pr-proc',t==='proc'\|\|t==='fifa'\|\|t==='training'\|\|t==='column'\|\|t==='manager'\|\|t==='files'\);/,'고르개 · 올리기를 치우는 것은 프로세스 칸의 규칙');
+  assert.match(comm,/document\.body\.classList\.toggle\('pr-proc',t==='proc'\|\|t==='fifa'\|\|t==='training'\|\|t==='manager'\|\|t==='files'\);/,'고르개 · 올리기를 치우는 것은 프로세스 칸의 규칙');
   assert.match(comm,/html body\.pr-fifa \.comm-nav \.nav-sec:has\(#typeNav\),html body\.pr-fifa \.comm-nav \.nav-sec:has\(\[data-sort-nav\]\)\{display:none!important\}/);
   const fn=comm.slice(comm.indexOf('function fifaRender(){'),comm.indexOf('function fifaChips(){'));
   assert.ok(fn.length>0&&!/fetch\(/.test(fn),'서버를 부르지 않는다');
