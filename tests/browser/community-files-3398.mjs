@@ -22,13 +22,13 @@ try{
   let s=await c.evaluate(()=>({rows:[...document.querySelectorAll('button.pf-row .pf-ttl b')].map(x=>x.textContent.replace(/\s*NEW$/,'')),pressed:document.getElementById('prTabFiles').getAttribute('aria-pressed'),
     fab:getComputedStyle(document.getElementById('upBtn')).display,sub:document.getElementById('prSub').textContent,count:document.getElementById('commCount').textContent,
     tabs:[...document.querySelectorAll('#prSeg button')].map(b=>[b.scrollWidth-b.clientWidth,Math.round(b.getBoundingClientRect().height)]),rowH:Math.round(document.querySelector('button.pf-row').getBoundingClientRect().height)}));
-  assert.deepEqual([s.rows,s.pressed,s.fab,s.sub,s.count],[['PROCESS 양식 모음'],'true','none','내려받아 쓰는 양식과 파일','자료 1개']);
+  assert.deepEqual([s.rows,s.pressed,s.fab,s.sub,s.count],[['코치 프로필 덱 — 원칙과 방법론','PROCESS 양식 모음'],'true','none','내려받아 쓰는 양식과 파일','자료 2개']);
   assert.ok(s.tabs.every(t=>t[0]<=0&&t[1]>=44),'칸 이름이 잘리지 않는다 '+JSON.stringify(s.tabs));assert.ok(s.rowH>=44);
   assert.ok(await over()<=0,'가로 넘침 없음');
   await shot('list');
 
   // 2) 글 — 소개 · 미리보기 · 내려받기 둘
-  await c.click('button.pf-row');await c.waitForSelector('[data-file-post]');
+  await c.click('button.pf-row[data-file-open="process-forms"]');await c.waitForSelector('[data-file-post]');
   await c.waitForFunction(()=>[...document.querySelectorAll('.pf-post img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
   s=await c.evaluate(()=>({h:document.querySelector('.pf-post h1').textContent,focus:document.activeElement===document.querySelector('.pf-post h1'),imgs:document.querySelectorAll('.pf-shots img').length,
     downs:[...document.querySelectorAll('.pf-down')].map(a=>[a.getAttribute('href'),a.getAttribute('download'),Math.round(a.getBoundingClientRect().height)]),meta:document.querySelector('.pf-filebox span').textContent}));
@@ -41,6 +41,16 @@ try{
   const got=await c.evaluate(async()=>{const r=await fetch(document.querySelector('.pf-down').href);const b=new Uint8Array(await r.arrayBuffer());return {ok:r.ok,n:b.length,head:[b[0],b[1],b[2],b[3]]};});
   assert.deepEqual(got,{ok:true,n:fs.statSync('studio/files/process-forms.pptx').size,head:[0x50,0x4b,3,4]});
   if(engine==='chromium'&&size==='desktop'){const [dl]=await Promise.all([page.waitForEvent('download',{timeout:15000}),c.click('.pf-filebox .pf-down')]);assert.ok(dl,'내려받기가 시작된다');await dl.cancel().catch(()=>{});}
+
+  // 3-2) 둘째 글 — 코치 프로필 덱
+  await c.click('[data-file-back]');await c.waitForSelector('button.pf-row');
+  await c.click('button.pf-row[data-file-open="process-coach-profile"]');await c.waitForSelector('[data-file-post]');
+  await c.waitForFunction(()=>[...document.querySelectorAll('.pf-post img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
+  s=await c.evaluate(()=>({h:document.querySelector('.pf-post h1').textContent,imgs:document.querySelectorAll('.pf-shots img').length,meta:document.querySelector('.pf-filebox span').textContent,
+    downs:[...document.querySelectorAll('.pf-down')].map(a=>[a.getAttribute('href'),a.getAttribute('download')])}));
+  assert.deepEqual([s.h,s.imgs,s.meta,s.downs],['코치 프로필 덱 — 원칙과 방법론',6,'PPT · 21장 · 98KB',[['files/process-coach-profile.pptx','코치 프로필 덱.pptx'],['files/process-coach-profile.pptx','코치 프로필 덱.pptx']]]);
+  assert.ok(await over()<=0,'둘째 글도 가로 넘침 없음');
+  await shot('post2');
 
   // 4) 목록으로 · 검색 · 다른 칸
   await c.click('[data-file-back]');await c.waitForSelector('button.pf-row');
