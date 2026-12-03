@@ -38,8 +38,8 @@ suites.records.push('training-toolbar-layout');
 suites.records.push('schedule-thumb-ref-3315');
 suites.records.push('sched-board-play-3329');
 suites.records.push('sched-pic-view-3379');   /* 3.379 — 그림 한 장인 일정 줄의 «그림 보기»(제보 c1bad13d) */
-suites.records.push('sched-lib-page-3394');   /* 3.394 — 세션 채우기 «＋ 블록»에서 보관함 훈련 한 장만 쌓기 */
-suites.records.push('sched-vacation-3380');   /* 3.380 — 일정 종류 «휴가»(제보 9f762d66) */
+suites.identity.push('sched-lib-page-3394');   /* 3.394 — 세션 채우기 «＋ 블록»에서 보관함 훈련 한 장만 쌓기 */
+suites.identity.push('sched-vacation-3380');   /* 3.380 — 일정 종류 «휴가»(제보 9f762d66) */
 suites.records.push('train-play-status-3331');   /* 3.331 — 일정 훈련 ▶ 를 닫고 돌아오면 상태 줄이 «기기에 저장 중…»에 머물던 것(보관함 목록으로 떠날 때 초안 영수증 확인) */   /* 3.329 — 일정에 가져온 작전판 줄의 ▶ → 보기 전용 슬라이드쇼(그 페이지부터 · 재생) → 닫으면 일정 · 보관함 · 작업 보드 그대로 */   /* 3.315 — 일정 사본의 그림은 참조만(화면 · 저장 · 새로고침 · 옛 사본 다이어트) */
 suites.board2.push('board-training-edit','meeting-cover','meeting-reserve','meeting-reserve-edit');
 suites.board2.push('meeting-slide-transition');   /* 3.256 — 미팅 슬라이드 넘김: 같은 팀 · 번호만 잇기 · 넘기는 중 저장 막기 */
@@ -91,10 +91,11 @@ suites.boardperf.push('roster-outbox-full');
 suites.boardperf.push('roster-mirror-write-order');   /* 3.327 — 같은 회차 안에서 일정 다이어트 쓰기(8MB → 참조만)가 내려앉은 뒤 선수단 거울을 쓴다(PR #888 CI 가 잡은 경합 — storage 묶음은 20분 한도에 가까워 여기) */   /* 3.253 — 선수 변경 묶음으로 가득 찬 작은 저장소에서 부팅 · 저장(제보 e6fc5d26) */
 suites.boardperf.push('xss-synced-docs');   /* 3.271 — 팀원이 동기화로 보낸 IDP · 일정 문서가 코치 화면에서 실행되지 않는다(끼워 넣은 값 탐침) */
 suites.identity.push('sched-fill-team');   /* «일정 ＋» 시트의 «팀 공통»이 «훈련»을 누르면 A팀이 되던 것 — 팀 공통 · 한 팀 · 여러 팀 */
-suites.records.push('week-intensity-3332');   /* 3.332 주간 요약의 강도 막대 — 요일 축 · 경기를 넣으면 MD 축 */
-suites.records.push('sched-day-kind');   /* 한 팀을 OFF 로 돌린 날은 일정 칸 · 요약 · 팀 «오늘» · 주간 PDF 가 모두 OFF(PSSchedule.dayKind) */
-suites.records.push('match-kind-tour');   /* 3.287 — 경기 종류 «대회»: 일정 시트 · 월간 칸 · 월간 팝업(오른쪽 끝 칸도 화면 안) · 경기 목록(공식전) · 경기 정보 */
-suites.records.push('sched-memo-autosave');   /* 세션 시트 «메모» · «장소»: 치는 동안 저장 + psFlushPending · pagehide · visibilitychange(한글 조합 · 새로고침 · 끊긴 동안) */
+/* 12/3 — webkit records 묶음이 20분 한도에 세 번 걸려(1205초 취소 · 통과도 1022~1164초) 일정 시험 다섯을 identity(webkit 약 500~630초)로 옮김 */
+suites.identity.push('week-intensity-3332');   /* 3.332 주간 요약의 강도 막대 — 요일 축 · 경기를 넣으면 MD 축 */
+suites.identity.push('sched-day-kind');   /* 한 팀을 OFF 로 돌린 날은 일정 칸 · 요약 · 팀 «오늘» · 주간 PDF 가 모두 OFF(PSSchedule.dayKind) */
+suites.identity.push('match-kind-tour');   /* 3.287 — 경기 종류 «대회»: 일정 시트 · 월간 칸 · 월간 팝업(오른쪽 끝 칸도 화면 안) · 경기 목록(공식전) · 경기 정보 */
+suites.identity.push('sched-memo-autosave');   /* 세션 시트 «메모» · «장소»: 치는 동안 저장 + psFlushPending · pagehide · visibilitychange(한글 조합 · 새로고침 · 끊긴 동안) */
 suites.records.push('train-lib-edit-3395');   /* 3.395 — 저장한 훈련을 다시 열어 고칠 때도 «보관함에서 불러오기»(제보 1209cd3d) · 보기 전용 · 세트피스 · 폰은 없음 */
 suites.identity.push('sched-safe-actions');   /* 세션 × 되돌리기 알림 · × 44px · 칸 밖으로 안 잘림 / «지난주 복사»가 잡힌 경기를 안 덮음 / «안 올라간 변경» 줄이 판을 안 밂 */
 suites.entry.push('phone-drill-blank');   /* 폰 보기 전용: 장면이 있는 가로 작전판이 빈 화면(숨은 장면 줄 몫으로 판 높이 0) — 보관함 보기 · 전체화면 · 팀 오늘의 훈련 보기, 360 · 390 · 430 */
