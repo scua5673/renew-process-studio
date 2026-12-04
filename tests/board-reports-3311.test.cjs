@@ -56,7 +56,7 @@ function fakeWin(doc,extra){
 
 test('단축키 여섯 — 표에 있고 기본 키는 비어 있다(3.168 과 같이)',()=>{
   for(const id of DRAW_IDS){assert.ok(K.actions[id],id);assert.equal(K.defaults[id],'',id);}
-  assert.equal(K.actions.lineDashToggle,'선 모양 — 점선 ↔ 실선');assert.equal(K.actions.passLobToggle,'패스 — 로빙 ↔ 땅볼');
+  assert.equal(K.actions.lineDashToggle,'선 모양 — 점선 ↔ 실선');assert.equal(K.actions.passLobToggle,'로빙 패스 — 바로 그리기 · 패스 도구에서는 로빙 ↔ 땅볼');
   assert.equal(K.actions.playersOpen,'선수 놓기 열기·닫기');assert.equal(K.actions.teamLoadOpen,'저장 팀 불러오기');
   assert.equal(K.actions.drawingsClear,'이 장면의 그림 모두 지우기');assert.equal(K.actions.lineStyleOpen,'선 스타일 열기·닫기');
 });

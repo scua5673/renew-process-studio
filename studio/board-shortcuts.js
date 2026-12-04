@@ -9,7 +9,7 @@
   /* 3.311 — 그리기 단축키 여섯(제보 5588062b «점선 연결선 · 점선 다각형 · 로빙 패스 단축키» · a2f004f9 «선수 놓기 · 선 스타일 · 저장 팀 불러오기 단축키» · e4b723a1 «도형만 모두 지우기»).
      기본 키는 비워 둔다(3.168 과 같이) — 보드 설정 › 단축키 › 보드에서 고른다. 점선 · 로빙은 새로 그릴 기본값을 바꾸고(«선 스타일» 창과 같은 규칙) 고른 그림에도 바로 먹는다. */
   var actions={pitchPhoto:'운동장 사진 고르기',pageAdd:'새 페이지 추가',pagePrev:'이전 페이지',pageNext:'다음 페이지',resetLaterSelection:'이후 장면 리셋 — 선택한 토큰·도구',
-    lineStyleOpen:'선 스타일 열기·닫기',lineDashToggle:'선 모양 — 점선 ↔ 실선',passLobToggle:'패스 — 로빙 ↔ 땅볼',playersOpen:'선수 놓기 열기·닫기',teamLoadOpen:'저장 팀 불러오기',drawingsClear:'이 장면의 그림 모두 지우기'};
+    lineStyleOpen:'선 스타일 열기·닫기',lineDashToggle:'선 모양 — 점선 ↔ 실선',passLobToggle:'로빙 패스 — 바로 그리기 · 패스 도구에서는 로빙 ↔ 땅볼',playersOpen:'선수 놓기 열기·닫기',teamLoadOpen:'저장 팀 불러오기',drawingsClear:'이 장면의 그림 모두 지우기'};
   var DRAW={lineStyleOpen:1,lineDashToggle:1,passLobToggle:1,playersOpen:1,teamLoadOpen:1,drawingsClear:1};
   function press(d,id){var b=d&&d.getElementById(id);if(!b||b.disabled)return false;try{b.click();}catch(_){return false;}return true;}
   function call(w,name){try{if(typeof w[name]==='function')return w[name].apply(w,[].slice.call(arguments,2));}catch(_){}}
@@ -33,7 +33,9 @@
       if(sd.length&&SM&&SM.setLineStyle){ call(w,'pushUndo'); sd.forEach(function(o){ SM.setLineStyle(o,nv); }); call(w,'renderDrawings'); call(w,'autoSaveAnimFrame'); call(w,'boardSaveLive'); }
       say(w,nv==='dash'?(sd.length?'점선으로 그립니다 · 고른 그림도 점선':'점선으로 그립니다'):(sd.length?'실선으로 그립니다 · 고른 그림도 실선':'실선으로 그립니다'));
     }else if(id==='passLobToggle'){
-      var on=!S.drawLob; S.drawLob=on; var ps=sd.filter(function(o){return o.type==='pass';});
+      /* 3.404 — 제보 06a7eb5b «로빙 패스 단축키를 누르면 바로 그려지게»: 고른 패스가 없고 패스 도구가 아니면 로빙을 켠 채 패스 도구로 간다(패스 도구에서는 예전처럼 로빙 ↔ 땅볼). */
+      var ps=sd.filter(function(o){return o.type==='pass';}),jump=!ps.length&&S.tool!=='pass',tb=jump&&d&&d.querySelector?d.querySelector('[data-tool="pass"]'):null;
+      var on=tb?true:!S.drawLob; S.drawLob=on; if(tb)tb.click();
       if(ps.length){ call(w,'pushUndo'); ps.forEach(function(o){ if(on)o.lob=true; else delete o.lob; }); call(w,'renderDrawings'); call(w,'autoSaveAnimFrame'); call(w,'boardSaveLive'); }
       say(w,on?(ps.length?'로빙 패스로 그립니다 · 고른 패스도 로빙':'로빙 패스로 그립니다'):(ps.length?'땅볼 패스로 그립니다 · 고른 패스도 땅볼':'땅볼 패스로 그립니다'));
     }else return;
