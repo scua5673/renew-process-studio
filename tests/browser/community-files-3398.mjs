@@ -22,7 +22,7 @@ try{
   let s=await c.evaluate(()=>({rows:[...document.querySelectorAll('button.pf-row .pf-ttl b')].map(x=>x.textContent.replace(/\s*NEW$/,'')),pressed:document.getElementById('prTabFiles').getAttribute('aria-pressed'),
     fab:getComputedStyle(document.getElementById('upBtn')).display,sub:document.getElementById('prSub').textContent,count:document.getElementById('commCount').textContent,
     tabs:[...document.querySelectorAll('#prSeg button')].map(b=>[Math.round((g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())-b.clientWidth-1),Math.round(b.getBoundingClientRect().height)]),rowH:Math.round(document.querySelector('button.pf-row').getBoundingClientRect().height)}));
-  assert.deepEqual([s.rows,s.pressed,s.fab,s.sub,s.count],[['코치 프로필 덱 — 원칙과 방법론','PROCESS 양식 모음'],'true','none','내려받아 쓰는 양식과 파일','자료 2개']);
+  assert.deepEqual([s.rows,s.pressed,s.fab,s.sub,s.count],[['상대 분석 양식 — 국면별 분석과 경기 계획','코치 프로필 덱 — 원칙과 방법론','PROCESS 양식 모음'],'true','none','내려받아 쓰는 양식과 파일','자료 3개']);
   assert.ok(s.tabs.every(t=>t[0]<=0&&t[1]>=44),'칸 이름이 잘리지 않는다 '+JSON.stringify(s.tabs));assert.ok(s.rowH>=44);
   assert.ok(await over()<=0,'가로 넘침 없음');
   await shot('list');
@@ -51,6 +51,15 @@ try{
   assert.deepEqual([s.h,s.imgs,s.meta,s.downs],['코치 프로필 덱 — 원칙과 방법론',6,'PPT · 21장 · 97KB',[['files/process-coach-profile.pptx','코치 프로필 덱.pptx'],['files/process-coach-profile.pptx','코치 프로필 덱.pptx']]]);
   assert.ok(await over()<=0,'둘째 글도 가로 넘침 없음');
   await shot('post2');
+
+  // 3-2) 셋째 글(3.406 상대 분석 양식) — 그림 여섯 · 실제 바이트
+  await c.click('[data-file-back]');await c.waitForSelector('button.pf-row');
+  await c.click('button.pf-row[data-file-open="process-opponent-analysis"]');await c.waitForSelector('[data-file-post]');
+  await c.waitForFunction(()=>[...document.querySelectorAll('.pf-shots img')].every(i=>i.complete&&i.naturalWidth>0));
+  s=await c.evaluate(async()=>{const r=await fetch(document.querySelector('.pf-down').href);return {h:document.querySelector('.pf-post h1').textContent,imgs:document.querySelectorAll('.pf-shots img').length,meta:document.querySelector('.pf-filebox span').textContent,n:(await r.arrayBuffer()).byteLength};});
+  assert.deepEqual(s,{h:'상대 분석 양식 — 국면별 분석과 경기 계획',imgs:6,meta:'PPT · 19장 · 93KB',n:fs.statSync('studio/files/process-opponent-analysis.pptx').size});
+  assert.ok(await over()<=0,'셋째 글도 가로 넘침 없음');
+  await shot('post3');
 
   // 4) 목록으로 · 검색 · 다른 칸
   await c.click('[data-file-back]');await c.waitForSelector('button.pf-row');
