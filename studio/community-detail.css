@@ -57,7 +57,9 @@ html.ps-page-board.cd-player body.comm-viewing #commPlayControls{bottom:12px}
   #cvMask .cv-head{min-height:70px;padding:12px 14px}
   #cvMask .cv-head b{font-size:var(--t-6)}
   #cvMask .cd-kicker{font-size:var(--t-1)}
-  #cvMask .cv-frame{height:420px;height:clamp(300px,110vw,480px)}
+  /* 3.405 — 폰: 운동장 칸을 카드가 보이는 높이까지(머리 · 훈련 탭 아래 전부 — --cv-above 는 community-detail.js fit 이 잰다). 세로 운동장이 높이에 막혀 폭의 60%만 쓰던 것.
+     위 한도 = 운동장이 폭에 꽉 차는 높이(696:1110) + 재생 줄 68px — 그보다 키우면 빈 띠만 는다. */
+  #cvMask .cv-frame{height:420px;height:clamp(300px,calc(100dvh - 18px - var(--cv-above,88px)),calc((100vw - 18px)*1.595 + 68px))}
   #cvMask .cd-facts{gap:8px 18px;padding:12px 14px}
   #cvMask .cd-facts>span,#cvMask .cd-facts small{font-size:var(--t-2)}
   #cvMask .cd-content{padding:16px 14px 22px}
@@ -69,3 +71,14 @@ html.ps-page-board.cd-player body.comm-viewing #commPlayControls{bottom:12px}
   #cvMask .cd-panel p{font-size:var(--t-4)}
 }
 @media(max-height:500px) and (orientation:landscape){#cvMask .cv-frame{height:350px}}
+/* 3.405 — 폰 뷰어(작전판 틀 안): «보기» 알약을 운동장 위에서 재생 줄 오른쪽으로(선수를 가렸다) · 재생 단추는 왼쪽 · 고르개는 위로 열린다.
+   토큰 안 글자(포지션 · 번호)는 어두운 테두리 — 줄무늬 유니폼 위에서 읽히게. 그리는 것만(글 · 저장본 그대로). */
+@media(max-width:600px){
+  html.ps-page-board.cd-player body.comm-viewing #commLook{top:auto;bottom:22px;right:max(10px,env(safe-area-inset-right))}
+  html.ps-page-board.cd-player body.comm-viewing #commLook #commLookBtn{background:var(--c-ink)}
+  html.ps-page-board.cd-player body.comm-viewing #commLook #commLookPop{top:auto;bottom:44px}
+  html.ps-page-board.cd-player body.comm-viewing #commPlayControls{left:10px;transform:none}
+  html.ps-page-board.cd-player body.comm-viewing #commPlayControls:active{transform:scale(.98)}
+  @media(max-width:345px){html.ps-page-board.cd-player body.comm-viewing #commLook #commLookBtn .cl-now{display:none}}   /* 좁은 폰: 재생 중 «일시정지 · 정지»와 겹치지 않게 알약은 «보기»만 */
+  html.ps-page-board.cd-player body.comm-viewing #tokenLayer .token text{paint-order:stroke;stroke:color-mix(in srgb,var(--c-ink) 85%,transparent);stroke-width:2.6px;stroke-linejoin:round}
+}
