@@ -8,6 +8,12 @@
 })(typeof window!=='undefined'?window:null,function(){
   'use strict';
   var LIST=[
+    {id:'process-opponent-analysis',no:3,kind:'PPT 양식',title:'상대 분석 양식 — 국면별 분석과 경기 계획',sum:'상대 분석부터 선수 미팅까지 19장',by:'프로세스',date:'2026-12-04',
+      file:'files/process-opponent-analysis.pptx',name:'상대 분석 양식.pptx',ext:'PPT',bytes:95317,pages:19,cover:'files/process-opponent-analysis.jpg',
+      intro:['다음 상대를 본 대로 적고, 그대로 선수 미팅까지 가져가는 양식입니다.','상대가 하는 것 세 줄, 우리의 대응 두 줄, 장면 하나. 국면마다 한 장에 담습니다. 국면 이름은 팀 운영 › 경기 › 상대 분석과 같습니다.'],
+      parts:['표지 · 한 장 요약 · 최근 경기 · 예상 선발 · 핵심 선수','국면별 분석 — 공격 시 · 수비 시 · 수비→공격 전환 · 공격→수비 전환 (6장)','세트피스 — 상대 공격 · 상대 수비 (2장)','경기 계획 · 오늘 세 가지 · 경기 후 예상과 실제'],
+      shots:[['files/process-opponent-analysis-01.jpg','표지'],['files/process-opponent-analysis-02.jpg','한 장 요약'],['files/process-opponent-analysis-03.jpg','예상 선발'],['files/process-opponent-analysis-04.jpg','핵심 선수'],['files/process-opponent-analysis-05.jpg','빌드업'],['files/process-opponent-analysis-06.jpg','오늘 세 가지']],
+      howto:['대괄호 [ ] 안은 모두 예시입니다. 본 것만 내 말로 바꾸고, 못 본 국면의 장은 지웁니다.','2번 장(채우는 법 안내)은 미팅 전에 지웁니다.','예상 선발 장의 운동장과 선수 토큰은 도형입니다. 끌어서 옮기고 번호를 고칩니다.','3 ~ 15번은 코치 분석, 16 ~ 18번은 선수 미팅에 그대로 씁니다.']},
     {id:'process-coach-profile',no:2,kind:'PPT 양식',title:'코치 프로필 덱 — 원칙과 방법론',sum:'프로 구단에 보내는 코치 프로필 틀 21장',by:'프로세스',date:'2026-12-03',
       file:'files/process-coach-profile.pptx',name:'코치 프로필 덱.pptx',ext:'PPT',bytes:99595,pages:21,cover:'files/process-coach-profile.jpg',
       intro:['이력서는 어디서 일했는지를 말하고, 이 덱은 어떻게 일하는지를 보여 줍니다.','게임모델, 주간 일정, 훈련, 선수 육성을 21장에 담는 틀입니다. 프로세스에 쌓아 둔 자료를 그대로 옮겨 채우면 됩니다.'],
