@@ -525,3 +525,10 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
 })(window,{"커뮤니티에 올리기":"Publish to community","저장하고 닫은 뒤 커뮤니티 «감독» 칸의 올리기 화면으로 갑니다":"Saves, closes and opens the publish screen in the community Manager tab","미팅을 만들지 못했습니다. 앱을 새로 고친 뒤 다시 눌러 주세요":"Couldn't create the meeting. Refresh the app and try again","내가 감독이라면":"If I were the manager"},{});
+
+/* 3.404 — 보관함 여러 개 선택(board-vault-multi.js) · 로빙 패스 단축키 */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"로빙 패스 — 바로 그리기 · 패스 도구에서는 로빙 ↔ 땅볼":"Lob pass — draw right away · in the pass tool, lob ↔ ground"},
+{"{}개 선택 · 끌어서 폴더에 놓으면 함께 옮겨집니다 · Esc 로 해제":"{} selected · drag onto a folder to move them together · Esc to clear","자료 {}개":"{} items"});
