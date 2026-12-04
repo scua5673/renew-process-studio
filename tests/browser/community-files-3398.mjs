@@ -48,7 +48,7 @@ try{
   await c.waitForFunction(()=>[...document.querySelectorAll('.pf-post img')].every(i=>i.complete&&i.naturalWidth>0),null,{timeout:10000});
   s=await c.evaluate(()=>({h:document.querySelector('.pf-post h1').textContent,imgs:document.querySelectorAll('.pf-shots img').length,meta:document.querySelector('.pf-filebox span').textContent,
     downs:[...document.querySelectorAll('.pf-down')].map(a=>[a.getAttribute('href'),a.getAttribute('download')])}));
-  assert.deepEqual([s.h,s.imgs,s.meta,s.downs],['코치 프로필 덱 — 원칙과 방법론',6,'PPT · 21장 · 99KB',[['files/process-coach-profile.pptx','코치 프로필 덱.pptx'],['files/process-coach-profile.pptx','코치 프로필 덱.pptx']]]);
+  assert.deepEqual([s.h,s.imgs,s.meta,s.downs],['코치 프로필 덱 — 원칙과 방법론',6,'PPT · 21장 · 97KB',[['files/process-coach-profile.pptx','코치 프로필 덱.pptx'],['files/process-coach-profile.pptx','코치 프로필 덱.pptx']]]);
   assert.ok(await over()<=0,'둘째 글도 가로 넘침 없음');
   await shot('post2');
 
