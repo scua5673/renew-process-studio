@@ -1,9 +1,9 @@
 // 릴스 «선수 명단 만들기» — node scripts/howto/reel-roster.mjs <out.mp4>
 import path from 'node:path';import fs from 'node:fs';
 import {startFixture,openApp,SIZES} from '../../tests/fixtures/team-app.mjs';
-import {recorder} from './rec.mjs';import {buildReel,RW,RH} from './reel.mjs';
+import {recorder,build,W,H} from './rec.mjs';import {buildReel,RW,RH} from './reel.mjs';const TALL=!!process.env.TALL;
 const out=path.resolve(process.argv[2]||'reel-roster.mp4'),tmp=out.replace(/\.mp4$/,'')+'-frames',DBG=process.env.DBG;
-SIZES.desktop.ctx={viewport:{width:RW,height:RH},deviceScaleFactor:1};
+SIZES.desktop.ctx={viewport:TALL?{width:RW,height:RH}:{width:W,height:H},deviceScaleFactor:1};
 const fx=await startFixture(),browsers={};let code=0;
 try{const {page}=await openApp(fx,'desktop',{browsers}),origin=new URL(page.url()).origin;
   await page.waitForTimeout(3000);
@@ -41,7 +41,7 @@ try{const {page}=await openApp(fx,'desktop',{browsers}),origin=new URL(page.url(
   const src=f.locator('#pwTeam .pw-depth-slot[data-pw-slot="pos_CM"] .pw-depth-name').last(),dst=f.locator('#pwTeam .pw-depth-slot[data-pw-slot="pos_AM"]');
   const [x1,y1]=await at(src),[x2,y2]=await at(dst,0,30);await drag(x1,y1,x2,y2,900);await wait(2400);await shot(6);
   const rec=await R.stop();
-  const r=await buildReel(page,rec,{out,title:'선수 명단 만들기',kicker:'PROCESS STUDIO · 팀 운영',target:27,origin,poster:out.replace(/\.mp4$/,'.jpg')});
+  const o={out,title:'선수 명단 만들기',target:27,origin},r=TALL?await buildReel(page,rec,{...o,kicker:'PROCESS STUDIO · 팀 운영',poster:out.replace(/\.mp4$/,'.jpg')}):await build(page,rec,o);
   console.log(JSON.stringify({out,...r,real:rec.end/1000,size:fs.statSync(out).size}));
   if(!DBG)fs.rmSync(tmp,{recursive:true,force:true});
 }catch(e){console.error(e);code=1;}finally{for(const b of Object.values(browsers))await b.close();process.exit(code);}

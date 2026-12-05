@@ -33,7 +33,8 @@ export async function buildReel(page,rec,{out,title,kicker='PROCESS STUDIO',targ
 export async function runReel({name,title,kicker='PROCESS STUDIO · 팀 운영',target=27,pre,body}){
   const {startFixture,openApp,SIZES}=await import('../../tests/fixtures/team-app.mjs'),{recorder}=await import('./rec.mjs');
   const out=path.resolve(process.argv[2]||name+'.mp4'),tmp=out.replace(/\.mp4$/,'')+'-frames',DBG=process.env.DBG;
-  SIZES.desktop.ctx={viewport:{width:RW,height:RH},deviceScaleFactor:1};
+  const TALL=!!process.env.TALL,{build,W,H}=await import('./rec.mjs');   /* 기본은 컴퓨터 화면(가로 1280×720) — TALL=1 이면 예전 세로 틀 */
+  SIZES.desktop.ctx={viewport:TALL?{width:RW,height:RH}:{width:W,height:H},deviceScaleFactor:1};
   const fx=await startFixture(),browsers={};let code=0;
   try{const {page}=await openApp(fx,'desktop',{browsers}),origin=new URL(page.url()).origin;
     await page.waitForTimeout(3000);await page.addStyleTag({content:'#psSyncStrip{visibility:hidden}'});
@@ -46,7 +47,7 @@ export async function runReel({name,title,kicker='PROCESS STUDIO · 팀 운영',
     const write=async(loc,text,d=55)=>{await on(loc);await R.type(text,d);};
     await body({page,fx,R,shot,team,on,write,...R});
     const rec=await R.stop();
-    const r=await buildReel(page,rec,{out,title,kicker,target,origin,poster:out.replace(/\.mp4$/,'.jpg')});
+    const r=TALL?await buildReel(page,rec,{out,title,kicker,target,origin,poster:out.replace(/\.mp4$/,'.jpg')}):await build(page,rec,{out,title,target,origin});
     console.log(JSON.stringify({out,...r,real:rec.end/1000,size:fs.statSync(out).size}));
     if(!DBG)fs.rmSync(tmp,{recursive:true,force:true});
   }catch(e){console.error(e);code=1;}finally{for(const b of Object.values(browsers))await b.close();process.exit(code);}
