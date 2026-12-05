@@ -62,11 +62,20 @@ test('글 장 다섯 — 양식 차례로 끼우고, 표지와 같은 모양(sli
   assert.deepEqual(out.map(e=>e.title),['한 장 요약','최근 경기','상대 BEST 11','핵심 선수','상대 빌드업','상대 전진 · 마무리','상대 압박','상대 블록 · 골문 수비','상대 수비→공격','상대 공격→수비','상대 세트피스 공격','상대 세트피스 수비','경기 계획','오늘 세 가지']);
   out.filter(e=>e.text).forEach(e=>assert.deepEqual(e.snap.players,[],'글 장의 판은 빈 판'));
   const c=F.textCover(F.OPP_TEXT[0],false),p=F.textCover(F.OPP_TEXT[0],true,['결론 — 가상',' ','강점 — 가상']);
-  assert.equal(c.v,1);assert.equal(c.format,'landscape');assert.equal(c.blocks[1].text,'한 장 요약');assert.match(c.blocks[0].text,/^결론 — \n강점 — /,'빈 장은 길잡이 줄');
-  assert.equal(p.format,'portrait');assert.equal(p.blocks[0].text,'결론 — 가상\n강점 — 가상','적은 줄이 있으면 그 줄');
+  // 3.409 — 줄 하나 = 카드 하나: 글(첫 칸부터) → 꼬리표 → 제목 → 영문 머리. 어두운 바탕 · 도형(shapes)
+  assert.equal(c.v,1);assert.equal(c.format,'landscape');assert.equal(c.background,'#0c111c');
+  assert.deepEqual(c.blocks.slice(0,5).map(b=>b.text),['','','','',''],'빈 장 — 줄 글은 비어 있고');
+  assert.deepEqual(c.blocks.slice(5,10).map(b=>b.text),['결론','강점','약점','우리가 노릴 곳','조심할 것'],'꼬리표가 길잡이');
+  assert.equal(c.blocks[10].text,'한 장 요약');assert.equal(c.blocks[11].text,'SUMMARY');
+  assert.ok(c.shapes.length>=6,'줄 카드 다섯 + 제목 옆 막대');
+  assert.equal(p.format,'portrait');assert.deepEqual(p.blocks.slice(0,4).map(b=>b.text),['가상','가상','결론','강점'],'적은 줄이 있으면 그 줄');
+  assert.deepEqual(F.textRows(F.OPP_TEXT[4],['1. 가','2) 나']).map(r=>r.tag+r.text),['1가','2나'],'번호 줄 — 앞 번호는 걷는다');
+  const long=F.textCover(F.OPP_TEXT[0],false,['결론 — '+'가'.repeat(200)]);assert.ok(long.blocks[0].size<22,'긴 줄은 글자를 줄여 카드 안에');
   const C=require('../studio/board-meet-cover.js');
   assert.ok(C.isCover({cover:c,textPage:true})&&!C.isTitle({cover:c,textPage:true})&&C.isTitle({cover:c}),'글 장은 표지가 아니다');
   assert.deepEqual(C.normalize(c).blocks.map(b=>b.text),c.blocks.map(b=>b.text),'표지 모델 그대로');
+  assert.equal(C.normalize(c).shapes.length,c.shapes.length,'도형은 남고');assert.ok(!('shapes' in C.normalize({blocks:[]})),'옛 표지엔 칸이 없다');
+  assert.ok(C.svg(c).indexOf('pointer-events="none"')>0,'도형은 글자 뒤 · 누르지 않는다');
   const b=read('studio/board.html');
   assert.ok(b.includes('points:t.points||[],cover:t.cover,textPage:t.textPage}); });'),'경기 길 — 글 장을 받는다');
 });

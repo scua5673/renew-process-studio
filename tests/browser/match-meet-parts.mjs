@@ -51,7 +51,7 @@ try{
     best:anim.slides[2].snap.players.map(p=>p.team+':'+p.pos).join(','),bestX:anim.slides[2].snap.players.filter(p=>p.pos==='GK').map(p=>p.x>CX),
     red2:anim.slides[4].snap.players.filter(p=>p.team==='red').map(p=>p.pos).sort().join(','),idx:window.__meet.idx()}));
   assert.deepEqual(st.t,OPP_T,'상대 분석 14장 — 양식 차례');
-  assert.deepEqual(st.text,[0,1,3,12,13],'글 장 다섯 — 표지와 같은 모양 · 표지는 아님');assert.equal(st.body0[1],'한 장 요약');assert.match(st.body0[0],/^결론 — \n강점 — /,'빈 글 장은 길잡이 줄');assert.equal(st.cover,true,'첫 장(글 장)은 글 편집 화면');
+  assert.deepEqual(st.text,[0,1,3,12,13],'글 장 다섯 — 표지와 같은 모양 · 표지는 아님');assert.equal(st.body0[10],'한 장 요약');assert.deepEqual(st.body0.slice(5,8),['결론','강점','약점'],'빈 글 장은 꼬리표가 길잡이');assert.equal(st.cover,true,'첫 장(글 장)은 글 편집 화면');
   assert.equal(st.th,true,'장마다 그림');
   assert.deepEqual(st.pend,{tags:['상대 분석'],name:'상대 분석'},'저장 창에 #상대 분석 · 이름');
   assert.equal(st.best.split(',').every(x=>x.startsWith('red:')),true,'상대 BEST 는 상대 팀만 '+st.best);
@@ -142,9 +142,9 @@ try{
   assert.equal(st.title,'상대 분석 자료 만들기');assert.equal(st.kind,false,'경기에서는 칸이 정한다(고르개 없음)');assert.match(st.cap,/\/ 14$/);
   await bf.click('#psMeetForm .mf-go');
   const made=await bf.evaluate(async mid=>{for(let k=0;k<60;k++){const d=((await boardStore.get('cs_drill_lib_v1'))||[]).find(x=>x.name==='가상 상대 FC전 상대 분석');
-      if(d)return {tags:d.tags,mid:d.matchRef&&d.matchRef.mid,t:d.slides.map(s=>s.title),p0:d.slides[2].points,p1:d.slides[4].points,p5:d.slides[10].points,p2:d.slides[5].points,p3:d.slides[6].points,gk:(d.slides[2].snap.players[0]||{}).name||'',sum:d.slides[0].cover.blocks[0].text,rec:d.slides[1].cover.blocks[0].text,tp:d.slides.filter(s=>s.textPage).length,th:d.slides.every(s=>/<svg/.test(s.thumb||''))};await new Promise(r=>setTimeout(r,250));}return null;},mid);
+      if(d)return {tags:d.tags,mid:d.matchRef&&d.matchRef.mid,t:d.slides.map(s=>s.title),p0:d.slides[2].points,p1:d.slides[4].points,p5:d.slides[10].points,p2:d.slides[5].points,p3:d.slides[6].points,gk:(d.slides[2].snap.players[0]||{}).name||'',sum:d.slides[0].cover.blocks.slice(0,4).map(b=>b.text).join('|'),rec:d.slides[1].cover.blocks[0].text,tp:d.slides.filter(s=>s.textPage).length,th:d.slides.every(s=>/<svg/.test(s.thumb||''))};await new Promise(r=>setTimeout(r,250));}return null;},mid);
   assert.ok(made,'만들었다');
-  assert.deepEqual(made,{tags:['상대 분석'],mid,t:OPP_T,p0:['예상 포메이션 — 4-4-2'],p1:['가상 공격 메모 1','가상 공격 메모 2'],p5:['가상 세트피스 메모'],p2:['가상 마무리 메모'],p3:[],gk:'가상골리',sum:'결론 — 가상 결론\n예상 포메이션 — 4-4-2',rec:'가상 지난 상대',tp:5,th:true},JSON.stringify(made));
+  assert.deepEqual(made,{tags:['상대 분석'],mid,t:OPP_T,p0:['예상 포메이션 — 4-4-2'],p1:['가상 공격 메모 1','가상 공격 메모 2'],p5:['가상 세트피스 메모'],p2:['가상 마무리 메모'],p3:[],gk:'가상골리',sum:'가상 결론|4-4-2|결론|예상 포메이션',rec:'가상 지난 상대',tp:5,th:true},JSON.stringify(made));
   const errs=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));
   assert.deepEqual(errs,[],JSON.stringify(errs));
   console.log(JSON.stringify({engine,size,test:'match-meet-parts',passed:true}));

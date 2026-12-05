@@ -55,19 +55,54 @@
      글 장 = 미팅 «표지» 장과 같은 모양(slide.cover — board-meet-cover.js 가 편집 · 썸네일 · PDF · PPT · 영상을 그린다) + slide.textPage 표식(표지와 가른다).
      at = 운동장 장 몇 장 뒤에 끼우나(0 = 맨 앞 · 1 = 상대 BEST 뒤 · 99 = 맨 끝), body = 빈 장의 길잡이 줄, k = 경기 상대 분석에서 채울 칸(match-meet-parts.js oppNotes().t) */
   var OPP_TEXT = [
-    { k: 'sum', t: '한 장 요약', at: 0, body: ['결론 — ', '강점 — ', '약점 — ', '우리가 노릴 곳 — ', '조심할 것 — '] },
-    { k: 'rec', t: '최근 경기', at: 0, body: ['날짜 · 상대 · 결과 · 포메이션 · 메모', '1) ', '2) ', '3) ', '4) ', '5) '] },
-    { k: 'key', t: '핵심 선수', at: 1, body: ['번호 이름 (포지션) — 강점 · 약점 · 막는 법', '1) ', '2) ', '3) ', '4) '] },
-    { k: 'plan', t: '경기 계획', at: 99, body: ['공격 — ', '수비 — ', '공격 전환 — ', '수비 전환 — ', '세트피스 — '] },
-    { k: 'three', t: '오늘 세 가지', at: 99, body: ['1. ', '2. ', '3. '] }
+    { k: 'sum', t: '한 장 요약', en: 'SUMMARY', at: 0, body: ['결론 — ', '강점 — ', '약점 — ', '우리가 노릴 곳 — ', '조심할 것 — '] },
+    { k: 'rec', t: '최근 경기', en: 'RECENT MATCHES', at: 0, n: 1, lead: '날짜 · 상대 · 결과 · 포메이션 · 메모', body: ['', '', '', '', ''] },
+    { k: 'key', t: '핵심 선수', en: 'KEY PLAYERS', at: 1, n: 1, lead: '번호 이름 (포지션) — 강점 · 약점 · 막는 법', body: ['', '', '', ''] },
+    { k: 'plan', t: '경기 계획', en: 'GAME PLAN', at: 99, body: ['공격 — ', '수비 — ', '공격 전환 — ', '수비 전환 — ', '세트피스 — '] },
+    { k: 'three', t: '오늘 세 가지', en: 'KEY MESSAGES', at: 99, n: 1, big: 1, body: ['', '', ''] }
   ];
+  /* 3.409 — 글 장 디자인(사용자 «Ppt 디자인을 더 퀄리티있게» — 자료실 «상대 분석 양식»과 같은 결: 어두운 바탕 · 라임 강조 · 줄 카드).
+     줄 하나 = 카드 하나: 왼쪽 꼬리표(«결론» 같은 이름 또는 번호 — 라임) + 오른쪽 글(흰색). 줄이 길면 글자를 줄여 카드 안에 넣는다(fitSize).
+     칸 차례: 줄 글(첫 칸 = 첫 줄 — 장을 열면 바로 고친다) → 꼬리표 → 제목 → 영문 머리 → 안내 줄 → 꼬리 글. 도형은 cover.shapes */
+  var TC = { bg: '#0c111c', card: '#141c2c', line: '#232d42', lime: '#c8f25a', ink: '#f1f4f9', sub: '#8b96ab' };
+  function textRows(e, lines) {
+    var ls = (Array.isArray(lines) ? lines : []).map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).slice(0, e.big ? 3 : 8);
+    var src = ls.length ? ls : e.body;
+    return src.map(function (x, i) {
+      x = String(x);
+      if (e.n) return { tag: String(i + 1), text: x.replace(/^\s*\d+\s*[).]\s*/, '').slice(0, 400) };
+      var m = /^(.{1,12}?)\s*—\s*(.*)$/.exec(x);
+      return m ? { tag: m[1], text: m[2].slice(0, 400) } : { tag: '·', text: x.slice(0, 400) };
+    });
+  }
+  function fitSize(text, wPx, hPx, size, min) {   // 그 폭에 몇 줄인가 — 한글 한 자 ≈ 글자 크기(넉넉히). 카드 높이에 들 때까지 줄인다
+    for (var z = size; z > min; z -= 1) { if (rowsAt(text, wPx, z) * z * 1.25 <= hPx) return z; }
+    return min;
+  }
+  function wlen(text) { var n = 0; Array.from(String(text)).forEach(function (ch) { n += ch.charCodeAt(0) < 0x2e80 ? 0.58 : 1; }); return n; }   // 글자 폭 어림 — 한글 1 · 영문 · 숫자 · 기호 0.58
+  function rowsAt(text, wPx, z) { return Math.max(1, Math.ceil(wlen(text) * z * 1.04 / wPx)); }
   function textCover(e, portrait, lines) {
-    var ls = (Array.isArray(lines) ? lines : []).map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).slice(0, 14);
-    var body = (ls.length ? ls : e.body).join('\n').slice(0, 1800), P = !!portrait;
-    return { v: 1, format: P ? 'portrait' : 'landscape', background: '#ffffff', blocks: [
-      { text: body, x: 7, y: P ? 16 : 28, width: 86, size: P ? 46 : 23, weight: 500, color: '#14161a', align: 'left' },   // 본문이 첫 칸 — 장을 열면 바로 고칠 수 있게(편집기는 첫 글자를 고른다)
-      { text: e.t, x: 7, y: P ? 7 : 12, width: 86, size: P ? 84 : 44, weight: 800, color: '#14213d', align: 'left' },
-      { text: '상대 분석', x: 7, y: P ? 4 : 7, width: 86, size: P ? 30 : 18, weight: 700, color: '#64748b', align: 'left' }] };
+    var P = !!portrait, H = P ? 1000 * 16 / 9 : 562.5, k = P ? 1.7 : 1, rows = textRows(e, lines), n = rows.length;
+    var X = P ? 7 : 6.6, W = 100 - X * 2, yK = P ? 4.6 : 9, yT = P ? 6.6 : 13.2, yL = P ? 12.6 : 25.4;
+    var top = (e.lead ? (P ? 16.2 : 32.5) : (P ? 13.6 : 27)), bot = P ? 93 : 89, gap = P ? 0.9 : 1.9;
+    var rh = Math.min(P ? 13 : (e.big ? 17.5 : 16), (bot - top - gap * (n - 1)) / n), tagW = e.n ? (e.big ? (P ? 16 : 9) : (P ? 13 : 6.5)) : (P ? 24 : 15.5);
+    var px = P ? 3.6 : 2, tx = X + px + tagW, tw = 100 - X - px - tx, rhPx = rh * H / 100;
+    var vals = [], tags = [], sh = [{ x: X, y: yT + (P ? 0.5 : 1.4), w: 0.55, h: P ? 4.2 : 8, r: 3, fill: TC.lime }];
+    rows.forEach(function (r, i) {
+      var y = top + i * (rh + gap), base = (e.big ? 30 : 22) * k, z = fitSize(r.text || ' ', tw * 10, rhPx - 14 * k, base, 12 * k);
+      var nl = rowsAt(r.text || ' ', tw * 10, z), th = nl * z * 1.25;
+      var tz = e.n ? (e.big ? 58 : 30) * k : Math.min(21 * k, fitSize(r.tag, tagW * 10 - 6, rhPx, 21 * k, 13 * k));
+      sh.push({ x: X, y: y, w: W, h: rh, r: 14 * (P ? 1.5 : 1), fill: TC.card });
+      if (!e.n) sh.push({ x: tx - (P ? 1.6 : 1), y: y + rh * 0.24, w: 0.16, h: rh * 0.52, r: 0, fill: TC.line });
+      vals.push({ text: r.text, x: tx, y: y + (rhPx - th) / 2 * 100 / H - (z * 0.08) * 100 / H, width: tw, size: z, weight: e.big ? 800 : 500, color: TC.ink, align: 'left' });
+      tags.push({ text: r.tag, x: X + px, y: y + (rhPx - tz * 1.25) / 2 * 100 / H - (tz * 0.08) * 100 / H, width: tagW - (P ? 2 : 1.4), size: tz, weight: 800, color: TC.lime, align: 'left' });
+    });
+    var blocks = vals.concat(tags, [
+      { text: e.t, x: X + 1.6, y: yT, width: W - 2, size: 40 * k, weight: 800, color: TC.ink, align: 'left' },
+      { text: e.en || '상대 분석', x: X + 1.6, y: yK, width: W - 2, size: 14 * k, weight: 700, color: TC.lime, align: 'left' }]);
+    if (e.lead) blocks.push({ text: e.lead, x: X, y: yL, width: W, size: 15 * k, weight: 500, color: TC.sub, align: 'left' });
+    blocks.push({ text: '상대 분석 · ' + e.t, x: X, y: P ? 95.2 : 92.6, width: W, size: 12 * k, weight: 500, color: TC.sub, align: 'left' });
+    return { v: 1, format: P ? 'portrait' : 'landscape', background: TC.bg, shapes: sh, blocks: blocks };
   }
   // 예상 선발(줄 = {num,name}) → 상대 선수 토큰(놓인 차례 = 포메이션 차례 GK → FW)에 이름. 번호는 자리 번호 그대로(장마다 같은 번호 = 같은 선수 — __meetSyncNames). 빈 줄은 건너뛴다
   function dressXI(players, xi) {
@@ -824,5 +859,5 @@
   return { KEY: KEY, LIST: LIST, DEF: DEF, PITCH: PITCH, label: label, fmtOf: fmtOf, kindOf: kindOf, norm: norm, baseIdx: baseIdx, remapTeam: remapTeam, remapSnap: remapSnap,
     readMem: readMem, writeMem: writeMem, previewSVG: previewSVG, install: install,
     PITCHES: PITCHES, GRIDS: GRIDS, LOOK_DEF: LOOK_DEF, normLook: normLook, lookSnap: lookSnap, sameLook: sameLook, bumpTok: bumpTok,
-    blankSnap:blankSnap,startSlides:startSlides,KINDS: KINDS, KIND_TAG: KIND_TAG, OPP_TPL: OPP_TPL, OPP_TEXT: OPP_TEXT, textCover: textCover, oppSlides: oppSlides, dressXI: dressXI };
+    blankSnap:blankSnap,startSlides:startSlides,KINDS: KINDS, KIND_TAG: KIND_TAG, OPP_TPL: OPP_TPL, OPP_TEXT: OPP_TEXT, textCover: textCover, textRows: textRows, oppSlides: oppSlides, dressXI: dressXI };
 });
