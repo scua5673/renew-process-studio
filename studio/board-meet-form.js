@@ -500,13 +500,14 @@
       o.fmt = o.fmt === '8' ? '8' : '11';
       function pick(fmt) { var c = norm(forms(), fmt, mem[fmt]); o.us = c.us; o.op = c.op; o.pv = 2; }
       if (o.lookOnly) { o.us = o.op = undefined; o.pv = 0; } else pick(o.fmt);
+      if (o.kind === 'opp' && o.canKind) o.pv = 0;   // 3.408 — 보관함 «상대 분석»으로 들어오면 첫 장(상대 BEST)부터
       o.look = normLook(mem.look, o.oh); o.look.oh = o.oh === 'h' ? 'h' : 'v'; open = o;
       var cust0 = o.look.custom || hex6(mem.look && mem.look.custom) || (function () { try { return hex6(ls && ls.getItem('cs_pitch_custom')); } catch (_) { return null; } })() || '#1b8044';   // 작전판 «직접 색»의 마지막 색
       var ov = doc.getElementById('psMeetForm');
       if (!ov) { ov = el('div'); ov.id = 'psMeetForm'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); doc.body.appendChild(ov); }
       o.kind = o.kind === 'opp' ? 'opp' : 'prep';
       if(o.path==='vault'){o.start='categories';o.chosen=null;}
-      var ttl = o.lookOnly ? '운동장 고르기' : (o.canKind ? '미팅 자료 만들기' : (o.kind === 'opp' ? '상대 분석 자료 만들기' : '운동장 · 포메이션 고르기')); ov.setAttribute('aria-label', ttl);
+      var ttl = o.lookOnly ? '운동장 고르기' : (o.canKind && o.kind !== 'opp' ? '미팅 자료 만들기' : (o.kind === 'opp' ? '상대 분석 자료 만들기' : '운동장 · 포메이션 고르기')); ov.setAttribute('aria-label', ttl);
       ov.textContent = '';
       var box = el('div', 'mf-box'); ov.appendChild(box);
       var hd = el('div', 'mf-hd'); hd.appendChild(el('b', '', ttl));
@@ -696,9 +697,10 @@
         var r = f.apply(this, arguments);
         if (r === true) {
           var a = A(), items = a && Array.isArray(a.slides) ? a.slides.slice() : [];
-          tagPending('prep');
+          var k0 = wantOpp && Date.now() - wantOpp < 4000 ? 'opp' : 'prep'; wantOpp = 0;   // 3.408 — 만들기 카드 «상대 분석»으로 들어온 길
+          tagPending(k0);
           if (items.length) win.setTimeout(function () {
-            show({ path: 'vault', fmt: fmtOf(items[0].snap), canFmt: !!win.PSMeet8, canKind: true, kind: 'prep', oh: ohOf(items[0]), done: function (c, fmt) {
+            show({ path: 'vault', fmt: fmtOf(items[0].snap), canFmt: !!win.PSMeet8, canKind: true, kind: k0, oh: ohOf(items[0]), done: function (c, fmt) {
               if (!c) return;
               tagPending(c.kind);
               said(c, fmt, applySeeded(items, base, c, fmt));
@@ -759,6 +761,25 @@
       g.__psForm = 1; win.__meetingFromMatch = g; return true;
     }
 
+    /* 3.408 — 보관함 «＋ 만들기»에 «상대 분석» 카드(사용자 «보관함에서 미팅 자료 만드는 것처럼 상대분석도»).
+       카드는 board.html 이 그릴 때마다 «미팅 자료» 카드 바로 뒤에 하나 붙이고, 누르면 그 카드를 대신 누른다 — 같은 길(__meetSeed)에 종류만 «상대 분석»으로. */
+    var wantOpp = 0;
+    function oppCard() {
+      var grid = doc.getElementById('vccGrid'); if (!grid || grid.querySelector('.vcc-opp')) return;
+      var meet = null; [].forEach.call(grid.querySelectorAll('.vcc-item'), function (b) { var n = b.querySelector('.vcc-nm'); if (!meet && n && n.textContent === '미팅 자료') meet = b; });
+      if (!meet) return;
+      var b = el('button', 'vcc-item vcc-opp'); b.type = 'button'; b.style.setProperty('--vcc', '#d12f38');
+      var ic = el('span', 'vcc-ic', '상'), mid = el('span'), go = el('span', 'vcc-go', '›');
+      mid.appendChild(el('span', 'vcc-nm', '상대 분석')); mid.appendChild(el('span', 'vcc-ds', '상대 BEST 와 국면별 아홉 장으로 시작합니다. 팀 운영 › 경기의 상대 분석 칸에 붙일 수 있습니다.'));
+      b.appendChild(ic); b.appendChild(mid); b.appendChild(go);
+      b.onclick = function (e) { e.stopPropagation(); wantOpp = Date.now(); meet.click(); };
+      grid.insertBefore(b, meet.nextSibling);
+    }
+    function watchChooser() {
+      if (typeof win.MutationObserver !== 'function' || !doc.body) return;
+      new win.MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var a = ms[i].addedNodes; for (var j = 0; j < a.length; j++) if (a[j] && a[j].id === 'vCreateChooser') { oppCard(); return; } } }).observe(doc.body, { childList: true });
+    }
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', watchChooser); else watchChooser();
     var tries = 0;
     function hook() { var ok = wrapSeed() & wrapTpl() & wrapMatch() & wrapToolbar(); if (!ok && ++tries < 40) win.setTimeout(hook, 250); }
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', hook); else hook();

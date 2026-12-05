@@ -43,3 +43,12 @@ test('배선 — scout.html 은 스크립트 한 줄 · 오프라인 목록 · �
   assert.ok(m.includes('win.matchQueueSave()')&&m.includes('win.matchCanEdit()'),'원래 저장 길 · 권한');
   assert.ok(!/localStorage|catch\s*\(\s*_?\s*\)\s*\{\s*\}/.test(m),'새 저장 키 · 빈 catch 없음');
 });
+
+test('보관함 «＋ 만들기»에 «상대 분석» 카드 — 미팅 자료와 같은 길에 종류만 상대 분석', () => {
+  const src = require('fs').readFileSync(require.resolve('../studio/board-meet-form.js'), 'utf8');
+  assert.match(src, /function oppCard\(\)/);
+  assert.match(src, /n\.textContent === '미팅 자료'/, '«미팅 자료» 카드를 찾아 그 뒤에');
+  assert.match(src, /wantOpp = Date\.now\(\); meet\.click\(\)/, '그 카드를 대신 누른다');
+  assert.match(src, /var k0 = wantOpp && Date\.now\(\) - wantOpp < 4000 \? 'opp' : 'prep'; wantOpp = 0;/, '한 번만 · 곧바로');
+  assert.match(src, /tagPending\(k0\)/); assert.match(src, /canKind: true, kind: k0/);
+});

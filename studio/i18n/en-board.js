@@ -532,3 +532,8 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
 })(window,{"로빙 패스 — 바로 그리기 · 패스 도구에서는 로빙 ↔ 땅볼":"Lob pass — draw right away · in the pass tool, lob ↔ ground"},
 {"{}개 선택 · 끌어서 폴더에 놓으면 함께 옮겨집니다 · Esc 로 해제":"{} selected · drag onto a folder to move them together · Esc to clear","자료 {}개":"{} items"});
+
+/* 3.408 — 보관함 «＋ 만들기»의 «상대 분석» 카드(board-meet-form.js) */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+})(window,{"상대 BEST 와 국면별 아홉 장으로 시작합니다. 팀 운영 › 경기의 상대 분석 칸에 붙일 수 있습니다.":"Starts with the opponent's best XI and nine phase slides. You can attach it to the opponent analysis section in Team › Matches."});

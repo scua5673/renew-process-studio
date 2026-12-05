@@ -25,13 +25,20 @@ try{
   await bf.waitForFunction(()=>document.getElementById('dfNew'),null,{timeout:30000});
   await bf.evaluate(()=>document.getElementById('dfNew').click());
   await bf.waitForSelector('.vcc-item');
-  await bf.evaluate(()=>[...document.querySelectorAll('.vcc-item')].find(b=>/미팅 자료/.test(b.textContent)).click());
+  // 3.408 — 만들기 카드에 «상대 분석»(«미팅 자료» 바로 뒤 · 하나만) — 그 카드로 들어간다
+  await bf.waitForSelector('.vcc-item.vcc-opp');
+  const cards=await bf.evaluate(()=>[...document.querySelectorAll('.vcc-item .vcc-nm')].map(e=>e.textContent));
+  assert.equal(cards.filter(c=>c==='상대 분석').length,1,cards.join());assert.equal(cards[cards.indexOf('미팅 자료')+1],'상대 분석',cards.join());
+  await page.screenshot({path:path.join(SHOTS,`match-meet-parts-${engine}-${size}-chooser.png`)});
+  await bf.evaluate(()=>document.querySelector('.vcc-item.vcc-opp').click());
   await bf.waitForFunction(()=>document.body.classList.contains('meet-mode')&&anim.slides&&anim.slides.length===10,null,{timeout:15000});
   await bf.waitForFunction(()=>{const o=document.getElementById('psMeetForm');return o&&o.classList.contains('on')&&o.getBoundingClientRect().width>0;},null,{timeout:10000});
   await bf.click('#psMeetForm [data-start=filled]'); // 상대 분석의 기본 배치 경로도 계속 검증
 
   let st=await bf.evaluate(()=>({title:document.querySelector('#psMeetForm .mf-hd b').textContent,kinds:[...document.querySelectorAll('#psMeetForm .mf-kind button')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')),tags:(window.__vaultPending||{}).tags}));
-  assert.deepEqual(st,{title:'미팅 자료 만들기',kinds:['경기 준비*','상대 분석'],tags:['경기 준비']},'처음은 경기 준비 — 저장 창에 #경기 준비');
+  assert.deepEqual(st,{title:'상대 분석 자료 만들기',kinds:['경기 준비','상대 분석*'],tags:['상대 분석']},'«상대 분석» 카드로 들어오면 처음부터 상대 분석 — 저장 창에 #상대 분석');
+  await bf.click('#psMeetForm .mf-kind [data-kind="prep"]');
+  assert.deepEqual(await bf.evaluate(()=>[...document.querySelectorAll('#psMeetForm .mf-kind button')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))),['경기 준비*','상대 분석'],'종류는 창에서 바꿀 수 있다');
   await bf.click('#psMeetForm .mf-kind [data-kind="opp"]');
   st=await bf.evaluate(()=>({cap:document.querySelector('#psMeetForm .mf-pvn span').textContent,sub:document.querySelector('#psMeetForm .mf-sub').textContent,red:[...document.querySelectorAll('#psMeetForm .mf-pic circle[fill="#d71920"], #psMeetForm .mf-pic circle')].length}));
   assert.match(st.cap,/^상대 BEST 11\s+1 \/ 9$/,'미리보기는 상대 분석 9장 '+st.cap);assert.match(st.sub,/상대 분석 9장/);
