@@ -34,13 +34,21 @@ nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-co
 .kicker{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--purple);margin-bottom:12px;}
 h1{font-size:clamp(30px,5vw,44px);font-weight:800;line-height:1.2;letter-spacing:-.02em;}
 .lead{margin-top:14px;font-size:17px;color:var(--text-2);max-width:640px;}
-.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;}
+.tocs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px;}
+.tocg{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;}
+.toch{display:block;font-size:17px;font-weight:800;margin-bottom:10px;}
+.toc{display:flex;flex-wrap:wrap;gap:8px;}
 .toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14.5px;font-weight:700;}
 .toc a:hover{border-color:var(--purple);}
+.vgroup{margin-top:44px;scroll-margin-top:76px;}
+.ghead{display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:2px solid var(--text);}
+.gno{flex:none;width:44px;height:44px;border-radius:12px;background:var(--text);color:var(--bg);font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;}
+.ghead h2{font-size:27px;font-weight:800;letter-spacing:-.02em;line-height:1.25;}
+.ghead p{font-size:14px;color:var(--text-2);line-height:1.5;}
 .vcard{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:22px;scroll-margin-top:76px;}
 .vhead{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
 .vno{flex:none;width:40px;height:40px;border-radius:50%;background:var(--purple);color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;}
-.vhead h2{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.3;}
+.vhead h3{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.3;}
 .vhead p{font-size:14px;color:var(--text-2);line-height:1.5;}
 video{display:block;width:100%;height:auto;aspect-ratio:1280/804;border-radius:12px;background:#12151B;border:1px solid var(--line);}
 video.vtall{aspect-ratio:9/16;width:min(100%,340px);margin:0 auto;}
@@ -57,7 +65,7 @@ footer{border-top:1px solid var(--line);padding:26px 0 40px;text-align:center;fo
 footer a{color:var(--text-2);font-weight:700;}
 @media(max-width:640px){
   .container{padding:0 16px;} nav{padding-left:16px;padding-right:16px;}
-  .hero{padding-top:36px;} .vcard{padding:16px;border-radius:16px;} .vsteps{grid-template-columns:1fr;} .vhead h2{font-size:19px;}
+  .hero{padding-top:36px;} .tocs{grid-template-columns:1fr;} .ghead h2{font-size:23px;} .vcard{padding:16px;border-radius:16px;} .vsteps{grid-template-columns:1fr;} .vhead h3{font-size:19px;}
 }
 </style>
 </head>
@@ -70,35 +78,40 @@ footer a{color:var(--text-2);font-weight:700;}
   <section class="hero">
     <div class="kicker">HOW-TO · 30초</div>
     <h1>영상으로 배우기</h1>
-    <p class="lead">자주 쓰는 일을 30초 안팎의 짧은 영상으로 보여 드립니다. 4번부터는 휴대폰 화면에 맞춘 세로 영상입니다. 영상 아래에 같은 순서를 글로도 적었습니다.</p>
-    <div class="toc"><a href="#training">1. 훈련 만드는 법</a><a href="#schedule">2. 일정 짜는 법</a><a href="#board-arrange">3. 보드 새 기능 · 배치 줄</a><a href="#roster">4. 선수 명단 만들기</a><a href="#scout">5. 스카우팅 명단 만들기</a><a href="#opp">6. 상대 분석</a><a href="#prep">7. 경기 준비</a><a href="#review">8. 경기 리뷰</a></div>
+    <p class="lead">자주 쓰는 일을 30초 안팎의 짧은 영상으로 보여 드립니다. 보드 사용법과 팀 운영, 두 묶음으로 나눴습니다. 영상 아래에 같은 순서를 글로도 적었습니다.</p>
+    <div class="tocs"><div class="tocg"><a class="toch" href="#board">보드 사용법</a><div class="toc"><a href="#training">1. 훈련 만드는 법</a><a href="#board-arrange">2. 보드 새 기능 · 배치 줄</a></div></div><div class="tocg"><a class="toch" href="#team">팀 운영</a><div class="toc"><a href="#schedule">1. 일정 짜는 법</a><a href="#roster">2. 선수 명단 만들기</a><a href="#scout">3. 스카우팅 명단 만들기</a><a href="#opp">4. 상대 분석</a><a href="#prep">5. 경기 준비</a><a href="#review">6. 경기 리뷰</a></div></div></div>
   </section>
+  <section class="vgroup" id="board" aria-labelledby="board-h">
+  <div class="ghead"><span class="gno">A</span><div><h2 id="board-h">보드 사용법</h2><p>작전판과 보관함에서 훈련 · 전술을 그리는 법 · 영상 2개</p></div></div>
   <article class="vcard" id="training">
-    <div class="vhead"><span class="vno">1</span><div><h2>훈련 만드는 법</h2><p>보관함에서 훈련을 만들어 저장하기까지 · 27초 · 소리 없음</p></div></div>
+    <div class="vhead"><span class="vno">1</span><div><h3>훈련 만드는 법</h3><p>보관함에서 훈련을 만들어 저장하기까지 · 27초 · 소리 없음</p></div></div>
     <video controls playsinline muted preload="none" poster="/start/vid/training.jpg" width="1280" height="804" aria-label="훈련 만드는 법 영상">
       <source src="/start/vid/training.mp4" type="video/mp4">
       이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/training.mp4">파일로 받기</a>
     </video>
     <ol class="vsteps"><li>보관함에서 «＋ 만들기» › «훈련 설계»</li><li>훈련 이름과 시간을 적습니다</li><li>도형 도구로 훈련 구역을 그립니다</li><li>훈련 도구에서 콘을 골라 놓습니다</li><li>선수를 고르고 운동장을 눌러 놓습니다</li><li>화살표로 패스 길을 그립니다</li><li>경기 국면을 고릅니다</li><li>«저장하기» — 보관함에 담깁니다</li></ol>
   </article>
-  <article class="vcard" id="schedule">
-    <div class="vhead"><span class="vno">2</span><div><h2>일정 짜는 법</h2><p>팀 운영 › 일정에서 한 주를 채우기 · 27초 · 소리 없음</p></div></div>
-    <video controls playsinline muted preload="none" poster="/start/vid/schedule.jpg" width="1280" height="804" aria-label="일정 짜는 법 영상">
-      <source src="/start/vid/schedule.mp4" type="video/mp4">
-      이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/schedule.mp4">파일로 받기</a>
-    </video>
-    <ol class="vsteps"><li>«팀 운영» › «일정»을 엽니다</li><li>빈 날의 «＋ 세션 추가» — 참여할 팀을 고릅니다</li><li>주제와 강도(RPE)를 고릅니다</li><li>«＋ 블록»으로 훈련을 차례로 쌓습니다</li><li>«완료» — 세션이 일정에 들어갑니다</li><li>쉬는 날은 «일정 ＋»에서 OFF · 휴가로</li><li>«이번 주 요약»에서 훈련 · 경기 · 휴식을 확인합니다</li></ol>
-  </article>
   <article class="vcard" id="board-arrange">
-    <div class="vhead"><span class="vno">3</span><div><h2>보드 새 기능 · 배치 줄</h2><p>장비를 고르면 뜨는 정렬 · 간격 · 구역에 세우기 · 26초 · 소리 없음</p></div></div>
+    <div class="vhead"><span class="vno">2</span><div><h3>보드 새 기능 · 배치 줄</h3><p>장비를 고르면 뜨는 정렬 · 간격 · 구역에 세우기 · 26초 · 소리 없음</p></div></div>
     <video controls playsinline muted preload="none" poster="/start/vid/board-arrange.jpg" width="1280" height="804" aria-label="보드 새 기능 · 배치 줄 영상">
       <source src="/start/vid/board-arrange.mp4" type="video/mp4">
       이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/board-arrange.mp4">파일로 받기</a>
     </video>
     <ol class="vsteps"><li>훈련 구역을 그리고 콘을 대충 놓습니다</li><li>여러 개를 끌어 고르면 «배치 줄»이 뜹니다</li><li>«둘레에 세우기» — 구역 테두리에 고르게</li><li>«가로 줄» · «같은 간격» — 한 줄로 반듯하게</li><li>간격 − ＋ 는 0.5m 씩, «정가운데»는 구역 한가운데로</li></ol>
   </article>
+  </section>
+  <section class="vgroup" id="team" aria-labelledby="team-h">
+  <div class="ghead"><span class="gno">B</span><div><h2 id="team-h">팀 운영</h2><p>일정 · 선수단 · 스카우팅 · 경기 — 휴대폰 화면에 맞춘 세로 영상이 많습니다 · 영상 6개</p></div></div>
+  <article class="vcard" id="schedule">
+    <div class="vhead"><span class="vno">1</span><div><h3>일정 짜는 법</h3><p>팀 운영 › 일정에서 한 주를 채우기 · 27초 · 소리 없음</p></div></div>
+    <video controls playsinline muted preload="none" poster="/start/vid/schedule.jpg" width="1280" height="804" aria-label="일정 짜는 법 영상">
+      <source src="/start/vid/schedule.mp4" type="video/mp4">
+      이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/schedule.mp4">파일로 받기</a>
+    </video>
+    <ol class="vsteps"><li>«팀 운영» › «일정»을 엽니다</li><li>빈 날의 «＋ 세션 추가» — 참여할 팀을 고릅니다</li><li>주제와 강도(RPE)를 고릅니다</li><li>«＋ 블록»으로 훈련을 차례로 쌓습니다</li><li>«완료» — 세션이 일정에 들어갑니다</li><li>쉬는 날은 «일정 ＋»에서 OFF · 휴가로</li><li>«이번 주 요약»에서 훈련 · 경기 · 휴식을 확인합니다</li></ol>
+  </article>
   <article class="vcard" id="roster">
-    <div class="vhead"><span class="vno">4</span><div><h2>선수 명단 만들기</h2><p>팀 운영 › 선수단에서 선수를 넣고 조 · 포지션 정하기 · 27초 · 소리 없음 · 세로</p></div></div>
+    <div class="vhead"><span class="vno">2</span><div><h3>선수 명단 만들기</h3><p>팀 운영 › 선수단에서 선수를 넣고 조 · 포지션 정하기 · 27초 · 소리 없음 · 세로</p></div></div>
     <video class="vtall" controls playsinline muted preload="none" poster="/start/vid/reel-roster.jpg" width="1080" height="1920" aria-label="선수 명단 만들기 영상">
       <source src="/start/vid/reel-roster.mp4" type="video/mp4">
       이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/reel-roster.mp4">파일로 받기</a>
@@ -107,7 +120,7 @@ footer a{color:var(--text-2);font-weight:700;}
     <ol class="vsteps"><li>«팀 운영» › «선수단»을 엽니다</li><li>«＋ 선수 › 바로 넣기» — 번호 · 이름을 치고 Enter</li><li>«여러 명 붙여 넣기» — 명단을 통째로</li><li>조 · 학년은 줄에서 바로 바꿉니다</li><li>«포지션» — 이름을 끌어 자리와 순서를 정합니다</li></ol>
   </article>
   <article class="vcard" id="scout">
-    <div class="vhead"><span class="vno">5</span><div><h2>스카우팅 명단 만들기</h2><p>팀 운영 › 스카우팅에 후보를 등록하고 포지션별로 보기 · 27초 · 소리 없음 · 세로</p></div></div>
+    <div class="vhead"><span class="vno">3</span><div><h3>스카우팅 명단 만들기</h3><p>팀 운영 › 스카우팅에 후보를 등록하고 포지션별로 보기 · 27초 · 소리 없음 · 세로</p></div></div>
     <video class="vtall" controls playsinline muted preload="none" poster="/start/vid/reel-scout.jpg" width="1080" height="1920" aria-label="스카우팅 명단 만들기 영상">
       <source src="/start/vid/reel-scout.mp4" type="video/mp4">
       이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/reel-scout.mp4">파일로 받기</a>
@@ -116,7 +129,7 @@ footer a{color:var(--text-2);font-weight:700;}
     <ol class="vsteps"><li>«팀 운영» › «스카우팅»을 엽니다</li><li>«＋ 후보 등록» — 이름 · 소속 · 포지션만</li><li>«＋ 여러 명» — 후보 목록을 통째로 붙여 넣기</li><li>포지션마다 후보가 쌓입니다 — 이름을 누르면 프로필</li><li>확정한 후보는 «선수단 › ＋ 선수»에서 불러옵니다</li></ol>
   </article>
   <article class="vcard" id="opp">
-    <div class="vhead"><span class="vno">6</span><div><h2>상대 분석</h2><p>경기 › 01 상대 분석에 결론과 국면, 장면을 남기기 · 27초 · 소리 없음 · 세로</p></div></div>
+    <div class="vhead"><span class="vno">4</span><div><h3>상대 분석</h3><p>경기 › 01 상대 분석에 결론과 국면, 장면을 남기기 · 27초 · 소리 없음 · 세로</p></div></div>
     <video class="vtall" controls playsinline muted preload="none" poster="/start/vid/reel-opp.jpg" width="1080" height="1920" aria-label="상대 분석 영상">
       <source src="/start/vid/reel-opp.mp4" type="video/mp4">
       이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/reel-opp.mp4">파일로 받기</a>
@@ -125,7 +138,7 @@ footer a{color:var(--text-2);font-weight:700;}
     <ol class="vsteps"><li>«팀 운영» › «경기»에서 경기를 고릅니다</li><li>«01 상대 분석» — 결론부터 한 줄</li><li>상대가 국면마다 어떻게 하는지 한 줄씩</li><li>«장면» 보드 — «상대 배치» · «우리 11»</li><li>선수를 끌어 놓고 «＋ 프레임» — «▶ 재생»으로 움직임까지</li></ol>
   </article>
   <article class="vcard" id="prep">
-    <div class="vhead"><span class="vno">7</span><div><h2>경기 준비</h2><p>경기 › 02 경기 준비에서 게임플랜 · 선수별 역할 · 미팅 자료 · 27초 · 소리 없음 · 세로</p></div></div>
+    <div class="vhead"><span class="vno">5</span><div><h3>경기 준비</h3><p>경기 › 02 경기 준비에서 게임플랜 · 선수별 역할 · 미팅 자료 · 27초 · 소리 없음 · 세로</p></div></div>
     <video class="vtall" controls playsinline muted preload="none" poster="/start/vid/reel-prep.jpg" width="1080" height="1920" aria-label="경기 준비 영상">
       <source src="/start/vid/reel-prep.mp4" type="video/mp4">
       이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/reel-prep.mp4">파일로 받기</a>
@@ -134,7 +147,7 @@ footer a{color:var(--text-2);font-weight:700;}
     <ol class="vsteps"><li>«팀 운영» › «경기» › «02 경기 준비»</li><li>«게임플랜» — 상대 분석이 옆에 비칩니다</li><li>«선수별 경기 준비» — 선수마다 역할 한 줄</li><li>«＋ 새 미팅» — 포메이션을 고르면 미팅 자료가 만들어집니다</li></ol>
   </article>
   <article class="vcard" id="review">
-    <div class="vhead"><span class="vno">8</span><div><h2>경기 리뷰</h2><p>경기 › 03 경기 리뷰에 결과를 적고 다음 훈련으로 잇기 · 27초 · 소리 없음 · 세로</p></div></div>
+    <div class="vhead"><span class="vno">6</span><div><h3>경기 리뷰</h3><p>경기 › 03 경기 리뷰에 결과를 적고 다음 훈련으로 잇기 · 27초 · 소리 없음 · 세로</p></div></div>
     <video class="vtall" controls playsinline muted preload="none" poster="/start/vid/reel-review.jpg" width="1080" height="1920" aria-label="경기 리뷰 영상">
       <source src="/start/vid/reel-review.mp4" type="video/mp4">
       이 브라우저에서는 영상을 볼 수 없습니다. <a href="/start/vid/reel-review.mp4">파일로 받기</a>
@@ -142,6 +155,7 @@ footer a{color:var(--text-2);font-weight:700;}
     <p class="vdl"><a href="/start/vid/reel-review.mp4" download="process-studio-review.mp4">영상 파일 받기</a> — 릴스 · 단톡방에 올릴 때</p>
     <ol class="vsteps"><li>«팀 운영» › «경기» › «03 경기 리뷰»</li><li>«＋ 득점» · «＋ 실점» — 누르면 점수가 올라갑니다</li><li>득점자와 전 · 후반은 칩으로 고릅니다</li><li>한 줄 요약 · 잘된 점 · 개선할 점</li><li>국면마다 점수를 매깁니다</li><li>«훈련 과제 추가» — 리뷰가 다음 훈련으로 이어집니다</li></ol>
   </article>
+  </section>
   <p class="note">영상 속 팀 · 선수 이름은 설명을 위한 가짜 자료입니다. 화면은 실제 앱을 조금 빠르게 돌린 것입니다.</p>
   <div class="cta"><a class="btn btn-primary" href="/studio/">스튜디오 열기</a><a class="btn btn-ghost" href="/start/install.html">앱처럼 설치하기</a></div>
 </main>
