@@ -10,7 +10,7 @@ import {startFixture,openApp,SHOTS,OUT} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium',size=process.env.PS_SIZE||(engine==='webkit'?'ipad':'desktop');
 const fx=await startFixture(),browsers={};
 let cur='',failurePage=null,failureMid=null;
-const OPP_T=['상대 BEST 11','상대 빌드업','상대 전진 · 마무리','상대 압박','상대 블록 · 골문 수비','상대 수비→공격','상대 공격→수비','상대 세트피스 공격','상대 세트피스 수비'];
+const OPP_T=['한 장 요약','최근 경기','상대 BEST 11','핵심 선수','상대 빌드업','상대 전진 · 마무리','상대 압박','상대 블록 · 골문 수비','상대 수비→공격','상대 공격→수비','상대 세트피스 공격','상대 세트피스 수비','경기 계획','오늘 세 가지'];   // 3.408 — 글 장 다섯 + 운동장 아홉(양식 차례)
 try{
   const {page,logs}=await openApp(fx,size,{browsers});
   failurePage=page;
@@ -41,15 +41,17 @@ try{
   assert.deepEqual(await bf.evaluate(()=>[...document.querySelectorAll('#psMeetForm .mf-kind button')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))),['경기 준비*','상대 분석'],'종류는 창에서 바꿀 수 있다');
   await bf.click('#psMeetForm .mf-kind [data-kind="opp"]');
   st=await bf.evaluate(()=>({cap:document.querySelector('#psMeetForm .mf-pvn span').textContent,sub:document.querySelector('#psMeetForm .mf-sub').textContent,red:[...document.querySelectorAll('#psMeetForm .mf-pic circle[fill="#d71920"], #psMeetForm .mf-pic circle')].length}));
-  assert.match(st.cap,/^상대 BEST 11\s+1 \/ 9$/,'미리보기는 상대 분석 9장 '+st.cap);assert.match(st.sub,/상대 분석 9장/);
+  assert.match(st.cap,/^상대 BEST 11\s+3 \/ 14$/,'미리보기는 상대 분석 14장 · 상대 BEST 부터 '+st.cap);assert.match(st.sub,/상대 분석 14장/);
   await bf.click('#psMeetForm [data-team="op"] [data-k="433"]');
   await page.screenshot({path:path.join(SHOTS,`match-meet-parts-${engine}-${size}-dialog.png`)});
   await bf.click('#psMeetForm .mf-go');
-  await bf.waitForFunction(()=>!document.querySelector('#psMeetForm.on')&&anim.slides.length===9,null,{timeout:10000});
+  await bf.waitForFunction(()=>!document.querySelector('#psMeetForm.on')&&anim.slides.length===14,null,{timeout:10000});
   st=await bf.evaluate(()=>({t:anim.slides.map(s=>s.title),th:anim.slides.every(s=>/<svg/.test(s.thumb||'')),pend:{tags:window.__vaultPending.tags,name:window.__vaultPending.name},
-    best:anim.slides[0].snap.players.map(p=>p.team+':'+p.pos).join(','),bestX:anim.slides[0].snap.players.filter(p=>p.pos==='GK').map(p=>p.x>CX),
-    red2:anim.slides[1].snap.players.filter(p=>p.team==='red').map(p=>p.pos).sort().join(','),idx:window.__meet.idx()}));
-  assert.deepEqual(st.t,OPP_T,'상대 분석 9장 — 상대 분석 화면의 국면 차례');
+    text:anim.slides.map((s,i)=>s.textPage&&window.PSMeetCover.isCover(s)&&!window.PSMeetCover.isTitle(s)?i:-1).filter(i=>i>=0),body0:anim.slides[0].cover.blocks.map(b=>b.text),cover:document.body.classList.contains('ps-meet-cover'),
+    best:anim.slides[2].snap.players.map(p=>p.team+':'+p.pos).join(','),bestX:anim.slides[2].snap.players.filter(p=>p.pos==='GK').map(p=>p.x>CX),
+    red2:anim.slides[4].snap.players.filter(p=>p.team==='red').map(p=>p.pos).sort().join(','),idx:window.__meet.idx()}));
+  assert.deepEqual(st.t,OPP_T,'상대 분석 14장 — 양식 차례');
+  assert.deepEqual(st.text,[0,1,3,12,13],'글 장 다섯 — 표지와 같은 모양 · 표지는 아님');assert.equal(st.body0[1],'한 장 요약');assert.match(st.body0[0],/^결론 — \n강점 — /,'빈 글 장은 길잡이 줄');assert.equal(st.cover,true,'첫 장(글 장)은 글 편집 화면');
   assert.equal(st.th,true,'장마다 그림');
   assert.deepEqual(st.pend,{tags:['상대 분석'],name:'상대 분석'},'저장 창에 #상대 분석 · 이름');
   assert.equal(st.best.split(',').every(x=>x.startsWith('red:')),true,'상대 BEST 는 상대 팀만 '+st.best);
@@ -137,12 +139,12 @@ try{
   bf=await board();
   await bf.waitForFunction(()=>document.querySelector('#psMeetForm.on'),null,{timeout:15000});
   st=await bf.evaluate(()=>({title:document.querySelector('#psMeetForm .mf-hd b').textContent,kind:!!document.querySelector('#psMeetForm .mf-kind'),cap:document.querySelector('#psMeetForm .mf-pvn span').textContent}));
-  assert.equal(st.title,'상대 분석 자료 만들기');assert.equal(st.kind,false,'경기에서는 칸이 정한다(고르개 없음)');assert.match(st.cap,/\/ 9$/);
+  assert.equal(st.title,'상대 분석 자료 만들기');assert.equal(st.kind,false,'경기에서는 칸이 정한다(고르개 없음)');assert.match(st.cap,/\/ 14$/);
   await bf.click('#psMeetForm .mf-go');
   const made=await bf.evaluate(async mid=>{for(let k=0;k<60;k++){const d=((await boardStore.get('cs_drill_lib_v1'))||[]).find(x=>x.name==='가상 상대 FC전 상대 분석');
-      if(d)return {tags:d.tags,mid:d.matchRef&&d.matchRef.mid,t:d.slides.map(s=>s.title),p0:d.slides[0].points,p1:d.slides[1].points,p5:d.slides[7].points,p2:d.slides[2].points,p3:d.slides[3].points,gk:(d.slides[0].snap.players[0]||{}).name||''};await new Promise(r=>setTimeout(r,250));}return null;},mid);
+      if(d)return {tags:d.tags,mid:d.matchRef&&d.matchRef.mid,t:d.slides.map(s=>s.title),p0:d.slides[2].points,p1:d.slides[4].points,p5:d.slides[10].points,p2:d.slides[5].points,p3:d.slides[6].points,gk:(d.slides[2].snap.players[0]||{}).name||'',sum:d.slides[0].cover.blocks[0].text,rec:d.slides[1].cover.blocks[0].text,tp:d.slides.filter(s=>s.textPage).length,th:d.slides.every(s=>/<svg/.test(s.thumb||''))};await new Promise(r=>setTimeout(r,250));}return null;},mid);
   assert.ok(made,'만들었다');
-  assert.deepEqual(made,{tags:['상대 분석'],mid,t:OPP_T,p0:['결론 — 가상 결론','예상 포메이션 — 4-4-2','최근 경기 — 가상 지난 상대'],p1:['가상 공격 메모 1','가상 공격 메모 2'],p5:['가상 세트피스 메모'],p2:['가상 마무리 메모'],p3:[],gk:'가상골리'},JSON.stringify(made));
+  assert.deepEqual(made,{tags:['상대 분석'],mid,t:OPP_T,p0:['예상 포메이션 — 4-4-2'],p1:['가상 공격 메모 1','가상 공격 메모 2'],p5:['가상 세트피스 메모'],p2:['가상 마무리 메모'],p3:[],gk:'가상골리',sum:'결론 — 가상 결론\n예상 포메이션 — 4-4-2',rec:'가상 지난 상대',tp:5,th:true},JSON.stringify(made));
   const errs=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));
   assert.deepEqual(errs,[],JSON.stringify(errs));
   console.log(JSON.stringify({engine,size,test:'match-meet-parts',passed:true}));

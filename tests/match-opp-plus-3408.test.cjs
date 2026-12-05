@@ -30,7 +30,8 @@ test('미팅 메모 — 첫 장에 포메이션 · 최근 경기, 새 국면 칸
   const M=require('../studio/match-meet-parts.js');
   const n=M.oppNotes({oppConclusion:'결론',oppFormation:'4-4-2',oppRecent:'11/30\tA\t1:0 승\t\t',oppAttackFinal:'컷백',oppDefenseBlock:'낮은 블록',oppSetPlayDef:'지역',oppLineup:'1 김가상\n\n4 박가상'});
   delete global.window;
-  assert.deepEqual(n.sum,['결론 — 결론','예상 포메이션 — 4-4-2','최근 경기 — 11/30 A · 1:0 승']);
+  assert.deepEqual(n.sum,['예상 포메이션 — 4-4-2'],'상대 BEST 장의 메모');
+  assert.deepEqual(n.t,{sum:['결론 — 결론','예상 포메이션 — 4-4-2'],rec:['11/30 A · 1:0 승'],key:[],plan:[]},'글 장에 채울 줄');
   assert.deepEqual([n.fin,n.blk,n.setd],[['컷백'],['낮은 블록'],['지역']]);
   const pl=F.dressXI([{num:'1'},{num:'2'},{num:'3'}],n.xi);
   assert.deepEqual(pl,[{num:'1',name:'김가상'},{num:'2'},{num:'3',name:'박가상'}],'이름만 — 번호는 자리 번호 그대로');
@@ -51,4 +52,21 @@ test('보관함 «＋ 만들기»에 «상대 분석» 카드 — 미팅 자료�
   assert.match(src, /wantOpp = Date\.now\(\); meet\.click\(\)/, '그 카드를 대신 누른다');
   assert.match(src, /var k0 = wantOpp && Date\.now\(\) - wantOpp < 4000 \? 'opp' : 'prep'; wantOpp = 0;/, '한 번만 · 곧바로');
   assert.match(src, /tagPending\(k0\)/); assert.match(src, /canKind: true, kind: k0/);
+});
+
+test('글 장 다섯 — 양식 차례로 끼우고, 표지와 같은 모양(slide.cover) + textPage 표식', () => {
+  assert.deepEqual(F.OPP_TEXT.map(e=>e.t),['한 장 요약','최근 경기','핵심 선수','경기 계획','오늘 세 가지']);
+  const sn={pitchSpec:'fifa',players:[{id:1,team:'blue',num:'1',pos:'GK',x:100,y:370}],ball:null};
+  const list=['BEST 11','하이블록','미드블록','빌드업','전진 · 전개','침투 · 마무리','로우블록','코너킥 수비','코너킥 공격'].map(t=>({title:t,raw:sn,snap:sn}));
+  const out=F.oppSlides(list,{us:'433',op:'433'},'11',{mpp:10,cx:555,cy:370},null);
+  assert.deepEqual(out.map(e=>e.title),['한 장 요약','최근 경기','상대 BEST 11','핵심 선수','상대 빌드업','상대 전진 · 마무리','상대 압박','상대 블록 · 골문 수비','상대 수비→공격','상대 공격→수비','상대 세트피스 공격','상대 세트피스 수비','경기 계획','오늘 세 가지']);
+  out.filter(e=>e.text).forEach(e=>assert.deepEqual(e.snap.players,[],'글 장의 판은 빈 판'));
+  const c=F.textCover(F.OPP_TEXT[0],false),p=F.textCover(F.OPP_TEXT[0],true,['결론 — 가상',' ','강점 — 가상']);
+  assert.equal(c.v,1);assert.equal(c.format,'landscape');assert.equal(c.blocks[1].text,'한 장 요약');assert.match(c.blocks[0].text,/^결론 — \n강점 — /,'빈 장은 길잡이 줄');
+  assert.equal(p.format,'portrait');assert.equal(p.blocks[0].text,'결론 — 가상\n강점 — 가상','적은 줄이 있으면 그 줄');
+  const C=require('../studio/board-meet-cover.js');
+  assert.ok(C.isCover({cover:c,textPage:true})&&!C.isTitle({cover:c,textPage:true})&&C.isTitle({cover:c}),'글 장은 표지가 아니다');
+  assert.deepEqual(C.normalize(c).blocks.map(b=>b.text),c.blocks.map(b=>b.text),'표지 모델 그대로');
+  const b=read('studio/board.html');
+  assert.ok(b.includes('points:t.points||[],cover:t.cover,textPage:t.textPage}); });'),'경기 길 — 글 장을 받는다');
 });

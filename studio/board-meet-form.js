@@ -51,6 +51,24 @@
     { t: '상대 세트피스 공격', from: '코너킥 수비', note: 'set' },
     { t: '상대 세트피스 수비', from: '코너킥 공격', note: 'setd' }
   ];
+  /* 3.408 — 상대 분석 «글 장»(사용자 «상대분석을 할 경우 더 디테일하게» → «글 장 추가 (양식처럼)»). 자료실 «상대 분석 양식»의 글 장 다섯.
+     글 장 = 미팅 «표지» 장과 같은 모양(slide.cover — board-meet-cover.js 가 편집 · 썸네일 · PDF · PPT · 영상을 그린다) + slide.textPage 표식(표지와 가른다).
+     at = 운동장 장 몇 장 뒤에 끼우나(0 = 맨 앞 · 1 = 상대 BEST 뒤 · 99 = 맨 끝), body = 빈 장의 길잡이 줄, k = 경기 상대 분석에서 채울 칸(match-meet-parts.js oppNotes().t) */
+  var OPP_TEXT = [
+    { k: 'sum', t: '한 장 요약', at: 0, body: ['결론 — ', '강점 — ', '약점 — ', '우리가 노릴 곳 — ', '조심할 것 — '] },
+    { k: 'rec', t: '최근 경기', at: 0, body: ['날짜 · 상대 · 결과 · 포메이션 · 메모', '1) ', '2) ', '3) ', '4) ', '5) '] },
+    { k: 'key', t: '핵심 선수', at: 1, body: ['번호 이름 (포지션) — 강점 · 약점 · 막는 법', '1) ', '2) ', '3) ', '4) '] },
+    { k: 'plan', t: '경기 계획', at: 99, body: ['공격 — ', '수비 — ', '공격 전환 — ', '수비 전환 — ', '세트피스 — '] },
+    { k: 'three', t: '오늘 세 가지', at: 99, body: ['1. ', '2. ', '3. '] }
+  ];
+  function textCover(e, portrait, lines) {
+    var ls = (Array.isArray(lines) ? lines : []).map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).slice(0, 14);
+    var body = (ls.length ? ls : e.body).join('\n').slice(0, 1800), P = !!portrait;
+    return { v: 1, format: P ? 'portrait' : 'landscape', background: '#ffffff', blocks: [
+      { text: body, x: 7, y: P ? 16 : 28, width: 86, size: P ? 46 : 23, weight: 500, color: '#14161a', align: 'left' },   // 본문이 첫 칸 — 장을 열면 바로 고칠 수 있게(편집기는 첫 글자를 고른다)
+      { text: e.t, x: 7, y: P ? 7 : 12, width: 86, size: P ? 84 : 44, weight: 800, color: '#14213d', align: 'left' },
+      { text: '상대 분석', x: 7, y: P ? 4 : 7, width: 86, size: P ? 30 : 18, weight: 700, color: '#64748b', align: 'left' }] };
+  }
   // 예상 선발(줄 = {num,name}) → 상대 선수 토큰(놓인 차례 = 포메이션 차례 GK → FW)에 이름. 번호는 자리 번호 그대로(장마다 같은 번호 = 같은 선수 — __meetSyncNames). 빈 줄은 건너뛴다
   function dressXI(players, xi) {
     if (!Array.isArray(players) || !Array.isArray(xi)) return players;
@@ -78,7 +96,17 @@
       }
       out.push({ title: e.best ? '상대 ' + s.title : e.t, snap: sn, note: e.note });
     });
-    return out;
+    if (!out.length) return out;
+    var all = [], blank = blankSnap(out[0].snap);   // 글 장을 양식 차례로 끼운다 — 요약 · 최근 경기 → 상대 BEST → 핵심 선수 → 국면 → 경기 계획 · 오늘 세 가지
+    function texts(at) { OPP_TEXT.forEach(function (e) { if (e.at === at) all.push({ title: e.t, snap: JSON.parse(JSON.stringify(blank)), text: e }); }); }
+    texts(0); out.forEach(function (s, i) { all.push(s); if (i === 0) texts(1); }); texts(99);
+    return all;
+  }
+  // 글 장 하나를 미팅 슬라이드 칸으로 — lines 가 있으면 길잡이 대신 그 줄
+  function textSlide(e, portrait, lines) {
+    var cv = textCover(e, portrait, lines), th = '';
+    try { var C = typeof window !== 'undefined' && window.PSMeetCover; if (C) { cv = C.normalize(cv); th = C.svg(cv); } } catch (_) { th = ''; }
+    return { cover: cv, textPage: true, thumb: th };
   }
   function blankSnap(snap) {
     var sn=JSON.parse(JSON.stringify(snap||{}));sn.players=[];sn.equipment=[];sn.drawings=[];sn.ball=null;return sn;
@@ -86,7 +114,7 @@
   function startSlides(list,mode,chosen) {
     if(mode==='empty')return list.length?[{title:'',snap:blankSnap(list[0].snap)}]:[];
     return list.filter(function(s,i){return !Array.isArray(chosen)||chosen.indexOf(i)>=0;}).map(function(s){
-      return {title:s.title,snap:mode==='categories'?blankSnap(s.snap):s.snap,note:s.note};
+      return {title:s.title,snap:mode==='categories'?blankSnap(s.snap):s.snap,note:s.note,text:s.text};
     });
   }
   var THEME = {   // 미리보기 색 — board.html :root · html[data-pitch] 의 --pitchbg · --grass-a · --pline · --grid
@@ -346,6 +374,7 @@
     '#psMeetForm .mf-pv{margin-top:12px;border-radius:12px;background:rgba(127,127,127,.08);padding:8px}',
     '#psMeetForm .mf-pv.v svg{max-height:min(46vh,340px);width:auto;max-width:100%;margin:0 auto}',
     '#psMeetForm .mf-pv svg{display:block;width:100%;height:auto}',
+    '#psMeetForm .mf-pic svg.mf-text{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 0 0 1px rgba(127,127,127,.3)}',
     '#psMeetForm .mf-pvn{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-weight:700;font-size:12px}',
     '#psMeetForm .mf-pvn button{width:30px;height:26px;border-radius:8px;border:1px solid rgba(127,127,127,.28);background:transparent;color:inherit;font-size:14px;line-height:1;cursor:pointer}',
     '#psMeetForm .mf-pvn span{font-variant-numeric:tabular-nums}',
@@ -500,7 +529,7 @@
       o.fmt = o.fmt === '8' ? '8' : '11';
       function pick(fmt) { var c = norm(forms(), fmt, mem[fmt]); o.us = c.us; o.op = c.op; o.pv = 2; }
       if (o.lookOnly) { o.us = o.op = undefined; o.pv = 0; } else pick(o.fmt);
-      if (o.kind === 'opp' && o.canKind) o.pv = 0;   // 3.408 — 보관함 «상대 분석»으로 들어오면 첫 장(상대 BEST)부터
+      if (o.kind === 'opp' && o.canKind) o.pv = 2;   // 3.408 — 보관함 «상대 분석»으로 들어오면 상대 BEST 부터(앞 두 장은 글 장)
       o.look = normLook(mem.look, o.oh); o.look.oh = o.oh === 'h' ? 'h' : 'v'; open = o;
       var cust0 = o.look.custom || hex6(mem.look && mem.look.custom) || (function () { try { return hex6(ls && ls.getItem('cs_pitch_custom')); } catch (_) { return null; } })() || '#1b8044';   // 작전판 «직접 색»의 마지막 색
       var ov = doc.getElementById('psMeetForm');
@@ -513,7 +542,7 @@
       var hd = el('div', 'mf-hd'); hd.appendChild(el('b', '', ttl));
       var x = el('button', 'mf-x', '×'); x.type = 'button'; x.setAttribute('aria-label', o.path === 'match' ? '만들지 않고 닫기' : '카테고리만 두고 닫기'); hd.appendChild(x); box.appendChild(hd);
       var sub = el('div', 'mf-sub'); box.appendChild(sub);
-      function subText() { if(o.path==='vault')return o.start==='categories'?'카테고리 이름과 빈 운동장으로 시작합니다.':o.start==='empty'?'빈 운동장 한 장에서 시작합니다. 제목과 내용을 직접 넣거나 보관함 자료를 더하세요.':(o.kind==='opp'?'상대 분석 9장 — ':'경기 준비 10장 — ')+'기본 배치가 들어 있는 자료에서 필요한 장만 골라 시작합니다.'; return o.lookOnly ? '고른 운동장을 모든 장에 넣습니다.' : (o.kind === 'opp' ? '상대 분석 9장 — 상대 BEST와 국면 여덟(빌드업 · 전진 · 압박 · 블록 · 두 전환 · 세트피스 둘) 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.' : '운동장과 우리 팀 · 상대 팀 포메이션으로 10장을 채웁니다. 장마다(블록 · 빌드업 · 코너킥) 자리를 맞춰 놓습니다.'); }
+      function subText() { if(o.path==='vault')return o.start==='categories'?'카테고리 이름과 빈 운동장으로 시작합니다.':o.start==='empty'?'빈 운동장 한 장에서 시작합니다. 제목과 내용을 직접 넣거나 보관함 자료를 더하세요.':(o.kind==='opp'?'상대 분석 14장 — ':'경기 준비 10장 — ')+'기본 배치가 들어 있는 자료에서 필요한 장만 골라 시작합니다.'; return o.lookOnly ? '고른 운동장을 모든 장에 넣습니다.' : (o.kind === 'opp' ? '상대 분석 14장 — 글 장 다섯(한 장 요약 · 최근 경기 · 핵심 선수 · 경기 계획 · 오늘 세 가지)과 상대 BEST · 국면 여덟을 양식 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.' : '운동장과 우리 팀 · 상대 팀 포메이션으로 10장을 채웁니다. 장마다(블록 · 빌드업 · 코너킥) 자리를 맞춰 놓습니다.'); }
       var kseg = null;
       if (o.canKind) {   // 3.133 — 자료 종류(팀 운영 › 경기의 어느 칸에 붙일 자료인가)
         kseg = el('div', 'mf-kind'); kseg.setAttribute('role', 'group'); kseg.setAttribute('aria-label', '자료 종류');
@@ -597,7 +626,9 @@
         }
         var n=list.length;pv.hidden=!n;if(!n)return;
         o.pv = (o.pv + n) % n; var s = list[o.pv], sn = s.snap;
-        pv.classList.toggle('v', o.look.oh === 'v'); pic.innerHTML = previewSVG(sn, geo(), col, o.look);
+        pv.classList.toggle('v', o.look.oh === 'v');
+        if (s.text) { pic.innerHTML = textSlide(s.text, o.look.oh === 'v').thumb; var tsv = pic.querySelector('svg'); if (tsv) { tsv.removeAttribute('width'); tsv.removeAttribute('height'); tsv.setAttribute('class', 'mf-text'); } }
+        else pic.innerHTML = previewSVG(sn, geo(), col, o.look);
         cap.textContent = s.title + '  ' + (o.pv + 1) + ' / ' + n;
       }
       if(categories)categories.addEventListener('change',function(){o.chosen=[].filter.call(categories.querySelectorAll('input'),function(c){return c.checked;}).map(function(c){return +c.value;});paint();});
@@ -612,7 +643,7 @@
         if (b === prev) { o.pv--; paint(); return; }
         if (b === next) { o.pv++; paint(); return; }
         if (b.hasAttribute('data-fmt')) { var f = b.getAttribute('data-fmt'); if (f !== o.fmt) { o.fmt = f;o.chosen=null; pick(f); paint(); } return; }
-        if (b.hasAttribute('data-kind')) { var kd = b.getAttribute('data-kind'); if (kd !== o.kind) { o.kind = kd;o.chosen=null; o.pv = kd === 'opp' ? 0 : 2; paint(); } return; }
+        if (b.hasAttribute('data-kind')) { var kd = b.getAttribute('data-kind'); if (kd !== o.kind) { o.kind = kd;o.chosen=null; o.pv = 2; paint(); } return; }
         var ch = b.parentNode, tk = ch && ch.getAttribute('data-team'), lkk = ch && ch.getAttribute('data-look');
         if (lkk) { o.look[lkk] = b.getAttribute('data-v'); paint(); return; }
         if (tk) { o[tk] = b.getAttribute('data-k'); paint(); }
@@ -639,6 +670,7 @@
         var po=lk.oh==='h'?'landscape':'portrait',put=lookSnap(lk);
         var replacements=chosen.map(function(sl){
           var sn=JSON.parse(JSON.stringify(sl.snap));Object.assign(sn,put,{orientation:lk.oh,spFlip:false});
+          if(sl.text)return Object.assign({pdfOrientation:po,title:sl.title||'',points:[],snap:sn},textSlide(sl.text,lk.oh==='v'));   // 3.408 글 장
           // Keep the original filled-template load/capture normalization (ball identity, token defaults).
           if(c.start==='filled'){win.loadSnap(sn);sn=win.captureSnap();sn.orientation=lk.oh;sn.spFlip=false;}
           var next={pdfOrientation:po,title:sl.title||'',points:[],snap:sn,thumb:(function(){try{return win.__snapToThumb?win.__snapToThumb(sn):'';}catch(_){return '';}})()};
@@ -721,10 +753,11 @@
         var fmt = fmtOf(out[0] && out[0].snap), list = out.filter(function (s) { return s && s.snap; }).map(function (s) { return { title: s.title, raw: s.snap, snap: (cur.us ? remap(s.snap, s.title, cur) : null) || s.snap }; });
         if (cur.kind === 'opp') list = oppSlides(list, cur, fmt, geo(), forms()).map(function (e) {   // 상대 분석 9장 — 그 경기 상대 분석의 국면 메모를 그 장에
           var nt = cur.notes && cur.notes[e.note];
+          if (e.text) return Object.assign({ title: e.title, snap: e.snap, points: [] }, textSlide(e.text, cur.look && cur.look.oh === 'v', cur.notes && cur.notes.t && cur.notes.t[e.text.k]));   // 3.408 글 장 — 경기에 적은 것으로 채운다
           return { title: e.title, snap: e.snap, points: (Array.isArray(nt) ? nt : []).map(function (x) { return String(x == null ? '' : x).trim().slice(0, 160); }).filter(Boolean).slice(0, 10) };
         });
         list.forEach(function (s) { if (cur.look) Object.assign(s.snap, lookSnap(cur.look)); });   // 기본 10장은 meetTplSnap 이 네이비 · 15존을 박는다 — 고른 운동장으로
-        return list.map(function (s) { var next={ title: s.title, snap: s.snap, points: s.points || [] };if(win.PSMeetReserve&&win.PSMeetReserve.isReserve(s)){next.reserve=true;next.reserveV=2;}return next; });
+        return list.map(function (s) { var next={ title: s.title, snap: s.snap, points: s.points || [] };if(s.textPage){next.cover=s.cover;next.textPage=true;next.thumb=s.thumb;}if(win.PSMeetReserve&&win.PSMeetReserve.isReserve(s)){next.reserve=true;next.reserveV=2;}return next; });
       };
       g.__psForm = 1; g.__psFormRaw = t; win.__meetTplSlides = g; return true;
     }
@@ -770,7 +803,7 @@
       if (!meet) return;
       var b = el('button', 'vcc-item vcc-opp'); b.type = 'button'; b.style.setProperty('--vcc', '#d12f38');
       var ic = el('span', 'vcc-ic', '상'), mid = el('span'), go = el('span', 'vcc-go', '›');
-      mid.appendChild(el('span', 'vcc-nm', '상대 분석')); mid.appendChild(el('span', 'vcc-ds', '상대 BEST 와 국면별 아홉 장으로 시작합니다. 팀 운영 › 경기의 상대 분석 칸에 붙일 수 있습니다.'));
+      mid.appendChild(el('span', 'vcc-nm', '상대 분석')); mid.appendChild(el('span', 'vcc-ds', '요약 · 최근 경기 · 핵심 선수 같은 글 장과 상대 BEST · 국면별 운동장으로 시작합니다. 경기의 상대 분석 칸에 붙일 수 있습니다.'));
       b.appendChild(ic); b.appendChild(mid); b.appendChild(go);
       b.onclick = function (e) { e.stopPropagation(); wantOpp = Date.now(); meet.click(); };
       grid.insertBefore(b, meet.nextSibling);
@@ -791,5 +824,5 @@
   return { KEY: KEY, LIST: LIST, DEF: DEF, PITCH: PITCH, label: label, fmtOf: fmtOf, kindOf: kindOf, norm: norm, baseIdx: baseIdx, remapTeam: remapTeam, remapSnap: remapSnap,
     readMem: readMem, writeMem: writeMem, previewSVG: previewSVG, install: install,
     PITCHES: PITCHES, GRIDS: GRIDS, LOOK_DEF: LOOK_DEF, normLook: normLook, lookSnap: lookSnap, sameLook: sameLook, bumpTok: bumpTok,
-    blankSnap:blankSnap,startSlides:startSlides,KINDS: KINDS, KIND_TAG: KIND_TAG, OPP_TPL: OPP_TPL, oppSlides: oppSlides, dressXI: dressXI };
+    blankSnap:blankSnap,startSlides:startSlides,KINDS: KINDS, KIND_TAG: KIND_TAG, OPP_TPL: OPP_TPL, OPP_TEXT: OPP_TEXT, textCover: textCover, oppSlides: oppSlides, dressXI: dressXI };
 });

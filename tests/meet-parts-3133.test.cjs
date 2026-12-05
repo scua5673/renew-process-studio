@@ -21,7 +21,7 @@ test('상대 분석 6장은 경기 상대 분석의 국면 차례 · 메모 칸'
   assert.deepEqual(F.OPP_TPL.map(e=>e.note),['sum','atk','fin','def','blk','ta','td','set','setd']);   // 3.408 — 양식과 같은 아홉 장
   assert.deepEqual(F.OPP_TPL.slice(1).map(e=>e.t),['상대 빌드업','상대 전진 · 마무리','상대 압박','상대 블록 · 골문 수비','상대 수비→공격','상대 공격→수비','상대 세트피스 공격','상대 세트피스 수비']);
   const n=P.oppNotes({oppConclusion:'결론 한 줄',oppStrengths:'a\nb',oppAttack:' 공격 1 \n\n공격 2',oppDefense:'',oppAttackTransition:'역습',oppDefenseTransition:'되찾기',oppSetPlay:'코너'});
-  assert.deepEqual(n,{sum:['결론 — 결론 한 줄','강점 — a · b'],atk:['공격 1','공격 2'],fin:[],def:[],blk:[],ta:['역습'],td:['되찾기'],set:['코너'],setd:[],xi:null});
+  assert.deepEqual(n,{sum:[],atk:['공격 1','공격 2'],fin:[],def:[],blk:[],ta:['역습'],td:['되찾기'],set:['코너'],setd:[],xi:null,t:{sum:['결론 — 결론 한 줄','강점 — a · b'],rec:[],key:[],plan:[]}});   // 3.408 — 결론 · 강점은 글 장(t)으로
   // 경기 문서 칸 이름 = scout.html 의 상대 분석 칸
   ['oppConclusion','oppStrengths','oppWeaknesses','oppKeyPlayers','oppAttack','oppDefense','oppAttackTransition','oppDefenseTransition','oppSetPlay'].forEach(k=>assert.ok(s.includes('m.'+k),k));
 });
@@ -32,7 +32,7 @@ test('상대 BEST — 우리 BEST 를 상대 포메이션으로 바꿔 운동장
   const g={mpp:10,cx:555,cy:370},L=555-525,T=370-340,pt=(u,v)=>({x:L+u*1050,y:T+v*680});
   const best={pitchSpec:'fifa',players:FORM['433'].map((e,i)=>Object.assign({id:i+1,team:'blue',num:String(e[2]),pos:e[3]},pt(e[0],e[1]))),ball:null};
   const list=[{title:'BEST 11',raw:best,snap:best},{title:'미드블록',raw:best,snap:best},{title:'코너킥 수비',raw:best,snap:best}];
-  const out=F.oppSlides(list,{us:'433',op:'433'},'11',g,FORM);
+  const out=F.oppSlides(list,{us:'433',op:'433'},'11',g,FORM).filter(e=>!e.text);   // 3.408 — 글 장은 match-opp-plus-3408 이 본다
   assert.deepEqual(out.map(e=>e.title),['상대 BEST 11','상대 전진 · 마무리','상대 세트피스 공격'],'없는 장은 건너뛴다');
   const red=out[0].snap.players;
   assert.ok(red.every(p=>p.team==='red'),'상대 팀만');assert.equal(red.length,11);
@@ -52,7 +52,7 @@ test('경기 화면은 태그로 칸을 나눈다 — 태그 없는 옛 자료�
 test('board.html — 경기 미팅이 태그 · 장 메모를 받는다(두 곳만)',()=>{
   const b=read('studio/board.html');
   assert.ok(b.includes('slides:slides,tags:p.tags||[],savedAt:Date.now()};'),'자료 태그');
-  assert.ok(b.includes('title:t.title,points:t.points||[]}); });'),'기본 장의 메모');
+  assert.ok(b.includes('title:t.title,points:t.points||[],cover:t.cover,textPage:t.textPage}); });'),'기본 장의 메모 · 3.408 글 장');
   const m=read('studio/board-meet-form.js');
   assert.match(m,/p\.tags = \[KIND_TAG\[kind\]\];/);assert.match(m,/var kind = p\.part === 'opp' \? 'opp' : 'prep';/);
   assert.match(m,/function tagPending\(kind\)/,'보관함 새 미팅 — 저장 창에 미리');
