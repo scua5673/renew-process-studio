@@ -532,3 +532,13 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
 })(window,{"로빙 패스 — 바로 그리기 · 패스 도구에서는 로빙 ↔ 땅볼":"Lob pass — draw right away · in the pass tool, lob ↔ ground"},
 {"{}개 선택 · 끌어서 폴더에 놓으면 함께 옮겨집니다 · Esc 로 해제":"{} selected · drag onto a folder to move them together · Esc to clear","자료 {}개":"{} items"});
+
+/* 3.408 — 보관함 «＋ 만들기»의 «상대 분석» 카드(board-meet-form.js) */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+})(window,{"요약 · 최근 경기 · 핵심 선수 같은 글 장과 상대 BEST · 국면별 운동장으로 시작합니다. 경기의 상대 분석 칸에 붙일 수 있습니다.":"Starts with text slides (summary, recent matches, key players) and pitch slides for the opponent's best XI and each phase. You can attach it to a match's opponent analysis."});
+
+/* 3.408 — 상대 분석 글 장(board-meet-form.js OPP_TEXT · board-meet-cover.js) */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;
+for(k in D)if(!E[k])E[k]={en:D[k]};
+})(window,{"상대 분석": "Opponent analysis", "한 장 요약": "One-page summary", "최근 경기": "Recent matches", "핵심 선수": "Key players", "경기 계획": "Game plan", "오늘 세 가지": "Three things today", "결론 —": "Conclusion —", "강점 —": "Strengths —", "약점 —": "Weaknesses —", "우리가 노릴 곳 —": "Where we attack —", "조심할 것 —": "Watch out for —", "날짜 · 상대 · 결과 · 포메이션 · 메모": "Date · opponent · result · formation · note", "번호 이름 (포지션) — 강점 · 약점 · 막는 법": "No. name (position) — strengths · weaknesses · how to stop", "공격 —": "Attack —", "수비 —": "Defence —", "공격 전환 —": "Attacking transition —", "수비 전환 —": "Defensive transition —", "세트피스 —": "Set pieces —", "상대 분석 14장 —": "Opponent analysis, 14 slides —", "상대 분석 14장 — 글 장 다섯(한 장 요약 · 최근 경기 · 핵심 선수 · 경기 계획 · 오늘 세 가지)과 상대 BEST · 국면 여덟을 양식 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.": "Opponent analysis, 14 slides — five text slides (summary, recent matches, key players, game plan, three things today) plus the opponent's best XI and eight phases, in template order. Attaches to Team › Matches › Opponent analysis.", "글 장 편집": "Edit text slide", "글 장 · 글자를 선택해 오른쪽에서 고치고, 끌어서 옮기세요": "Text slide · select text to edit it on the right, drag to move"});
