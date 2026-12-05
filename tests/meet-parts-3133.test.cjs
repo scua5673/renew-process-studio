@@ -18,10 +18,10 @@ test('종류 = 보관함 태그 이름 · 두 파일이 같은 이름',()=>{
 test('상대 분석 6장은 경기 상대 분석의 국면 차례 · 메모 칸',()=>{
   const s=read('studio/scout.html');
   assert.match(s,/var MB2_STD_PHASES=\[\["atk","공격 시"\],\["def","수비 시"\],\["ta","수비→공격 전환"\],\["td","공격→수비 전환"\],\["set","세트피스"\]\];/,'경기 상대 분석의 국면');
-  assert.deepEqual(F.OPP_TPL.map(e=>e.note),['sum','atk','def','ta','td','set']);
-  assert.deepEqual(F.OPP_TPL.slice(1).map(e=>e.t),['상대 공격 시','상대 수비 시','상대 수비→공격','상대 공격→수비','상대 세트피스']);
+  assert.deepEqual(F.OPP_TPL.map(e=>e.note),['sum','atk','fin','def','blk','ta','td','set','setd']);   // 3.408 — 양식과 같은 아홉 장
+  assert.deepEqual(F.OPP_TPL.slice(1).map(e=>e.t),['상대 빌드업','상대 전진 · 마무리','상대 압박','상대 블록 · 골문 수비','상대 수비→공격','상대 공격→수비','상대 세트피스 공격','상대 세트피스 수비']);
   const n=P.oppNotes({oppConclusion:'결론 한 줄',oppStrengths:'a\nb',oppAttack:' 공격 1 \n\n공격 2',oppDefense:'',oppAttackTransition:'역습',oppDefenseTransition:'되찾기',oppSetPlay:'코너'});
-  assert.deepEqual(n,{sum:['결론 — 결론 한 줄','강점 — a · b'],atk:['공격 1','공격 2'],def:[],ta:['역습'],td:['되찾기'],set:['코너']});
+  assert.deepEqual(n,{sum:['결론 — 결론 한 줄','강점 — a · b'],atk:['공격 1','공격 2'],fin:[],def:[],blk:[],ta:['역습'],td:['되찾기'],set:['코너'],setd:[],xi:null});
   // 경기 문서 칸 이름 = scout.html 의 상대 분석 칸
   ['oppConclusion','oppStrengths','oppWeaknesses','oppKeyPlayers','oppAttack','oppDefense','oppAttackTransition','oppDefenseTransition','oppSetPlay'].forEach(k=>assert.ok(s.includes('m.'+k),k));
 });
@@ -33,7 +33,7 @@ test('상대 BEST — 우리 BEST 를 상대 포메이션으로 바꿔 운동장
   const best={pitchSpec:'fifa',players:FORM['433'].map((e,i)=>Object.assign({id:i+1,team:'blue',num:String(e[2]),pos:e[3]},pt(e[0],e[1]))),ball:null};
   const list=[{title:'BEST 11',raw:best,snap:best},{title:'미드블록',raw:best,snap:best},{title:'코너킥 수비',raw:best,snap:best}];
   const out=F.oppSlides(list,{us:'433',op:'433'},'11',g,FORM);
-  assert.deepEqual(out.map(e=>e.title),['상대 BEST 11','상대 공격 시','상대 세트피스'],'없는 장은 건너뛴다');
+  assert.deepEqual(out.map(e=>e.title),['상대 BEST 11','상대 전진 · 마무리','상대 세트피스 공격'],'없는 장은 건너뛴다');
   const red=out[0].snap.players;
   assert.ok(red.every(p=>p.team==='red'),'상대 팀만');assert.equal(red.length,11);
   const gk=red.find(p=>p.pos==='GK'),bgk=best.players.find(p=>p.pos==='GK');

@@ -15,7 +15,7 @@
      방향은 미팅 방향(가로형 · 세로형 — ps_meet_orient_v2, 2.932)과 같은 값이다. 고른 피치 · 구역은 이 기기에 기억한다(KEY 의 look).
    · 새 미팅의 토큰은 작전판 «＋» 한 번(tokScaleLevels 한 칸) 크게 — 창에서 무엇을 고르든(닫아도). tokV:2 를 붙여 옛 기본 크기로 읽히지 않게(2.977).
    3.133 — 사용자 «보관함에서 미팅 자료 만들기 들어가면 상대분석과 경기준비 페이지를 따로 따로 만들어서 팀운영 경기 페이지에 붙힐수 있게».
-   · 자료 종류(KINDS) — «경기 준비»(기본 10장 그대로) · «상대 분석»(OPP_TPL 6장: 상대 BEST + 팀 운영 › 경기 › 상대 분석의 국면 다섯 차례).
+   · 자료 종류(KINDS) — «경기 준비»(기본 10장 그대로) · «상대 분석»(OPP_TPL — 3.408 부터 9장: 상대 BEST + 국면 여덟, 처음엔 6장).
      종류는 보관함 태그(«상대 분석» · «경기 준비» — 새 저장 칸 없음, 보관함 «태그»로 바꿀 수 있다). 경기 화면(match-meet-parts.js)이 태그로 01 · 02 칸에 나눠 붙인다.
    · 상대 분석 장은 기본 10장의 같은 상황 판(미드블록 = 상대 공격 시 …)에 고른 포메이션을 넣고, 상대 BEST 는 우리 BEST 를 상대 포메이션으로 바꿔 뒤집는다.
      경기에서 만들면 그 경기 상대 분석의 국면 메모(p.oppNotes)가 그 장의 메모(points)로 들어간다(board.html tpl 장의 points · 자료 tags 를 받는다). */
@@ -38,15 +38,28 @@
   // 3.133 자료 종류 — 보관함 태그 이름과 같다
   var KINDS = [['prep', '경기 준비'], ['opp', '상대 분석']];
   var KIND_TAG = { prep: '경기 준비', opp: '상대 분석' };
-  // 상대 분석 6장 — 팀 운영 › 경기 › 상대 분석(MB2_STD_PHASES)의 차례. from = 판을 가져올 기본 장(제목 일부), note = 경기 상대 분석 메모 칸
+  // 상대 분석 9장 — 팀 운영 › 경기 › 상대 분석(MB2_STD_PHASES)의 차례. from = 판을 가져올 기본 장(제목 일부), note = 경기 상대 분석 메모 칸
+  // 3.408 — 자료실 «상대 분석 양식»과 같은 차례 9장(예상 선발 + 국면 여덟). note = 경기 상대 분석 칸(match-opp-plus.js PHASES 와 같은 차례)
   var OPP_TPL = [
     { from: 'BEST', best: true, note: 'sum' },
-    { t: '상대 공격 시', from: '미드블록', note: 'atk' },   // 상대가 공을 갖고 우리 블록을 연다
-    { t: '상대 수비 시', from: '전진', note: 'def' },        // 우리가 상대 블록을 연다
-    { t: '상대 수비→공격', from: '침투', note: 'ta' },       // 우리가 높이 올라간 때 공을 잃으면 — 상대 역습
-    { t: '상대 공격→수비', from: '로우블록', note: 'td' },   // 우리 박스 앞에서 공을 뺏은 때 — 상대 되찾기
-    { t: '상대 세트피스', from: '코너킥 수비', note: 'set' }
+    { t: '상대 빌드업', from: '하이블록', note: 'atk' },          // 상대가 뒤에서 풀어 나온다 — 우리가 앞에서 누른다
+    { t: '상대 전진 · 마무리', from: '미드블록', note: 'fin' },   // 상대가 공을 갖고 우리 블록을 연다
+    { t: '상대 압박', from: '빌드업', note: 'def' },              // 우리가 뒤에서 풀 때 상대가 누른다
+    { t: '상대 블록 · 골문 수비', from: '전진', note: 'blk' },    // 우리가 상대 블록을 연다
+    { t: '상대 수비→공격', from: '침투', note: 'ta' },            // 우리가 높이 올라간 때 공을 잃으면 — 상대 역습
+    { t: '상대 공격→수비', from: '로우블록', note: 'td' },        // 우리 박스 앞에서 공을 뺏은 때 — 상대 되찾기
+    { t: '상대 세트피스 공격', from: '코너킥 수비', note: 'set' },
+    { t: '상대 세트피스 수비', from: '코너킥 공격', note: 'setd' }
   ];
+  // 예상 선발(줄 = {num,name}) → 상대 선수 토큰(놓인 차례 = 포메이션 차례 GK → FW)에 이름. 번호는 자리 번호 그대로(장마다 같은 번호 = 같은 선수 — __meetSyncNames). 빈 줄은 건너뛴다
+  function dressXI(players, xi) {
+    if (!Array.isArray(players) || !Array.isArray(xi)) return players;
+    players.forEach(function (p, i) {
+      var r = xi[i]; if (!p || !r) return;
+      if (r.name) p.name = String(r.name).slice(0, 24);
+    });
+    return players;
+  }
   function findT(list, key) { for (var i = 0; i < list.length; i++) if (String(list[i].title || '').indexOf(key) >= 0) return list[i]; return null; }
   // list = 기본 장 [{title, raw(고치기 전 판), snap(고른 포메이션의 판)}] → 상대 분석 장 [{title, snap, note}]
   function oppSlides(list, c, fmt, geo, forms) {
@@ -61,6 +74,7 @@
           var q = JSON.parse(JSON.stringify(p)); q.team = 'red'; q.x = rnd(2 * g.cx - p.x); q.y = rnd(2 * g.cy - p.y); delete q.name; return q;
         });
         sn.ball = null;
+        if (c && Array.isArray(c.xi)) dressXI(sn.players, c.xi);
       }
       out.push({ title: e.best ? '상대 ' + s.title : e.t, snap: sn, note: e.note });
     });
@@ -498,7 +512,7 @@
       var hd = el('div', 'mf-hd'); hd.appendChild(el('b', '', ttl));
       var x = el('button', 'mf-x', '×'); x.type = 'button'; x.setAttribute('aria-label', o.path === 'match' ? '만들지 않고 닫기' : '카테고리만 두고 닫기'); hd.appendChild(x); box.appendChild(hd);
       var sub = el('div', 'mf-sub'); box.appendChild(sub);
-      function subText() { if(o.path==='vault')return o.start==='categories'?'카테고리 이름과 빈 운동장으로 시작합니다.':o.start==='empty'?'빈 운동장 한 장에서 시작합니다. 제목과 내용을 직접 넣거나 보관함 자료를 더하세요.':(o.kind==='opp'?'상대 분석 6장 — ':'경기 준비 10장 — ')+'기본 배치가 들어 있는 자료에서 필요한 장만 골라 시작합니다.'; return o.lookOnly ? '고른 운동장을 모든 장에 넣습니다.' : (o.kind === 'opp' ? '상대 분석 6장 — 상대 BEST와 상대 분석의 국면(공격 시 · 수비 시 · 두 전환 · 세트피스) 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.' : '운동장과 우리 팀 · 상대 팀 포메이션으로 10장을 채웁니다. 장마다(블록 · 빌드업 · 코너킥) 자리를 맞춰 놓습니다.'); }
+      function subText() { if(o.path==='vault')return o.start==='categories'?'카테고리 이름과 빈 운동장으로 시작합니다.':o.start==='empty'?'빈 운동장 한 장에서 시작합니다. 제목과 내용을 직접 넣거나 보관함 자료를 더하세요.':(o.kind==='opp'?'상대 분석 9장 — ':'경기 준비 10장 — ')+'기본 배치가 들어 있는 자료에서 필요한 장만 골라 시작합니다.'; return o.lookOnly ? '고른 운동장을 모든 장에 넣습니다.' : (o.kind === 'opp' ? '상대 분석 9장 — 상대 BEST와 국면 여덟(빌드업 · 전진 · 압박 · 블록 · 두 전환 · 세트피스 둘) 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.' : '운동장과 우리 팀 · 상대 팀 포메이션으로 10장을 채웁니다. 장마다(블록 · 빌드업 · 코너킥) 자리를 맞춰 놓습니다.'); }
       var kseg = null;
       if (o.canKind) {   // 3.133 — 자료 종류(팀 운영 › 경기의 어느 칸에 붙일 자료인가)
         kseg = el('div', 'mf-kind'); kseg.setAttribute('role', 'group'); kseg.setAttribute('aria-label', '자료 종류');
@@ -703,7 +717,7 @@
         var out = t.apply(this, arguments);
         if (!cur || !Array.isArray(out) || !out.length) return out;
         var fmt = fmtOf(out[0] && out[0].snap), list = out.filter(function (s) { return s && s.snap; }).map(function (s) { return { title: s.title, raw: s.snap, snap: (cur.us ? remap(s.snap, s.title, cur) : null) || s.snap }; });
-        if (cur.kind === 'opp') list = oppSlides(list, cur, fmt, geo(), forms()).map(function (e) {   // 상대 분석 6장 — 그 경기 상대 분석의 국면 메모를 그 장에
+        if (cur.kind === 'opp') list = oppSlides(list, cur, fmt, geo(), forms()).map(function (e) {   // 상대 분석 9장 — 그 경기 상대 분석의 국면 메모를 그 장에
           var nt = cur.notes && cur.notes[e.note];
           return { title: e.title, snap: e.snap, points: (Array.isArray(nt) ? nt : []).map(function (x) { return String(x == null ? '' : x).trim().slice(0, 160); }).filter(Boolean).slice(0, 10) };
         });
@@ -730,6 +744,7 @@
             }
             var r, lk = normLook(c.look, oh); cur = c; cur.kind = kind;
             cur.notes = p.oppNotes && typeof p.oppNotes === 'object' ? p.oppNotes : null;
+            cur.xi = cur.notes && Array.isArray(cur.notes.xi) ? cur.notes.xi : null;
             p.tags = [KIND_TAG[kind]];   // 경기 화면이 이 태그로 01 · 02 칸에 붙인다
             // 경기 장면 · 기본 10장의 바탕(board.html meetBaseSnap 뒤 window.__meetLook) — 운동장 · 토큰 한 칸 크게. 방향은 미팅 방향(2.932)이 정한다
             try { if (ls) ls.setItem('ps_meet_orient_v2', lk.oh === 'h' ? 'landscape' : 'portrait'); } catch (_) {}
@@ -755,5 +770,5 @@
   return { KEY: KEY, LIST: LIST, DEF: DEF, PITCH: PITCH, label: label, fmtOf: fmtOf, kindOf: kindOf, norm: norm, baseIdx: baseIdx, remapTeam: remapTeam, remapSnap: remapSnap,
     readMem: readMem, writeMem: writeMem, previewSVG: previewSVG, install: install,
     PITCHES: PITCHES, GRIDS: GRIDS, LOOK_DEF: LOOK_DEF, normLook: normLook, lookSnap: lookSnap, sameLook: sameLook, bumpTok: bumpTok,
-    blankSnap:blankSnap,startSlides:startSlides,KINDS: KINDS, KIND_TAG: KIND_TAG, OPP_TPL: OPP_TPL, oppSlides: oppSlides };
+    blankSnap:blankSnap,startSlides:startSlides,KINDS: KINDS, KIND_TAG: KIND_TAG, OPP_TPL: OPP_TPL, oppSlides: oppSlides, dressXI: dressXI };
 });
