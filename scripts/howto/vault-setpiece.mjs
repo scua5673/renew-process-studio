@@ -1,0 +1,31 @@
+// «세트피스 만들기» 영상 — node scripts/howto/vault-setpiece.mjs <out.mp4>
+import {runVault} from './vault.mjs';
+await runVault({name:'vault-setpiece',title:'세트피스 만들기',pick:'세트피스',body:async({page,f,shot,dump,wait,click,drag,clickOn,cap,type})=>{
+  await f.locator('body.editing #editorModal.on').waitFor();await wait(900);
+  cap('공수 · 상황 · 어느 쪽을 고릅니다');
+  const ph=t=>f.locator('.ep-ph',{hasText:new RegExp('^'+t+'$')}).first();
+  await clickOn(ph('우리 공격'),600);await wait(300);
+  await clickOn(ph('코너'));await wait(300);
+  await clickOn(ph('오른쪽'));await wait(900);await shot(2);
+  await clickOn(ph('＋ 볼'));await wait(700);await shot('2b');
+  cap('우리 선수를 고르고 페널티 지역에 놓습니다');
+  await clickOn(f.locator('#ps-df-team'));await wait(500);
+  await clickOn(f.locator('#cmd-player-stamp'));await wait(400);
+  for(const [x,y] of [[560,330],[610,300],[520,300],[470,330],[660,250],[850,205]])await click(x,y,330);
+  cap('상대 수비도 놓습니다');
+  await clickOn(f.locator('#ps-df-team'));await wait(400);
+  await clickOn(f.locator('#benchCat .tpill[data-cat="red"]'));await wait(300);
+  await clickOn(f.locator('#cmd-player-stamp'));await wait(300);
+  for(const [x,y] of [[506,200],[450,235],[560,235],[600,270],[500,270]])await click(x,y,330);
+  await wait(300);await shot(3);
+  cap('화살표로 킥과 침투 길을 그립니다');
+  await clickOn(f.locator('#ps-command-dock [data-df-group="arrow"]'));await wait(400);
+  await drag(842,212,560,222,800);await drag(560,322,548,236,600);await drag(610,292,640,222,600);await drag(470,322,440,262,600);await wait(400);await shot(4);
+  cap('신호와 설명을 적습니다');
+  await clickOn(f.locator('#epSpCall'));await type('파랑!');
+  await clickOn(f.locator('#ep_spDesc'));await type('니어로 짧게, 뒤에서 한 명 돌아 들어간다');await wait(400);await shot(5);
+  cap('«보관함에 저장» — 훈련 카드처럼 담깁니다');
+  await clickOn(f.locator('#epNameTop'));await page.keyboard.press('Control+A');await type('코너킥 · 니어 공격');
+  await clickOn(f.locator('#editorDone'),700);await wait(1100);await clickOn(f.locator('button:visible',{hasText:/^보관함에 저장$/}).last(),600);
+  await f.waitForFunction(()=>!document.body.classList.contains('editing'),null,{timeout:15000});await wait(2600);await shot(6);
+}});
