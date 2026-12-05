@@ -246,7 +246,9 @@
     function hook() {
       var ok = wrapSet(); try { build(); } catch (e) { diag.fail = e; }
       if (!ok && ++tries < 40) { win.setTimeout(hook, 250); return; }
-      try { var m = cur(); if (m && built && typeof win.renderMatch === 'function') win.renderMatch(); } catch (e3) { diag.fail = e3; }
+      // 부팅 때 경기 문서를 먼저 읽지 않는다(matchGet → matchLoad 는 일정 병합 · 저장을 한다 — 선수단 · 스카우팅 저장 확인과 겹쳤다).
+      // 경기 화면이 이미 그려져 있을 때만(앱이 스스로 읽은 뒤) 다시 그려 새 칸을 채운다.
+      try { var ws = doc.getElementById('matchWorkspace'); if (ws && !ws.hidden && built && typeof win.renderMatch === 'function') win.renderMatch(); } catch (e3) { diag.fail = e3; }
     }
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', hook); else hook();
     return { build: build, diag: diag };

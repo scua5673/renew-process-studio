@@ -79,3 +79,11 @@ test('글 장 다섯 — 양식 차례로 끼우고, 표지와 같은 모양(sli
   const b=read('studio/board.html');
   assert.ok(b.includes('points:t.points||[],cover:t.cover,textPage:t.textPage}); });'),'경기 길 — 글 장을 받는다');
 });
+
+test('부팅 때 경기 문서를 읽지 않는다 — matchGet/matchLoad 는 일정 병합 · 저장을 해서 선수단 · 스카우팅 저장 확인과 겹친다', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../studio/match-opp-plus.js'), 'utf8');
+  const hook = src.slice(src.indexOf('function hook()'), src.indexOf("if (doc.readyState === 'loading')")).replace(/\/\/.*$/gm, '');
+  assert.ok(hook.length > 50);
+  assert.ok(!/\bcur\(\)|matchGet|matchLoad|midNow\(\)/.test(hook), '부팅 길에서 경기 문서를 읽지 않는다');
+  assert.match(hook, /matchWorkspace/);
+});
