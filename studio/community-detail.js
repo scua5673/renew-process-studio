@@ -70,7 +70,7 @@
   function close(doc){var wrap=doc.getElementById('wrap');if(wrap)wrap.inert=false;var host=doc.getElementById('cdBody');if(host)host.innerHTML='';if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;}
   function player(win){
     var doc=win.document;doc.documentElement.classList.add('cd-player');
-    if(!doc.getElementById('cdPlayerStyle')){var link=doc.createElement('link');link.id='cdPlayerStyle';link.rel='stylesheet';link.href='community-detail.css?v=3.405';link.onload=function(){win.dispatchEvent(new win.Event('resize'));};doc.head.appendChild(link);}
+    if(!doc.getElementById('cdPlayerStyle')){var link=doc.createElement('link');link.id='cdPlayerStyle';link.rel='stylesheet';link.href='community-detail.css?v=3.407';link.onload=function(){win.dispatchEvent(new win.Event('resize'));};doc.head.appendChild(link);}
     doc.addEventListener('keydown',function(e){if(e.key==='Escape')win.parent.postMessage({source:'board',type:'commClosed'},win.location.origin);});
   }
   return {model:model,mount:mount,close:close,player:player,fit:fit,above:above};
