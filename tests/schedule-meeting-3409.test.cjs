@@ -52,3 +52,27 @@ test('배선 — 스크립트 한 줄(본문 뒤) · sw CORE · 키 표 · 창�
   assert.ok(m.includes('orig.apply(this,arguments)')&&m.includes("['meet','회의 자료']")&&m.includes('base.rebuild(v)'));
   assert.ok(!/localStorage\.setItem\((?!KEY)/.test(m),'설정 키 하나만 쓴다');
 });
+
+test('3.409 날짜별 가용인원 — 그날 기록 · 앞날 예상 · OFF 는 휴식 · 졸업생 뺌', () => {
+  const P=require('../studio/participation.js');
+  const st=(p,t)=>p.status||'ok';
+  const D=(y,m,d)=>new Date(y,m-1,d);
+  const days=[
+    {d:'월',date:'11.30',dt:D(2026,11,30),ses:[{}]},
+    {d:'화',date:'12.1',dt:D(2026,12,1),ses:[],match:{opp:'<b>한빛</b>'}},
+    {d:'수',date:'12.2',dt:D(2026,12,2),ses:[],off:true,offLabel:'OFF'},
+    {d:'목',date:'12.3',dt:D(2026,12,3),ses:[{}]},
+  ];
+  const players=[{id:'a',name:'가'},{id:'b',name:'나',status:'injury'},{id:'c',name:'다'},{id:'g',name:'졸',grad:{season:'2025'}}];
+  const meta={statusRuns:{b:[{s:'injury',from:'2026-12-01',to:'2026-12-02'}]},participationDays:{'2026-11-30':{c:{s:'rehab',kind:'train',at:1}}}};
+  const rows=M.availDays(days,players,meta,P,st,'2026-12-02');
+  assert.deepEqual(rows.map(r=>[r.k,r.total,r.ok,r.rehab,r.injury,r.rest,r.none,r.est]),[
+    ['train',3,2,1,0,0,0,false],['match',3,2,0,1,0,0,false],['off',3,0,0,1,2,0,false],['train',3,2,0,1,0,0,true]]);
+  assert.deepEqual(rows[0].who.rehab,['다']);
+  const h=M.availPage(rows,'날짜별 가용인원','x');
+  assert.ok(h.includes('전체 3명')&&h.includes('빠지는 선수')&&h.includes('&lt;b&gt;한빛')&&!h.includes('<b>한빛'));
+  assert.ok(h.includes('<em>예상</em>'));
+  assert.equal(M.availPage([],'t','s'),'');
+  const many=[];for(let i=0;i<20;i++)many.push(rows[0]);
+  const h2=M.availPage(many,'t','s');assert.ok(h2.includes('pmr-two avd')&&!h2.includes('빠지는 선수'));
+});

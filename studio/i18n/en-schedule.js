@@ -41,6 +41,7 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "process_주간_회의자료":"process_weekly_meeting","주별 부하":"Load by week","RPE × 분 · 색은 하루 평균":"RPE × min · colour is the daily average",
 "RPE나 시간이 빈 세션은 세지 않습니다":"Sessions missing RPE or time are not counted","이 달 경기":"Matches this month","월 부하":"Monthly load",
 "주별 요약":"Weekly summary","이 달 주제 배분":"Topics this month","주제 (세션 수)":"Topics (sessions)","process_월간_회의자료":"process_monthly_meeting",
-"돌아보기":"review","회의 자료":"Meeting pack","process_회의자료":"process_meeting"},
+"돌아보기":"review","회의 자료":"Meeting pack","process_회의자료":"process_meeting","날짜별 가용인원":"Availability by day","빠지는 선수":"Not training","훈련 · 참여":"Trained · played","구성":"Split","미정":"Unknown","예상":"forecast","일정 없음":"Nothing scheduled",
+"휴식 · 가용인원에 적은 기록 그대로 · 적지 않은 지난 날은 참여로 봅니다 · 흐린 줄은 앞날 예상 — 오늘 상태 그대로":"Rest · as recorded in Availability · unrecorded past days count as taking part · faded rows are a forecast from today's status"},
 {"{} · 경기 상대 미정":"{} · opponent not set","{} · 훈련으로만 정함 · 세션 없음":"{} · marked as training · no session","{} · {} 비어 있음":"{} · {} missing",
 "외 {}곳":"+{} more","{}승 {}무 {}패":"{}W {}D {}L","process_연간_{}_회의자료":"process_annual_{}_meeting"});

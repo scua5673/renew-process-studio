@@ -59,7 +59,9 @@ try{
   // ② 가용인원 넣기 — 기기에 기억
   await hit(f.locator('#psPdfX [data-pxo="avail"][data-v="on"]'));
   await f.waitForFunction(()=>{const d=document.querySelector('#psPdfX iframe').contentDocument;return d&&d.body&&d.body.innerText.includes('가용인원');},null,{timeout:15000});
-  a=await pages(5);assert.ok(/훈련 가능\s*\d+ \/ \d+/.test(a.text),'가용인원 칸');assert.ok(a.pg.every(p=>p.over<=1));
+  a=await pages(6);assert.ok(/훈련 가능\s*\d+ \/ \d+/.test(a.text),'가용인원 칸');assert.ok(a.pg.every(p=>p.over<=1),JSON.stringify(a.pg));
+  assert.equal(a.pg[4].t,'날짜별 가용인원');assert.ok(a.text.includes('빠지는 선수')&&/전체 \d+명/.test(a.text),'날짜별 가용인원 장');
+  assert.equal(await f.evaluate(()=>document.querySelector('#psPdfX iframe').contentDocument.querySelectorAll('.pmr-avd tbody tr').length),7,'날짜 일곱 줄');
   assert.equal(await f.evaluate(()=>localStorage.getItem('ps_sched_meet_avail')),'1');
   // ③ 달력 모양으로 되돌아가면 한 장 · 가용인원 칸 없음
   await hit(f.locator('#psPdfX [data-pxo="style"][data-v="poster"]'));
@@ -68,7 +70,7 @@ try{
   // ④ 월간 · 연간
   await f.evaluate(()=>exportPDF('month'));
   await hit(f.locator('#psPdfX [data-pxo="style"][data-v="meet"]'));
-  a=await pages(4);assert.deepEqual(a.pg.map(p=>p.t),['월간 회의 자료','','주별 요약','회의 메모']);assert.ok(a.pg.every(p=>p.over<=1),JSON.stringify(a.pg));
+  a=await pages(5);assert.deepEqual(a.pg.map(p=>p.t),['월간 회의 자료','','주별 요약','날짜별 가용인원','회의 메모']);assert.ok(a.pg.every(p=>p.over<=1),JSON.stringify(a.pg));
   assert.ok(a.text.includes('주별 부하')&&a.text.includes('합계')&&a.text.includes('가용인원'),'월간 장 · 가용인원 기억');
   await hit(f.locator('#psPdfX [data-px="close"]'));
   await f.evaluate(()=>exportPDF('yearReview'));

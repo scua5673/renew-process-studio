@@ -92,6 +92,46 @@
     return '<div class="pmr-box"><h4>가용인원 <small>오늘 기준</small></h4><div class="pmr-li"><span>훈련 가능</span><b>'+a.ok.length+' / '+a.total+'</b></div>'
       +row('부상','inj',a.injury)+row('재활','reh',a.rehab)+row('불참','',a.out)+row('휴식','',a.rest)+'</div>';
   }
+  /* 날짜별 가용인원 — 가용인원 화면과 같은 셈(PSParticipation.resolve · 그날 기록 → 상태 기간 → 오늘 상태 → 지난 날은 참여로 봄).
+     앞날처럼 알 수 없는 날은 none(미정)으로만 센다. 읽기만. */
+  function dayKind(d){ return d.match?'match':(d.off?'off':(((d.ses||[]).length||d.plan)?'train':'none')); }
+  function availDays(days,players,meta,P,statusOf,today){
+    var list=(players||[]).filter(function(p){return p&&p.id&&!p.grad;});
+    return (days||[]).map(function(d){
+      var day=iso(d.dt), k=dayKind(d), r={d:d.d,date:d.date,k:k,opp:d.match?String(d.match.opp||''):'',off:d.offLabel||'',n:(d.ses||[]).length,total:list.length,ok:0,rehab:0,injury:0,out:0,rest:0,none:0,est:day>today,who:{rehab:[],injury:[],out:[],rest:[]}};
+      list.forEach(function(p){
+        var x=null; try{ if(r.est){ var f=statusOf(p,day); x={s:f==='ok'&&k==='off'?'rest':f,source:'forecast'}; } else x=P.resolve(meta||{},p.id,day,k,statusOf(p,today),today,true); }catch(e){ note(e); }
+        if(!x||x.source==='none'||!(x.s in r.who||x.s==='ok')){ r.none++; return; }
+        r[x.s]++; if(r.who[x.s])r.who[x.s].push(String(p.name||'').trim()||'이름 없음');
+      });
+      return r;
+    });
+  }
+  function availRow(r,names){
+    var lab=r.k==='match'?'<i class="mt">경기</i>'+(r.opp?' vs '+esc(r.opp):''):(r.k==='off'?esc(r.off||'OFF'):(r.k==='train'?'훈련'+(r.n>1?' × '+r.n:''):'<span class="z">일정 없음</span>'));
+    var known=r.total-r.none, c=function(v,cls){ return '<td class="n'+(v?(cls?' '+cls:''):' z')+'">'+(known?v:'–')+'</td>'; };
+    var seg=function(v,cls){ return v&&r.total?'<u class="'+cls+'" style="width:'+(v/r.total*100).toFixed(2)+'%"></u>':''; };
+    var bar='<td class="bar"><div>'+seg(r.ok,'ok')+seg(r.rehab,'reh')+seg(r.injury,'inj')+seg(r.out,'out')+seg(r.rest,'rst')+'</div></td>';
+    var nm='';
+    if(names){
+      var part=function(lb,cls,arr){ return arr.length?'<span><b class="'+cls+'">'+lb+'</b> '+esc(arr.slice(0,8).join(' · '))+(arr.length>8?' 외 '+(arr.length-8):'')+'</span>':''; };
+      nm='<td class="who">'+(part('재활','reh',r.who.rehab)+part('부상','inj',r.who.injury)+part('불참','',r.who.out)+(r.k==='off'?'':part('휴식','',r.who.rest))||'<span class="z">–</span>')+'</td>';
+    }
+    return '<tr'+(r.k==='none'||!known||r.est?' class="dim"':'')+'><td class="d"><b>'+esc(r.d)+'</b> '+esc(r.date)+(r.est?'<em>예상</em>':'')+'</td><td class="k">'+lab+'</td>'+c(r.ok,'okc')+c(r.rehab,'reh')+c(r.injury,'inj')+c(r.out,'')+c(r.rest,'')+'<td class="n z">'+(r.none||'')+'</td>'+bar+nm+'</tr>';
+  }
+  function availTable(rows,names){
+    return '<table class="pmr-tbl pmr-avd'+(names?' nm':'')+'"><thead><tr><th>날</th><th>일정</th><th>'+(names?'훈련 · 참여':'참여')+'</th><th>재활</th><th>부상</th><th>불참</th><th>휴식</th><th>미정</th><th>구성</th>'+(names?'<th>빠지는 선수</th>':'')+'</tr></thead><tbody>'
+      +rows.map(function(r){return availRow(r,names);}).join('')+'</tbody></table>';
+  }
+  function availPage(rows,title,sub){
+    if(!rows||!rows.length)return '';
+    var total=rows[0].total, leg='<div class="pmr-leg avl"><u class="ok"></u>훈련 · 참여 <u class="reh"></u>재활 <u class="inj"></u>부상 <u class="out"></u>불참 <u class="rst"></u>휴식 · 가용인원에 적은 기록 그대로 · 적지 않은 지난 날은 참여로 봅니다 · 흐린 줄은 앞날 예상 — 오늘 상태 그대로</div>';
+    var body;
+    if(!total)body='<div class="pmr-none big">선수단 자료 없음</div>';
+    else if(rows.length<=8)body=availTable(rows,true);
+    else { var h=Math.ceil(rows.length/2); body='<div class="pmr-two avd">'+availTable(rows.slice(0,h),false)+availTable(rows.slice(h),false)+'</div>'; }
+    return '<div class="ponepage pmr">'+hd(title,sub+(total?' · 전체 '+total+'명':''))+body+(total?leg:'')+'</div>';
+  }
   function topicBox(tc,title){
     var h='';
     (tc||[]).forEach(function(t){ h+='<div class="pmr-li"><span><i class="dot" style="background:'+esc(t.c)+'"></i>'+esc(t.n)+'</span><b>'+t.v+'</b></div>'; });
@@ -160,6 +200,15 @@
     +'#printDoc .pmr-bc>b{font-size:12px;font-weight:700;margin-top:6px;white-space:nowrap}#printDoc .pmr-bc>b.m{background:#14161A;color:#fff;border-radius:999px;padding:0 8px}'
     +'#printDoc .pmr-bc>em{font-style:normal;font-size:10.5px;color:#8A9099;white-space:nowrap;min-height:14px}'
     +'#printDoc .pmr-leg{font-size:10.5px;color:#8A9099;margin-top:8px;flex:0 0 auto}'
+    +'#printDoc .pmr-tbl.pmr-avd th,#printDoc .pmr-tbl.pmr-avd td{vertical-align:middle}#printDoc#printDoc .pmr table.pmr-tbl.pmr-avd th,#printDoc#printDoc .pmr table.pmr-tbl.pmr-avd td{border-left:0!important;border-right:0!important;border-top:0!important}#printDoc .pmr-tbl.pmr-avd th{white-space:nowrap}#printDoc .pmr-tbl.pmr-avd td.d{white-space:nowrap}#printDoc .pmr-tbl.pmr-avd th:nth-child(1){width:74px}#printDoc .pmr-tbl.pmr-avd th:nth-child(2){width:150px}#printDoc .pmr-tbl.pmr-avd th:nth-child(n+3):nth-child(-n+8){width:56px;text-align:right}#printDoc .pmr-tbl.pmr-avd th:nth-child(3){width:76px}#printDoc .pmr-tbl.pmr-avd th:nth-child(9){width:170px}'
+    +'#printDoc .pmr-tbl.pmr-avd.nm td{padding-top:12px;padding-bottom:12px}#printDoc .pmr-tbl.pmr-avd td.n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}#printDoc .pmr-tbl.pmr-avd td.z,#printDoc .pmr-tbl.pmr-avd .z{color:#C2C7CF;font-weight:500}'
+    +'#printDoc .pmr-tbl.pmr-avd td.inj,#printDoc .pmr-tbl.pmr-avd b.inj{color:#C24A46}#printDoc .pmr-tbl.pmr-avd td.reh,#printDoc .pmr-tbl.pmr-avd b.reh{color:#B5762B}#printDoc .pmr-tbl.pmr-avd td.d em{display:inline;margin-left:5px;font-style:normal;font-size:9.5px;color:#8A9099;border:1px solid #C2C7CF;border-radius:3px;padding:0 3px}#printDoc .pmr-tbl.pmr-avd tr.dim td.bar{opacity:.55}#printDoc .pmr-tbl.pmr-avd tr.dim td.d,#printDoc .pmr-tbl.pmr-avd tr.dim td.k{color:#8A9099}'
+    +'#printDoc .pmr-tbl.pmr-avd td.k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#printDoc .pmr-tbl.pmr-avd i.mt{font-style:normal;background:#C24A46;color:#fff;border-radius:999px;font-size:10.5px;padding:1px 7px}'
+    +'#printDoc .pmr-tbl.pmr-avd td.bar div{display:flex;height:10px;border-radius:3px;overflow:hidden;background:#F1F3F5}#printDoc .pmr-tbl.pmr-avd td.bar u,#printDoc .pmr-leg.avl u{display:block}'
+    +'#printDoc .pmr u.ok{background:#14161A}#printDoc .pmr u.reh{background:#D9A766}#printDoc .pmr u.inj{background:#C24A46}#printDoc .pmr u.out{background:#8A9099}#printDoc .pmr u.rst{background:#D5D9DE}'
+    +'#printDoc .pmr-tbl.pmr-avd td.who{font-size:11px;line-height:16px}#printDoc .pmr-tbl.pmr-avd td.who span{display:inline-block;margin-right:10px}'
+    +'#printDoc .pmr-two.avd{align-items:start;gap:22px}#printDoc .pmr-two.avd .pmr-avd td{padding:3px 6px;font-size:11px}#printDoc .pmr-two.avd .pmr-avd th:nth-child(1){width:62px}#printDoc .pmr-two.avd .pmr-avd th:nth-child(2){width:auto}#printDoc .pmr-two.avd .pmr-avd th:nth-child(n+3):nth-child(-n+8){width:32px}#printDoc .pmr-two.avd .pmr-avd th:nth-child(3){width:36px}#printDoc .pmr-two.avd .pmr-avd td.d em{display:none}#printDoc .pmr-two.avd .pmr-avd th:nth-child(9){width:84px}#printDoc .pmr-two.avd .pmr-avd th{font-size:9.5px;padding:4px 6px;white-space:nowrap}'
+    +'#printDoc .pmr-leg.avl u{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}#printDoc .pmr-leg.avl u:first-child{margin-left:0}'
     +'#printDoc .pmr-tbl{width:100%;border-collapse:collapse;table-layout:fixed}#printDoc .pmr-tbl th,#printDoc .pmr-tbl td{font-size:12px;padding:6px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #ECEEF1}'
     +'#printDoc .pmr-tbl thead th{font-size:10.5px;color:#8A9099;font-weight:700;border-bottom:1.5px solid #14161A}#printDoc .pmr-tbl tr.f td{border-top:1px solid #C2C7CF}'
     +'#printDoc .pmr-tbl tfoot td{font-weight:800;border-top:1.5px solid #14161A;border-bottom:0}'
@@ -235,6 +284,9 @@
       try{ var R=yRoster(), t=iso(new Date()); R.players.forEach(function(p){ if(!p||p.grad)return; var s=yStatusOf(p,t); (a[s]||a.ok).push(String(p.name||'').trim()||'이름 없음'); a.total++; }); }catch(e){ note(e); }
       return a;
     }
+    function availRows(days){
+      try{ var R=yRoster(); if(!win.PSParticipation)return []; return availDays(days,R.players,R.meta,win.PSParticipation,yStatusOf,iso(new Date())); }catch(e){ note(e); return []; }
+    }
     function availOn(){ try{ return win.localStorage.getItem(KEY)==='1'; }catch(e){ return false; } }
     function calendar(fn){ var sp=__pPoster, sb=__pBlank, h=''; try{ __pPoster=true; __pBlank=false; h=fn(); }finally{ __pPoster=sp; __pBlank=sb; } return h; }
 
@@ -247,7 +299,8 @@
       var p1='<div class="ponepage pmr">'+hd(NAME.week,sub)
         +tiles([['훈련',st.ses+'회'],['훈련 시간',st.min?num(st.min)+'분':'–'],['평균 RPE',st.avg==null?'–':String(st.avg)],['경기',String(st.match)],['휴식',st.off+'일'],['주간 부하',st.load?num(st.load):'–']])
         +'<div class="pmr-two"><div class="pmr-colw">'+load+'</div><div class="pmr-colw">'+mt+av+tp+'</div></div></div>';
-      var pages=[p1,cal].concat(sessionPages(days,'날짜별 세션',label,win.PSSafe&&win.PSSafe.svg)).concat([memoPage('회의 메모',label,checks(days))]);
+      var avp=v.avail==='on'?availPage(availRows(days),'날짜별 가용인원',label):'';
+      var pages=[p1,cal].concat(sessionPages(days,'날짜별 세션',label,win.PSSafe&&win.PSSafe.svg)).concat(avp?[avp]:[]).concat([memoPage('회의 메모',label,checks(days))]);
       return {cls:'pl-weekboard poster pl-meet',html:pages.join(''),fname:'process_주간_회의자료',fit:true};
     }
     function monthDoc(v){
@@ -273,7 +326,7 @@
       var p3='<div class="ponepage pmr">'+hd('주별 요약',label)+'<div class="pmr-two" style="grid-template-columns:2.6fr 1fr;align-items:start"><table class="pmr-tbl"><thead><tr><th style="width:92px">주</th><th style="width:54px">훈련</th><th style="width:66px">시간</th><th style="width:62px">부하</th><th style="width:66px">평균 RPE</th><th>주제 (세션 수)</th><th>경기</th><th style="width:44px">휴식</th></tr></thead><tbody>'+trs+'</tbody>'
         +'<tfoot><tr><td>합계</td><td>'+st.ses+'회</td><td>'+(st.min?num(st.min)+'분':'–')+'</td><td>'+(st.load?num(st.load):'–')+'</td><td>'+(st.avg==null?'–':st.avg)+'</td><td></td><td>'+st.match+'경기</td><td>'+st.off+'일</td></tr></tfoot></table>'
         +topicBox(topics(rawAll),'이 달 주제 배분')+'</div></div>';
-      return {cls:'pl-month poster pl-meet',html:[p1,cal,p3,memoPage('회의 메모',label,checks(all))].join(''),fname:'process_월간_회의자료'};
+      return {cls:'pl-month poster pl-meet',html:[p1,cal,p3,v.avail==='on'?availPage(availRows(all),'날짜별 가용인원',label):'',memoPage('회의 메모',label,checks(all))].join(''),fname:'process_월간_회의자료'};
     }
     function yearDoc(kind){
       var mode=kind==='yearPlan'?'plan':'review', label=[String(yearAnchor),teamLine()].filter(Boolean).join(' · ');
@@ -319,6 +372,6 @@
     api.build=build;
   }
 
-  var api={stats:stats,sesLoad:sesLoad,dayLoad:dayLoad,checks:checks,paginate:paginate,rowH:rowH,memoPage:memoPage,sessionPages:sessionPages,availBox:availBox,bars:bars,CSS:CSS,KEY:KEY,diag:diag,mount:mount};
+  var api={stats:stats,sesLoad:sesLoad,dayLoad:dayLoad,checks:checks,paginate:paginate,rowH:rowH,memoPage:memoPage,sessionPages:sessionPages,availBox:availBox,availDays:availDays,availPage:availPage,dayKind:dayKind,bars:bars,CSS:CSS,KEY:KEY,diag:diag,mount:mount};
   return api;
 });
