@@ -17241,7 +17241,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 
   // ---------- custom pitch color ----------
   function beginPitchColor(){_viewUndoOnce();if(state.pitchImg)window.__clearPitchImg();}
-  function previewPitchColor(color){window.__psPitchPreviewOnly=true;try{applyCustom(color,true);}finally{window.__psPitchPreviewOnly=false;}}
+  function previewPitchColor(color){window.__psPitchPreviewOnly=true;try{applyCustom(color,true);}finally{window.__psPitchPreviewOnly=false;}_viewScenesSoon("pitch","피치 색을");}
   function commitPitchColor(color,changed){
     var same=document.documentElement.dataset.pitch==="custom"&&String(document.documentElement.style.getPropertyValue("--pitchbg")||"").trim().toLowerCase()===String(color).toLowerCase();
     if(!changed&&same)return;
