@@ -5,8 +5,8 @@
   function syncPitch3d(force){
     if(!root.tiltGoalsSync||!document.body.classList.contains('bc-tilt3d'))return;
     var wait=100-(Date.now()-pitchAt);
-    if(force||wait<=0){clearTimeout(pitchTimer);pitchTimer=0;pitchAt=Date.now();var img=document.querySelector('#tiltSurface .tilt-stadium'),goals=document.getElementById('tiltGoals');if(img)img.__pk='';if(goals)goals.__pre=null;root.tiltGoalsSync();}
-    else if(!pitchTimer)pitchTimer=setTimeout(function(){pitchTimer=0;pitchAt=Date.now();var img=document.querySelector('#tiltSurface .tilt-stadium'),goals=document.getElementById('tiltGoals');if(img)img.__pk='';if(goals)goals.__pre=null;root.tiltGoalsSync();},wait);
+    if(force||wait<=0){clearTimeout(pitchTimer);pitchTimer=0;pitchAt=Date.now();var img=document.querySelector('#tiltSurface .tilt-stadium'),goals=document.getElementById('tiltGoals');if(img)img.__pk='';if(goals){goals.__pre=null;goals.__projectionSignature=null;}root.tiltGoalsSync();}
+    else if(!pitchTimer)pitchTimer=setTimeout(function(){pitchTimer=0;pitchAt=Date.now();var img=document.querySelector('#tiltSurface .tilt-stadium'),goals=document.getElementById('tiltGoals');if(img)img.__pk='';if(goals){goals.__pre=null;goals.__projectionSignature=null;}root.tiltGoalsSync();},wait);
   }
   function bind(input,begin,preview,commit){
     if(!input)return;
