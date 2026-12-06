@@ -33,10 +33,18 @@ try{
   // Wait for the same geometric assertions; a persistently obscured goal still fails.
   const settled=async(frame=f,label='layout')=>{
     await frame.evaluate(()=>document.fonts.ready.then(()=>null));
-    const until=Date.now()+10000;let failure;
+    // The pitch can still be growing after a resize while the goals are already clear of the toolbar
+    // (CI WebKit measured a mid-resize pitch as the baseline). Return only a geometry seen three times in a row.
+    const until=Date.now()+10000;let failure,last='',same=0;
     do{
       const m=await measure(frame);
-      try{clear(m,label);return m;}catch(e){failure=e;}
+      try{
+        clear(m,label);
+        const key=JSON.stringify([m.svg,m.goals,m.vb]);
+        same=key===last?same+1:0;last=key;
+        if(same>=2)return m;
+        failure=new Error(label+' geometry did not settle '+key);
+      }catch(e){failure=e;same=0;last='';}
       await page.waitForTimeout(50);
     }while(Date.now()<until);
     throw failure;

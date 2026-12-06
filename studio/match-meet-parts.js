@@ -20,11 +20,21 @@
   // 경기 상대 분석의 메모 → 상대 분석 장의 메모(board-meet-form.js OPP_TPL 의 note 칸)
   function oppNotes(m, Ls) {
     Ls = Ls || function (v) { return String(v || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); };
-    var sum = [];
-    [['결론', 'oppConclusion'], ['강점', 'oppStrengths'], ['약점', 'oppWeaknesses'], ['키 플레이어', 'oppKeyPlayers']].forEach(function (r) {
-      var ls = Ls(m && m[r[1]]); if (ls.length) sum.push(r[0] + ' — ' + ls.join(' · '));
-    });
-    return { sum: sum, atk: Ls(m && m.oppAttack), def: Ls(m && m.oppDefense), ta: Ls(m && m.oppAttackTransition), td: Ls(m && m.oppDefenseTransition), set: Ls(m && m.oppSetPlay) };
+    var sum = [], P = (typeof window !== 'undefined' && window.PSMatchOppPlus) || null;
+    function row(r, to) { var ls = Ls(m && m[r[1]]); if (ls.length) to.push(r[0] + ' — ' + ls.join(' · ')); }
+    // 3.408 글 장(board-meet-form.js OPP_TEXT) — 한 장 요약 · 최근 경기 · 핵심 선수 · 경기 계획(게임플랜 칸). 빈 칸은 그 장의 길잡이 줄이 남는다
+    var t = { sum: [], rec: [], key: Ls(m && m.oppKeyPlayers), plan: [] };
+    [['결론', 'oppConclusion'], ['강점', 'oppStrengths'], ['약점', 'oppWeaknesses']].forEach(function (r) { row(r, t.sum); });
+    [['공격', 'attack'], ['수비', 'defense'], ['공격 전환', 'attackTransition'], ['수비 전환', 'defenseTransition'], ['세트피스', 'setPlay']].forEach(function (r) { row(r, t.plan); });
+    row(['키 플레이어', 'oppKeyPlayers'], sum);   // 상대 BEST 장의 메모 — 키 플레이어 · 예상 포메이션(결론 · 강점 · 약점 · 최근 경기는 글 장으로)
+    // 3.408 — 예상 포메이션 · 최근 경기(match-opp-plus.js)도 첫 장 메모에, 예상 선발은 상대 선수 이름 · 번호로(xi)
+    var fm = String((m && m.oppFormation) || '').trim(); if (fm) sum.push('예상 포메이션 — ' + fm);
+    t.rec = (P ? P.recentLines(m && m.oppRecent) : []).slice(0, 8);
+    if (fm) t.sum.push('예상 포메이션 — ' + fm);
+    var xi = P ? P.lineupParse(m && m.oppLineup) : [];
+    return { sum: sum, atk: Ls(m && m.oppAttack), fin: Ls(m && m.oppAttackFinal), def: Ls(m && m.oppDefense), blk: Ls(m && m.oppDefenseBlock),
+      ta: Ls(m && m.oppAttackTransition), td: Ls(m && m.oppDefenseTransition), set: Ls(m && m.oppSetPlay), setd: Ls(m && m.oppSetPlayDef),
+      xi: xi.some(function (x) { return x && (x.name || x.num); }) ? xi : null, t: t };
   }
   var TXT = {
     opp: { h: '상대 분석 자료', s: '보관함의 «상대 분석» 미팅을 여기서 바로 봐요 · 고치는 건 보관함에서 · 선수에게는 안 보여요',

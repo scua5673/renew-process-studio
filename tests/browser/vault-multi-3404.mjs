@@ -50,14 +50,16 @@ try{
   const ghost=await f.evaluate(()=>document.querySelector('.vghost')?.textContent||null);
   assert.equal(ghost,'자료 2개','끄는 꼬리표는 개수');
   await page.mouse.move(fb.x+zone.x,fb.y+zone.y,{steps:8});assert.equal(await f.evaluate(()=>document.querySelectorAll('.vdrop').length),1,'놓을 폴더가 켜진다');await page.screenshot({path:out+'/drag.png'});await page.mouse.up();
-  await f.waitForFunction(async()=>{const l=(await libGet())||[];return l.filter(x=>/^mm[12]$/.test(x.libId)).every(x=>x.folder==='모음');},null,{timeout:10000}).catch(()=>{});
+  // waitForFunction(async …) 은 Promise 가 참이라 곧바로 지나간다(3.114) — 옮기기(libTurn)가 끝날 때까지 시험 쪽에서 돌려 읽는다
+  for(let i=0;i<50;i++){const w=await where();if(w.mm1==='모음'&&w.mm2==='모음')break;await page.waitForTimeout(200);}
   assert.deepEqual(await where(),{mm1:'모음',mm2:'모음',mm3:'',mm4:'모음'},'고른 둘만 함께 옮겨졌다');
   // ③ 두 번 누르면 «제목 변경»
   step='rename';
   await f.waitForFunction(()=>[...document.querySelectorAll('#drillFiles .vcard')].some(c=>c.__libId==='mm3'),null,{timeout:10000});await page.waitForTimeout(600);
   await row('mm3').locator('.vc-nm').dblclick();
   await f.waitForSelector('#psRenIn',{timeout:5000});await f.locator('#psRenIn').fill('새 이름');await page.screenshot({path:out+'/rename.png'});await f.locator('#psRenOk').click();
-  await f.waitForFunction(async()=>((await libGet())||[]).some(x=>x.libId==='mm3'&&x.name==='새 이름'),null,{timeout:10000});
+  let renamed=false;for(let i=0;i<50&&!renamed;i++){renamed=await f.evaluate(async()=>((await libGet())||[]).some(x=>x.libId==='mm3'&&x.name==='새 이름'));if(!renamed)await page.waitForTimeout(200);}
+  assert.ok(renamed,'두 번 눌러 바꾼 이름이 보관함에 적혔다');
   console.log(JSON.stringify({passed:true,engine}));
 }catch(e){console.error('['+step+']',e);process.exitCode=1;}
 finally{for(const b of Object.values(browsers))await b.close().catch(()=>{});await fx.close?.();process.exit(process.exitCode||0);}
