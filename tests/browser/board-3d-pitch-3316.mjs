@@ -65,7 +65,7 @@ try{
 
   step('custom');
   const custom=await look({custom:'#3366cc'});
-  assert.equal(custom.ok,true,custom.sig);
+  assert.equal(custom.ok,true,'3D 경기장 서명 실제값: '+custom.sig+' · 기대값: '+custom.want);
   assert.deepEqual([custom.key,custom.pitch,custom.photo,custom.rects,custom.wear],['custom','custom',false,['#3366cc','#2e5cb8'],0],'직접 색 — 그 색과 조금 어두운 색');
 
   step('real');
