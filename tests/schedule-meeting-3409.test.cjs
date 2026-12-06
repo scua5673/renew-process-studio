@@ -72,6 +72,7 @@ test('3.409 날짜별 가용인원 — 그날 기록 · 앞날 예상 · OFF 는
   const h=M.availPage(rows,'날짜별 가용인원','x');
   assert.ok(h.includes('전체 3명')&&h.includes('빠지는 선수')&&h.includes('&lt;b&gt;한빛')&&!h.includes('<b>한빛'));
   assert.ok(h.includes('<em>예상</em>'));
+  assert.ok(h.includes('<th>전체</th>')&&h.includes('<td class="n tot">3</td>'),'날마다 전체 인원 칸');
   assert.equal(M.availPage([],'t','s'),'');
   const many=[];for(let i=0;i<20;i++)many.push(rows[0]);
   const h2=M.availPage(many,'t','s');assert.ok(h2.includes('pmr-two avd')&&!h2.includes('빠지는 선수'));
