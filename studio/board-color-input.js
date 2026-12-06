@@ -1,6 +1,13 @@
 /* 작전판 색상 고르기: 드래그 중 프레임당 한 번 미리 보고, 완료 때 한 번 저장한다. */
 (function(root){
   'use strict';
+  var pitchAt=0,pitchTimer=0;
+  function syncPitch3d(force){
+    if(!root.tiltGoalsSync||!document.body.classList.contains('bc-tilt3d'))return;
+    var wait=100-(Date.now()-pitchAt);
+    if(force||wait<=0){clearTimeout(pitchTimer);pitchTimer=0;pitchAt=Date.now();root.tiltGoalsSync();}
+    else if(!pitchTimer)pitchTimer=setTimeout(function(){pitchTimer=0;pitchAt=Date.now();root.tiltGoalsSync();},wait);
+  }
   function bind(input,begin,preview,commit){
     if(!input)return;
     var frame=0,dirty=false,last=input.value;
@@ -36,5 +43,5 @@
       boardSaveLive();
     });
   }
-  root.PSBoardColorInput={bind:bind,bindTeams:bindTeams,bindEquip:bindEquip};
+  root.PSBoardColorInput={bind:bind,bindTeams:bindTeams,bindEquip:bindEquip,syncPitch3d:syncPitch3d};
 })(window);

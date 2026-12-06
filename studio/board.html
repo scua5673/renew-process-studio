@@ -17241,12 +17241,13 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 
   // ---------- custom pitch color ----------
   function beginPitchColor(){_viewUndoOnce();if(state.pitchImg)window.__clearPitchImg();}
-  function previewPitchColor(color){window.__psPitchPreviewOnly=true;try{applyCustom(color,true);}finally{window.__psPitchPreviewOnly=false;}try{if(window.tiltGoalsSync)window.tiltGoalsSync();}catch(_){}_viewScenesSoon("pitch","피치 색을");}
+  function previewPitchColor(color){window.__psPitchPreviewOnly=true;try{applyCustom(color,true);}finally{window.__psPitchPreviewOnly=false;}PSBoardColorInput.syncPitch3d();_viewScenesSoon("pitch","피치 색을");}
   function commitPitchColor(color,changed){
     var same=document.documentElement.dataset.pitch==="custom"&&String(document.documentElement.style.getPropertyValue("--pitchbg")||"").trim().toLowerCase()===String(color).toLowerCase();
     if(!changed&&same)return;
     if(!changed){beginPitchColor();previewPitchColor(color);}
     renderTokens();renderDrawings();updateDelUI();
+    PSBoardColorInput.syncPitch3d(true);
     lsSet("cs_pitch_custom",color);lsSet("cs_pitch_set","1");
     var pc=document.getElementById("pitchCustomColor"),pp=document.getElementById("pitchColPick");if(pc)pc.value=color;if(pp)pp.value=color;
     boardSaveLive();_viewScenesSoon("pitch","피치 색을");
