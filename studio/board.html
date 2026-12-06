@@ -17240,18 +17240,18 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
 
   // ---------- custom pitch color ----------
-  function beginPitchColor(){try{_viewUndoOnce();}catch(_){}try{if(state.pitchImg)window.__clearPitchImg();}catch(_){}}
-  function previewPitchColor(color){applyCustom(color,true,true);}
+  function beginPitchColor(){_viewUndoOnce();if(state.pitchImg)window.__clearPitchImg();}
+  function previewPitchColor(color){window.__psPitchPreviewOnly=true;try{applyCustom(color,true);}finally{window.__psPitchPreviewOnly=false;}}
   function commitPitchColor(color,changed){
     var same=document.documentElement.dataset.pitch==="custom"&&String(document.documentElement.style.getPropertyValue("--pitchbg")||"").trim().toLowerCase()===String(color).toLowerCase();
     if(!changed&&same)return;
     if(!changed){beginPitchColor();previewPitchColor(color);}
-    try{renderTokens();renderDrawings();updateDelUI();}catch(_){}
+    renderTokens();renderDrawings();updateDelUI();
     lsSet("cs_pitch_custom",color);lsSet("cs_pitch_set","1");
-    try{var pc=document.getElementById("pitchCustomColor"),pp=document.getElementById("pitchColPick");if(pc)pc.value=color;if(pp)pp.value=color;}catch(_){}
-    try{boardSaveLive();}catch(_){}try{_viewScenesSoon("pitch","피치 색을");}catch(_){}
+    var pc=document.getElementById("pitchCustomColor"),pp=document.getElementById("pitchColPick");if(pc)pc.value=color;if(pp)pp.value=color;
+    boardSaveLive();_viewScenesSoon("pitch","피치 색을");
   }
-  function applyCustom(color, _silent, _previewOnly){
+  function applyCustom(color, _silent){
     if(!_silent){try{_viewUndoOnce();}catch(_){}}   /* 2.983 — 색을 끄는 한 번 = ⌘Z 한 걸음 */
     try{ if(!_silent&&state.pitchImg)window.__clearPitchImg(); }catch(_){}   /* 직접 색 선택 시 이전 배경 이미지 해제 */
     var L2=lum(color);
@@ -17264,7 +17264,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     s.setProperty("--grid",grid);
     s.setProperty("--zone",grid);
     try{window.__syncPitchSeg();}catch(_){}
-    try{buildPitch();if(!_previewOnly){renderTokens();renderDrawings();updateDelUI();}}catch(e){}
+    try{buildPitch();if(!window.__psPitchPreviewOnly){renderTokens();renderDrawings();updateDelUI();}}catch(e){}
     if(!_silent){try{boardSaveLive();}catch(_){}try{_viewScenesSoon("pitch","피치 색을");}catch(_){}}   // 현재 보드에만 저장(전역 X) · 2.982 — 이 애니메이션의 장면들에도(끌기를 멈춘 뒤 한 번)
   }
   function clearCustom(){
