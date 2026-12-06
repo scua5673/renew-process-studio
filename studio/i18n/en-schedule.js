@@ -26,3 +26,21 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "한 장을 누르면 그 훈련만 쌓습니다":"Tap a page to add just that drill","보관함에서 찾기 · 이름 · 폴더 · 태그":"Search the vault · name · folder · tag",
 "보관함에서 이 훈련을 찾지 못했습니다":"This drill is no longer in the vault","· 시간을 정해 주세요":"· set the time"},
 {"{}{} 쌓기":"Add {}{}","· 주제 {}":"· topic {}","«{}» 쌓았습니다{}{}":"Added «{}»{}{}"});
+
+/* 3.409 — 일정 «회의 자료» PDF(schedule-meeting.js) */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"훈련 내용":"Drills","잡힌 경기 없음":"No matches scheduled","오늘 기준":"as of today","선수단 자료 없음":"No squad data",
+"세션에 고른 주제 없음":"No topics picked on sessions","세션 수":"sessions","비어 있는 곳 없음":"Nothing missing","확인할 것":"To check","비어 있는 곳":"missing entries",
+"참석":"Attendees","다음 회의":"Next meeting","논의 · 결정 사항 / 담당":"Discussion · decisions / owner","훈련 내용 비어 있음":"No drills entered",
+"세션 없이 넣은 훈련":"Drills without a session","이 기간에 적힌 세션이 없습니다":"No sessions in this period","날":"Day",
+"주간 회의 자료":"Weekly meeting pack","월간 회의 자료":"Monthly meeting pack","연간 회의 자료":"Annual meeting pack",
+"RPE × 분 · 회복은 분 × 0.3":"RPE × min · recovery is min × 0.3","RPE나 시간이 빈 세션은 세지 않습니다(«?»)":"Sessions missing RPE or time are not counted («?»)",
+"이번 주 경기":"Matches this week","훈련 시간":"Training time","날짜별 세션":"Sessions by day","회의 메모":"Meeting notes",
+"process_주간_회의자료":"process_weekly_meeting","주별 부하":"Load by week","RPE × 분 · 색은 하루 평균":"RPE × min · colour is the daily average",
+"RPE나 시간이 빈 세션은 세지 않습니다":"Sessions missing RPE or time are not counted","이 달 경기":"Matches this month","월 부하":"Monthly load",
+"주별 요약":"Weekly summary","이 달 주제 배분":"Topics this month","주제 (세션 수)":"Topics (sessions)","process_월간_회의자료":"process_monthly_meeting",
+"돌아보기":"review","회의 자료":"Meeting pack","process_회의자료":"process_meeting"},
+{"{} · 경기 상대 미정":"{} · opponent not set","{} · 훈련으로만 정함 · 세션 없음":"{} · marked as training · no session","{} · {} 비어 있음":"{} · {} missing",
+"외 {}곳":"+{} more","{}승 {}무 {}패":"{}W {}D {}L","process_연간_{}_회의자료":"process_annual_{}_meeting"});

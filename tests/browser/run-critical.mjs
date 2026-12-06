@@ -93,6 +93,7 @@ suites.boardperf.push('xss-synced-docs');   /* 3.271 — 팀원이 동기화로 
 suites.identity.push('sched-fill-team');   /* «일정 ＋» 시트의 «팀 공통»이 «훈련»을 누르면 A팀이 되던 것 — 팀 공통 · 한 팀 · 여러 팀 */
 /* 12/3 — webkit records 묶음이 20분 한도에 세 번 걸려(1205초 취소 · 통과도 1022~1164초) 일정 시험 다섯을 identity(webkit 약 500~630초)로 옮김 */
 suites.identity.push('week-intensity-3332');   /* 3.332 주간 요약의 강도 막대 — 요일 축 · 경기를 넣으면 MD 축 */
+suites.identity.push('sched-meeting-3409');   /* 3.409 일정 «회의 자료» PDF — 주간 · 월간 · 연간 장 · 넘침 없음 · 가용인원 */
 suites.identity.push('sched-day-kind');   /* 한 팀을 OFF 로 돌린 날은 일정 칸 · 요약 · 팀 «오늘» · 주간 PDF 가 모두 OFF(PSSchedule.dayKind) */
 suites.identity.push('match-kind-tour');   /* 3.287 — 경기 종류 «대회»: 일정 시트 · 월간 칸 · 월간 팝업(오른쪽 끝 칸도 화면 안) · 경기 목록(공식전) · 경기 정보 */
 suites.identity.push('sched-memo-autosave');   /* 세션 시트 «메모» · «장소»: 치는 동안 저장 + psFlushPending · pagehide · visibilitychange(한글 조합 · 새로고침 · 끊긴 동안) */
