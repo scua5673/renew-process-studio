@@ -1127,7 +1127,7 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
   </div>
 </div>
 
-<script src="gamemodel-sheet.js"></script>
+<script src="gamemodel-scenes.js"></script><script src="gamemodel-sheet.js"></script>
 <script>
 (async function(){
   /* 1.901 — 보관함 › 게임모델은 개인 것(사용자): 팀에 전파되는 cs_gamemodel_v1 이 아니라 별도 키. 셸이 ?scope=personal 로 연다.
@@ -3032,17 +3032,19 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
       }
       if(meta.team!=null&&String(meta.team).trim())team=String(meta.team).trim();   /* 입력값이 있으면 그것이 이긴다 */
       team=team||'우리 팀';
-      var TXT=_hexToRgbTxt(color), INK='0F1420', MUTED='667085', LINE='E6E8EE';
+      /* 3.411 — 선수용 장은 어두운 판(사용자 12/6 목업 A «경기장 보드»): 큰 작전판 · 큰 한 문장 · «언제 · 왜 · 이러면 성공» 세 칸. 팀 색을 정한 팀은 표지 · 간지만 팀 색 */
+      var NAVY='0E1626', ACC='FFD60A', CARD='18233A', BG=(color==='2563EB')?NAVY:color;
+      var TXT=_hexToRgbTxt(BG), INK='F4F6FA', MUTED='9AA6BC', LINE='2A364F';
       var pptx=new PptxGenJS(); try{pptx.defineLayout({name:'PS',width:13.333,height:7.5});pptx.layout='PS';}catch(_){}
       var W=13.333,H=7.5;
-      function bar(s){ s.background={color:'FFFFFF'}; s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:0.18,fill:{color:color},line:{color:color}}); if(emblem){ try{ s.addImage({data:emblem,x:W-0.9,y:0.35,w:0.55,h:0.55}); }catch(_){} } s.addText(team,{x:0.5,y:H-0.55,w:6,h:0.35,fontSize:10,color:MUTED,fontFace:'Pretendard'}); }
+      function bar(s){ s.background={color:NAVY}; s.addShape(pptx.ShapeType.rect,{x:0,y:0,w:W,h:0.1,fill:{color:ACC},line:{color:ACC}}); if(emblem){ try{ s.addImage({data:emblem,x:W-0.9,y:0.35,w:0.55,h:0.55}); }catch(_){} } s.addText(team,{x:0.5,y:H-0.55,w:6,h:0.35,fontSize:10,color:MUTED,fontFace:'Pretendard'}); }
       function title(s,t,sub){ s.addText(t,{x:0.6,y:0.55,w:W-1.8,h:0.7,fontSize:26,bold:true,color:INK,fontFace:'Pretendard'}); if(sub)s.addText(sub,{x:0.6,y:1.2,w:W-1.8,h:0.4,fontSize:12,color:MUTED,fontFace:'Pretendard'}); }
       var coach='';
       if(meta.coach!=null&&String(meta.coach).trim())coach=String(meta.coach).trim();
       else if(!GM_PERSONAL){ try{ coach=(localStorage.getItem('ps_display_name')||'').trim(); }catch(_){} }   /* 2.294 — 개인은 입력한 것만 */
       var idn=String(model.identity||'').trim();
       /* 1. 표지 — 팀 · GAME MODEL · 코치 이름 · 날짜 */
-      var s=pptx.addSlide(); s.background={color:color};
+      var s=pptx.addSlide(); s.background={color:BG};
       if(emblem){ try{ s.addImage({data:emblem,x:W/2-0.7,y:1.3,w:1.4,h:1.4}); }catch(_){} }
       s.addText('GAME MODEL',{x:0.5,y:2.95,w:W-1,h:0.5,align:'center',fontSize:14,color:TXT,fontFace:'Pretendard',charSpacing:6});
       s.addText(team+' 게임모델',{x:0.5,y:3.5,w:W-1,h:0.95,align:'center',fontSize:38,bold:true,color:TXT,fontFace:'Pretendard'});
@@ -3059,8 +3061,8 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
       var ovw=main.map(function(m){ var first=''; (m.phases||[]).some(function(ph){ return (ph.principles||[]).some(function(p){ var t=String(pTxt(p)||'').trim(); if(t){first=t;return true;} return false; }); }); return {m:m,first:first}; }).filter(function(o){return o.first;});
       if(ovw.length){ s=pptx.addSlide(); bar(s); title(s,'게임모델 개요','4국면 — 각 국면의 첫 번째 원칙');
         ovw.forEach(function(o,i){ var col=i%2,row=Math.floor(i/2); var x=0.8+col*6.1,y=1.9+row*2.2;
-          s.addShape(pptx.ShapeType.rect,{x:x,y:y,w:5.7,h:1.9,fill:{color:'F7F8FA'},line:{color:LINE,width:1}});
-          s.addText(String(o.m.tag||''),{x:x+0.25,y:y+0.15,w:5.2,h:0.35,fontSize:10,color:color,bold:true,fontFace:'Pretendard',charSpacing:2});
+          s.addShape(pptx.ShapeType.rect,{x:x,y:y,w:5.7,h:1.9,fill:{color:CARD},line:{color:CARD,width:1}});
+          s.addText(String(o.m.tag||''),{x:x+0.25,y:y+0.15,w:5.2,h:0.35,fontSize:10,color:ACC,bold:true,fontFace:'Pretendard',charSpacing:2});
           s.addText(String(o.m.name||''),{x:x+0.25,y:y+0.5,w:5.2,h:0.45,fontSize:16,bold:true,color:INK,fontFace:'Pretendard'});
           s.addText(o.first,{x:x+0.25,y:y+0.95,w:5.2,h:0.85,fontSize:12,color:MUTED,fontFace:'Pretendard',valign:'top'}); }); }
       /* 4. 국면별 원칙 + 그림 + 왜/트리거/성공 기준 — 4국면 먼저, 세트피스·경합은 부록 */
@@ -3068,31 +3070,39 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
         var filledPh=m.phases.filter(function(ph){ return (ph.principles||[]).some(function(p){return String(pTxt(p)||'').trim();})||(ph.snap&&ph.snap.thumb); });
         if(!filledPh.length)continue;
         /* 국면 간지 */
-        s=pptx.addSlide(); s.background={color:color};
+        s=pptx.addSlide(); s.background={color:BG};
         s.addText(String(m.tag||''),{x:0.8,y:2.6,w:W-1.6,h:0.5,fontSize:14,color:TXT,fontFace:'Pretendard',charSpacing:4});
         s.addText(String(m.name||''),{x:0.8,y:3.1,w:W-1.6,h:1.2,fontSize:44,bold:true,color:TXT,fontFace:'Pretendard'});
         for(var pi=0;pi<filledPh.length;pi++){ var ph=filledPh[pi];
-          s=pptx.addSlide(); bar(s); title(s,String(ph.name||''),String(m.name||''));
+          s=pptx.addSlide(); bar(s);
+          s.addText(String(m.name||'')+'  ·  '+String(ph.name||''),{x:0.6,y:0.4,w:W-1.2,h:0.4,fontSize:13,bold:true,color:ACC,fontFace:'Pretendard'});
           var prs=(ph.principles||[]).map(pTxt).filter(function(t){return String(t||'').trim();});
           var png=null; if(ph.snap&&ph.snap.thumb){ png=await _svgToPng(ph.snap.thumb,1110,740); }
-          var textW=png?6.2:W-1.6;
-          if(prs.length){ s.addText(prs.map(function(t,i){return {text:t,options:{bullet:{code:'25CF'},breakLine:i<prs.length-1,paraSpaceAfter:8}};}),{x:0.8,y:1.85,w:textW,h:4.4,fontSize:prs.length>3?15:18,color:INK,fontFace:'Pretendard',valign:'top'}); }
-          if(png){ s.addImage({data:png,x:7.3,y:1.85,w:5.4,h:3.6,rounding:false}); }
-          /* 하단 근거 줄 — 트리거(단계) + 원칙 상세(왜·성공 기준): 사고 체계가 보이게 */
+          /* 아래 세 칸 — 신호(단계) + 원칙 상세(왜 · 성공 기준). 적힌 것만 */
           var trg=(ph.triggers||[]).map(function(t){return String((t&&t.text)||'').trim();}).filter(Boolean);
           var det=(ph.principles||[]).map(function(p){return (p&&typeof p==='object')?p:null;}).filter(Boolean).find(function(p){return String(p.why||p.ok||'').trim();});
-          var parts=[]; if(trg.length)parts.push('트리거: '+trg.join(', ')); if(det&&det.why)parts.push('왜: '+det.why); if(det&&det.ok)parts.push('성공 기준: '+det.ok);
-          if(parts.length){ s.addShape(pptx.ShapeType.line,{x:0.8,y:6.3,w:W-1.6,h:0,line:{color:LINE,width:1}}); s.addText(parts.join('    ·    '),{x:0.8,y:6.35,w:W-1.6,h:0.6,fontSize:10.5,color:MUTED,fontFace:'Pretendard',valign:'top'}); }
+          var boxes=[]; if(trg.length)boxes.push(['언제',trg.join(' · ')]); if(det&&det.why)boxes.push(['왜',det.why]); if(det&&det.ok)boxes.push(['이러면 성공',det.ok]);
+          var bodyH=boxes.length?4.3:5.6, iw=bodyH*1.5>6.6?6.6:bodyH*1.5, ih=iw/1.5;
+          var tx=png?(0.6+iw+0.45):0.6, tw=W-0.6-tx;
+          if(png){ s.addImage({data:png,x:0.6,y:1.05,w:iw,h:ih,rounding:false}); }
+          if(prs.length){ s.addText(prs[0],{x:tx,y:1.0,w:tw,h:2.35,fontSize:png?30:38,bold:true,color:'FFFFFF',fontFace:'Pretendard',valign:'top'});
+            var rest=prs.slice(1);
+            if(rest.length)s.addText(rest.map(function(t,i){return {text:t,options:{bullet:{code:'25CF'},breakLine:i<rest.length-1,paraSpaceAfter:8}};}),{x:tx,y:3.45,w:tw,h:bodyH-2.45,fontSize:rest.length>2?15:18,color:'D5DBE7',fontFace:'Pretendard',valign:'top'}); }
+          if(boxes.length){ var bw=(W-1.2-0.2*(boxes.length-1))/boxes.length;
+            boxes.forEach(function(bx,i){ var x=0.6+i*(bw+0.2);
+              s.addShape(pptx.ShapeType.rect,{x:x,y:5.6,w:bw,h:1.2,fill:{color:CARD},line:{color:CARD,width:1}});
+              s.addText(bx[0],{x:x+0.2,y:5.68,w:bw-0.4,h:0.3,fontSize:11,bold:true,color:MUTED,fontFace:'Pretendard'});
+              s.addText(bx[1],{x:x+0.2,y:5.98,w:bw-0.4,h:0.75,fontSize:bx[1].length>34?12.5:15,bold:true,color:'FFFFFF',fontFace:'Pretendard',valign:'top'}); }); }
         }
       }
       /* 4. 너의 역할 — 포지션별 요구(scout_tool_v1.positions[].ideal) */
       try{ var st=JSON.parse(localStorage.getItem('scout_tool_v1')||'null'); var ps=(st&&Array.isArray(st.positions))?st.positions:[];
         var withIdeal=ps.filter(function(p){return p&&p.ideal&&['tac','tech','psy','phys'].some(function(k){return String(p.ideal[k]||'').trim();});});
-        if(withIdeal.length){ s=pptx.addSlide(); s.background={color:color}; s.addText('너의 역할',{x:0.8,y:3.1,w:W-1.6,h:1.2,fontSize:44,bold:true,color:TXT,fontFace:'Pretendard'}); s.addText('포지션별로 우리가 기대하는 것',{x:0.8,y:4.3,w:W-1.6,h:0.5,fontSize:14,color:TXT,fontFace:'Pretendard'});
+        if(withIdeal.length){ s=pptx.addSlide(); s.background={color:BG}; s.addText('너의 역할',{x:0.8,y:3.1,w:W-1.6,h:1.2,fontSize:44,bold:true,color:TXT,fontFace:'Pretendard'}); s.addText('포지션별로 우리가 기대하는 것',{x:0.8,y:4.3,w:W-1.6,h:0.5,fontSize:14,color:TXT,fontFace:'Pretendard'});
           var LBL={tac:'전술',tech:'기술',psy:'멘탈',phys:'신체'};
           withIdeal.forEach(function(p){ s=pptx.addSlide(); bar(s); title(s,String(p.name||p.id||''),'너의 역할');
             var rows=['tac','tech','psy','phys'].filter(function(k){return String(p.ideal[k]||'').trim();});
-            rows.forEach(function(k,i){ var y=1.9+i*1.1; s.addText(LBL[k],{x:0.8,y:y,w:1.4,h:0.4,fontSize:12,bold:true,color:color,fontFace:'Pretendard'}); s.addText(String(p.ideal[k]),{x:2.3,y:y,w:W-3.1,h:1.0,fontSize:14,color:INK,fontFace:'Pretendard',valign:'top'}); }); }); } }catch(_){}
+            rows.forEach(function(k,i){ var y=1.9+i*1.1; s.addText(LBL[k],{x:0.8,y:y,w:1.4,h:0.4,fontSize:12,bold:true,color:ACC,fontFace:'Pretendard'}); s.addText(String(p.ideal[k]),{x:2.3,y:y,w:W-3.1,h:1.0,fontSize:14,color:INK,fontFace:'Pretendard',valign:'top'}); }); }); } }catch(_){}
       /* 5. 우리의 말 — 공용어(cs_terms_v1) 상위 8개 */
       try{ var tm=JSON.parse(localStorage.getItem('cs_terms_v1')||'null'); var items=(tm&&Array.isArray(tm.items))?tm.items.filter(function(t){return String(t.ko||'').trim();}).slice(0,8):[];
         if(items.length){ s=pptx.addSlide(); bar(s); title(s,'우리의 말','경기 중 우리가 외치는 신호');
@@ -3100,7 +3110,7 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
             s.addText(String(t.ko),{x:x,y:y,w:2.4,h:0.5,fontSize:18,bold:true,color:INK,fontFace:'Pretendard'});
             s.addText(String(t.d||t.en||''),{x:x+2.5,y:y,w:3.4,h:0.9,fontSize:12,color:MUTED,fontFace:'Pretendard',valign:'top'}); }); } }catch(_){}
       /* 7. 마무리 — 철학 문장 재등장 + 코치 */
-      s=pptx.addSlide(); s.background={color:color};
+      s=pptx.addSlide(); s.background={color:BG};
       s.addText(String(cv.play||idn||team+' 게임모델').trim(),{x:1,y:2.9,w:W-2,h:1.5,align:'center',fontSize:28,bold:true,color:TXT,fontFace:'Pretendard'});
       s.addText((coach?coach+'  ·  ':'')+team,{x:1,y:4.5,w:W-2,h:0.5,align:'center',fontSize:14,color:TXT,fontFace:'Pretendard'});
       var d=new Date(); var fn=team.replace(/[\/\\:*?"<>|]/g,'')+'_게임모델_'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.pptx';
