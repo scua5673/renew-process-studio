@@ -709,3 +709,43 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "메모 {}개 보기": "Show {} notes",
 "메모 {}개 보기 · 더하기": "Show {} notes · add"
 },{});
+
+/* 3.411 — 게임모델 «한 장에서 고르기»의 답마다 장면 · 신호 · 성공 기준(gamemodel-scenes.js) */
+(function(w,D,T,C){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
+})(window,{
+"우리 골킥 · 골키퍼가 공을 잡았을 때": "Our goal kick · when the keeper has the ball",
+"급하게 길게 차면 공을 다시 내줍니다. 짧게 이어야 우리 차례가 됩니다": "A rushed long ball gives it straight back. Playing short keeps it our turn",
+"공을 잃지 않고 하프라인을 넘는다": "We cross halfway without losing the ball",
+"상대가 앞에서 사람을 붙여 짧은 길이 없을 때": "When they mark up high and there is no short option",
+"상대 압박을 한 번에 넘기고 상대 진영에서 시작합니다": "We skip their press in one pass and start in their half",
+"떨어지는 공을 우리가 먼저 잡는다": "We win the second ball first",
+"상대가 가운데를 좁혀 막을 때": "When they block the middle narrowly",
+"가운데가 막히면 옆줄 쪽에 빈 곳이 생깁니다": "When the middle is closed, space opens by the touchline",
+"측면에서 우리 둘이 상대 하나를 만난다": "Out wide, two of ours meet one of theirs",
+"공을 잃은 바로 그 순간": "The very moment we lose the ball",
+"상대도 막 공을 잡아 아직 둘레를 못 봤습니다": "They have only just won it and have not looked around yet",
+"5초 안에 되찾거나 상대가 뒤로 돌린다": "We win it back within 5 seconds, or they play backwards",
+"상대가 첫 압박을 벗어났을 때": "When they escape our first press",
+"무리하게 따라가면 뒤가 한 번에 열립니다": "Chasing recklessly opens the space behind in one go",
+"공보다 뒤에 여덟 명이 선다": "Eight players stand behind the ball",
+"상대 센터백이 골키퍼에게 공을 받았을 때": "When their centre-back receives from the keeper",
+"상대 골문 가까이에서 뺏으면 바로 슈팅입니다": "Winning it near their goal means an immediate shot",
+"상대가 길게 차 버리거나 옆줄 밖으로 내보낸다": "They kick long or put it out for a throw",
+"첫 압박이 풀렸을 때 — 하프라인 뒤로 모입니다": "When the first press is broken — regroup behind halfway",
+"가운데는 골문으로 가는 가장 짧은 길입니다": "The middle is the shortest way to goal",
+"가운데로 들어오는 패스가 없다": "No passes come through the middle",
+"공이 우리 박스 옆까지 왔을 때": "When the ball reaches the side of our box",
+"박스 안의 빈 사람 하나가 실점입니다": "One free player in the box is a goal against",
+"박스 안 슈팅을 몸으로 막는다": "Shots inside the box are blocked with the body",
+"공을 되찾았고 앞에 빈 곳이 보일 때": "When we win it back and see space ahead",
+"상대는 공격하느라 벌어져 있습니다. 10초 안이 기회입니다": "They are stretched from attacking. The first 10 seconds are the chance",
+"10초 안에 슈팅까지 간다": "We reach a shot within 10 seconds",
+"되찾았지만 둘레에 상대가 많을 때": "When we win it back but are surrounded",
+"어렵게 되찾은 공을 바로 잃으면 다시 수비입니다": "Losing a hard-won ball straight away means defending again",
+"되찾은 공을 세 번 넘게 이어 간다": "We connect more than three passes after winning it",
+"작전판 그림": "Board diagram",
+"언제": "When",
+"성공": "Success"
+},{},{});

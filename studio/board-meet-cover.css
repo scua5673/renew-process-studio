@@ -39,3 +39,5 @@ body.focus-board #psMeetCover [data-cover-block]{cursor:default}
  body.focus-board #psMeetCover{grid-template-rows:1fr}
 }
 html.ps-page-board body.ps-meet-cover.meet-mode #ksBot .kb-txt,html.ps-page-board body.ps-meet-cover.meet-mode #ksBot .kb-mode{display:none!important}
+
+#psMeetCover.mc-textpage .mc-primary,#psMeetCover.mc-textpage .mc-panel>p{display:none}

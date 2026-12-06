@@ -74,3 +74,23 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{},{},{});
+
+/* 3.408 — 경기 › 상대 분석을 «상대 분석 양식» 차례로(match-opp-plus.js) */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;for(k in D)(E[k]||(E[k]={})).en=D[k];})(window,{
+"한 장 요약 — 결론":"One-page summary — conclusion","장점 · 단점":"Strengths · weaknesses","최근 경기":"Recent matches",
+"상대의 최근 경기 — 한 줄에 한 경기 · 결과와 포메이션":"The opponent's recent matches — one per line · result and formation",
+"＋ 경기 추가":"+ Add match","예상 선발 · 포메이션":"Expected lineup · formation",
+"한 줄에 한 명 — 번호 · 이름 · 포지션 · 골키퍼부터 공격수 차례로":"One player per line — number · name · position · goalkeeper to forwards",
+"＋ 선수 추가":"+ Add player","«＋ 새 상대 분석»으로 미팅을 만들면 이 이름이 첫 장의 상대 선수에 들어갑니다.":"When you create a meeting with “+ New opponent analysis”, these names go onto the opponent players on the first slide.",
+"국면별 분석":"Phase analysis","상대가 하는 것을 한 줄씩 — 여덟 국면 · «장면 ›»은 아래 보드를 그 국면으로":"One line per phase on what the opponent does — eight phases · “Scene ›” switches the board below to that phase",
+"관찰 메모":"Observation notes","전진 · 마무리":"Progression · finishing","블록 · 골문 수비":"Block · goal defence",
+"세트피스 공격":"Set pieces — attacking","세트피스 수비":"Set pieces — defending",
+"상대가 뒤에서 풀어 나올 때 — 형태 · 주로 가는 길":"When they build from the back — shape · usual route",
+"우리 진영에서 — 누가 어디로 들어오나 · 마무리 방식":"In our half — who arrives where · how they finish",
+"상대가 앞에서 누를 때 — 형태 · 신호 · 비는 곳":"When they press high — shape · trigger · the gap",
+"상대가 내려섰을 때 — 블록 높이 · 약한 쪽 · 크로스 수비":"When they sit back — block height · weak side · defending crosses",
+"상대가 공을 되찾은 순간 — 누가 어디로 뛰나":"The moment they win the ball — who runs where",
+"상대가 공을 잃은 순간 — 바로 누르나 · 내려서나":"The moment they lose the ball — counter-press or drop",
+"상대 코너킥 · 프리킥 — 키커 · 주 타깃 · 약속":"Their corners · free kicks — taker · main target · routine",
+"상대가 지킬 때 — 지역 · 대인 · 비는 곳":"When they defend — zonal · man-to-man · the gap"
+});

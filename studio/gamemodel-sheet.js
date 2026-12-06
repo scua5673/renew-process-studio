@@ -105,11 +105,17 @@
     if(old&&old.id!==id){
       var sug=[old.s].concat(old.more);
       rows(m).reverse().forEach(function(r){ if(sug.indexOf(r.t.trim())>=0)drop(m.phases[r.pi],r.xi); });
+      if(deps.scenes)deps.scenes.strip(m.phases[Math.min(old.ph,m.phases.length-1)],k+':'+old.id);   /* 3.411 — 그 답이 넣은 신호 · 작전판도 */
     }
     m.pick=id;
     if(rows(m).length<MAX&&!rows(m).some(function(r){ return r.t.trim()===o.s; })){
       /* 고른 답의 문장이 그 단계의 첫 줄 — 빈 자리 하나를 걷고 앞에 넣는다 */
       var s=slot(m,o.ph,deps); s.ph.principles.splice(s.xi,1); s.ph.principles.unshift(o.s);
+    }
+    if(deps.scenes){   /* 3.411 — 그 문장 줄에 신호 · 왜 · 성공 기준 · 작전판을 같이(gamemodel-scenes.js). 예전에 고른 답도 같은 답을 다시 누르면 붙는다 */
+      var px=m.phases[Math.min(o.ph,m.phases.length-1)], xi=-1;
+      ((px&&px.principles)||[]).some(function(p,i){ if(String(txt(p)||'').trim()===o.s){ xi=i; return true; } return false; });
+      if(xi>=0)deps.scenes.dress(px,xi,k+':'+id);
     }
     var now=compose(model), cur=String(model.identity||'');
     if(now&&(!cur.trim()||cur===was))model.identity=now;
@@ -161,6 +167,10 @@
     +'#gmSheet .gsh-chips{display:flex;flex-wrap:wrap;gap:6px}'
     +'#gmSheet .gsh-chip{border:1px solid var(--line,#e3e4e1);background:var(--surface,#fff);border-radius:999px;min-height:40px;padding:4px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--text,#16181c);text-align:left;cursor:pointer}'
     +'#gmSheet .gsh-deep{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;background:var(--surface-2,#f0f0ee);border-radius:6px;padding:8px}'
+    +'#gmSheet .gsh-scene{display:flex;gap:12px;align-items:flex-start;min-width:0}'
+    +'#gmSheet .gsh-thumb{width:150px;flex:none;border-radius:6px;overflow:hidden;line-height:0}#gmSheet .gsh-thumb svg{width:100%;height:auto;display:block}'
+    +'#gmSheet .gsh-scene dl{margin:0;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;font-size:13px;line-height:1.45}'
+    +'#gmSheet .gsh-scene dt{font-weight:700;color:var(--text-2,#5d636d);white-space:nowrap}#gmSheet .gsh-scene dd{margin:0;color:var(--text,#16181c)}'
     +'#gmSheet .gsh-foot{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px solid var(--line,#e3e4e1)}'
     +'#gmSheet .gsh-foot p{margin:0;font-size:12px;color:var(--text-2,#5d636d)}'
     +'#gmSheet .gsh-btn{border:1px solid var(--line,#e3e4e1);background:var(--surface,#fff);border-radius:6px;min-height:40px;padding:0 14px;font:inherit;font-size:14px;font-weight:600;color:var(--text,#16181c);cursor:pointer}'
@@ -177,7 +187,7 @@
 
   function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function br(){ return w.__gmSheet||null; }
-  function deps(){ var b=br(); return {lib:b.lib,cat:b.cat,newPh:b.newPh}; }
+  function deps(){ var b=br(); return {lib:b.lib,cat:b.cat,newPh:b.newPh,scenes:w.PSGmScenes||null}; }
   function col(m){ return 'var(--'+(((m&&m.cat)||(br().cat||{})[m&&m.key])||'ao')+')'; }
   /* 작은 운동장 — 왼쪽이 우리 골문 */
   function pitch(g,k,id){
@@ -211,12 +221,23 @@
     }
     if(all.length>MAX)h+='<div class="gsh-row"><button type="button" class="gsh-ghost" data-gs-detail="'+esc(k)+'">원칙 '+(all.length-MAX)+'개 더 · 자세히 보기</button></div>';
     var o=q&&m&&optOf(k,m.pick), have=all.map(function(r){ return r.t.trim(); });
+    if(o)h+=sceneHTML(m.phases&&m.phases[Math.min(o.ph,m.phases.length-1)],name);
     if(o&&all.length<MAX){
       var more=o.more.filter(function(s){ return have.indexOf(s)<0; });
       if(more.length)h+='<div class="gsh-chips">'+more.map(function(s){ return '<button type="button" class="gsh-chip" data-gs-add="'+esc(k)+'" data-gs-s="'+esc(s)+'">＋ '+esc(s)+'</button>'; }).join('')+'</div>';
     }
     h+='<div class="gsh-row">'+(all.length<MAX?'<button type="button" class="gsh-ghost" data-gs-own="'+esc(k)+'">＋ 직접 쓰기</button>':'')+(q?'<button type="button" class="gsh-ghost" data-gs-reopen="'+esc(k)+'">'+(m&&m.pick?'다시 고르기':'그림으로 고르기')+'</button>':'')+'</div>';
     return h+'</div>';
+  }
+  /* 3.411 — 고른 답의 단계에 붙은 작전판 · 언제 · 성공(읽기만 — 고치는 곳은 «자세히») */
+  function sceneHTML(ph,name){
+    if(!ph)return '';
+    var th=(ph.snap&&ph.snap.thumb&&w.PSSafe&&w.PSSafe.svg)?w.PSSafe.svg(ph.snap.thumb):'';
+    var tr=((ph.triggers||[]).filter(function(x){ return x&&String(x.text||'').trim(); })[0]||{}).text||'';
+    var pr=(ph.principles||[]).filter(function(p){ return p&&typeof p==='object'&&String(p.ok||'').trim(); })[0], ok=pr?pr.ok:'';
+    if(!th&&!tr&&!ok)return '';
+    return '<div class="gsh-scene">'+(th?'<div class="gsh-thumb" role="img" aria-label="작전판 그림">'+th+'</div>':'')
+      +'<dl>'+(tr?'<dt>언제</dt><dd>'+esc(tr)+'</dd>':'')+(ok?'<dt>성공</dt><dd>'+esc(ok)+'</dd>':'')+'</dl></div>';
   }
   function sheetHTML(model){
     var h='<div class="gsh-sheet"><input type="text" class="gsh-id" data-gs-id="1" maxlength="120" value="'+esc(model.identity||'')+'" placeholder="우리 팀은 어떤 팀입니까" aria-label="우리 팀 한 문장"><div class="gsh-grid">';

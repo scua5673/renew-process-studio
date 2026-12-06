@@ -4216,10 +4216,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.409"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.412"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.409"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.412"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="board-color-input.js"></script>
 <script>
 "use strict";
 document.addEventListener("click",()=>{document.querySelectorAll(".cmenu-pop.on").forEach(p=>p.classList.remove("on"));document.querySelectorAll(".drill").forEach(d2=>d2.style.zIndex="");});
@@ -5634,9 +5635,10 @@ function updateAlignBar(){const bar=document.getElementById("alignBar");if(!bar)
   const colorN=multiSel.filter(function(o){const t=typeOfItem(o);return t==="player"||t==="equip";}).length;
   if(cw){cw.style.display=(multi&&colorN)?"inline-flex":"none";cw.classList.toggle("has-color",!!(multi&&colorN));}if(cc)cc.textContent=colorN+"개만 적용";
   if(multi)try{positionAlignBar();}catch(_){}}
-function applyMultiTokenColor(col){
+function applyMultiTokenColor(col, preview){
   const targets=multiSel.filter(function(o){const t=typeOfItem(o);return t==="player"||t==="equip";});if(!targets.length)return;
-  pushUndo();targets.forEach(function(o){if(col){o.color=col;if(typeOfItem(o)==="player")rememberRoleColor(o,col);}else delete o.color;});renderTokens();updateDelUI();updateAlignBar();renderMultiGuides();
+  if(!preview)pushUndo();targets.forEach(function(o){if(col){o.color=col;if(!preview&&typeOfItem(o)==="player")rememberRoleColor(o,col);}else delete o.color;});renderTokens();updateDelUI();updateAlignBar();renderMultiGuides();
+  if(preview)return;
   try{save();}catch(_){}try{boardSaveLive();}catch(_){}try{autoSaveAnimFrame();}catch(_){}toast(col?(targets.length+"개 토큰 색상 변경"):(targets.length+"개 토큰 기본색 복원"));
 }
 /* 정렬바를 선택 묶음 바로 아래에(넘치면 위에) — 페이지 탭·상단 UI를 가리지 않게 */
@@ -15502,14 +15504,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
       try{ var eh=document.getElementById("emptyHint"); if(eh)eh.style.setProperty(team==='blue'?'--eh-blue':'--eh-red', hex); }catch(_){}
     }
     ['blue','red'].forEach(function(team){ paint(team,(state.teamColors&&state.teamColors[team])||(team==='blue'?'#1a2f5c':'#d12f38')); });
-    document.querySelectorAll('input[type="color"][data-team]').forEach(function(inp){
-      var team=inp.dataset.team;
-      function apply(){ state.teamColors=state.teamColors||{}; state.teamColors[team]=inp.value; paint(team,inp.value); try{renderTokens();}catch(_){} try{boardSaveLive();}catch(_){} }
-      inp.addEventListener("input",apply);
-      inp.addEventListener("change",apply);
-      inp.addEventListener("click",function(e){e.stopPropagation();});
-      inp.addEventListener("pointerdown",function(e){e.stopPropagation();});
-    });
+    PSBoardColorInput.bindTeams(paint);
     /* 다른 곳에서 팀 색이 바뀌어도(선수 선택 색변경 등) 스와치 동기화 */
     window.__syncTeamSwatches=function(){ ['blue','red'].forEach(function(t){ paint(t,(state.teamColors&&state.teamColors[t])||(t==='blue'?'#1a2f5c':'#d12f38')); }); };
   })();
@@ -16406,7 +16401,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     if(sel&&(sel.type==="equip"||sel.type==="player")){pushUndo();sel.ref.color=d.dataset.col;if(sel.type==="player")rememberRoleColor(sel.ref,d.dataset.col);renderTokens();updateDelUI();}else if(multiSel.length)applyMultiTokenColor(d.dataset.col);});
   const _cr=document.getElementById("colReset");if(_cr)_cr.onclick=()=>{if(sel&&(sel.type==="player"||sel.type==="equip")&&sel.ref.color){pushUndo();delete sel.ref.color;renderTokens();updateDelUI();}else if(multiSel.length)applyMultiTokenColor(null);};
   const _eii=document.getElementById("equipImgInput");if(_eii)_eii.onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)_addEquipImage(f);};
-  const _ecc=document.getElementById("equipColCustom");if(_ecc)_ecc.oninput=()=>{if(sel&&(sel.type==="equip"||sel.type==="player")){pushUndo();sel.ref.color=_ecc.value;if(sel.type==="player")rememberRoleColor(sel.ref,_ecc.value);renderTokens();updateDelUI();}else if(multiSel.length)applyMultiTokenColor(_ecc.value);};
+  const _ecc=document.getElementById("equipColCustom");if(_ecc)PSBoardColorInput.bindEquip(_ecc);
   /* 직접 고른 색은 기존 개인 팔레트에 기억한다. 고정색은 사용자가 편집에서 뺄 때까지 유지한다. */
   if(_ecc)_ecc.onchange=()=>{ try{ myColAdd(_ecc.value); renderMyDots(); }catch(_){} };
   if($("myColPin"))$("myColPin").onclick=()=>{if(myColAdd($("colorCtl").dataset.currentColor)){renderMyDots();toast("현재 색을 고정색에 추가했습니다");}};
@@ -17245,6 +17240,18 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
 
   // ---------- custom pitch color ----------
+  function beginPitchColor(){_viewUndoOnce();if(state.pitchImg)window.__clearPitchImg();}
+  function previewPitchColor(color){window.__psPitchPreviewOnly=true;try{applyCustom(color,true);}finally{window.__psPitchPreviewOnly=false;}PSBoardColorInput.syncPitch3d();_viewScenesSoon("pitch","피치 색을");}
+  function commitPitchColor(color,changed){
+    var same=document.documentElement.dataset.pitch==="custom"&&String(document.documentElement.style.getPropertyValue("--pitchbg")||"").trim().toLowerCase()===String(color).toLowerCase();
+    if(!changed&&same)return;
+    if(!changed){beginPitchColor();previewPitchColor(color);}
+    renderTokens();renderDrawings();updateDelUI();
+    PSBoardColorInput.syncPitch3d(true);
+    lsSet("cs_pitch_custom",color);lsSet("cs_pitch_set","1");
+    var pc=document.getElementById("pitchCustomColor"),pp=document.getElementById("pitchColPick");if(pc)pc.value=color;if(pp)pp.value=color;
+    boardSaveLive();_viewScenesSoon("pitch","피치 색을");
+  }
   function applyCustom(color, _silent){
     if(!_silent){try{_viewUndoOnce();}catch(_){}}   /* 2.983 — 색을 끄는 한 번 = ⌘Z 한 걸음 */
     try{ if(!_silent&&state.pitchImg)window.__clearPitchImg(); }catch(_){}   /* 직접 색 선택 시 이전 배경 이미지 해제 */
@@ -17258,7 +17265,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     s.setProperty("--grid",grid);
     s.setProperty("--zone",grid);
     try{window.__syncPitchSeg();}catch(_){}
-    try{buildPitch();renderTokens();renderDrawings();updateDelUI();}catch(e){}
+    try{buildPitch();renderTokens();if(!window.__psPitchPreviewOnly){renderDrawings();updateDelUI();}}catch(e){}
     if(!_silent){try{boardSaveLive();}catch(_){}try{_viewScenesSoon("pitch","피치 색을");}catch(_){}}   // 현재 보드에만 저장(전역 X) · 2.982 — 이 애니메이션의 장면들에도(끌기를 멈춘 뒤 한 번)
   }
   function clearCustom(){
@@ -17360,8 +17367,8 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     var l1=document.createElement("span"); l1.className="pe-lb"; l1.textContent="직접 색";
     var ci=document.createElement("input"); ci.type="color"; ci.id="pitchCustomColor"; ci.value=lsGet("cs_pitch_custom")||"#1b8044";
     var ab=document.createElement("button"); ab.className="pe-btn"; ab.textContent="적용";
-    ci.addEventListener("input",function(){applyCustom(ci.value);});
-    ab.addEventListener("click",function(e){e.stopPropagation();applyCustom(ci.value);});
+    PSBoardColorInput.bind(ci,beginPitchColor,previewPitchColor,commitPitchColor);
+    ab.addEventListener("click",function(e){e.stopPropagation();commitPitchColor(ci.value,false);});
     r1.appendChild(l1);r1.appendChild(ci);r1.appendChild(ab);
     // emblem row
     var r2=document.createElement("div"); r2.className="pe-row";
@@ -17390,7 +17397,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 
   // ---------- init: restore saved ----------
   function init(){
-    try{var _pcp=document.getElementById("pitchColPick"); if(_pcp){ _pcp.value=lsGet("cs_pitch_custom")||"#2f9e50"; _pcp.addEventListener("input",function(){try{localStorage.setItem('cs_pitch_set','1');}catch(_){} applyCustom(_pcp.value);}); _pcp.addEventListener("click",function(e){e.stopPropagation();}); }}catch(e){}
+    try{var _pcp=document.getElementById("pitchColPick"); if(_pcp){ _pcp.value=lsGet("cs_pitch_custom")||"#2f9e50"; PSBoardColorInput.bind(_pcp,beginPitchColor,previewPitchColor,commitPitchColor); _pcp.addEventListener("click",function(e){e.stopPropagation();}); }}catch(e){}
     emblem=lsGet("cs_emblem")||null;
     epos=lsGet("cs_emblem_pos")||"off"; if(epos==="corner")epos="center";
     hookBuild();
@@ -19041,7 +19048,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     src.forEach(function(sp){ if(sp&&(sp.lineup||/^선발 11/.test(String(sp.title||""))))sp=meetSpreadLineup(sp);
       var r=meetSnapFromPct(base,sp); skipped+=r.skipped; try{r.snap.orientation=_oh;}catch(_){} var th=""; try{th=window.__snapToThumb?window.__snapToThumb(r.snap):"";}catch(_){}
       slides.push({pdfOrientation:_po,snap:r.snap,thumb:th||"",title:String(sp.title||"").trim().slice(0,80),points:(Array.isArray(sp.points)?sp.points:[]).map(function(x){return String(x==null?"":x).trim().slice(0,160);}).filter(Boolean).slice(0,10)}); });
-    tpl.forEach(function(t){ var th=""; try{th=window.__snapToThumb?window.__snapToThumb(t.snap):"";}catch(_){} slides.push({pdfOrientation:_po,snap:t.snap,thumb:th||"",title:t.title,points:t.points||[]}); });
+    tpl.forEach(function(t){ var th=""; try{th=window.__snapToThumb?window.__snapToThumb(t.snap):"";}catch(_){} slides.push({pdfOrientation:_po,snap:t.snap,thumb:t.thumb||th||"",title:t.title,points:t.points||[],cover:t.cover,textPage:t.textPage}); });
     if(!slides.length){try{toast("옮길 경기 자료가 없습니다");}catch(_){} return Promise.resolve(_fail());}
     var name=String(p.name||"").trim().slice(0,40)||((ref&&ref.opp?(ref.opp+"전 "):"")+"미팅");
     var item={libId:"V"+Date.now().toString(36),type:"meeting",name:name,folder:shared?VAULT_SHARE_FOLDER:"",thumb:slides[0].thumb,snap:slides[0].snap,slides:slides,tags:p.tags||[],savedAt:Date.now()};
