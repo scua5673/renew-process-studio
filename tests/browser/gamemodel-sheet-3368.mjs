@@ -43,14 +43,19 @@ try{
     await page.locator('[data-gs-pick="ao:short"]').click();
     assert.deepEqual(await lines(page,'ao'),['골키퍼부터 짧게 이어 첫 압박을 벗어납니다']);
     let m=await stored(page), ao=m.moments.find(x=>x.key==='ao');
-    assert.equal(ao.pick,'short'); assert.equal(ao.phases.length,3,'단계는 원래 목록 그대로'); assert.equal(ao.phases[0].principles[0],'골키퍼부터 짧게 이어 첫 압박을 벗어납니다','빌드업 단계에 적힌다');
+    assert.equal(ao.pick,'short'); assert.equal(ao.phases.length,3,'단계는 원래 목록 그대로'); assert.equal(ao.phases[0].principles[0].t,'골키퍼부터 짧게 이어 첫 압박을 벗어납니다','빌드업 단계에 적힌다');
+    /* 3.411 — 기대를 일부러 고침: 고른 답의 문장은 «왜 · 성공 기준»이 붙은 원칙이고, 그 단계에 신호와 작전판이 같이 붙는다(gamemodel-scenes.js) */
+    assert.equal(ao.phases[0].principles[0].ok,'공을 잃지 않고 하프라인을 넘는다'); assert.equal(ao.phases[0].triggers[0].text,'우리 골킥 · 골키퍼가 공을 잡았을 때');
+    assert.equal(ao.phases[0].snap.by,'ao:short'); assert.equal(ao.phases[0].snap.snap.players.length,22);
+    assert.equal(await page.locator('[data-gs-cell="ao"] .gsh-thumb svg circle').count()>=23,true,'칸에 작전판 그림');
+    assert.match(await page.locator('[data-gs-cell="ao"] .gsh-scene dl').innerText(),/언제\s*우리 골킥[\s\S]*성공\s*공을 잃지 않고/);
     assert.equal(m.identity||'','','한 칸만으론 한 문장을 짓지 않는다');
 
     await page.locator('[data-gs-pick="dt:drop"]').click();
     m=await stored(page);
     assert.equal(m.identity,'짧게 이어 나가고, 잃으면 빠르게 자리를 잡는 팀');
     assert.equal(await page.locator('#gmSheet .gsh-id').inputValue(),m.identity);
-    assert.equal(m.moments.find(x=>x.key==='dt').phases[1].principles[0],'공 뒤로 빠르게 내려와 줄을 맞춥니다','고른 답의 단계(후퇴 · 재정비)에');
+    assert.equal(m.moments.find(x=>x.key==='dt').phases[1].principles[0].t,'공 뒤로 빠르게 내려와 줄을 맞춥니다','고른 답의 단계(후퇴 · 재정비)에');
 
     /* 제안 하나 + 직접 쓰기 → 세 개에서 멈춘다 */
     await page.locator('[data-gs-cell="ao"] [data-gs-add]').first().click();
@@ -67,6 +72,7 @@ try{
     await page.locator('[data-gs-cell="ao"] [data-gs-reopen]').click();
     await page.locator('[data-gs-pick="ao:long"]').click();
     assert.deepEqual(await lines(page,'ao'),['앞으로 길게 보내고 떨어지는 공을 따냅니다','풀백은 안으로 들어옵니다']);
+    { const p0=(await stored(page)).moments.find(x=>x.key==='ao').phases[0]; assert.equal(p0.snap.by,'ao:long','다시 고르면 작전판도 새 답의 것'); assert.deepEqual(p0.triggers.map(t=>t.by),['ao:long'],'앞 답의 신호는 걷힌다'); }
     m=await stored(page);
     assert.equal(m.identity,'길게 바로 보내고, 잃으면 빠르게 자리를 잡는 팀','손대지 않은 한 문장은 따라 바뀐다');
     await page.locator('#gmSheet .gsh-id').fill('우리는 끝까지 뛰는 팀');
