@@ -22,7 +22,7 @@
   function bindTeams(paint){
     document.querySelectorAll('input[type="color"][data-team]').forEach(function(input){
       var team=input.dataset.team;
-      bind(input,null,function(hex){state.teamColors=state.teamColors||{};state.teamColors[team]=hex;paint(team,hex);try{renderTokens();}catch(_){}},function(){try{boardSaveLive();}catch(_){}});
+      bind(input,null,function(hex){state.teamColors=state.teamColors||{};state.teamColors[team]=hex;paint(team,hex);renderTokens();},function(){boardSaveLive();});
       ['click','pointerdown'].forEach(function(type){input.addEventListener(type,function(e){e.stopPropagation();});});
     });
   }
@@ -32,8 +32,8 @@
       else if(multiSel.length)applyMultiTokenColor(color,true);
     },function(color){
       if(sel&&sel.type==='player')rememberRoleColor(sel.ref,color);
-      if(multiSel.length){multiSel.filter(function(o){return typeOfItem(o)==='player';}).forEach(function(o){rememberRoleColor(o,color);});try{save();}catch(_){}try{autoSaveAnimFrame();}catch(_){}}
-      try{boardSaveLive();}catch(_){}
+      if(multiSel.length){multiSel.filter(function(o){return typeOfItem(o)==='player';}).forEach(function(o){rememberRoleColor(o,color);});save();autoSaveAnimFrame();}
+      boardSaveLive();
     });
   }
   root.PSBoardColorInput={bind:bind,bindTeams:bindTeams,bindEquip:bindEquip};
