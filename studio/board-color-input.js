@@ -32,7 +32,7 @@
       else if(multiSel.length)applyMultiTokenColor(color,true);
     },function(color){
       if(sel&&sel.type==='player')rememberRoleColor(sel.ref,color);
-      if(multiSel.length){multiSel.filter(function(o){return typeOfItem(o)==='player';}).forEach(function(o){rememberRoleColor(o,color);});save();autoSaveAnimFrame();}
+      if(multiSel.length){multiSel.filter(function(o){return typeOfItem(o)==='player';}).forEach(function(o){rememberRoleColor(o,color);});if(typeof save==='function')save();if(typeof autoSaveAnimFrame==='function')autoSaveAnimFrame();}
       boardSaveLive();
     });
   }
