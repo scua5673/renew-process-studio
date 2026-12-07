@@ -12,7 +12,7 @@ await runReel({name:'schedule-meeting',title:'일정 회의 자료 PDF',target:2
     await pf.evaluate(()=>{
       const TH='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><rect width="120" height="80" fill="#1b8044"/><rect x="6" y="6" width="108" height="68" fill="none" stroke="#fff" stroke-width="1.5"/><line x1="60" y1="6" x2="60" y2="74" stroke="#fff" stroke-width="1.5"/><circle cx="60" cy="40" r="10" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="38" cy="30" r="4" fill="#1a2f5c"/><circle cx="46" cy="52" r="4" fill="#1a2f5c"/><circle cx="74" cy="36" r="4" fill="#d12f38"/><circle cx="82" cy="50" r="4" fill="#d12f38"/></svg>';
       const mk=(i,time,rpe,chips,slot)=>{const d=week[i];d.off=false;d.rest=false;const b=dayBoard(d);b.sched='훈련';
-        d.trainings.push({time,slot,load:rpe==='rec'?{rec:true}:(rpe?{rpe}:undefined)});
+        d.trainings.push({time,slot,blocks:[],load:rpe==='rec'?{rec:true}:(rpe?{rpe}:undefined)});
         ['trains','trainSlot','trainData','trainThemes'].forEach(k=>{b[k]=b[k]||[];});
         chips.forEach(c=>{const k=b.trains.length;b.trains[k]=c[0];b.trainSlot[k]=slot;b.trainData[k]={minutes:c[1],sets:c[2]||1,thumb:c[3]?TH:''};b.trainThemes[k]='';});};
       week.forEach(d=>{d.trainings=[];delete d.match;d.board={};d.off=false;});

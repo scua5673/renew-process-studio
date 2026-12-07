@@ -18,7 +18,7 @@ try{
   const before=await f.evaluate(()=>{
     const TH='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><rect width="120" height="80" fill="#1b8044"/></svg>';
     const mk=(i,time,rpe,chips,slot)=>{const d=week[i];d.off=false;d.rest=false;const b=dayBoard(d);b.sched='훈련';
-      d.trainings.push({time,slot,load:rpe==='rec'?{rec:true}:(rpe?{rpe}:undefined)});
+      d.trainings.push({time,slot,blocks:[],load:rpe==='rec'?{rec:true}:(rpe?{rpe}:undefined)});
       ['trains','trainSlot','trainData','trainThemes'].forEach(k=>{b[k]=b[k]||[];});
       chips.forEach(c=>{const k=b.trains.length;b.trains[k]=c[0];b.trainSlot[k]=slot;b.trainData[k]={minutes:c[1],sets:c[2]||1,thumb:c[3]?TH:''};b.trainThemes[k]='';});};
     week.forEach(d=>{d.trainings=[];delete d.match;d.board={};d.off=false;});
