@@ -17366,7 +17366,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     var l1=document.createElement("span"); l1.className="pe-lb"; l1.textContent="직접 색";
     var ci=document.createElement("input"); ci.type="color"; ci.id="pitchCustomColor"; ci.value=lsGet("cs_pitch_custom")||"#1b8044";
     var ab=document.createElement("button"); ab.className="pe-btn"; ab.textContent="적용";
-    PSBoardColorInput.bind(ci,beginPitchColor,previewPitchColor,commitPitchColor,250);
+    PSBoardColorInput.bind(ci,beginPitchColor,previewPitchColor,commitPitchColor);
     ab.addEventListener("click",function(e){e.stopPropagation();commitPitchColor(ci.value,false);});
     r1.appendChild(l1);r1.appendChild(ci);r1.appendChild(ab);
     // emblem row
@@ -17396,7 +17396,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 
   // ---------- init: restore saved ----------
   function init(){
-    try{var _pcp=document.getElementById("pitchColPick"); if(_pcp){ _pcp.value=lsGet("cs_pitch_custom")||"#2f9e50"; PSBoardColorInput.bind(_pcp,beginPitchColor,previewPitchColor,commitPitchColor,250); _pcp.addEventListener("click",function(e){e.stopPropagation();}); }}catch(e){}
+    try{var _pcp=document.getElementById("pitchColPick"); if(_pcp){ _pcp.value=lsGet("cs_pitch_custom")||"#2f9e50"; PSBoardColorInput.bind(_pcp,beginPitchColor,previewPitchColor,commitPitchColor); _pcp.addEventListener("click",function(e){e.stopPropagation();}); }}catch(e){}
     emblem=lsGet("cs_emblem")||null;
     epos=lsGet("cs_emblem_pos")||"off"; if(epos==="corner")epos="center";
     hookBuild();

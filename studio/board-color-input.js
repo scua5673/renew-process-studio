@@ -8,22 +8,19 @@
     if(force||wait<=0){clearTimeout(pitchTimer);pitchTimer=0;pitchAt=Date.now();var img=document.querySelector('#tiltSurface .tilt-stadium'),goals=document.getElementById('tiltGoals');if(img)img.__pk='';if(goals){goals.__pre=null;goals.__projectionSignature=null;}root.tiltGoalsSync();}
     else if(!pitchTimer)pitchTimer=setTimeout(function(){pitchTimer=0;pitchAt=Date.now();var img=document.querySelector('#tiltSurface .tilt-stadium'),goals=document.getElementById('tiltGoals');if(img)img.__pk='';if(goals){goals.__pre=null;goals.__projectionSignature=null;}root.tiltGoalsSync();},wait);
   }
-  function bind(input,begin,preview,commit,settleDelay){
+  function bind(input,begin,preview,commit){
     if(!input)return;
-    var frame=0,timer=0,dirty=false,last=input.value;
+    var frame=0,dirty=false,last=input.value;
     function paint(){frame=0;last=input.value;var wasPreview=root.__psBoardColorPreview;root.__psBoardColorPreview=true;try{preview(last);}finally{root.__psBoardColorPreview=wasPreview;}}
-    function finish(){if(!dirty)return;var value=input.value;if(frame){root.cancelAnimationFrame(frame);frame=0;}if(value!==last){last=value;paintValue(value);}if(commit)commit(value,true);dirty=false;}
     function paintValue(value){var wasPreview=root.__psBoardColorPreview;root.__psBoardColorPreview=true;try{preview(value);}finally{root.__psBoardColorPreview=wasPreview;}}
     input.addEventListener('input',function(){
       if(!dirty){dirty=true;if(begin)begin();}
       if(!frame)frame=root.requestAnimationFrame(paint);
-      if(settleDelay){clearTimeout(timer);timer=setTimeout(function(){timer=0;finish();},settleDelay);}
     });
     input.addEventListener('change',function(){
       var value=input.value,changed=dirty||value!==last;
       if(!changed)return;
       if(!dirty&&begin)begin();
-      clearTimeout(timer);timer=0;
       if(frame){root.cancelAnimationFrame(frame);frame=0;}
       if(value!==last){last=value;paintValue(value);}
       if(commit)commit(value,true);
