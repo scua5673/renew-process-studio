@@ -31,6 +31,7 @@ suites.identity.push('update-delivery','update-client-lifecycle','one-window-327
 suites.identity.push('crash-crumb-lag-3321');   /* 3.321 — 데스크톱 탭 종료 기록: 방금 떠난 창(잠금은 놓였는데 표식 삭제가 늦게 닿음)은 죽은 탭이 아니다 · 남은 표식은 그대로 보낸다 — one-window-3276 흔들림의 까닭 */
 suites.records.push('multipitch-rotation','board-settings-pitches');
 suites.board.push('board-scout-import','board-roster-import');
+suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 다시 그려져도 «명단 · 포지션» 누름이 살아 있다 */
 suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · 팀 컨디션 리포트(PDF). idp 묶음은 웹킷에서 20분 한도에 닿아 identity 로 */
 suites.idp.push('squad-group-change');
 suites.idp.push('scout-dup-rows-3386');   /* 3.386 — 스카우팅 후보 줄이 겹쳐 쌓이지 않는다(제보 a1e2b866): 회차 중 다시 읽기 · 프로필 열기 · 자리에 붙이기 · 겹친 줄 접기 */
