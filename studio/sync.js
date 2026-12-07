@@ -3512,16 +3512,19 @@ function kvPushRowsInner(at,rows,onOk,label,preflight,valueRound){
       ready(stage);if(!r.ok)throw syncHttpError(stage,r.status);return r.json();
     }).then(function(rows){
       ready(stage);
-      if(!Array.isArray(rows)||rows.length!==1)throw syncIssue('sync_confirm_missing',stage,'조건부 저장 뒤 서버 원문을 확인하지 못했습니다');
-      var row=rows[0],version=row&&Number(row.cupd);
+      /* 3.413 — 새 줄을 서버가 말없이 안 받음 = 거부 */
+      var gone=req._casMissing&&Array.isArray(rows)&&!rows.length;
+      if(!gone&&(!Array.isArray(rows)||rows.length!==1))throw syncIssue('sync_confirm_missing',stage,'조건부 저장 뒤 서버 원문을 확인하지 못했습니다');
+      var row=rows[0],version=gone?null:row&&Number(row.cupd);
+      if(!gone){
       if(!row||String(row.workspace_id||'')!==String(req.workspace_id||'')||row.k!==req.k||typeof row.v!=='string'||
          (typeof row.cupd!=='number'&&typeof row.cupd!=='string')||!Number.isSafeInteger(version)||version<=0)
         throw syncIssue('sync_confirm_missing',stage,'조건부 저장 확인 응답이 올바르지 않습니다');
       if(row.v===req.v){
         req.cupd=version;
         return confirmed([req],rows);
-      }
-      if(!req._casMissing&&version===Number(req._casCupd)){
+      }}
+      if(gone||!req._casMissing&&version===Number(req._casCupd)){
         /* 2.914 — 어느 키인지 붙인다. 없으면 rejectedMatchRetry(서버 원문 다시 받기·병합)가 돌지 않아
            같은 원문을 45초마다 영원히 다시 보냈다(9/30 실측). */
         try{ if(typeof rejectNote==='function')rejectNote(req.k,req._rh||(typeof hash==='function'?hash(req.v):''),version); }catch(_){}
@@ -3866,7 +3869,7 @@ function rejectClear(k){ var ctx=rejectCtx();if(!ctx)return; var o=rejectRead(),
 /* true = 이번 회차에는 이 키를 올리지 않는다. c 는 이번 회차에 읽은 서버 판본. */
 function rejectHoldCheck(k,raw,c){
   var ctx=rejectCtx();if(!ctx||typeof raw!=='string')return false;
-  c=(c==null||c==='')?null:Number(c);if(c==null||!Number.isFinite(c))return false;
+  c=(c==null||c==='')?null:Number(c);if(c!=null&&!Number.isFinite(c))return false;
   var h=hash(raw),held=null;
   try{ held=holdList().filter(function(x){return x&&x.kind==='conflict'&&x.k===k&&x.h===h;})[0]||null; }catch(_){}
   if(held&&held.choice==='local')return false;                       /* 사람이 «이 기기 것»을 골랐다 — 한 번 더 보낸다 */
@@ -6986,7 +6989,7 @@ function syncNowCore(reason){
         /* 2.914 — 같은 원문이 같은 서버 판본에서 거듭 거부됐으면 이번 회차에 올리지 않고 두 원문을 «자료 확인»에 맡긴다.
            서버 원문이 이번 회차에 없으면(메타만 받은 회차) 다음 회차가 원문을 받게 c 를 0 으로 둔다. */
         var rjRow=srv[k],rjC=(casCupd!=null)?casCupd:(rjRow?rjRow.cupd:null);
-        if(!casMissing&&rejectHoldCheck(k,raw,rjC)){
+        if(rejectHoldCheck(k,raw,rjC)){
           var rjHad=false;try{rjHad=holdList().some(function(x){return x&&x.kind==='conflict'&&x.k===k&&x.reason==='rejected';});}catch(_){}
           if(rjRow&&typeof rjRow.v==='string')resolveTeamConflict(k,raw,rjRow,true,'rejected');
           else m.c[k]=0;
