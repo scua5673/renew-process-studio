@@ -58,6 +58,29 @@ test('A4 — 표가 길면 다음 쪽, 마지막은 요약 한 쪽',()=>{
   assert.ok(pg[0].ops.some(o=>o.s==='컨디션 기록'));assert.ok(pg[3].ops.some(o=>o.s==='살펴볼 선수'));
   assert.deepEqual(C.PX,[2480,3508]);
 });
+test('개인 한 장 — 최근 14일(적지 않은 날도 줄) · 종이 안 · PDF 계획은 팀 / 개인별 / 한 명',()=>{
+  const measure=(s,z)=>String(s).length*z*0.55,m=C.model(rows),meta={day:'2026-12-04',team:'가상FC',sub:'A팀'};
+  const h=C.history(doc,'2026-12-04',14);assert.equal(h.length,14);assert.equal(h[0].day,'2026-12-04');assert.equal(h[13].day,'2026-11-21');
+  assert.deepEqual([h[0].sleepq,h[0].rpe,h[0].wrote],[2,8,true]);assert.equal(C.history(null,'2026-12-04',14).filter(e=>e.wrote).length,0);
+  assert.equal(rows[0].hist.length,14);
+  const pg=C.playerPages(rows[0],m,meta,measure);assert.equal(pg.length,1);
+  pg[0].ops.forEach(o=>{assert.ok(o.y<=C.H&&o.x>=0&&o.x<=C.W,'종이 안');});
+  const txt=pg[0].ops.filter(o=>o.t==='text').map(o=>o.s);
+  assert.ok(txt.includes('컨디션 기록 · 4 가'));assert.ok(txt.includes('팀 평균과 나란히'));assert.ok(txt.includes('최근 14일'));assert.ok(txt.some(s=>s.includes('가상FC · A팀')));
+  const team=C.pdfPlan(m,meta,'team','',measure),each=C.pdfPlan(m,meta,'each','',measure),one=C.pdfPlan(m,meta,'one','d',measure);
+  assert.equal(team.name,'컨디션 리포트 · 가상FC · A팀 2026-12-04');assert.equal(team.pages.length,2);
+  assert.equal(each.name,'컨디션 개인별 · 가상FC · A팀 2026-12-04');assert.equal(each.pages.length,4,'선수마다 한 쪽');
+  assert.equal(one.name,'컨디션 기록 · 8 라 2026-12-04');assert.equal(one.pages.length,1);
+  assert.equal(C.pdfPlan(m,meta,'one','없는 선수',measure),null);
+  assert.equal(C.row({id:'z',name:'가'},'CM',null,'2026-12-04','g1').grp,'g1');
+});
+test('화면 — 조가 둘 이상이면 범위 칩, 줄마다 개인 PDF 단추',()=>{
+  const m=C.model(rows),meta={day:'2026-12-04',team:'가상FC'};
+  const plain=C.html(m,meta),chips=C.html(m,meta,null,{groups:[{key:'a',name:'A팀'},{key:'b',name:'<B>'}],scope:'a'});
+  assert.ok(!plain.includes('data-cr-scope'));assert.equal((plain.match(/data-cr-one=/g)||[]).length,4);
+  assert.ok(plain.includes('data-cr="pdf"')&&plain.includes('data-cr="pdf-each"'));
+  assert.equal((chips.match(/data-cr-scope=/g)||[]).length,3);assert.ok(chips.includes('data-cr-scope="a" aria-pressed="true"'));assert.ok(chips.includes('&lt;B&gt;')&&!chips.includes('<B>'));
+});
 test('화면 글은 선수 입력을 그대로 넣지 않는다',()=>{
   const bad=C.row({id:'x"><img>',name:'<b>가</b>',num:'1'},'<i>',{log:{'2026-12-04':{memo:'<script>1</script>',pain:['<u>'],body:3}}},'2026-12-04');
   const h=C.html(C.model([bad]),{day:'2026-12-04',team:'<팀>'});

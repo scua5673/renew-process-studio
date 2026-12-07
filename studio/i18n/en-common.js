@@ -801,10 +801,28 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "머리글을 누르면 정렬됩니다. 파란 굵은 글씨 = 그날 팀에서 가장 높은 값. «—» = 아직 체크하지 않음(평균 제외). 키 · 체중은 선수가 마지막으로 적은 값입니다.": "Tap a heading to sort. Bold blue = the team's highest value that day. «—» = not checked yet (left out of averages). Height and weight are the last values the player entered.",
 "수면은 선수가 고른 구간(6시간↓ · 6~7 · 7~8 · 8~9 · 9시간↑)의 가운데 값으로 평균을 냅니다. 좋고 나쁨을 가르는 점수가 아닙니다.": "Sleep is averaged from the midpoint of the range each player picked (under 6 · 6–7 · 7–8 · 8–9 · over 9 h). This is not a good-or-bad score.",
 "리포트 그림을 만들지 못했습니다": "Could not create the report image"
+,
+"팀 평균과 나란히": "Next to the team average",
+"같은 날 · 체크한 선수만": "same day · players who checked in",
+"평균": "Average",
+"수면은 선수가 고른 구간의 가운데 값으로 평균을 냅니다. 체크하지 않은 날은 평균에서 제외. 좋고 나쁨을 가르는 점수가 아닙니다.": "Sleep is averaged from the midpoint of the range the player picked. Days without a check-in are left out. This is not a score of good or bad.",
+"팀 전체": "Whole team",
+"내보낼 범위": "Export scope",
+"개인별 PDF": "PDF per player",
+"머리글을 누르면 정렬됩니다. 줄 끝 «PDF» = 그 선수 한 장. 파란 굵은 글씨 = 그날 팀에서 가장 높은 값. «—» = 아직 체크하지 않음(평균 제외). 키 · 체중은 선수가 마지막으로 적은 값입니다.": "Tap a heading to sort. «PDF» at the end of a row = one page for that player. Bold blue = the team's highest value that day. «—» = not checked in yet (left out of averages). Height and weight are the player's latest entries.",
+"파일이 준비됐습니다 · 한 번 더 누르면 공유 창이 열립니다": "The file is ready · tap once more to open the share sheet",
+"PDF를 저장했습니다": "PDF saved",
+"PDF를 저장하지 못했습니다": "Could not save the PDF",
+"PDF를 만들지 못했습니다": "Could not create the PDF",
+"PDF 만드는 중…": "Creating the PDF…",
+"PDF로 저장": "Save as PDF",
+"최근": "Recent"
 },{
 "컨디션 리포트{}": "Condition report{}",
 "{} · 선수가 IDP 에 직접 체크한 값": "{} · values players checked in their IDP",
 "입력 {} / {}명": "Entered {} / {}",
 "· 계정 연결 전 {}명": "· {} not linked",
-"{} · 선수가 IDP 에 직접 체크한 값 · 입력 {} / {}명{}": "{} · values players checked in their IDP · entered {} / {}{}"
+"{} · 선수가 IDP 에 직접 체크한 값 · 입력 {} / {}명{}": "{} · values players checked in their IDP · entered {} / {}{}",
+"{} 개인 PDF": "{} — player PDF",
+"컨디션 개인별{}{}": "Condition per player{}{}"
 },{});

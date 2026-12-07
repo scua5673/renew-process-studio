@@ -9,7 +9,7 @@
 <script src="storage.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="idp-profile-name.js"></script><script src="team-audience.js"></script>
 <script src="idp-evidence.js"></script>
 <script src="idp-recovery.js"></script>
-<script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.415"></script><script src="condition-report.js?v=3.415"></script>
+<script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.415"></script><script src="pdf-export.js"></script><script src="condition-report.js?v=3.415"></script>
 <link rel="stylesheet" href="idp-weekly-growth.css">
 <script src="idp-roster-refresh.js"></script>
 <script src="shared-view-observation.js"></script>
@@ -9752,8 +9752,8 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     var _crHd=wrap.querySelector('.wg-heading'); if(_crHd&&wrap.querySelector('.wg-legacy')&&!_crHd.querySelector('[data-sqd-report]')){ var _crB=document.createElement('button'); _crB.type='button'; _crB.className='btn'; _crB.setAttribute('data-sqd-report',''); _crB.textContent='컨디션 리포트'; _crHd.appendChild(_crB); }
     [].forEach.call(wrap.querySelectorAll('[data-sqd-report]'),function(_sqdRep){ _sqdRep.onclick=function(){
       var P={}; ((sqEvalData&&sqEvalData.positions)||[]).forEach(function(x){ P[x.id]=x.name; });
-      var tn=''; try{ tn=String((((JSON.parse(localStorage.getItem('scout_tool_v1')||'null')||{}).meta)||{}).teamName||'').trim(); }catch(e){ console.warn('팀 이름',e); }
-      PSCondReport.open(window,{day:_sqdDay(),team:tn,toast:gToast,rows:sqEvalPlayers().map(function(p){ var ln=sqLinkOfPlayer(p.id); return {p:p,pos:P[p.posId]||'',d:(ln&&ln.d&&ln.d.v===1)?ln.d:null}; })}); }; });
+      var tn='',G={},TM={}; try{ var S=JSON.parse(localStorage.getItem('scout_tool_v1')||'null')||{}; TM=S.meta||{}; tn=String(TM.teamName||'').trim(); (S.players||[]).forEach(function(x){ if(x&&x.grp)G[x.id]=x.grp; }); }catch(e){ console.warn('팀 이름',e); }
+      PSCondReport.open(window,{day:_sqdDay(),team:tn,toast:gToast,grpName:function(k){ return PSTeamAudience.label(k,TM); },rows:sqEvalPlayers().map(function(p){ var ln=sqLinkOfPlayer(p.id); return {p:p,pos:P[p.posId]||'',grp:G[p.id]||'',d:(ln&&ln.d&&ln.d.v===1)?ln.d:null}; })}); }; });
     try{ bindSqQA(); }catch(_){}   /* 2.409 — 공통질문 */
     [].forEach.call(wrap.querySelectorAll('[data-sqd-h]'),function(b){ b.onclick=function(){
       var uid=b.dataset.sqdH, k='day:'+_sqdDay(), rc=null;
