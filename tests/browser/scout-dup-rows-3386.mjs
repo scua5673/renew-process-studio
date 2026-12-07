@@ -45,7 +45,8 @@ try{
   /* 화면(메모리)의 후보 줄 */
   const mem=()=>frame.evaluate(()=>data.players.filter(p=>p.type==='target').map(p=>PSScoutStore.idOf(p)).sort());
   const memIds=()=>frame.evaluate(()=>data.players.filter(p=>p.type==='target').map(p=>p.id).sort());
-  const open=async cid=>{await scReady();await frame.evaluate(c=>scOpenCandidate(c),cid);await frame.locator('#plEditModal').waitFor({state:'visible'});const pid=await frame.evaluate(()=>editingPlayer);await frame.evaluate(()=>closePlayer());return pid;};
+  /* 준비 확인과 열기 사이에 동기화 회차가 끼면 앱은 열지 않고 알린다(scWarn) — 창이 안 뜨면 다시 준비를 기다려 한 번 더(같은 줄을 찾으므로 줄은 늘지 않는다) */
+  const open=async cid=>{for(let i=0;;i++){await scReady();await frame.evaluate(c=>scOpenCandidate(c),cid);try{await frame.locator('#plEditModal').waitFor({state:'visible',timeout:i<12?3000:45000});break;}catch(e){if(i>=12)throw e;}}const pid=await frame.evaluate(()=>editingPlayer);await frame.evaluate(()=>closePlayer());return pid;};
   await scReady();
   await frame.waitForFunction(n=>data.players.filter(p=>p.type==='target').length===n,SEEN.length);
 
@@ -100,10 +101,10 @@ try{
   // ④ 자리에 붙이기도 같은 길 — 화면 쪽 줄이 빠져 있어도 있던 줄을 옮긴다
   step='attach';
   await scReady();
-  await frame.evaluate(()=>{data.players=data.players.filter(p=>p.type!=='target');window.__scOpenAttach({id:'db:sc-2',nameKr:'오태양'});});
-  await frame.locator('#scAttachSheet .sas-pos').first().waitFor({state:'visible'});
-  await frame.locator('#scAttachSheet .sas-pos').first().click();
-  await frame.waitForFunction(()=>document.getElementById('scAttachSheet').hidden);
+  await frame.evaluate(()=>{data.players=data.players.filter(p=>p.type!=='target');});
+  for(let i=0;;i++){await scReady();await frame.evaluate(()=>window.__scOpenAttach({id:'db:sc-2',nameKr:'오태양'}));try{await frame.locator('#scAttachSheet .sas-pos').first().waitFor({state:'visible',timeout:i<12?3000:45000});break;}catch(e){if(i>=12)throw e;}}
+  /* 누르는 순간 «확인 중»이면 앱은 붙이지 않고 알린다(시트는 그대로) — 풀린 뒤 다시 누른다 */
+  for(let i=0;;i++){await scReady();await frame.locator('#scAttachSheet .sas-pos').first().click();try{await frame.waitForFunction(()=>document.getElementById('scAttachSheet').hidden,null,{timeout:i<12?3000:30000});break;}catch(e){if(i>=12)throw e;}}
   const placed=await frame.evaluate(()=>scStore().state.doc.players.filter(p=>PSScoutStore.idOf(p)==='db:sc-2').map(p=>({id:p.id,pos:!!p.posId})));
   assert.deepEqual(placed,[{id:'sc-2',pos:true}],'있던 줄에 자리가 붙는다 · 새 줄 없음');
   assert.deepEqual(await rows(),after);

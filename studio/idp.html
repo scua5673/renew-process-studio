@@ -9,7 +9,7 @@
 <script src="storage.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="idp-profile-name.js"></script><script src="team-audience.js"></script>
 <script src="idp-evidence.js"></script>
 <script src="idp-recovery.js"></script>
-<script src="idp-weekly-growth.js"></script>
+<script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.416"></script><script src="pdf-export.js"></script><script src="condition-report.js?v=3.416"></script>
 <link rel="stylesheet" href="idp-weekly-growth.css">
 <script src="idp-roster-refresh.js"></script>
 <script src="shared-view-observation.js"></script>
@@ -8361,6 +8361,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
         +'<button type="button" class="sqd-arw"'+(isToday?' disabled':'')+' data-sqd-go="1" aria-label="다음 날">›</button>'
         +(isToday?'':'<button type="button" class="sqd-now" data-sqd-now>오늘로</button>')
         +_seg
+        +'<button type="button" class="sqd-now" data-sqd-report>컨디션 리포트</button>'   /* 3.416 */
         +'<span class="sqd-cnt">'+wroteN+'명 적음 <u>· 계정 연결 '+accLinkedN+' / 전체 '+rows.length+'</u></span></div>';
       /* ══ 2.803 · 폰(사용자 «팀 운영 › IDP 에서 선수들이 쓴 걸 더 잘 보고 싶어 · 모바일») ══
          920px 표 대신 선수당 한 장: 번호·이름·그 날 칩·❤·› 한 줄, 아래에 초점 한 줄과 **한 마디 전문**(줄바꿈 그대로). 정렬·데이터·핸들러(data-sqd-h·data-sqd-doc)는 표와 같다.
@@ -9746,6 +9747,13 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
       if(c>t0)c=t0;                                   /* 앞날은 없다 — 아직 안 온 날엔 기록도 없다 */
       sqTdDay=(ymd(c)===ymd(t0))?'':ymd(c); sqTdAuto=false; render(); }; });   /* 2.616 — 코치가 고르면 자동 물러남 해제 */
     var _sqdNow=wrap.querySelector('[data-sqd-now]'); if(_sqdNow)_sqdNow.onclick=function(){ sqTdDay=''; sqTdAuto=false; render(); };
+    /* 3.416 — 컨디션 리포트(condition-report.js): 그 날 선수 입력을 표 · 요약 · A4 로. 읽기만 */
+    /* 표는 «일간·주간 기록» 안에 접혀 있다 — 단추는 첫 화면 머리(.wg-heading)에도 하나 */
+    var _crHd=wrap.querySelector('.wg-heading'); if(_crHd&&wrap.querySelector('.wg-legacy')&&!_crHd.querySelector('[data-sqd-report]')){ var _crB=document.createElement('button'); _crB.type='button'; _crB.className='btn'; _crB.setAttribute('data-sqd-report',''); _crB.textContent='컨디션 리포트'; _crHd.appendChild(_crB); }
+    [].forEach.call(wrap.querySelectorAll('[data-sqd-report]'),function(_sqdRep){ _sqdRep.onclick=function(){
+      var P={}; ((sqEvalData&&sqEvalData.positions)||[]).forEach(function(x){ P[x.id]=x.name; });
+      var tn='',G={},TM={}; try{ var S=JSON.parse(localStorage.getItem('scout_tool_v1')||'null')||{}; TM=S.meta||{}; tn=String(TM.teamName||'').trim(); (S.players||[]).forEach(function(x){ if(x&&x.grp)G[x.id]=x.grp; }); }catch(e){ console.warn('팀 이름',e); }
+      PSCondReport.open(window,{day:_sqdDay(),team:tn,toast:gToast,grpName:function(k){ return PSTeamAudience.label(k,TM); },rows:sqEvalPlayers().map(function(p){ var ln=sqLinkOfPlayer(p.id); return {p:p,pos:P[p.posId]||'',grp:G[p.id]||'',d:(ln&&ln.d&&ln.d.v===1)?ln.d:null}; })}); }; });
     try{ bindSqQA(); }catch(_){}   /* 2.409 — 공통질문 */
     [].forEach.call(wrap.querySelectorAll('[data-sqd-h]'),function(b){ b.onclick=function(){
       var uid=b.dataset.sqdH, k='day:'+_sqdDay(), rc=null;
@@ -13208,7 +13216,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
           try{
             var _wed=(calAnchor.getDay()===3);
             var _thisWk=(ymd(mondayOf(calAnchor))===ymd(mondayOf(new Date())));
-            if(_wed&&_thisWk)h+=rMeasureCard();
+            if(_isTodayDay||(_wed&&_thisWk))h+=rMeasureCard();   /* 3.416 — 오늘이면 늘(내 몸 카드) */
           }catch(_){}
         })();
         if(_todaySimple)h+='</div></div>';   /* 2.979 — 두 칸 닫기 */
@@ -14350,39 +14358,17 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     for(var i=rs.length-2;i>=0;i--){ if((new Date(last.wk)-new Date(rs[i].wk))/864e5>=60){ base=rs[i]; break; } }
     if(!base)return null; var days=(new Date(last.wk)-new Date(base.wk))/864e5;
     return Math.round((last.h-base.h)/days*365*10)/10; }
+  /* 3.416 — «내 몸»(idp-body.js): 한 번 적으면 고칠 때까지 유지 · 목표 키 · 몸무게. 적는 자리는 예전 그대로 doc.growth[이번 주] */
   function rMeasureCard(){
     if(ro())return '';
-    var today=new Date(); today.setHours(0,0,0,0); var wk=ymd(mondayOf(today));
-    var rec=(doc.growth||{})[wk]||null, rate=growthRate();
-    var rs=growthRecs().filter(function(r){return r.h||r.w;}), prev=null;
-    for(var i=rs.length-1;i>=0;i--){ if(rs[i].wk<wk){ prev=rs[i]; break; } }
+    var t=new Date(); t.setHours(0,0,0,0); var wk=ymd(mondayOf(t)), rate=growthRate();
     var rateTx=(rate!=null)?('성장 '+(rate>0?'+':'')+rate+'cm/년'+(rate>=8?' <b class="ms-spurt">급성장기</b>':'')):'';
-    if(rec&&rec.h&&rec.w)   /* 둘 다 채우면 확인 한 줄로 접힘 */
-      return '<div class="td-wkline ms-line"><b>이번 주 측정 ✓</b><span class="sep">·</span><span>'+rec.h+'cm · '+rec.w+'kg</span>'+(rateTx?'<span class="sep">·</span><span>'+rateTx+'</span>':'')+'</div>';
-    if(doc.growthSkip&&doc.growthSkip[wk])return '';
-    var dHTML=function(cur,pv,unit){ if(cur==null||pv==null)return ''; var d2=Math.round((cur-pv)*10)/10; return d2?('<span style="color:'+(d2>0?'var(--blue,#3a6df0)':'var(--text-3)')+'">'+(d2>0?'+':'')+d2+unit+'</span>'):'<span style="color:var(--text-3)">이전과 같음</span>'; };
-    return '<section class="card td-card ms-card"><div class="td-top"><b>이번 주 측정</b><span>키·몸무게 · 주 1회</span><span class="sp"></span><span class="td-pill">10초</span></div>'
-      +'<div class="td-body"><div class="q-body">'
-      +'<div class="q-half"><div class="q-lbl"><label for="msH">키</label><span id="msHd" class="w-delta">'+dHTML(rec&&rec.h,prev&&prev.h,'cm')+'</span></div><div class="w-row"><input id="msH" type="number" inputmode="decimal" step="0.1" min="100" max="220" value="'+((rec&&rec.h)||'')+'" placeholder="'+((prev&&prev.h)||'000.0')+'"><span>cm</span></div></div>'
-      +'<div class="q-half"><div class="q-lbl"><label for="msW">몸무게</label><span id="msWd" class="w-delta">'+dHTML(rec&&rec.w,prev&&prev.w,'kg')+'</span></div><div class="w-row"><input id="msW" type="number" inputmode="decimal" step="0.1" min="20" max="150" value="'+((rec&&rec.w)||'')+'" placeholder="'+((prev&&prev.w)||'00.0')+'"><span>kg</span></div></div>'
-      +'</div>'+(rateTx?'<div class="td-lb" style="margin-top:8px">'+rateTx+''+'</div>':'')
-      +'<div class="td-foot" style="justify-content:flex-end"><button type="button" class="td-skip" data-ms-skip>이번 주는 건너뛰기</button></div></div></section>';
+    return PSIdpBody.card(doc,{today:ymd(t),wk:wk,rateTx:rateTx,skip:!!(doc.growthSkip&&doc.growthSkip[wk])});
   }
   function bindMeasureCard(){
-    var card=wrap.querySelector('.ms-card'); if(!card||ro())return;
-    if(card.__msBound)return; card.__msBound=1;   /* 2.467 — 두 경로(bindCal 공통 + 프로필 탭 13235)가 부를 수 있다 — 같은 카드에 한 번만 */
-    var today=new Date(); today.setHours(0,0,0,0); var wk=ymd(mondayOf(today));
-    var saveMs=function(){ var hI=document.getElementById('msH'), wI=document.getElementById('msW');
-      var hv=(hI&&hI.value)?Math.round(+hI.value*10)/10:null, wv=(wI&&wI.value)?Math.round(+wI.value*10)/10:null;
-      if(hv==null&&wv==null)return;
-      doc.growth=doc.growth||{}; var o=doc.growth[wk]||{}; if(hv!=null)o.h=hv; if(wv!=null)o.w=wv; o.at=Date.now(); doc.growth[wk]=o;
-      if(wv!=null)setLog(today,{w:wv}); else save();   /* setLog 가 save 까지 — 몸무게는 일지 추세와 한 몸 */
-      psAct('a_measure');
-      if(o.h&&o.w){ gToast('이번 주 측정 완료'); render(); }   /* 둘 다 차면 접힘 — 하나만이면 재렌더 없이 이어서 입력 */
-    };
-    ['msH','msW'].forEach(function(id){ var el=document.getElementById(id); if(!el)return;
-      el.addEventListener('change',saveMs); el.addEventListener('keydown',function(e){ if(e.key==='Enter')el.blur(); }); });
-    var sk=card.querySelector('[data-ms-skip]'); if(sk)sk.onclick=function(){ doc.growthSkip=doc.growthSkip||{}; doc.growthSkip[wk]=1; save(); render(); };
+    if(ro())return;
+    var t=new Date(); t.setHours(0,0,0,0);
+    PSIdpBody.bind(wrap,{doc:function(){return doc;},wk:ymd(mondayOf(t)),today:t,save:save,setLog:setLog,render:render,toast:gToast,act:psAct});
   }
   /* ══ 2.489 · 선수 90초 문 — 두 리듬 카드(이번 주 나는 · 주간 회고) ══════════════
      저장은 전부 기존 필드(qgoal.goals[].sc[주] · doc.weekly[주]) — 새 어휘 없음. 목표 탭의 같은 점(qg-dot)과
