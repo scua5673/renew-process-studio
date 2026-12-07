@@ -749,3 +749,62 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "언제": "When",
 "성공": "Success"
 },{},{});
+/* 3.415 — 컨디션 리포트(condition-report.js) */
+(function(w,D,T,C){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
+})(window,{
+"6시간↓": "Under 6 h",
+"6~7시간": "6–7 h",
+"7~8시간": "7–8 h",
+"8~9시간": "8–9 h",
+"9시간↑": "Over 9 h",
+"최악": "Worst",
+"안 좋음": "Poor",
+"괜찮음": "OK",
+"좋음": "Good",
+"개인운동": "Individual work",
+"수면 7시간 미만": "Sleep under 7 h",
+"컨디션 «안 좋음» 이하": "Condition «Poor» or lower",
+"아픈 곳을 표시함": "Marked a sore spot",
+"느낀 강도 9 이상": "Felt intensity 9 or higher",
+"아직 체크 전": "Not checked yet",
+"참여": "Attendance",
+"수면": "Sleep",
+"컨디션": "Condition",
+"아픈 곳": "Sore spot",
+"체중": "Weight",
+"한 줄 메모": "One-line note",
+"컨디션 리포트": "Condition report",
+"컨디션 기록": "Condition log",
+"선수 개인 입력": "Player entries",
+"계정 연결 전": "Account not linked",
+"팀 평균": "Team average",
+"컨디션 일별 리포트": "Daily condition report",
+"평균 수면": "Average sleep",
+"느낀 강도(RPE)": "Felt intensity (RPE)",
+"아픈 곳 표시": "Sore spots marked",
+"어젯밤 몇 시간 잤나": "Hours slept last night",
+"몸은 어때": "How the body feels",
+"느낀 강도 (RPE)": "Felt intensity (RPE)",
+"오늘 얼마나 힘들었나": "How hard today felt",
+"포지션별 요약": "By position",
+"입력": "Entered",
+"느낀 강도": "Felt intensity",
+"평균 키": "Average height",
+"평균 체중": "Average weight",
+"살펴볼 선수": "Players to look at",
+"적힌 사실만": "entered facts only",
+"수면은 선수가 고른 구간의 가운데 값으로 평균을 냅니다. 체크하지 않은 선수는 평균에서 제외. 좋고 나쁨을 가르는 점수가 아닙니다.": "Sleep is averaged from the midpoint of the range each player picked. Players who have not checked in are left out. This is not a good-or-bad score.",
+"키 (cm)": "Height (cm)",
+"체중 (kg)": "Weight (kg)",
+"머리글을 누르면 정렬됩니다. 파란 굵은 글씨 = 그날 팀에서 가장 높은 값. «—» = 아직 체크하지 않음(평균 제외). 키 · 체중은 선수가 마지막으로 적은 값입니다.": "Tap a heading to sort. Bold blue = the team's highest value that day. «—» = not checked yet (left out of averages). Height and weight are the last values the player entered.",
+"수면은 선수가 고른 구간(6시간↓ · 6~7 · 7~8 · 8~9 · 9시간↑)의 가운데 값으로 평균을 냅니다. 좋고 나쁨을 가르는 점수가 아닙니다.": "Sleep is averaged from the midpoint of the range each player picked (under 6 · 6–7 · 7–8 · 8–9 · over 9 h). This is not a good-or-bad score.",
+"리포트 그림을 만들지 못했습니다": "Could not create the report image"
+},{
+"컨디션 리포트{}": "Condition report{}",
+"{} · 선수가 IDP 에 직접 체크한 값": "{} · values players checked in their IDP",
+"입력 {} / {}명": "Entered {} / {}",
+"· 계정 연결 전 {}명": "· {} not linked",
+"{} · 선수가 IDP 에 직접 체크한 값 · 입력 {} / {}명{}": "{} · values players checked in their IDP · entered {} / {}{}"
+},{});
