@@ -26,6 +26,16 @@ test('같은 원문·같은 판본이 세 번 거부되면 멈춘다(두 번은 
   assert.equal(h.api.rejectHoldCheck('process_coach_v1','A',5),true);
   assert.equal(h.api.rejectHoldCheck('process_coach_v1','A','5'),true,'판본이 문자열이어도 같은 판본');
 });
+test('3.413 — 서버에 줄이 없는 채(판본 없음) 같은 원문이 세 번 거부돼도 멈춘다 · 줄이 생기거나 고치면 다시',()=>{
+  const h=harness();
+  h.api.rejectNote('cs_team_matches_v1','h:A',null);h.api.rejectNote('cs_team_matches_v1','h:A',null);
+  assert.equal(h.api.rejectHoldCheck('cs_team_matches_v1','A',null),false);
+  h.api.rejectNote('cs_team_matches_v1','h:A',null);
+  assert.equal(h.api.rejectHoldCheck('cs_team_matches_v1','A',null),true);
+  assert.equal(h.api.rejectHoldCheck('cs_team_matches_v1','A',7),false,'다른 기기가 줄을 만들었다');
+  assert.equal(h.api.rejectHoldCheck('cs_team_matches_v1','B',null),false,'원문을 고쳤다');
+  assert.equal(harness().api.rejectHoldCheck('cs_team_matches_v1','A',null),false,'거부 기록이 없으면 보낸다');
+});
 test('새로 고치면(원문이 바뀌면) 다시 시도한다',()=>{
   const h=harness();for(let i=0;i<3;i++)h.api.rejectNote('cs_team_matches_v1','h:A',5);
   assert.equal(h.api.rejectHoldCheck('cs_team_matches_v1','B',5),false);
