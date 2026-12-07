@@ -106,7 +106,7 @@ suites.boardperf.push('xss-synced-docs-team');   /* 3.272 — 명단 · 경기 �
 suites.boardperf.push('depth-panel-reorder-3273');   /* 3.273 — «선택한 포지션» 목록에서 끌어 순서 · 이름을 누르면 프로필 바로 */
 suites.entry.push('oauth-callback-gate');   /* 3.272 — 남이 만든 #access_token 링크로는 로그인되지 않는다 · 단추로 시작한 로그인 · 초대 링크 · 다른 창 콜백 · 관리자 화면은 그대로 */
 suites.entry.push('logout-direct-pages');   /* 3.272 — 로그아웃한 기기에서 팀 화면을 주소로 바로 열어도 자료를 그리지 않는다(data-lock-guard.js) */
-suites.boardperf.push('idp-recovery','squad-depth-drag','idp-update-reload','roster-season');   /* 12/7 — 웹킷 idp 묶음이 20분 한도에 닿아(19.5분 · 취소 두 번) 긴 넷을 boardperf(웹킷 11분)로 */
+suites.boardperf.push('squad-depth-drag','idp-update-reload');suites.idp.push('idp-recovery','roster-season');   /* 12/7 — 웹킷 idp 묶음이 20분 한도에 닿아(19.5분 · 취소 두 번) 긴 둘을 boardperf 로(넷을 옮기니 boardperf 가 18분 · idp 10분 — 둘만) */
 /* roster-season:   /* 시즌별 선수단 — 새 시즌 시작 · 되돌리기 · 지난 시즌 · 졸업생 · 선수별 행은 살아 있다 */
 suites.idp.push('roster-season-scout');   /* 미리 만든 시즌 · 예상 명단 · 스카우팅 후보를 시즌에 담기 · 새 시즌에 넘기기 · 되돌리기 */
 suites.idp.push('roster-inline-edit-3354');   /* 3.354 — 명단 조별 묶음 · 조/학년 칸 고르개(신입생) · 줄 «⋯» 프로필 수정 · 졸업 처리 */
