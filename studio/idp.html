@@ -9,7 +9,7 @@
 <script src="storage.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="idp-profile-name.js"></script><script src="team-audience.js"></script>
 <script src="idp-evidence.js"></script>
 <script src="idp-recovery.js"></script>
-<script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.415"></script><script src="pdf-export.js"></script><script src="condition-report.js?v=3.415"></script>
+<script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.416"></script><script src="pdf-export.js"></script><script src="condition-report.js?v=3.416"></script>
 <link rel="stylesheet" href="idp-weekly-growth.css">
 <script src="idp-roster-refresh.js"></script>
 <script src="shared-view-observation.js"></script>
@@ -8361,7 +8361,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
         +'<button type="button" class="sqd-arw"'+(isToday?' disabled':'')+' data-sqd-go="1" aria-label="다음 날">›</button>'
         +(isToday?'':'<button type="button" class="sqd-now" data-sqd-now>오늘로</button>')
         +_seg
-        +'<button type="button" class="sqd-now" data-sqd-report>컨디션 리포트</button>'   /* 3.415 */
+        +'<button type="button" class="sqd-now" data-sqd-report>컨디션 리포트</button>'   /* 3.416 */
         +'<span class="sqd-cnt">'+wroteN+'명 적음 <u>· 계정 연결 '+accLinkedN+' / 전체 '+rows.length+'</u></span></div>';
       /* ══ 2.803 · 폰(사용자 «팀 운영 › IDP 에서 선수들이 쓴 걸 더 잘 보고 싶어 · 모바일») ══
          920px 표 대신 선수당 한 장: 번호·이름·그 날 칩·❤·› 한 줄, 아래에 초점 한 줄과 **한 마디 전문**(줄바꿈 그대로). 정렬·데이터·핸들러(data-sqd-h·data-sqd-doc)는 표와 같다.
@@ -9747,7 +9747,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
       if(c>t0)c=t0;                                   /* 앞날은 없다 — 아직 안 온 날엔 기록도 없다 */
       sqTdDay=(ymd(c)===ymd(t0))?'':ymd(c); sqTdAuto=false; render(); }; });   /* 2.616 — 코치가 고르면 자동 물러남 해제 */
     var _sqdNow=wrap.querySelector('[data-sqd-now]'); if(_sqdNow)_sqdNow.onclick=function(){ sqTdDay=''; sqTdAuto=false; render(); };
-    /* 3.415 — 컨디션 리포트(condition-report.js): 그 날 선수 입력을 표 · 요약 · A4 로. 읽기만 */
+    /* 3.416 — 컨디션 리포트(condition-report.js): 그 날 선수 입력을 표 · 요약 · A4 로. 읽기만 */
     /* 표는 «일간·주간 기록» 안에 접혀 있다 — 단추는 첫 화면 머리(.wg-heading)에도 하나 */
     var _crHd=wrap.querySelector('.wg-heading'); if(_crHd&&wrap.querySelector('.wg-legacy')&&!_crHd.querySelector('[data-sqd-report]')){ var _crB=document.createElement('button'); _crB.type='button'; _crB.className='btn'; _crB.setAttribute('data-sqd-report',''); _crB.textContent='컨디션 리포트'; _crHd.appendChild(_crB); }
     [].forEach.call(wrap.querySelectorAll('[data-sqd-report]'),function(_sqdRep){ _sqdRep.onclick=function(){
@@ -13216,7 +13216,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
           try{
             var _wed=(calAnchor.getDay()===3);
             var _thisWk=(ymd(mondayOf(calAnchor))===ymd(mondayOf(new Date())));
-            if(_isTodayDay||(_wed&&_thisWk))h+=rMeasureCard();   /* 3.415 — 오늘이면 늘(내 몸 카드) */
+            if(_isTodayDay||(_wed&&_thisWk))h+=rMeasureCard();   /* 3.416 — 오늘이면 늘(내 몸 카드) */
           }catch(_){}
         })();
         if(_todaySimple)h+='</div></div>';   /* 2.979 — 두 칸 닫기 */
@@ -14358,7 +14358,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     for(var i=rs.length-2;i>=0;i--){ if((new Date(last.wk)-new Date(rs[i].wk))/864e5>=60){ base=rs[i]; break; } }
     if(!base)return null; var days=(new Date(last.wk)-new Date(base.wk))/864e5;
     return Math.round((last.h-base.h)/days*365*10)/10; }
-  /* 3.415 — «내 몸»(idp-body.js): 한 번 적으면 고칠 때까지 유지 · 목표 키 · 몸무게. 적는 자리는 예전 그대로 doc.growth[이번 주] */
+  /* 3.416 — «내 몸»(idp-body.js): 한 번 적으면 고칠 때까지 유지 · 목표 키 · 몸무게. 적는 자리는 예전 그대로 doc.growth[이번 주] */
   function rMeasureCard(){
     if(ro())return '';
     var t=new Date(); t.setHours(0,0,0,0); var wk=ymd(mondayOf(t)), rate=growthRate();

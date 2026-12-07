@@ -8886,7 +8886,7 @@ window.__psSaveShortcut=function(){ try{
   boardSaveOne();   /* 3.077 — 단추와 같은 «저장» */
 }catch(e){ try{console.warn("save shortcut",e);}catch(_){} } };
 function boardSaveLive(){
-  if(window.__psThumbCapturing||window.__psPreviewRefreshing)return;
+  if(window.__psBoardColorPreview||window.__psThumbCapturing||window.__psPreviewRefreshing)return;
   try{ kitPropagateIfChanged(); }catch(_){}   /* 2.975 — 유니폼을 바꿨으면 모든 장면·페이지에 */
   if(_vaultBoardContext||_vaultBoardRestoring)return;
   if(_bliveApplying)return;
@@ -15556,10 +15556,8 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
       setCat(p.dataset.cat);});
     const wheel=$("teamWheel");
     if(wheel){let _ub=null;
-      const live=e=>{if(e)e.stopPropagation();if(!TEAMS.includes(benchCat))return;
-        if(_ub===null)_ub=_boardHistoryEntry();state.teamColors[benchCat]=wheel.value;refreshColors();};   /* 2.975 — 옛 판(맨 스냅)이면 ⌘Z 가 다른 장면 판을 지금 장면에 올렸다 */
-      const commit=()=>{if(_ub!==null){try{undoStack.push(_ub);if(undoStack.length>50)undoStack.shift();}catch(_){}_ub=null;}};
-      wheel.oninput=live;wheel.onchange=e=>{live(e);commit();};wheel.onblur=commit;wheel.onclick=e=>e.stopPropagation();}
+      PSBoardColorInput.bind(wheel,function(){if(TEAMS.includes(benchCat)&&_ub===null)_ub=_boardHistoryEntry();},function(hex){if(!TEAMS.includes(benchCat))return;state.teamColors[benchCat]=hex;syncTeamDots();PSBoardColorInput.paintTeam(benchCat,false);},function(){if(!TEAMS.includes(benchCat))return;if(_ub!==null){undoStack.push(_ub);if(undoStack.length>50)undoStack.shift();_ub=null;}renderTokens();renderBench();renderAnalysis();});
+      wheel.onclick=e=>e.stopPropagation();}
     const rst=$("teamReset");
     if(rst)rst.onclick=e=>{e.stopPropagation();if(!TEAMS.includes(benchCat))return;if(state.teamColors[benchCat]){pushUndo();delete state.teamColors[benchCat];}refreshColors();};
     bc.querySelectorAll(".catpill[data-cat='equip']").forEach(p=>p.onclick=()=>setCat("equip"));
@@ -15592,7 +15590,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     if(styleBtn)styleBtn.onclick=function(e){e.stopPropagation();if(pop&&pop.classList.contains("on"))closeStyle();else openStyle();};
     if(closeBtn)closeBtn.onclick=closeStyle;
     if(pop)pop.addEventListener("pointerdown",function(e){e.stopPropagation();});
-    function bindColor(inp,setter){if(!inp)return;inp.addEventListener("input",function(){setter(benchCat,inp.value);styleSync();syncTeamDots();});}
+    function bindColor(inp,setter){if(!inp)return;PSBoardColorInput.bindKitColor(inp,()=>benchCat,()=>G(),setter,()=>{if(TEAMS.includes(benchCat))pushUndo();},()=>{styleSync();syncTeamDots();renderTokens();renderBench();renderAnalysis();});}
     bindColor(main,setMainF);bindColor(accent,setAccentF);bindColor(stroke,setStrokeF);bindColor(txtIn,setTxtF);
     if(patterns)patterns.addEventListener("click",function(e){var b=e.target.closest("button[data-pattern]");if(!b)return;setPatF(benchCat,b.dataset.pattern);styleSync();syncTeamDots();});
     if(resetAll)resetAll.onclick=function(){ if(G()){ window.__setGkMain(benchCat,GK_DEF[benchCat]||GK_COLOR);window.__setGkAccent(benchCat,"#ffffff");window.__setGkPat(benchCat,"solid");window.__setGkStroke(benchCat,"auto");window.__setGkTxt(benchCat,"auto"); } else { window.__setTeamMain(benchCat,TEAMDEF[benchCat]);window.__setTeamAccent(benchCat,"#ffffff");window.__setTeamPat(benchCat,"solid");window.__setTeamStroke(benchCat,"auto");window.__setTeamTxt(benchCat,"auto"); } styleSync();syncTeamDots();};
@@ -15610,7 +15608,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     function setEqCol(v){equipColor=v||null;dots.forEach(d=>d.classList.toggle("on",(d.dataset.col||"")===(equipColor||"")));renderBench();syncEqColorTrigger();}
     dots.forEach(d=>d.onclick=e=>{e.stopPropagation();setEqCol(d.dataset.col);});
     const wh=document.getElementById("eqColWheel");
-    if(wh){wh.oninput=e=>{e.stopPropagation();equipColor=wh.value;dots.forEach(d=>d.classList.remove("on"));renderBench();syncEqColorTrigger();};wh.onclick=e=>e.stopPropagation();}
+    if(wh){PSBoardColorInput.bind(wh,null,hex=>{equipColor=hex;dots.forEach(d=>d.classList.remove("on"));syncEqColorTrigger();},()=>{renderBench();syncEqColorTrigger();});wh.onclick=e=>e.stopPropagation();}
   })();
   $("allUp").onclick=()=>scaleAll(1.15);$("allDown").onclick=()=>scaleAll(1/1.15);
   if($("allReset"))$("allReset").onclick=resetTokenSize;
@@ -17241,12 +17239,13 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 
   // ---------- custom pitch color ----------
   function beginPitchColor(){_viewUndoOnce();if(state.pitchImg)window.__clearPitchImg();}
-  function previewPitchColor(color){window.__psPitchPreviewOnly=true;try{applyCustom(color,true);}finally{window.__psPitchPreviewOnly=false;}PSBoardColorInput.syncPitch3d();_viewScenesSoon("pitch","피치 색을");}
+  function previewPitchColor(color){PSBoardColorInput.previewPitch(color);}
   function commitPitchColor(color,changed){
     var same=document.documentElement.dataset.pitch==="custom"&&String(document.documentElement.style.getPropertyValue("--pitchbg")||"").trim().toLowerCase()===String(color).toLowerCase();
     if(!changed&&same)return;
     if(!changed){beginPitchColor();previewPitchColor(color);}
-    renderTokens();renderDrawings();updateDelUI();
+    PSBoardColorInput.clearPitchPreview();
+    var wasPreview=window.__psBoardColorPreview;window.__psBoardColorPreview=true;try{applyCustom(color,true);}finally{window.__psBoardColorPreview=wasPreview;}
     PSBoardColorInput.syncPitch3d(true);
     lsSet("cs_pitch_custom",color);lsSet("cs_pitch_set","1");
     var pc=document.getElementById("pitchCustomColor"),pp=document.getElementById("pitchColPick");if(pc)pc.value=color;if(pp)pp.value=color;
@@ -17265,7 +17264,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     s.setProperty("--grid",grid);
     s.setProperty("--zone",grid);
     try{window.__syncPitchSeg();}catch(_){}
-    try{buildPitch();renderTokens();if(!window.__psPitchPreviewOnly){renderDrawings();updateDelUI();}}catch(e){}
+    try{buildPitch();renderTokens();renderDrawings();updateDelUI();}catch(e){}
     if(!_silent){try{boardSaveLive();}catch(_){}try{_viewScenesSoon("pitch","피치 색을");}catch(_){}}   // 현재 보드에만 저장(전역 X) · 2.982 — 이 애니메이션의 장면들에도(끌기를 멈춘 뒤 한 번)
   }
   function clearCustom(){

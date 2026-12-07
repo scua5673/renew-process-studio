@@ -156,7 +156,7 @@ try{
   assert.deepEqual((await keysOf()).theme,['white','white','white']);
   // 색상 고르개: 끄는 동안 input 이 줄줄이 와도 ⌘Z 한 걸음 · 멈춘 뒤 모든 장면에
   const u1=await f.evaluate(()=>undoStack.length);
-  await f.evaluate(async()=>{const p=document.getElementById('pitchColPick');for(const c of ['#225533','#226644','#2a7755']){p.value=c;p.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,60));}});
+  await f.evaluate(async()=>{const p=document.getElementById('pitchColPick');for(const c of ['#225533','#226644','#2a7755']){p.value=c;p.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,60));}p.dispatchEvent(new Event('change',{bubbles:true}));});
   await page.waitForTimeout(700);
   const col=await f.evaluate(()=>({custom:anim.frames.map(x=>x.snap.pitchCustom||null),theme:anim.frames.map(x=>x.snap.pitchTheme||''),undo:undoStack.length}));
   assert.deepEqual(col.custom,['#2a7755','#2a7755','#2a7755'],'the colour that was settled on reaches every scene');assert.deepEqual(col.theme,['custom','custom','custom']);
