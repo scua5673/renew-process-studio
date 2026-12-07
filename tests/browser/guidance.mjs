@@ -82,7 +82,7 @@ try{
     await page.keyboard.press('Home');assert.equal(await page.locator('#gearPop').getAttribute('data-gp-on'),'device');
     await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('#gearPop').getAttribute('data-gp-on'),'help');
     const panel=await expectPanelFits(page,spec.name),parentUrl=page.url(),documents=[];
-    assert.equal(await page.locator('#gearPop .gp-help-link:visible').count(),6);
+    assert.equal(await page.locator('#gearPop .gp-help-link:visible').count(),7);
     await page.screenshot({path:path.join(out,spec.name+'-help-tab.png')});
     for(const [id,name,url] of links){
       const link=page.locator('#'+id);assert.equal(await link.evaluate(el=>el.tagName),'A');assert.equal(await link.getAttribute('target'),'_blank');assert.match(await link.getAttribute('rel'),/noopener/);assert.equal(new URL(await link.getAttribute('href'),base).href,base+url);

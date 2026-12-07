@@ -1377,6 +1377,7 @@ window.psFailAlert=function(lead,e,stage){
         <div class="gp-section-title">도움말·도구</div>
         <div class="gp-row"><span class="gp-lb">오류 제보</span><span style="font-size:12px;color:var(--dim)"></span><button type="button" id="psSupportSettingsOpen" class="btn">열기</button></div>
         <p id="psHelpIntro" class="gp-help-intro" style="margin:0"></p>
+        <a id="videoGuideOpen" class="gp-help-link" href="/start/videos.html" target="_blank" rel="noopener noreferrer" aria-label="영상으로 배우기 — 새 탭에서 열기"><span><b>영상으로 배우기</b><small>30초 영상 15편 · 보드와 팀 운영</small></span><span class="gp-help-new" aria-hidden="true">↗</span></a>
         <a id="guideOpen" class="gp-help-link" href="/guide/quick.html?lang=ko" target="_blank" rel="noopener noreferrer" aria-label="앱 사용법 — 새 탭에서 열기"><span><b>앱 사용법</b><small>주요 메뉴와 저장·공유 · 6개 언어</small></span><span class="gp-help-new" aria-hidden="true">↗</span></a>
         <a id="fullGuideOpen" class="gp-help-link" href="/guide/index.html" target="_blank" rel="noopener noreferrer" aria-label="전체 사용 설명서 — 새 탭에서 열기"><span><b>전체 사용 설명서</b><small>보드·훈련·팀·선수 기능을 자세히</small></span><span class="gp-help-new" aria-hidden="true">↗</span></a>
         <a id="teamGuideOpen" class="gp-help-link" href="/guide/team.html" target="_blank" rel="noopener noreferrer" aria-label="팀 운영 안내 — 새 탭에서 열기"><span><b>팀 운영 안내</b><small>멤버 초대부터 일정·경기·선수 성장까지</small></span><span class="gp-help-new" aria-hidden="true">↗</span></a>
@@ -1539,7 +1540,7 @@ window.psFailAlert=function(lead,e,stage){
     (function(){
       var p=document.getElementById('gearPop');if(!p||p.classList.contains('gp-tabbed'))return;
       var rowOf=function(id){var e=document.getElementById(id);return e?(e.closest('.gp-row')||e):null;};
-      var map={general:['langSw','themeSw','psSupportSettingsOpen'],help:['psHelpIntro','guideOpen','fullGuideOpen','teamGuideOpen','idpGuideOpen','loginGuideOpen','installGuideOpen'],data:['psPushNow','psBulkPull','psSnapOpen','bkup'],device:['psPwaStatus','psPadScaleSw','psStorageOptimize','psHardReload','psBuildTag']};   /* 2.732 — 화면 판은 기기가 정하므로 laySw 행은 사용자 설정 탭에서 제외 */
+      var map={general:['langSw','themeSw','psSupportSettingsOpen'],help:['psHelpIntro','videoGuideOpen','guideOpen','fullGuideOpen','teamGuideOpen','idpGuideOpen','loginGuideOpen','installGuideOpen'],data:['psPushNow','psBulkPull','psSnapOpen','bkup'],device:['psPwaStatus','psPadScaleSw','psStorageOptimize','psHardReload','psBuildTag']};   /* 2.732 — 화면 판은 기기가 정하므로 laySw 행은 사용자 설정 탭에서 제외 */
       Object.keys(map).forEach(function(t){map[t].forEach(function(id){var r=rowOf(id);if(r)r.setAttribute('data-gp-tab',t);});});
       /* 순서: 데이터 탭은 동기화 → 자동 백업 → 파일 (파일은 가끔 쓰는 것) */
       try{var fileRow=rowOf('bkup'),snapRow=rowOf('psSnapOpen');if(fileRow&&snapRow&&snapRow.parentNode===fileRow.parentNode)snapRow.after(fileRow);}catch(_){}
