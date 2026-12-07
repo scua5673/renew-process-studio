@@ -45,7 +45,7 @@ test('release-guard — 같은 판 · 다른 파일이면 멈춘다, 판을 올�
 function swHarness({manifest,oldBodies,changed=[]}){
   const store=new Map(), fetched=[];
   const mk=name=>{ if(!store.has(name))store.set(name,new Map()); const m=store.get(name);
-    return {match:async p=>{ const r=m.get(typeof p==='string'?p:p.url); return r?r.clone():undefined; },put:async(p,r)=>{ m.set(typeof p==='string'?p:p.url,r); },keys:async()=>[...m.keys()].map(u=>({url:u})),delete:async p=>m.delete(p)}; };
+    return {match:async p=>{ const r=m.get(typeof p==='string'?p:p.url); return r?r.clone():undefined; },put:async(p,r)=>{ const body=await r.arrayBuffer();m.set(typeof p==='string'?p:p.url,new Response(body,{status:r.status,statusText:r.statusText,headers:r.headers})); },keys:async()=>[...m.keys()].map(u=>({url:u})),delete:async p=>m.delete(p)}; };
   const caches={open:async n=>mk(n),keys:async()=>[...store.keys()],delete:async n=>store.delete(n)};
   if(oldBodies){ const c=mk('process-3.050'); for(const [p,b] of Object.entries(oldBodies))store.get('process-3.050').set(p,new Response(b)); }
   const body=p=>changed.includes(p)?'new:'+p:'old:'+p;
