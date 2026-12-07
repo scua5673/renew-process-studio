@@ -60,6 +60,19 @@ test('2.914 — a refusal is recorded with the local fingerprint and the unchang
   await assert.rejects(h.run({_rh:'local-hash'}));
   assert.deepEqual(notes,[[KEY,'local-hash',5]]);
 });
+/* 3.413 — 운영 실측(12/7 · 7일 613건 · 8명): 서버 1644 가드가 새 경기 문서의 INSERT 를 말없이 건너뛰면
+   POST 도 빈 답, 다시 읽어도 줄 없음 → «확인 실패»로 읽어 45초마다 끝없이 다시 보냈다. */
+test('3.413 — a silently skipped insert (still no row) is a keyed refusal recorded with no server version',async()=>{
+  const h=harness({rows:[]});const notes=[];h.ctx.rejectNote=(k,hh,c)=>notes.push([k,hh,c]);
+  await assert.rejects(h.run({_casCupd:undefined,_casMissing:true,_rh:'local-hash'}),
+    e=>e.psCode==='sync_server_rejected'&&e.psStage==='kv_push_cas_verify'&&e.psRejectedKeys.length===1&&e.psRejectedKeys[0]===KEY);
+  assert.deepEqual(notes,[[KEY,'local-hash',null]]);
+  assert.equal(h.acks.length,0);assert.equal(h.cleared.length,0);
+  assert.deepEqual(h.calls.map(x=>x.method),['POST','GET'],'한 번 보내고 한 번 읽을 뿐 — 덮어쓰지 않는다');
+});
+test('3.413 — a patch whose row vanished stays an unconfirmed failure (not a refusal)',async()=>{
+  const h=harness({rows:[]});await assert.rejects(h.run(),e=>e.psCode==='sync_confirm_missing');
+});
 test('2.914 — a confirmed save clears the refusal record for that key',async()=>{
   const h=harness();const cleared=[];h.ctx.rejectClear=k=>cleared.push(k);
   await h.run();assert.deepEqual(cleared,[KEY]);
