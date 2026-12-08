@@ -2894,7 +2894,7 @@ function schedEditBlocked(){
     if(!(w&&w.kind==='team'))return false;                 /* 개인 공간은 잠금 없음 */
     if(role==='player')return true;
     var pm=JSON.parse(localStorage.getItem('cs_perms_v1')||'null')||{};
-    return pm.schedEdit!=='staff';
+    return pm.schedEdit!=='staff'&&!PSPerms.sched();
   }catch(_){ return false; }
 }
 function schedBlockNotice(){
@@ -10100,16 +10100,7 @@ window.quickFillWeek=function(){
   try{role=(window.PSPerms&&PSPerms.role&&PSPerms.role())||'player';}catch(_){}
   var player=(role==='player');
   var lockedStaff=false;
-  if(role==='staff'){
-    try{
-      var wid=localStorage.getItem('ps_active_ws')||'',wl=JSON.parse(localStorage.getItem('ps_ws_list')||'[]');
-      var w=(wl||[]).filter(function(x){return x.id===wid;})[0];
-      if(w&&w.kind==='team'){
-        var pm=JSON.parse(localStorage.getItem('cs_perms_v1')||'null')||{};
-        lockedStaff=(pm.schedEdit!=='staff');
-      }
-    }catch(_){}
-  }
+  if(role==='staff')lockedStaff=schedEditBlocked();
   if(lockedStaff){
     /* 조용히 막지 않는다 — 왜 편집이 안 되는지 화면이 직접 말해준다 */
     try{
