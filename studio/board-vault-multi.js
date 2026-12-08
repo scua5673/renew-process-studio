@@ -10,7 +10,7 @@
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
   var picked = [], anchor = null, win = null, told = 0, selecting = false;
-  var PICK = '선택', DONE = '완료', COPY = '다른 워크스페이스로 복사';
+  var PICK = '선택', DONE = '완료', COPY = '다른 워크스페이스로 복사', MOVE = '폴더 이동', ROOT = '보관함 최상위';
   var CSS = '#drillFiles:not(#_):not(#__) .vx-items .vcard.ps-msel{background:color-mix(in srgb,var(--ps-navy,#14213D) 13%,transparent)!important;box-shadow:inset 0 0 0 2px var(--blue,var(--ps-navy,#14213D))!important}'
     + '#drillFiles .vcard,#drillFiles .vx-folder{-webkit-user-select:none;user-select:none}'
     + '#drillFiles:not(#_) #psVaultPick.on,#psVaultPick#psVaultPick.on{background:var(--blue,var(--ps-navy,#14213D))!important;color:#fff!important;border-color:transparent!important}'
@@ -35,6 +35,39 @@
     var vis = order.filter(function (x) { return sel.indexOf(x) >= 0; });
     return (vis.length > 1 && vis.indexOf(id) >= 0) ? vis : [id];
   }
+  /* 3.420 «폴더 이동» — 순수 셈. 보일 폴더는 board.html folderShownList 와 같은 규칙(자료가 든 폴더는 늘 · 숨긴 폴더 빼고 · 팀이면 공유했거나 내가 만든 폴더) */
+  function shownFolders(list, lib, meta, me, team) {
+    var has = {};
+    (lib || []).forEach(function (it) { var f = String(it && it.folder || ''); if (!f || f.indexOf('__') === 0) return; var acc = ''; f.split('/').forEach(function (x) { acc = acc ? acc + '/' + x : x; has[acc] = 1; }); });
+    function m(p) { return (meta && meta[p]) || {}; }
+    function up(p, fn) { for (var cur = String(p); ;) { if (fn(m(cur))) return true; var i = cur.lastIndexOf('/'); if (i < 0) return false; cur = cur.slice(0, i); } }
+    var out = {};
+    Object.keys(has).forEach(function (p) { out[p] = 1; });
+    (Array.isArray(list) ? list : []).forEach(function (p) {
+      if (typeof p !== 'string' || !p || p.indexOf('__') === 0 || has[p]) return;
+      if (me && up(p, function (x) { return !!(x.hid && x.hid[me]); })) return;
+      if (team && !up(p, function (x) { return !!x.shared; })) { var by = m(p).by; if (by && by !== me) return; }
+      out[p] = 1;
+    });
+    return Object.keys(out).sort();
+  }
+  function mineItem(d, me, team) {
+    if (!d) return false;
+    if (d._teamOwner) return !!me && String(d._teamOwner) === String(me);
+    if (d._teamSource === 'team') return false;
+    return !team || !d.createdBy || d.createdBy === me;
+  }
+  /* 고른 것 가운데 내 자료만 dest 로 — 바뀐 개수와 남의 것 개수 */
+  function moveInto(lib, ids, dest, me, team, now) {
+    var moved = 0, other = 0, same = 0;
+    (Array.isArray(lib) ? lib : []).forEach(function (it) {
+      if (!it || ids.indexOf(it.libId) < 0) return;
+      if (!mineItem(it, me, team)) { other++; return; }
+      if (String(it.folder || '') === dest) { same++; return; }
+      it.folder = dest; it.editedAt = now; moved++;
+    });
+    return { moved: moved, other: other, same: same };
+  }
   function rows() { var d = win && win.document; return d ? [].slice.call(d.querySelectorAll('#drillFiles .vcard')).filter(function (r) { return r.__libId; }) : []; }
   function order() { return rows().map(function (r) { return r.__libId; }); }
   function visible() { var o = order(); return picked.filter(function (id) { return o.indexOf(id) >= 0; }); }
@@ -57,11 +90,63 @@
         m.sendIds(ids);
       };
       x.onclick = function () { setMode(false); };
-      el.appendChild(b); el.appendChild(c); el.appendChild(x); d.body.appendChild(el);
+      var mv = d.createElement('button'); mv.type = 'button'; mv.textContent = MOVE; mv.setAttribute('data-vp', 'move');
+      mv.onclick = function () { var ids = visible(); if (ids.length) moveSheet(ids); };
+      el.appendChild(b); el.appendChild(mv); el.appendChild(c); el.appendChild(x); d.body.appendChild(el);
     }
     var n = visible().length;
     el.hidden = false; el.firstChild.textContent = n ? count(n) : '자료를 눌러 고르세요';
-    el.querySelector('[data-vp=copy]').disabled = !n;
+    el.querySelector('[data-vp=copy]').disabled = !n; el.querySelector('[data-vp=move]').disabled = !n;
+  }
+  function gfn(n) { return win && typeof win[n] === 'function' ? win[n] : null; }
+  function who() { var me = '', team = false; try { me = String((gfn('psMyUid') && win.psMyUid()) || ''); team = !!(gfn('psIsTeamWs') && win.psIsTeamWs()); } catch (e) { api.fail = e; } return { me: me, team: team }; }
+  function moveNow(ids, dest) {
+    var turn = gfn('libTurn'), get = gfn('libGet'), write = gfn('libWrite'), touch = gfn('libTouch');
+    if (!turn || !get || !write) { say('지금은 옮길 수 없습니다'); return Promise.resolve(null); }
+    var w = who(), res = null;
+    return Promise.resolve(turn(function () {
+      return Promise.resolve(get()).then(function (lib) {
+        res = moveInto(lib, ids, dest, w.me, w.team, Date.now());
+        if (!res.moved) return null;
+        return Promise.resolve(write(lib)).then(function () { if (touch) touch(); });
+      });
+    })).then(function () {
+      var d = win.document, at = d.getElementById('psVaultMoveMany'); if (at) at.remove();
+      try { if (gfn('renderDrillFiles')) win.renderDrillFiles(); } catch (e) { api.fail = e; }
+      var leaf = dest ? dest.slice(dest.lastIndexOf('/') + 1) : ROOT, msg = res.moved ? res.moved + '개를 «' + leaf + '»(으)로 옮겼습니다' : '옮길 자료가 없습니다';
+      if (res.other) msg += ' · 다른 코치의 자료 ' + res.other + '개는 그대로';
+      say(msg); picked = []; anchor = null; paint(); bar();
+      return res;
+    }, function (e) { api.fail = e; say('옮기지 못했습니다 · 잠시 뒤 다시 해 주세요'); return null; });
+  }
+  function moveSheet(ids) {
+    var d = win.document, get = gfn('libGet'), bs = null; try { bs = typeof boardStore !== 'undefined' ? boardStore : null; } catch (e) { bs = null; }
+    if (!get) { say('지금은 옮길 수 없습니다'); return; }
+    var meta = {}; try { meta = JSON.parse(win.localStorage.getItem('cs_vault_folder_meta_v1') || '{}') || {}; } catch (e) { meta = {}; }
+    Promise.all([get(), bs && bs.get ? bs.get('cs_vault_folders_v1') : []]).then(function (r) {
+      var w = who(), list = shownFolders(r[1], r[0], meta, w.me, w.team);
+      var old = d.getElementById('psVaultMoveMany'); if (old) old.remove();
+      var ov = d.createElement('div'); ov.id = 'psVaultMoveMany';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(8,12,16,.55);padding:16px';
+      var card = d.createElement('div');
+      card.style.cssText = 'width:min(380px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--panel,#141a22);color:var(--txt,#fff);border:1px solid var(--line,#2a3442);border-radius:14px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.5);font-family:inherit;box-sizing:border-box';
+      var h = d.createElement('div'); h.textContent = '어느 폴더로 옮길까요?'; h.style.cssText = 'font-size:15px;font-weight:800';
+      var s = d.createElement('div'); s.textContent = count(ids.length); s.style.cssText = 'font-size:13px;opacity:.75;margin:4px 0 10px';
+      var box = d.createElement('div'); box.style.cssText = 'overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px';
+      function row(path, label, depth) {
+        var b = d.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('data-vm-to', path);
+        b.style.cssText = 'display:block;width:100%;min-height:44px;padding:10px 12px;padding-left:' + (12 + depth * 16) + 'px;border-radius:10px;font:600 14px/1.3 inherit;cursor:pointer;text-align:left;border:1px solid var(--line,#2a3442);background:var(--panel2,#1b232e);color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 0 auto';
+        b.onclick = function () { moveNow(ids, path); };
+        box.appendChild(b);
+      }
+      row('', ROOT, 0);
+      list.forEach(function (p) { row(p, p.slice(p.lastIndexOf('/') + 1), p.split('/').length - 1); });
+      var x = d.createElement('button'); x.type = 'button'; x.textContent = '취소';
+      x.style.cssText = 'min-height:44px;margin-top:10px;border-radius:10px;border:1px solid var(--line,#2a3442);background:transparent;color:inherit;font:600 14px/1.3 inherit;cursor:pointer;flex:0 0 auto';
+      x.onclick = function () { ov.remove(); };
+      ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+      card.appendChild(h); card.appendChild(s); card.appendChild(box); card.appendChild(x); ov.appendChild(card); d.body.appendChild(ov);
+    }).then(null, function (e) { api.fail = e; say('지금은 옮길 수 없습니다'); });
   }
   function pickBtn() {
     var d = win && win.document; if (!d) return;
@@ -119,7 +204,7 @@
     });
   }
   var api = {
-    toggle: toggle, range: range, moving: moving, mount: mount, clear: clear,
+    toggle: toggle, range: range, moving: moving, mount: mount, clear: clear, shownFolders: shownFolders, moveInto: moveInto, mineItem: mineItem,
     ids: function (id) { var out = moving(order(), picked, id); if (out.length > 1) { picked = []; anchor = null; } return out.length > 1 ? out : id; },
     picked: function () { return visible(); },
     mode: function (on) { if (on !== undefined) setMode(on); return selecting; }, PICK: PICK, DONE: DONE, COPY: COPY

@@ -57,3 +57,17 @@ test('pick mode: the «선택» button module exposes the mode and hands the pic
   assert.ok(/sendIds: sendIds/.test(src)&&/m\.sendIds\(ids\)/.test(multi));
   assert.ok(/if \(!selecting\) \{ clear\(\); return; \}/.test(multi),'모드가 아니면 그냥 클릭은 예전처럼 해제');
 });
+test('folder move: only my items move, others stay; shown folders follow the vault rule',()=>{
+  const M=require('../studio/board-vault-multi.js');
+  const lib=[{libId:'a',folder:'',createdBy:'me'},{libId:'b',folder:'공격',createdBy:'me'},{libId:'c',folder:'',createdBy:'you'},{libId:'d',folder:'',_teamOwner:'you',createdBy:'me'},{libId:'e',folder:'',createdBy:'me'}];
+  const r=M.moveInto(lib,['a','b','c','d'],'공격','me',true,123);
+  assert.deepStrictEqual(r,{moved:1,other:2,same:1});
+  assert.strictEqual(lib[0].folder,'공격');assert.strictEqual(lib[0].editedAt,123);
+  assert.strictEqual(lib[2].folder,'');assert.strictEqual(lib[4].folder,'');assert.strictEqual(lib[1].editedAt,undefined);
+  assert.strictEqual(M.moveInto([{libId:'x',folder:'',createdBy:'you'}],['x'],'f','me',false,1).moved,1,'개인 공간은 다 내 자료');
+  const meta={'숨김':{hid:{me:1}},'남의것':{by:'you'},'공유':{by:'you',shared:true},'내것':{by:'me'}};
+  assert.deepStrictEqual(M.shownFolders(['숨김','남의것','공유','내것','__mine',3],[{folder:'수비/압박'},{folder:'__x'}],meta,'me',true),['공유','내것','수비','수비/압박']);
+  assert.deepStrictEqual(M.shownFolders(['남의것'],[],meta,'me',false),['남의것']);
+  const src=read('studio/board-vault-multi.js');
+  assert.ok(/data-vp', 'move'/.test(src)&&/turn\(function/.test(src)&&/write\(lib\)/.test(src),'읽고-쓰기 한 차례');
+});

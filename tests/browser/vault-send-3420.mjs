@@ -117,6 +117,26 @@ try{
   await f.waitForSelector('#psVaultSend [data-vs-go]');
   const q3=await queue(f);assert.equal(q3[q3.length-1].pack.drills.length,2);
   await f.evaluate(()=>document.querySelector('#psVaultSend button:last-child').click());
+  // ③-4 고른 것 한꺼번에 폴더 이동 → 되돌려 놓기(뒤 단계는 원래 자리 기준)
+  step='move';
+  await f.evaluate(async()=>{const a=(await boardStore.get('cs_vault_folders_v1'))||[];if(a.indexOf('가상 폴더')<0)a.push('가상 폴더');await boardStore.set('cs_vault_folders_v1',a);});
+  const pickTwo=()=>f.evaluate(()=>{PSVaultMulti.clear();const rows=Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId);
+    for(const key of ['둘째','셋째']){const r=rows.find(x=>x.textContent.includes(key));(r.querySelector('.vc-name,.vx-name')||r).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}return PSVaultMulti.picked().length;});
+  assert.equal(await pickTwo(),2);
+  await f.evaluate(()=>document.querySelector('#psVaultSelBar [data-vp=move]').click());
+  await f.waitForSelector('#psVaultMoveMany [data-vm-to]');
+  const dests=await f.evaluate(()=>Array.from(document.querySelectorAll('#psVaultMoveMany [data-vm-to]')).map(b=>[b.dataset.vmTo,b.textContent,Math.round(b.getBoundingClientRect().height)]));
+  assert.equal(dests[0][0],'');assert.ok(dests.some(x=>x[0]==='가상 폴더')&&dests.every(x=>x[2]>=44),JSON.stringify(dests));
+  await page.screenshot({path:path.join(shots,'vault-move-many.png')});
+  await f.evaluate(()=>Array.from(document.querySelectorAll('#psVaultMoveMany [data-vm-to]')).find(b=>b.dataset.vmTo==='가상 폴더').click());
+  const folderOf=()=>f.evaluate(async()=>Object.fromEntries(((await boardStore.get('cs_drill_lib_v1'))||[]).filter(d=>d&&/^가상 (옮길|둘째|셋째) 훈련$/.test(d.name)).map(d=>[d.name.slice(3,5),d.folder||''])));
+  let fo={};for(let i=0;i<30;i++){fo=await folderOf();if(fo['둘째']==='가상 폴더'&&fo['셋째']==='가상 폴더')break;await page.waitForTimeout(200);}
+  assert.deepEqual(fo,{'옮길':'','둘째':'가상 폴더','셋째':'가상 폴더'},'고른 둘만 옮겨졌다');
+  assert.equal(await f.evaluate(()=>!!document.getElementById('psVaultMoveMany')),false);
+  assert.equal(await f.evaluate(()=>PSVaultMulti.mode()),true,'선택 모드는 이어진다');
+  await f.evaluate(async()=>{const lib=await libGet();lib.forEach(d=>{if(d&&d.folder==='가상 폴더')d.folder='';});await libWrite(lib);libTouch();renderDrillFiles();});
+  await f.waitForFunction(()=>Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId).length>=3);
+  await f.evaluate(()=>PSVaultMulti.clear());
   await f.evaluate(()=>document.querySelector('#psVaultSelBar [data-vp=done]').click());
   assert.deepEqual(await f.evaluate(()=>[PSVaultMulti.mode(),PSVaultMulti.picked().length,document.getElementById('psVaultSelBar').hidden,document.getElementById('psVaultPick').textContent]),[false,0,true,'선택']);
   assert.equal(await f.evaluate(()=>getComputedStyle(document.querySelector('#drillFiles .vcard'),'::before').content),'none','끝내면 네모 칸도 사라진다');
