@@ -281,5 +281,37 @@
     })();
     return false;
   }
-  return {whenReady:whenReady,KEY:KEY,MAXLEN:MAXLEN,BASIC:BASIC,valid:valid,idOf:idOf,copy:copy,sameRaw:sameRaw,reconcile:reconcile,edit:edit,score:score,archive:archive,importLegacy:importLegacy,project:project,parsePoints:parsePoints,context:context,createClient:createClient,spare:spare,fold:fold,keeper:keeper};
+  /* ══ 3.421 · 같은 id 가 선수단과 후보 문서에 함께 있던 줄(제보 a749a44d «마지막 선수를 확정을 누르면 적용되지 않습니다») ══
+     후보 프로필 «구분 › 우리 선수»(와 옛 «합류»)는 후보 줄의 type 만 바꿔 선수단 문서로 옮겼고, 후보 문서의 줄은 지우지 않아
+     (reconcile — 빠진 줄은 지우지 않는다) 같은 id 가 두 문서에 남았다. 다시 열면 화면에 같은 id 가 둘이라, 스카우팅 줄에서 누른
+     단계 · 포지션이 먼저 찾힌 선수단 줄에 적혔다(운영: 한 팀 11명 · 다른 팀 1명).
+     joined  — 이 후보가 이미 선수단에 있는가(불러오기 표식 · 옛 방식으로 옮긴 줄의 dbId · 옛 후보 id)
+     joinCopy — 후보 줄 → 새 id 의 선수단 선수(후보 줄은 그대로 둔다 — «스카우팅에서 불러오기»와 같은 뜻)
+     untwin  — 이미 겹친 줄: 후보 문서의 그 줄은 숨기고(_scoutHidden) 같은 내용을 새 id(옛 id + 'sc' — 기기마다 같은 값이라
+               두 기기가 같이 풀어도 한 줄)로 둔다. 후보 줄에 단계 · 포지션이 비어 있으면 선수단 줄에 잘못 적힌 값을 옮긴다.
+               풀 것이 없으면 null. 선수단 문서는 건드리지 않는다. */
+  function joined(roster,cid){return (roster||[]).some(function(x){return obj(x)&&x.type!=='target'&&!x.grad&&(obj(x.joinedFrom)&&x.joinedFrom.cid===cid||!!x.dbId&&'db:'+x.dbId===cid||'target:'+x.id===cid);});}
+  function joinCopy(p,id,now){
+    var c=copy(p),cid=idOf(p);['_scoutRef','_scoutHidden','_scoutMove','sbSeat','dbId','scout','scoutSt'].forEach(function(k){delete c[k];});
+    c.id=id;c.type='ours';c.manual=true;if(c.status==null)c.status='ok';if(!obj(c.profile))c.profile={};if(c.club&&!c.profile.team)c.profile.team=c.club;
+    c.joinedFrom={at:now,cid:cid,scoutSt:p.scoutSt||'',grade:p.grade||''};return c;
+  }
+  function untwin(doc,roster){
+    if(!valid(doc))return null;
+    var ours={};(roster||[]).forEach(function(x){if(obj(x)&&x.type!=='target'&&safe(x.id))ours['='+x.id]=x;});
+    var hit=doc.players.filter(function(p){return !p._scoutHidden&&own(ours,'='+p.id);});if(!hit.length)return null;
+    var d=copy(doc);
+    hit.forEach(function(h){
+      var p=d.players.find(function(q){return q.id===h.id;}),o=ours['='+h.id],nid=p.id+'sc';
+      if(!d.players.some(function(q){return q.id===nid;})){
+        var n=copy(p);n.id=nid;delete n._scoutMove;delete n._scoutHidden;
+        if(!n.scoutSt&&o.scoutSt)n.scoutSt=o.scoutSt;
+        if(!n.posId&&o.posId){n.posId=o.posId;if(o.posName)n.posName=o.posName;else delete n.posName;}
+        d.players.push(n);
+      }
+      p._scoutHidden=true;
+    });
+    return d;
+  }
+  return {joined:joined,joinCopy:joinCopy,untwin:untwin,whenReady:whenReady,KEY:KEY,MAXLEN:MAXLEN,BASIC:BASIC,valid:valid,idOf:idOf,copy:copy,sameRaw:sameRaw,reconcile:reconcile,edit:edit,score:score,archive:archive,importLegacy:importLegacy,project:project,parsePoints:parsePoints,context:context,createClient:createClient,spare:spare,fold:fold,keeper:keeper};
 });

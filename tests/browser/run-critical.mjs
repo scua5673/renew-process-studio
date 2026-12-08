@@ -37,6 +37,7 @@ suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · �
 suites.idp.push('squad-group-change');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
 suites.identity.push('scout-edit-hold-3419');   /* 3.419 — 후보 문서 «확인 중»에 누른 단계 · 포지션을 쥐었다가 저장(제보 ccf54027) */
+suites.identity.push('scout-twin-3421');   /* 3.421 — 선수단 · 후보 문서에 같은 id 가 함께 있던 줄 · «구분 › 우리 선수»(제보 a749a44d) */
 suites.records.push('scout-dup-rows-3386');   /* 3.386 — 스카우팅 후보 줄이 겹쳐 쌓이지 않는다(제보 a1e2b866): 회차 중 다시 읽기 · 프로필 열기 · 자리에 붙이기 · 겹친 줄 접기 */
 suites.idp.push('avail-held-row-3281');suites.idp.push('items-stale-held');suites.idp.push('avail-table-3308');suites.idp.push('avail-absent-keep');   /* 3.295 — 보관된 선수 행(journal + 기기 묶음 영수증)은 새 판 적용 · 화면 떠나기 전 저장 확인을 막지 않는다(held) · 알약 «일부 변경 보관» · 고르면 풀림 */   /* 3.281 — 보관된 선수 행(sq:<id>)이 있는 기기에서 가용인원 기록: 통짜 문서만 기다려 기록 · 보관 그대로 · 멈추면 까닭과 가는 길(e6fc5d26 · de2e508c) */
 suites.records.push('training-toolbar-layout');
