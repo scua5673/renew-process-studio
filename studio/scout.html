@@ -6522,6 +6522,8 @@ function scRenderProfile(pl){
 
 var scClient=null,scPreparing=null,scMainMigrationPending=false;
 function scStore(){return scClient||(scClient=PSScoutStore.createClient(window));}
+function scEdit(id,set,done){var W="후보 자료 확인 중 · 끝나면 저장합니다",F="저장하지 못했습니다 · 잠시 뒤 다시 눌러 주세요",f=function(){var p=data.players.find(function(x){return x.id===id;});if(p){set(p);done(p);}},q=data.players.find(function(x){return x.id===id;});
+  if(!q||q.type!=="target")return f();PSScoutStore.whenReady({key:id,check:function(){scStore().check();},kick:scPrepare,run:f,wait:function(){toast(W);},fail:function(){toast(F);}});}
 function scWarn(e){try{toast(e&&e.message||"후보 자료를 확인한 뒤 다시 시도하세요.");}catch(_){}return false;}
 function scProject(p){return PSScoutStore.project(function(){return scStore().state.doc;},p,function(id,k,v){scStore().check();PSScoutStore.edit(scStore().state.doc,id,k,v,scStore().stamp());});}
 /* ══ 3.107 · 바뀐 것이 없는 후보 저장은 쓰지 않는다 ═════════════════════════════════════════
@@ -8620,8 +8622,8 @@ function sbWire(){
       var pl=data.players.find(function(x){return x.id===b.dataset.scst2;}); if(!pl)return;
       scStPickOpen(b,pl.scoutSt,function(v){   /* 2.526 — 순환 대신 고르기 */
         if(scStOf(pl.scoutSt)[0]===v)return;
-        pl.scoutSt=v; save(); renderScoutBoard(); try{ renderScoutCands(); }catch(_){}
-        try{ toast((pl.name||"후보")+" → "+scStOf(v)[1]); }catch(_){}
+        scEdit(pl.id,function(p){p.scoutSt=v;},function(p){save(); renderScoutBoard(); try{ renderScoutCands(); }catch(_){}
+        try{ toast((p.name||"후보")+" → "+scStOf(v)[1]); }catch(_){}});
       });
     });
   });
@@ -9375,8 +9377,8 @@ function renderScoutCands(){
         var p=data.players.find(function(x){return x.id===st.dataset.scst;});if(!p)return;
         scStPickOpen(st,p.scoutSt,function(v){   /* 2.526 — 순환 대신 고르기 */
           if(scStOf(p.scoutSt)[0]===v)return;
-          p.scoutSt=v; save(); renderScoutCands(); try{renderScoutBoard();}catch(_){}
-          try{ toast((p.name||"후보")+" → "+scStOf(v)[1]); }catch(_){}
+          scEdit(p.id,function(p){p.scoutSt=v;},function(p){save(); renderScoutCands(); try{renderScoutBoard();}catch(_){}
+          try{ toast((p.name||"후보")+" → "+scStOf(v)[1]); }catch(_){}});
         });
         return;}
       if(e.target.closest("input,.sc-notes"))return;
@@ -9829,9 +9831,9 @@ function openPlayer(id,opts){
   if($("plFoot")){$("plFoot").value=pl.foot||"";$("plFoot").onchange=()=>{pl.foot=$("plFoot").value;save();};}
   const ps=$("plPos");ps.innerHTML='<option value="">포지션 미지정</option>'+data.positions.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
   ps.value=pl.posId||"";$("plType").value=pl.type||"ours";
-  ps.onchange=()=>{pl.posId=ps.value;
-    if(pl.type!=="target")pl.levels=plSeedLv(pl.posId,pl.levels||{});   /* 2.123 — 자리가 정해지면 그 자리 8문항도 1 로 */
-    save();renderPlayers();openPlayer(pl.id);};
+  ps.onchange=()=>{var v=ps.value;scEdit(pl.id,function(p){p.posId=v;
+    if(p.type!=="target")p.levels=plSeedLv(p.posId,p.levels||{});   /* 2.123 — 자리가 정해지면 그 자리 8문항도 1 로 */
+    },function(p){save();renderPlayers();openPlayer(p.id);});};
   $("plType").onchange=()=>{pl.type=$("plType").value;save();renderPlayers();};
   /* 1.852 — 포지션·구분 칩(스카우팅 패널과 같은 모양). 숨긴 select 와 값 동기화 */
   try{const pc=$("plPosChips");if(pc){pc.innerHTML="";data.positions.forEach(q=>{const b=document.createElement("button");b.type="button";b.textContent=posAbbr(q.name);b.title=q.name;b.className=(q.id===(pl.posId||""))?"on":"";b.onclick=()=>{ps.value=(pl.posId===q.id)?"":q.id;ps.onchange();};pc.appendChild(b);});}}catch(_){}

@@ -262,5 +262,24 @@
     function retry(){var owner=state.owner,raw=state.raw;if(context(win,false)!==owner||win.localStorage.getItem(KEY)!==raw)return Promise.reject(new Error('후보 자료가 바뀌어 이전 저장을 다시 쓰지 않습니다.'));return win.PSStorage.sharedVerified(KEY,raw).then(function(){if(context(win,false)!==owner||win.localStorage.getItem(KEY)!==raw)throw new Error('후보 저장 확인 중 팀이나 자료가 바뀌었습니다.');state.verified=true;return true;});}
     return {read:read,prepare:prepare,check:check,unchanged:unchanged,save:save,retry:retry,stamp:stamp,state:state};
   }
-  return {KEY:KEY,MAXLEN:MAXLEN,BASIC:BASIC,valid:valid,idOf:idOf,copy:copy,sameRaw:sameRaw,reconcile:reconcile,edit:edit,score:score,archive:archive,importLegacy:importLegacy,project:project,parsePoints:parsePoints,context:context,createClient:createClient,spare:spare,fold:fold,keeper:keeper};
+  /* 3.419 — 제보 ccf54027 «추천에서 확정을 누르면 적용이 안 됩니다 · 포지션도»: 후보 문서가 «확인 중»일 때 누른 변경은
+     거절되고 다시 시도하지 않아 값이 버려졌다. 누른 뜻(run)을 쥐고 있다가 확인이 풀리면 그때 적용한다.
+     o:{key,check(던지면 아직),kick(다시 확인 깨우기),run,wait(처음 기다릴 때 한 번),fail(끝내 안 풀림),tries,every,timer}
+     같은 key 의 앞선 대기는 새 누름이 대신한다. 돌려주는 값: 바로 했으면 true, 기다리면 false. */
+  var holds={};
+  function whenReady(o){
+    var key=o.key||'',tok={},n=0,max=o.tries==null?50:o.tries,timer=o.timer||setTimeout;
+    function ok(){try{o.check();return true;}catch(e){return false;}}
+    if(ok()){delete holds[key];o.run();return true;}
+    holds[key]=tok;if(o.wait)o.wait();
+    (function go(){
+      if(holds[key]!==tok)return;
+      if(ok()){delete holds[key];o.run();return;}
+      if(n++>=max){delete holds[key];if(o.fail)o.fail();return;}
+      if(o.kick)try{o.kick();}catch(e){tok.err=e;}
+      timer(go,o.every||300);
+    })();
+    return false;
+  }
+  return {whenReady:whenReady,KEY:KEY,MAXLEN:MAXLEN,BASIC:BASIC,valid:valid,idOf:idOf,copy:copy,sameRaw:sameRaw,reconcile:reconcile,edit:edit,score:score,archive:archive,importLegacy:importLegacy,project:project,parsePoints:parsePoints,context:context,createClient:createClient,spare:spare,fold:fold,keeper:keeper};
 });
