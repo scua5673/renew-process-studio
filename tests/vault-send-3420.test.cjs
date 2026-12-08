@@ -37,3 +37,16 @@ test('wiring: the menu label it leans on exists, key is registered, no direct se
   assert.ok(!/fetch\(|XMLHttpRequest|ps_library/.test(src),'다른 워크스페이스의 서버 자료에 직접 쓰지 않는다');
   assert.ok(/importDrillPack\(new win\.File/.test(src),'받는 쪽은 원래 가져오기 길');
 });
+test('many: picks library items in the chosen order, skips unknown ids, names the bundle',()=>{
+  const lib=[{libId:'a',name:'가'},{libId:'b',name:'나'},{libId:'c',name:'다'},null];
+  const p=V.sendPick(lib,['c','x','a']);
+  assert.deepStrictEqual(p.drills.map(d=>d.name),['다','가']);
+  assert.strictEqual(V.sendPick(lib,['x']),null);
+  assert.strictEqual(V.sendName(p),'다 외 1개');
+  assert.strictEqual(V.sendName(pack('하나')),'하나');
+  const c=V.cleanPack(p);assert.strictEqual(c.drills.length,2);assert.strictEqual(c.drills[0].libId,undefined);
+  assert.strictEqual(lib[2].libId,'c','보관함 원본은 그대로');
+  assert.strictEqual(V.sendManyLabel(3),'고른 3개를 다른 워크스페이스로 복사…');
+  const src=read('studio/board-vault-import.js'),multi=read('studio/board-vault-multi.js');
+  assert.ok(/PSVaultMulti/.test(src)&&/picked: function/.test(multi),'3.404 다중 선택의 고른 것을 읽는다');
+});

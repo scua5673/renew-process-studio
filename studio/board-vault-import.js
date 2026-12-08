@@ -87,6 +87,18 @@
     });
     return {take: take, rest: rest};
   }
+  /* 여러 개(3.420 · 같은 판 — 3.404 다중 선택과 잇기): 보관함에서 고른 id 차례대로 한 묶음 */
+  function sendPick(lib, ids) {
+    var by = {}, drills = [];
+    (Array.isArray(lib) ? lib : []).forEach(function (d) { if (d && d.libId != null) by[String(d.libId)] = d; });
+    (Array.isArray(ids) ? ids : []).forEach(function (id) { var d = by[String(id)]; if (d) drills.push(d); });
+    return drills.length ? {type: 'process-studio-drillpack', version: 1, date: '', drills: drills} : null;
+  }
+  function sendName(pack) {
+    var ds = (pack && pack.drills) || [], n = String((ds[0] && ds[0].name) || '자료');
+    return ds.length > 1 ? n + ' 외 ' + (ds.length - 1) + '개' : n;
+  }
+  function sendManyLabel(n) { return '고른 ' + n + '개를 다른 워크스페이스로 복사…'; }
   function wsLabel(w) { return w && w.kind === 'team' ? String(w.name || '팀') : '개인 공간'; }
   /* 보낼 수 있는 곳 — 지금 워크스페이스 말고 */
   function sendTargets(list, cur) {
@@ -168,7 +180,7 @@
     }
     function sheet(pack, list) {
       var old = doc.getElementById('psVaultSend'); if (old) old.remove();
-      var name = String((pack.drills[0] && pack.drills[0].name) || '자료');
+      var name = sendName(pack);
       var ov = doc.createElement('div'); ov.id = 'psVaultSend';
       ov.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(8,12,16,.55);padding:16px';
       var card = doc.createElement('div');
@@ -205,15 +217,33 @@
         .then(function () { return readQ(o.uid); })
         .then(function (q) { return q.some(function (x) { return String(x.to) === t.id && x.name === name; }); }, function (e) { note(e); return false; });
     }
+    /* ⋯ 를 누른 줄이 고른 것(둘 이상) 안에 있으면 고른 것 전부 */
+    var menuId = null;
+    doc.addEventListener('click', function (e) {
+      var r = e.target && e.target.closest && e.target.closest('#drillFiles .vcard');
+      menuId = r && r.__libId != null ? r.__libId : null;
+    }, true);
+    function many() {
+      var M = win.PSVaultMulti, ids = [];
+      try { ids = M && M.picked ? M.picked() : []; } catch (e) { note(e); }
+      return (ids.length > 1 && menuId != null && ids.indexOf(menuId) >= 0) ? ids : null;
+    }
+    function grabMany(ids) {
+      if (typeof win.libGet !== 'function') return Promise.resolve(null);
+      return Promise.resolve().then(function () { return win.libGet(); })
+        .then(function (lib) { return cleanPack(sendPick(lib, ids)); }).then(null, function (e) { note(e); return null; });
+    }
     function addSend(menu) {
       if (!menu || menu.querySelector('[data-vs-send]')) return;
       var list = targets(); if (!list.length) return;
+      var ids = many();
       var exp = null, bs = menu.querySelectorAll('button');
       for (var i = 0; i < bs.length; i++) if (bs[i].textContent === EXPORT_LABEL) exp = bs[i];
       if (!exp) return;
-      var b = doc.createElement('button'); b.type = 'button'; b.textContent = SEND_LABEL; b.setAttribute('data-vs-send', '1');
+      var b = doc.createElement('button'); b.type = 'button'; b.textContent = ids ? sendManyLabel(ids.length) : SEND_LABEL; b.setAttribute('data-vs-send', ids ? String(ids.length) : '1');
       b.onclick = function (e) {
         e.stopPropagation();
+        if (ids) { menu.remove(); grabMany(ids).then(function (pack) { if (pack) sheet(pack, list); else toast('고른 자료를 복사할 수 없습니다'); }); return; }
         grab(exp).then(function (pack) { if (pack) sheet(pack, list); else toast('이 자료는 복사할 수 없습니다'); });
       };
       menu.insertBefore(b, exp);
@@ -267,7 +297,7 @@
     return {run: run, pick: pick, arrive: arrive, sendDiag: sendDiag};
   }
 
-  var api = {cleanPack: cleanPack, foldersOf: foldersOf, MAX: MAX, sendAdd: sendAdd, sendTake: sendTake, sendTargets: sendTargets, sendList: sendList, SEND_KEY: SEND_KEY, SEND_LABEL: SEND_LABEL, EXPORT_LABEL: EXPORT_LABEL};
+  var api = {cleanPack: cleanPack, foldersOf: foldersOf, MAX: MAX, sendAdd: sendAdd, sendTake: sendTake, sendTargets: sendTargets, sendList: sendList, sendPick: sendPick, sendName: sendName, sendManyLabel: sendManyLabel, SEND_KEY: SEND_KEY, SEND_LABEL: SEND_LABEL, EXPORT_LABEL: EXPORT_LABEL};
   if (typeof window !== 'undefined' && window.document) { try { api.mounted = mount(window); } catch (_) {} }
   return api;
 });

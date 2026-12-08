@@ -56,6 +56,44 @@ try{
   assert.deepEqual(await mine(f),before,'원본 그대로');
   assert.equal(downloads,0,'파일은 내려받지 않는다');
 
+  // ③-2 여러 개 — ⌘/Ctrl+클릭으로 둘을 고르고 그중 하나의 ⋯ → 한 묶음
+  step='many';
+  await f.evaluate(()=>document.querySelector('#psVaultSend button:last-child').click());
+  const pk=n=>({...pack,drills:[{...pack.drills[0],name:n}]});
+  await f.evaluate(async ps=>{for(const p of ps)await importDrillPack(new File([JSON.stringify(p)],'p.json',{type:'application/json'}));renderDrillFiles();},[pk('가상 둘째 훈련'),pk('가상 셋째 훈련')]);
+  await f.waitForFunction(()=>Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId).length>=3);
+  const rowsOf=await f.evaluate(()=>Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId).map(r=>r.textContent.includes('둘째')?'b':r.textContent.includes('셋째')?'c':'a'));
+  await f.evaluate(()=>{const rows=Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId);
+    for(const key of ['둘째','셋째']){const r=rows.find(x=>x.textContent.includes(key));const t=r.querySelector('.vc-name,.vx-name')||r;t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));}});
+  assert.equal(await f.evaluate(()=>PSVaultMulti.picked().length),2,'둘 고름 '+JSON.stringify(rowsOf));
+  await f.evaluate(()=>{const r=Array.from(document.querySelectorAll('#drillFiles .vcard.ps-msel'))[0];
+    (r.querySelector('[data-vx-more]')||Array.from(r.querySelectorAll('button')).find(x=>/⋯|더보기|메뉴/.test((x.textContent||'')+(x.title||'')+(x.getAttribute('aria-label')||'')))).click();});
+  await f.waitForSelector('#vMenu [data-vs-send]');
+  assert.equal(await f.evaluate(()=>document.querySelector('#vMenu [data-vs-send]').textContent),'고른 2개를 다른 워크스페이스로 복사…');
+  await page.screenshot({path:path.join(shots,'vault-send-many-menu.png')});
+  await f.evaluate(()=>document.querySelector('#vMenu [data-vs-send]').click());
+  await f.waitForSelector('#psVaultSend [data-vs-to]');
+  assert.equal(await f.evaluate(()=>!!document.getElementById('vMenu')),false,'메뉴는 닫힌다');
+  await page.screenshot({path:path.join(shots,'vault-send-many-sheet.png')});
+  await f.evaluate(()=>document.querySelector('#psVaultSend [data-vs-to]').click());
+  await f.waitForSelector('#psVaultSend [data-vs-go]');
+  const q2=await queue(f);
+  assert.equal(q2.length,2);assert.equal(q2[1].pack.drills.length,2);assert.match(q2[1].name,/ 외 1개$/);
+  assert.ok(q2[1].pack.drills.every(d=>d.libId===undefined));
+  assert.equal(downloads,0);
+  // 고르지 않은 줄의 ⋯ 는 그 하나만
+  await f.evaluate(()=>document.querySelector('#psVaultSend button:last-child').click());
+  await f.evaluate(()=>{const r=Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(x=>x.__libId&&!x.classList.contains('ps-msel'))[0];
+    (r.querySelector('[data-vx-more]')||Array.from(r.querySelectorAll('button')).find(x=>/⋯|더보기|메뉴/.test((x.textContent||'')+(x.title||'')+(x.getAttribute('aria-label')||'')))).click();});
+  await f.waitForSelector('#vMenu [data-vs-send]');
+  assert.equal(await f.evaluate(()=>document.querySelector('#vMenu [data-vs-send]').textContent),'다른 워크스페이스로 복사…');
+  await f.evaluate(()=>{const m=document.getElementById('vMenu');if(m)m.remove();});
+  await f.evaluate(()=>{const ov=document.getElementById('psVaultSend');if(ov)ov.remove();});
+  // «지금 가기»는 대기 칸에서 다시 연다
+  await more(f);await f.evaluate(()=>document.querySelector('#vMenu [data-vs-send]').click());
+  await f.waitForSelector('#psVaultSend [data-vs-to]');await f.evaluate(()=>document.querySelector('#psVaultSend [data-vs-to]').click());
+  await f.waitForSelector('#psVaultSend [data-vs-go]');
+
   // ④ 지금 가기 → 개인 공간 보관함에
   step='go';
   await f.evaluate(()=>document.querySelector('#psVaultSend [data-vs-go]').click());
@@ -65,6 +103,8 @@ try{
   let got=[];
   for(let i=0;i<60;i++){try{got=await mine(f);}catch(e){f=await board();}if(got.length)break;await page.waitForTimeout(500);}
   assert.equal(got.length,1,'개인 공간 보관함에 들어왔다');
+  let names=[];for(let i=0;i<40;i++){names=await f.evaluate(async()=>((await boardStore.get('cs_drill_lib_v1'))||[]).map(d=>d&&d.name).filter(n=>/^가상 (옮길|둘째|셋째) 훈련$/.test(n)).sort());if(names.length>=3)break;await page.waitForTimeout(500);}
+  assert.deepEqual(names,['가상 둘째 훈련','가상 셋째 훈련','가상 옮길 훈련'],'여러 개 묶음도 · 같은 자료는 한 번만');
   assert.notEqual(got[0].id,before[0].id,'새 자료');assert.equal(got[0].method,'가상 방법');assert.equal(got[0].pl,2);
   await page.evaluate(()=>document.querySelector('#appSeg button[data-app="design"]:not([data-train])').click());
   await page.waitForTimeout(600);
