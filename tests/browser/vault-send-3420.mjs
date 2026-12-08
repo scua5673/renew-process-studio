@@ -89,6 +89,35 @@ try{
   assert.equal(await f.evaluate(()=>document.querySelector('#vMenu [data-vs-send]').textContent),'다른 워크스페이스로 복사…');
   await f.evaluate(()=>{const m=document.getElementById('vMenu');if(m)m.remove();});
   await f.evaluate(()=>{const ov=document.getElementById('psVaultSend');if(ov)ov.remove();});
+  // ③-3 «선택» 단추 — 그냥 눌러 여러 개 · 아래 띠에서 한꺼번에
+  step='pick-mode';
+  await f.evaluate(()=>PSVaultMulti.clear());
+  await f.waitForSelector('#psVaultPick');
+  assert.equal(await f.evaluate(()=>document.getElementById('psVaultPick').textContent),'선택');
+  await f.evaluate(()=>document.getElementById('psVaultPick').click());
+  assert.equal(await f.evaluate(()=>PSVaultMulti.mode()),true);
+  assert.equal(await f.evaluate(()=>document.querySelector('#psVaultSelBar [data-vp=copy]').disabled),true,'아무것도 안 고르면 꺼짐');
+  await f.evaluate(()=>{const rows=Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId);
+    for(const key of ['옮길','셋째']){const r=rows.find(x=>x.textContent.includes(key));(r.querySelector('.vc-name,.vx-name')||r).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}});
+  assert.equal(await f.evaluate(()=>PSVaultMulti.picked().length),2,'그냥 눌러 둘');
+  assert.equal(await f.evaluate(()=>document.querySelector('#psVaultSelBar b').textContent),'2개 선택');
+  const bx=await f.evaluate(()=>{const r=document.getElementById('psVaultSelBar').getBoundingClientRect(),h=[...document.querySelectorAll('#psVaultSelBar button')].map(b=>Math.round(b.getBoundingClientRect().height));return {l:r.left,r:r.right,w:innerWidth,b:r.bottom,ih:innerHeight,h};});
+  assert.ok(bx.l>=0&&bx.r<=bx.w&&bx.b<=bx.ih&&bx.h.every(x=>x>=44),'띠가 화면 안 · 44px '+JSON.stringify(bx));
+  await page.waitForTimeout(7000);
+  await page.screenshot({path:path.join(shots,'vault-send-pick-mode.png')});
+  // 한 번 더 누르면 빠진다
+  await f.evaluate(()=>{const r=Array.from(document.querySelectorAll('#drillFiles .vcard')).find(x=>x.__libId&&x.textContent.includes('셋째'));(r.querySelector('.vc-name,.vx-name')||r).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));});
+  assert.equal(await f.evaluate(()=>PSVaultMulti.picked().length),1);
+  await f.evaluate(()=>{const r=Array.from(document.querySelectorAll('#drillFiles .vcard')).find(x=>x.__libId&&x.textContent.includes('둘째'));(r.querySelector('.vc-name,.vx-name')||r).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));});
+  await f.evaluate(()=>document.querySelector('#psVaultSelBar [data-vp=copy]').click());
+  await f.waitForSelector('#psVaultSend [data-vs-to]');
+  await f.evaluate(()=>document.querySelector('#psVaultSend [data-vs-to]').click());
+  await f.waitForSelector('#psVaultSend [data-vs-go]');
+  const q3=await queue(f);assert.equal(q3[q3.length-1].pack.drills.length,2);
+  await f.evaluate(()=>document.querySelector('#psVaultSend button:last-child').click());
+  await f.evaluate(()=>document.querySelector('#psVaultSelBar [data-vp=done]').click());
+  assert.deepEqual(await f.evaluate(()=>[PSVaultMulti.mode(),PSVaultMulti.picked().length,document.getElementById('psVaultSelBar').hidden,document.getElementById('psVaultPick').textContent]),[false,0,true,'선택']);
+
   // «지금 가기»는 대기 칸에서 다시 연다
   await more(f);await f.evaluate(()=>document.querySelector('#vMenu [data-vs-send]').click());
   await f.waitForSelector('#psVaultSend [data-vs-to]');await f.evaluate(()=>document.querySelector('#psVaultSend [data-vs-to]').click());

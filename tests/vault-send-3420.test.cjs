@@ -50,3 +50,10 @@ test('many: picks library items in the chosen order, skips unknown ids, names th
   const src=read('studio/board-vault-import.js'),multi=read('studio/board-vault-multi.js');
   assert.ok(/PSVaultMulti/.test(src)&&/picked: function/.test(multi),'3.404 다중 선택의 고른 것을 읽는다');
 });
+test('pick mode: the «선택» button module exposes the mode and hands the picked ids to sendIds',()=>{
+  const M=require('../studio/board-vault-multi.js'),src=read('studio/board-vault-import.js'),multi=read('studio/board-vault-multi.js');
+  assert.strictEqual(M.PICK,'선택');assert.strictEqual(M.DONE,'완료');assert.strictEqual(typeof M.mode,'function');
+  assert.strictEqual(M.mode(),false);
+  assert.ok(/sendIds: sendIds/.test(src)&&/m\.sendIds\(ids\)/.test(multi));
+  assert.ok(/if \(!selecting\) \{ clear\(\); return; \}/.test(multi),'모드가 아니면 그냥 클릭은 예전처럼 해제');
+});

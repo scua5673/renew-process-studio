@@ -558,3 +558,9 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
 })(window,{"고른 자료를 복사할 수 없습니다":"Couldn't copy the selected items"},
 {"고른 {}개를 다른 워크스페이스로 복사…":"Copy the {} selected to another workspace…"});
+/* 3.420 — 보관함 «선택» 단추 */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"다른 워크스페이스로 복사":"Copy to another workspace","자료를 눌러 고르세요":"Tap items to select","복사할 다른 워크스페이스가 없습니다":"No other workspace to copy to"},
+{"{}개 선택":"{} selected"});

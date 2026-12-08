@@ -294,7 +294,13 @@
     });
     function start() { if (doc.body) mo.observe(doc.body, {childList: true}); win.setTimeout(boot, 1500); }
     if (doc.body) start(); else doc.addEventListener('DOMContentLoaded', start);
-    return {run: run, pick: pick, arrive: arrive, sendDiag: sendDiag};
+    /* 3.420 «선택» 단추(board-vault-multi.js)의 아래 띠가 부른다 — 고른 id 들을 한 묶음으로 */
+    function sendIds(ids) {
+      var list = targets();
+      if (!list.length) { toast('복사할 다른 워크스페이스가 없습니다'); return Promise.resolve(false); }
+      return grabMany(ids).then(function (pack) { if (pack) sheet(pack, list); else toast('고른 자료를 복사할 수 없습니다'); return !!pack; });
+    }
+    return {run: run, pick: pick, arrive: arrive, sendDiag: sendDiag, sendIds: sendIds};
   }
 
   var api = {cleanPack: cleanPack, foldersOf: foldersOf, MAX: MAX, sendAdd: sendAdd, sendTake: sendTake, sendTargets: sendTargets, sendList: sendList, sendPick: sendPick, sendName: sendName, sendManyLabel: sendManyLabel, SEND_KEY: SEND_KEY, SEND_LABEL: SEND_LABEL, EXPORT_LABEL: EXPORT_LABEL};
