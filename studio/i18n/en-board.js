@@ -542,3 +542,13 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 (function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;
 for(k in D)if(!E[k])E[k]={en:D[k]};
 })(window,{"상대 분석": "Opponent analysis", "한 장 요약": "One-page summary", "최근 경기": "Recent matches", "핵심 선수": "Key players", "경기 계획": "Game plan", "오늘 세 가지": "Three things today", "결론 —": "Conclusion —", "강점 —": "Strengths —", "약점 —": "Weaknesses —", "우리가 노릴 곳 —": "Where we attack —", "조심할 것 —": "Watch out for —", "날짜 · 상대 · 결과 · 포메이션 · 메모": "Date · opponent · result · formation · note", "번호 이름 (포지션) — 강점 · 약점 · 막는 법": "No. name (position) — strengths · weaknesses · how to stop", "공격 —": "Attack —", "수비 —": "Defence —", "공격 전환 —": "Attacking transition —", "수비 전환 —": "Defensive transition —", "세트피스 —": "Set pieces —", "상대 분석 14장 —": "Opponent analysis, 14 slides —", "상대 분석 14장 — 글 장 다섯(한 장 요약 · 최근 경기 · 핵심 선수 · 경기 계획 · 오늘 세 가지)과 상대 BEST · 국면 여덟을 양식 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.": "Opponent analysis, 14 slides — five text slides (summary, recent matches, key players, game plan, three things today) plus the opponent's best XI and eight phases, in template order. Attaches to Team › Matches › Opponent analysis.", "글 장 편집": "Edit text slide", "글 장 · 글자를 선택해 오른쪽에서 고치고, 끌어서 옮기세요": "Text slide · select text to edit it on the right, drag to move"});
+/* 3.420 — 보관함 «다른 워크스페이스로 복사» */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;for(k in D)(E[k]||(E[k]={})).en=D[k];})(window,{
+"다른 워크스페이스로 복사…":"Copy to another workspace…",
+"어디로 복사할까요?":"Copy to where?",
+"복사할 준비가 됐습니다":"Ready to copy",
+"지금 그 워크스페이스로 가기":"Go to that workspace now",
+"나중에":"Later",
+"복사하지 못했습니다 · 잠시 뒤 다시 해 주세요":"Couldn't copy · please try again shortly",
+"이 자료는 복사할 수 없습니다":"This item can't be copied"
+});
