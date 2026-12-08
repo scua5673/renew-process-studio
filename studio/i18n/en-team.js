@@ -94,3 +94,8 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "상대 코너킥 · 프리킥 — 키커 · 주 타깃 · 약속":"Their corners · free kicks — taker · main target · routine",
 "상대가 지킬 때 — 지역 · 대인 · 비는 곳":"When they defend — zonal · man-to-man · the gap"
 });
+/* 3.419 — 스카우팅 단계 · 포지션: 후보 자료 확인 중에 누른 변경 */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;for(k in D)(E[k]||(E[k]={})).en=D[k];})(window,{
+"후보 자료 확인 중 · 끝나면 저장합니다":"Checking candidate data · will save when done",
+"저장하지 못했습니다 · 잠시 뒤 다시 눌러 주세요":"Couldn't save · please try again shortly"
+});

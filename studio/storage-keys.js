@@ -300,6 +300,7 @@
     ['ps_vault_px_v1','device','ls','cache','board.html'],
     ['ps_warm_tabs_v1','device','ls','cache','app.html'],
     ['ps_ws_list','device','ls','session','process.html'],
+    ['ps_vault_send_v1:','device','idb','queue','board-vault-import.js',{prefix:1}],   /* 3.420 — 다른 워크스페이스로 복사할 보관함 자료의 대기 칸(<uid>) · 7일 */
     ['ps_ws_stash_','device','ls','recovery','app.html',{of:'*',prefix:1}],
     ['ps_ws_switch_epoch_v1','device','ls','session','storage.js'],
     ['ps_ws_switch_guard_v1','device','ls','session','app.html'],
