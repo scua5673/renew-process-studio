@@ -14,6 +14,11 @@
   var CSS = '#drillFiles:not(#_):not(#__) .vx-items .vcard.ps-msel{background:color-mix(in srgb,var(--ps-navy,#14213D) 13%,transparent)!important;box-shadow:inset 0 0 0 2px var(--blue,var(--ps-navy,#14213D))!important}'
     + '#drillFiles .vcard,#drillFiles .vx-folder{-webkit-user-select:none;user-select:none}'
     + '#drillFiles:not(#_) #psVaultPick.on,#psVaultPick#psVaultPick.on{background:var(--blue,var(--ps-navy,#14213D))!important;color:#fff!important;border-color:transparent!important}'
+    + 'body.ps-vault-picking #drillFiles:not(#_):not(#__) .vcard{position:relative!important;cursor:pointer}'
+    + 'body.ps-vault-picking #drillFiles:not(#_):not(#__) .vx-list .vcard>.vc-badge,body.ps-vault-picking #drillFiles:not(#_):not(#__) .vx-list .vcard>.vc-pin{visibility:hidden!important}'
+    + 'body.ps-vault-picking #drillFiles:not(#_):not(#__) .vcard::before{content:""!important;display:block!important;position:absolute!important;left:8px;top:50%;transform:translateY(-50%);box-sizing:border-box;width:20px!important;height:20px!important;min-width:20px;margin:0!important;border-radius:5px;border:2px solid var(--muted,#8a93a0)!important;background:var(--panel,#fff);opacity:1!important;z-index:2}'
+    + 'body.ps-vault-picking #drillFiles:not(#_):not(#__) .vcard.ps-msel::before{border-color:var(--blue,var(--ps-navy,#14213D))!important;background:var(--blue,var(--ps-navy,#14213D)) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M3.5 8.4l3 3 6-6.6%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.2%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E") center/14px no-repeat!important}'
+    + 'body.ps-vault-picking #drillFiles:not(#_):not(#__) .vx-items:not(.vx-list) .vcard::before{left:8px;top:8px;transform:none}'
     + '#psVaultSelBar{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:8px 10px 8px 16px;border-radius:14px;background:var(--panel,#141a22);color:var(--txt,#fff);border:1px solid var(--line,#2a3442);box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 14px/1.2 inherit}'
     + '#psVaultSelBar[hidden]{display:none}#psVaultSelBar b{white-space:nowrap;margin-right:4px}'
     + '#psVaultSelBar button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line,#2a3442);background:var(--panel2,#1b232e);color:inherit;font:inherit;cursor:pointer;white-space:nowrap}'
@@ -73,7 +78,7 @@
     if (b.classList.contains('on') !== selecting) b.classList.toggle('on', selecting);
     b.setAttribute('aria-pressed', selecting ? 'true' : 'false');
   }
-  function setMode(on) { selecting = !!on; if (!selecting) { picked = []; anchor = null; paint(); } pickBtn(); bar(); }
+  function setMode(on) { selecting = !!on; var bd = win && win.document && win.document.body; if (bd && bd.classList.contains('ps-vault-picking') !== selecting) bd.classList.toggle('ps-vault-picking', selecting); if (!selecting) { picked = []; anchor = null; paint(); } pickBtn(); bar(); }
   function rowOf(e) { var t = e.target, r = t && t.closest && t.closest('#drillFiles .vcard'); return (r && r.__libId && !t.closest('button,select,input,textarea,a')) ? r : null; }
   function onClick(e) {
     var r = rowOf(e); if (!r) return;

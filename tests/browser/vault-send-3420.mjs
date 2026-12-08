@@ -100,6 +100,8 @@ try{
   await f.evaluate(()=>{const rows=Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId);
     for(const key of ['옮길','셋째']){const r=rows.find(x=>x.textContent.includes(key));(r.querySelector('.vc-name,.vx-name')||r).dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}});
   assert.equal(await f.evaluate(()=>PSVaultMulti.picked().length),2,'그냥 눌러 둘');
+  const boxes=await f.evaluate(()=>Array.from(document.querySelectorAll('#drillFiles .vcard')).filter(r=>r.__libId).map(r=>{const s=getComputedStyle(r,'::before');return [r.classList.contains('ps-msel'),s.width,s.backgroundImage!=='none'];}));
+  assert.ok(boxes.length===3&&boxes.every(b=>b[1]==='20px'&&b[0]===b[2]),'줄마다 네모 칸 · 고른 줄만 체크 '+JSON.stringify(boxes));
   assert.equal(await f.evaluate(()=>document.querySelector('#psVaultSelBar b').textContent),'2개 선택');
   const bx=await f.evaluate(()=>{const r=document.getElementById('psVaultSelBar').getBoundingClientRect(),h=[...document.querySelectorAll('#psVaultSelBar button')].map(b=>Math.round(b.getBoundingClientRect().height));return {l:r.left,r:r.right,w:innerWidth,b:r.bottom,ih:innerHeight,h};});
   assert.ok(bx.l>=0&&bx.r<=bx.w&&bx.b<=bx.ih&&bx.h.every(x=>x>=44),'띠가 화면 안 · 44px '+JSON.stringify(bx));
@@ -117,6 +119,7 @@ try{
   await f.evaluate(()=>document.querySelector('#psVaultSend button:last-child').click());
   await f.evaluate(()=>document.querySelector('#psVaultSelBar [data-vp=done]').click());
   assert.deepEqual(await f.evaluate(()=>[PSVaultMulti.mode(),PSVaultMulti.picked().length,document.getElementById('psVaultSelBar').hidden,document.getElementById('psVaultPick').textContent]),[false,0,true,'선택']);
+  assert.equal(await f.evaluate(()=>getComputedStyle(document.querySelector('#drillFiles .vcard'),'::before').content),'none','끝내면 네모 칸도 사라진다');
 
   // «지금 가기»는 대기 칸에서 다시 연다
   await more(f);await f.evaluate(()=>document.querySelector('#vMenu [data-vs-send]').click());
