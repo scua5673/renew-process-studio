@@ -6469,6 +6469,10 @@ function scAdoptTargets(){
   });data.players=existing.filter(function(p){return p.type!=='target';}).concat(incoming);
 }
 function scRefreshCandidates(){scAdoptTargets();renderScoutCands();renderScoutBoard();}
+/* 3.421 — 후보 → 선수단은 사본으로(후보 줄 그대로) · 이미 겹친 id 는 풀어 둔다(PSScoutStore.joinCopy · untwin) */
+var scTwinT=0,scTwinN=0;
+function scUntwin(){scTwinT=0;try{if(!scoutDataLoaded||!canSeeTargets()||scTwinN>3)return;var c=scStore();c.check();var n=PSScoutStore.untwin(c.state.doc,data.players);if(n&&++scTwinN&&scoutStore.set(TKEY,n))scRefreshCandidates();}catch(e){return false;}}
+function scJoinRoster(pl){var c;if(PSScoutStore.joined(data.players,PSScoutStore.idOf(pl)))toast("이미 선수단에 있는 선수입니다");else{c=PSScoutStore.joinCopy(pl,uid("pl"),Date.now());c.levels=plSeedLv(c.posId,c.levels||{});data.players.push(c);save({skipTargets:true});renderPlayers();toast("선수단에 넣었습니다 · 스카우팅 후보는 그대로 남습니다");}openPlayer((c||pl).id);}
 function scArchiveCandidate(pid){
   try{scStore().check();var p=player(pid);if(!p||p.type!=='target')return;var d=PSScoutStore.copy(scStore().state.doc),id=PSScoutStore.idOf(p);
     d.players=PSScoutStore.copy(data.players.filter(isTargetPl));PSScoutStore.archive(d,id,Date.now(),scStore().stamp());
@@ -6569,7 +6573,7 @@ function scPrepare(){
   return scPreparing;
 }
 function loadTargets(){
-  try{var t=scStore().read();scKeep.ok(scEventScope());if(!scStore().state.verified)setTimeout(scPrepare,0);
+  try{var t=scStore().read();scKeep.ok(scEventScope());scTwinT=scTwinT||setTimeout(scUntwin,0);if(!scStore().state.verified)setTimeout(scPrepare,0);
     var tomb=plTombs();return PSScoutStore.fold(t.players.filter(function(p){return !p._scoutHidden&&!t.scoutRegistry.candidates[PSScoutStore.idOf(p)].archivedAt&&(!tomb[p.id]||p._scoutMove&&p._scoutMove.at>tomb[p.id]);})).map(scProject);
   }catch(e){return scKeep.lost(e);}
 }
@@ -9834,7 +9838,7 @@ function openPlayer(id,opts){
   ps.onchange=()=>{var v=ps.value;scEdit(pl.id,function(p){p.posId=v;
     if(p.type!=="target")p.levels=plSeedLv(p.posId,p.levels||{});   /* 2.123 — 자리가 정해지면 그 자리 8문항도 1 로 */
     },function(p){save();renderPlayers();openPlayer(p.id);});};
-  $("plType").onchange=()=>{pl.type=$("plType").value;save();renderPlayers();};
+  $("plType").onchange=()=>{var v=$("plType").value;if(pl.type==="target"&&v==="ours")return scJoinRoster(pl);pl.type=v;save();renderPlayers();};
   /* 1.852 — 포지션·구분 칩(스카우팅 패널과 같은 모양). 숨긴 select 와 값 동기화 */
   try{const pc=$("plPosChips");if(pc){pc.innerHTML="";data.positions.forEach(q=>{const b=document.createElement("button");b.type="button";b.textContent=posAbbr(q.name);b.title=q.name;b.className=(q.id===(pl.posId||""))?"on":"";b.onclick=()=>{ps.value=(pl.posId===q.id)?"":q.id;ps.onchange();};pc.appendChild(b);});}}catch(_){}
   try{const tc=$("plTypeChips");if(tc){tc.innerHTML="";[["ours","우리 선수"],["target","스카우트 대상"]].forEach(([v,l])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.className=((pl.type||"ours")===v)?"on":"";b.onclick=()=>{$("plType").value=v;$("plType").onchange();tc.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));};tc.appendChild(b);});}}catch(_){}
