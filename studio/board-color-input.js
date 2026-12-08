@@ -31,6 +31,33 @@
     if(!item||typeof root.makeToken!=='function')return;
     var layer=document.getElementById('tokenLayer'),id=String(item.o&&item.o.id),kind=item.kind;if(!layer)return;
     var old=Array.prototype.find.call(layer.children,function(node){return node.getAttribute('data-id')===id&&node.getAttribute('data-kind')===kind;});
+    /* RGB 색상표를 끄는 동안에는 선수 SVG 전체를 다시 만들지 않는다.
+       makeToken 은 끌기 핸들·유니폼 장식·3D 면까지 매번 새로 붙인다. 평면의 개인 색만 바뀌는 경우
+       이미 그려진 바탕·유니폼·번호 색만 바꾸면 드래그 입력을 훨씬 가볍게 처리할 수 있다. */
+    var p=item.o;
+    if(old&&kind==='player'&&p&&!p.img&&!p.shaper&&p.color&&!old.hasAttribute('data-depth-chip')&&/^#[0-9a-f]{6}$/i.test(String(p.color))){
+      var body=old.querySelector('.tok-c');
+      if(body){
+        var hex=String(p.color),stroke=typeof root.tokStroke==='function'?root.tokStroke(p.team,hex):'#ffffff';
+        body.setAttribute('fill',hex);body.setAttribute('stroke',stroke);
+        var jersey=old.querySelector('.ps-jersey'),J=root.PSJersey;
+        if(jersey&&J&&typeof J.spec==='function'){
+          var shape=String(body.tagName).toLowerCase()==='path'?'shirt':'circle';
+          var attrs=J.spec(shape,{main:hex,acc:J.lum(hex)>.6?'#1a1a1a':'#ffffff',pat:'solid',stroke:stroke});
+          for(var i=0;i<attrs.length&&i<jersey.children.length;i++){
+            var node=jersey.children[i],a=attrs[i][1];
+            for(var key in a)if(Object.prototype.hasOwnProperty.call(a,key))node.setAttribute(key,a[key]);
+          }
+        }
+        var label=old.querySelector('text');
+        if(label){
+          var ink=typeof root.autoTxt==='function'?root.autoTxt(hex):'#ffffff';label.setAttribute('fill',ink);
+          var raw=hex.slice(1),r=parseInt(raw.slice(0,2),16),g=parseInt(raw.slice(2,4),16),b=parseInt(raw.slice(4,6),16),lum=(.2126*r+.7152*g+.0722*b)/255;
+          label.setAttribute('stroke',lum>.5?'rgba(0,0,0,.5)':'rgba(255,255,255,.6)');
+        }
+        return;
+      }
+    }
     if(old)old.parentNode.replaceChild(root.makeToken(item.o,kind),old);
   }
   function paintTeam(team,gk){
