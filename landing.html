@@ -83,12 +83,19 @@
   .topbar .links a:hover{color:var(--ink)}
   .topbar .links .go{background:var(--ink);color:#fff;padding:5px 14px;border-radius:999px;font-weight:600}
   .topbar .links .go:hover{color:#fff;background:#3a3a3d}
-  @media (max-width:760px){.topbar .links a:not(.go){display:none}}
+  @media (max-width:760px){.topbar .links a:not(.go):not(.vid){display:none}.topbar .links{gap:14px}}
 
   /* ===== 첫 장면 ===== */
-  .hero{padding:96px 0 0;text-align:center;overflow:hidden}
+  .hero{padding:56px 0 0;text-align:center;overflow:hidden}
   .hero h1{font-size:clamp(46px,9.4vw,112px);font-weight:800;line-height:1.03;letter-spacing:-.055em;margin-top:14px}
   .hero h1 em{font-style:normal;background:linear-gradient(92deg,#1f6b47 10%,#2aa36b 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .watch{display:inline-flex;align-items:center;gap:10px;margin-bottom:34px;padding:7px 16px 7px 7px;border-radius:999px;background:var(--paper);font-size:15px;font-weight:500;color:var(--dim);transition:.2s ease}
+  .watch:hover{background:#e8e8ed}
+  .watch i{font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;padding-left:2px}
+  .watch b{color:var(--ink);font-weight:700;margin-right:6px}
+  .watch em{font-style:normal;color:var(--faint);font-size:18px;line-height:1}
+  @media (max-width:480px){.watch span{font-size:14px}}
+  .topbar .links .vid{color:var(--ink);font-weight:700}
   .hero .lead{margin:26px auto 0;max-width:620px;font-size:clamp(18px,2.1vw,24px);line-height:1.45;color:var(--dim);font-weight:500}
   .hero .cta{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:34px}
   .hero .micro{margin-top:18px;font-size:13px;color:var(--faint)}
@@ -176,7 +183,7 @@
   footer .cols a{display:block;padding:3px 0}
   footer a:hover{color:var(--ink);text-decoration:underline}
   footer .legal{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);display:flex;gap:18px;flex-wrap:wrap}
-  @media (max-width:640px){section{padding:88px 0}.hero{padding-top:64px}.stage{margin-top:48px;padding:0 14px}.ribbon i{margin:0 .35em}}
+  @media (max-width:640px){section{padding:88px 0}.hero{padding-top:36px}.stage{margin-top:48px;padding:0 14px}.ribbon i{margin:0 .35em}}
 </style>
 <script>document.documentElement.className+=' js'</script>
 </head>
@@ -186,6 +193,7 @@
   <div class="inner">
     <a class="brand" href="#top"><span><b>PRO</b>CESS <b>STUDIO</b></span></a>
     <nav class="links">
+      <a class="vid" href="/start/videos.html">▶ 영상으로 배우기</a>
       <a href="#board">작전판</a>
       <a href="#anim">애니메이션</a>
       <a href="#flows">팀 운영</a>
@@ -198,6 +206,7 @@
 
 <header class="hero" id="top">
   <div class="wrap">
+    <a class="watch rv" href="/start/videos.html"><i aria-hidden="true">▶</i><span><b>영상으로 배우기</b> 30초 영상으로 보는 사용법</span><em aria-hidden="true">›</em></a>
     <div class="eyebrow rv">프로세스 스튜디오</div>
     <h1 class="rv">계획하고, 실행하고,<br><em>돌아본다.</em></h1>
     <p class="lead rv">축구 코칭스태프의 작업 공간. 작전판에서 그린 것이 일정·훈련·선수·경기로 한 흐름이 됩니다.</p>
