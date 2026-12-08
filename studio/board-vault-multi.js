@@ -95,7 +95,7 @@
       el.appendChild(b); el.appendChild(mv); el.appendChild(c); el.appendChild(x); d.body.appendChild(el);
     }
     var n = visible().length;
-    el.hidden = false; el.firstChild.textContent = n ? count(n) : '자료를 눌러 고르세요';
+    el.hidden = false; var tx = n ? count(n) : '자료를 눌러 고르세요'; if (el.__psT !== tx) { el.__psT = tx; el.firstChild.textContent = tx; }
     el.querySelector('[data-vp=copy]').disabled = !n; el.querySelector('[data-vp=move]').disabled = !n;
   }
   function gfn(n) { return win && typeof win[n] === 'function' ? win[n] : null; }
@@ -159,7 +159,8 @@
       add.parentNode.insertBefore(b, add);
     }
     var t = selecting ? DONE : PICK;
-    if (b.textContent !== t) b.textContent = t;
+    /* 글자를 견주지 않는다 — 영어 화면은 번역이 글자를 바꿔 끼워, 견주면 서로 끝없이 다시 쓴다 */
+    if (b.__psT !== t) { b.__psT = t; b.textContent = t; }
     if (b.classList.contains('on') !== selecting) b.classList.toggle('on', selecting);
     b.setAttribute('aria-pressed', selecting ? 'true' : 'false');
   }
