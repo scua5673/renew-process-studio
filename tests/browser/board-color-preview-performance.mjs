@@ -22,16 +22,27 @@ try{
     await locator.evaluate((el,values)=>{for(const value of values){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}},values);
     await f.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   };
+  const dragInputAcrossFrames=async(locator,values)=>locator.evaluate(async(el,values)=>{
+    for(const value of values){el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(requestAnimationFrame);}
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  },values);
 
   // Player color drag: update the selected SVG token directly, with no full-board render or save loop.
   await f.evaluate(()=>{sel={type:'player',ref:state.players[0]};multiSel=[];renderTokens();updateDelUI();});
   const equip=f.locator('#equipColCustom');assert.equal(await equip.count(),1);
   await instrument();
-  await dragInput(equip,['#112233','#223344','#334455','#445566','#556677']);
-  assert.deepEqual(await counts(),{buildPitch:0,renderTokens:0,boardSaveLive:0,suppressedSaves:0,tokenMake:1},'one frame updates one token without rebuilding or scheduling a save');
+  const tokenBefore=await f.locator('#tokenLayer [data-id="color-perf-a"]').elementHandle();
+  const jerseyBefore=await f.locator('#tokenLayer [data-id="color-perf-a"] .ps-jersey').elementHandle();
+  const jerseyMarkupBefore=await f.locator('#tokenLayer [data-id="color-perf-a"] .ps-jersey').evaluate(el=>el.innerHTML);
+  await dragInputAcrossFrames(equip,['#112233','#223344','#334455','#445566','#556677','#667788','#778899','#8899aa']);
+  assert.deepEqual(await counts(),{buildPitch:0,renderTokens:0,boardSaveLive:0,suppressedSaves:0,tokenMake:0},'continuous RGB drag updates the existing token without rebuilding or saving');
+  assert.equal(await f.evaluate(token=>tokenLayer.querySelector('[data-id="color-perf-a"]')===token,tokenBefore),true,'RGB preview keeps the existing token node');
+  assert.equal(await f.evaluate(jersey=>tokenLayer.querySelector('[data-id="color-perf-a"] .ps-jersey')===jersey,jerseyBefore),true,'RGB preview keeps the existing jersey nodes');
+  assert.notEqual(await f.locator('#tokenLayer [data-id="color-perf-a"] .ps-jersey').evaluate(el=>el.innerHTML),jerseyMarkupBefore,'RGB preview recolors the visible jersey overlay');
+  assert.equal(await f.evaluate(()=>tokenLayer.querySelector('[data-id="color-perf-a"] .tok-c').getAttribute('fill')),'#8899aa','RGB preview paints the latest selected color');
   await equip.evaluate(el=>el.dispatchEvent(new Event('change',{bubbles:true})));
-  assert.deepEqual(await counts(),{buildPitch:0,renderTokens:0,boardSaveLive:1,suppressedSaves:0,tokenMake:1},'commit schedules one board save');
-  assert.equal(await f.evaluate(()=>state.players[0].color),'#556677');
+  assert.deepEqual(await counts(),{buildPitch:0,renderTokens:0,boardSaveLive:1,suppressedSaves:0,tokenMake:0},'commit schedules one board save without rebuilding the token');
+  assert.equal(await f.evaluate(()=>state.players[0].color),'#8899aa');
 
   // Team color drag updates only affected player tokens; the whole SVG and draft saver stay idle.
   await f.evaluate(()=>{delete state.players[0].color;renderTokens();});
