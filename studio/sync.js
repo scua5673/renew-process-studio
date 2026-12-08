@@ -1773,7 +1773,7 @@ function scheduleWriteAllowed(){
     if(w&&w.role==='owner')return true;
     var p=JSON.parse(permsRaw()||'null');if(!p)return false;
     var me=p.members&&p.members[s.uid],role=(me&&me.role)||p.defaultRole||'player';
-    return role==='admin'||role==='executive'||(role==='staff'&&p.schedEdit==='staff');
+    return role==='admin'||role==='executive'||(role==='staff'&&(p.schedEdit==='staff'||[].concat(me&&me.scopes||[]).indexOf('schedule')>=0));
   }catch(_){return false;}
 }
 function scheduleTokenNew(){
@@ -7746,10 +7746,9 @@ function syncNowCore(reason){
         }
         function canW(k){
           if(k.indexOf('cs_idp_v1_')===0)return true;   /* IDP는 자체 규칙(위 블록에서 이미 내 것만) */
-          if(k==='process_coach_v1'){                    /* 1.500 — 일정은 운영진만 푸시(서버 가드와 동일 규칙).
-                                                            화면 잠금(1.482)은 동기화 푸시를 못 막아 2026-08-03 밀림 사고의 통로가 됐다 */
+          if(k==='process_coach_v1'){ /* 1.500 일정은 운영진만 푸시(서버 가드와 같은 규칙) · 3.417 개별 «일정» 지정 */
             if(role==='admin'||role==='executive')return true;
-            try{ var sp=JSON.parse(localStorage.getItem('cs_perms_v1')||'null'); if(sp&&sp.schedEdit==='staff')return role==='staff'; }catch(_){}
+            try{ var sp=JSON.parse(localStorage.getItem('cs_perms_v1')||'null'); if((sp&&sp.schedEdit==='staff')||(scopes&&scopes.indexOf('schedule')>=0))return role==='staff'; }catch(_){}
             return false;
           }
           if(role==='admin'||role==='executive')return true;

@@ -205,6 +205,8 @@
     memberRole:memberRole, memberScopes:memberScopes,
     /* 1.634 — 권한 화면의 스위치가 읽고 쓴다. 판정 자체는 위 세 함수가 한다. */
     staffEditOpen:function(){ return staffEditOpen(perms()); },
+    /* 3.417 — 개별 지정에 «일정»이 있는 코칭스태프는 일정 잠금(schedEdit)과 상관없이 편집한다(서버 가드 · 동기화와 같은 규칙) */
+    sched:function(){ try{ var s=sess(),p=perms()||{},me=s&&p.members&&p.members[s.uid]; return !!(me&&me.role==='staff'&&Array.isArray(me.scopes)&&me.scopes.indexOf('schedule')>=0); }catch(_){ return false; } },
     label:label,
     roleLabel:function(id){ for(var i=0;i<ROLES.length;i++)if(ROLES[i].id===id)return ROLES[i].label; return id; },
     get:perms,

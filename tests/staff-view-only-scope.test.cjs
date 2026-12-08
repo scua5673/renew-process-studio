@@ -30,3 +30,21 @@ test('구역을 지정받은 스태프·임원은 그대로',()=>{
   assert.equal(canW('cs_scout_targets_v1','staff',{staffEdit:'edit'},['scout']),true,'개별 지정은 스카우팅도 연다(서버 scl ? sc 와 같게)');
   assert.equal(canW('cs_scout_targets_v1','executive',{}),true);
 });
+test('3.417 — 개별 지정에 «일정»이 있는 스태프는 일정 잠금과 상관없이 일정을 쓴다(서버 ps_sched_staff_ok 와 같게)',()=>{
+  assert.equal(canW('process_coach_v1','staff',{staffEdit:'view'},['board','schedule']),true);
+  assert.equal(canW('process_coach_v1','staff',{schedEdit:'exec'},['schedule']),true);
+  assert.equal(canW('process_coach_v1','staff',{staffEdit:'view'},['board','team']),false,'«일정»이 없으면 잠금 그대로');
+  assert.equal(canW('process_coach_v1','player',{},['schedule']),false,'선수는 지정이 있어도 못 쓴다');
+  const W=S.slice(S.indexOf('function scheduleWriteAllowed(){'),S.indexOf('function scheduleTokenNew(){'));
+  const run=(p,ws)=>{const c=vm.createContext({isTeamWs:()=>true,getSess:()=>({uid:'u1'}),activeWsObj:()=>ws||{role:'member'},permsRaw:()=>JSON.stringify(p)});vm.runInContext(W+';this.r=scheduleWriteAllowed();',c);return c.r;};
+  assert.equal(run({members:{u1:{role:'staff',scopes:['schedule']}}}),true);
+  assert.equal(run({members:{u1:{role:'staff',scopes:['team']}}}),false);
+  assert.equal(run({members:{u1:{role:'staff'}}}),false);
+  assert.equal(run({schedEdit:'staff',members:{u1:{role:'staff'}}}),true);
+  assert.equal(run({members:{u1:{role:'player',scopes:['schedule']}}}),false);
+  const P=fs.readFileSync(require.resolve('../studio/perms.js'),'utf8'),H=fs.readFileSync(require.resolve('../studio/process.html'),'utf8');
+  assert.ok(/sched:function\(\)/.test(P)&&P.includes("me.scopes.indexOf('schedule')>=0"));
+  assert.ok(H.includes("return pm.schedEdit!=='staff'&&!PSPerms.sched();")&&H.includes("if(role==='staff')lockedStaff=schedEditBlocked();"));
+  const M=fs.readFileSync(require.resolve('../migrations/20261208_sched_scope_staff.sql'),'utf8');
+  assert.ok(M.includes("? 'schedule'")&&M.includes('ps_1644_lineage_guard')&&M.includes('ps_kv_team_guard'));
+});
