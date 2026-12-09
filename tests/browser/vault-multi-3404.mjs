@@ -8,7 +8,7 @@ fs.mkdirSync(out,{recursive:true});
 const browsers={},fx=await startFixture();
 SIZES.vm={engine,ctx:{viewport:{width:1280,height:860},deviceScaleFactor:1}};
 const {page}=await openApp(fx,'vm',{browsers});
-const MOD=process.platform==='darwin'&&engine!=='chromium'?'Meta':'Control';
+const MOD=process.platform==='darwin'?'Meta':'Control';
 let step='boot';
 try{
   await page.waitForFunction(()=>{const w=document.getElementById('fBoard')?.contentWindow;return window.PSSync&&PSSync.dataUnlocked()&&!document.body.classList.contains('ps-booting')&&w&&w.__boardReady===true&&w.__boardRestoreDone===true&&w._boardPrivateLoaded===true;},null,{timeout:60000});
@@ -43,7 +43,7 @@ try{
   // ② 고른 둘 가운데 하나를 마우스로 바로 끌어 폴더에 — 길게 누르지 않는다
   step='drag';
   await row('mm1').locator('.vc-nm').click({modifiers:[MOD]});await row('mm2').locator('.vc-nm').click({modifiers:[MOD]});
-  const zone=await f.evaluate(()=>{const els=[...document.querySelectorAll('#drillFiles *')].filter(e=>e.children.length<6&&/모음/.test(e.textContent||'')&&e.getBoundingClientRect().width>40);const e=els.sort((a,b)=>a.textContent.length-b.textContent.length)[0];const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};});
+  const zone=await f.evaluate(()=>{const e=[...document.querySelectorAll('.vx-folder')].find(e=>e.querySelector('.vx-folder-name')?.textContent.trim()==='모음')||document.querySelector('[data-vault-folder="모음"]');const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};});
   const fb=await (await page.$('#fBoard')).boundingBox(),nb=await row('mm1').locator('.vc-nm').boundingBox();
   await page.mouse.move(nb.x+20,nb.y+nb.height/2);await page.mouse.down();
   await page.mouse.move(nb.x+40,nb.y+nb.height/2+14,{steps:3});
