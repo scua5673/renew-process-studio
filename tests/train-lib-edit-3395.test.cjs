@@ -31,6 +31,8 @@ test('the vault list leaves out the card being edited, keeps other trainings and
 test('the import keeps copying (source card untouched) and the board.html budget holds',()=>{
   const imp=fnBody('openTrainingWizardImport');
   assert.match(imp,/src\.slice\(0,room\)\.map\(_drillToTraining\)/,'copies into the editor');
+  assert.match(imp,/meta\.textContent="훈련 "\+count\+"개 · 폴더: "\+\(String\(d\.folder\|\|""\)\.trim\(\)\|\|"미분류"\)/,'the import row names its source folder or marks it unfiled');
+  assert.match(imp,/overflow-wrap:anywhere/,'long folder paths wrap within the existing row');
   // 예전엔 _activateTraining 만 불러 탭 줄 · 패널이 옛 모습으로 남았다 — 훈련 탭을 누를 때와 같은 길로 다시 그린다
   assert.match(imp,/editorTrainings\.push\(t\);\}\);\s*switchTraining\(editorTrainings\.length-1\);/,'redraws tabs · panel like a tab tap');
   const sw=fnBody('switchTraining');assert.match(sw,/fillEditorPanel\(\);renderSceneStrip\(\);renderTrainingTabs\(\);/);

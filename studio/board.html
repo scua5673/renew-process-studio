@@ -5316,11 +5316,8 @@ function makeToken(p,kind){
     }else{
       g.appendChild(el("circle",{r:21,fill:fillC,stroke:strokeC,"stroke-width":2.6,"class":"tok-c"}));
     }
-    /* 번호 칸은 숫자뿐 아니라 코치가 직접 쓰는 짧은 글자도 받는다.
-       포지션 표시 모드에서도 직접 입력한 글자는 포지션 기본값보다 우선해야
-       'LCB', 'A', '압박'처럼 입력한 결과가 즉시 토큰에 보인다. */
     const _numLab=(p.num==null?"":String(p.num));
-    const _customLab=!!(_numLab&&/[^0-9]/.test(_numLab));
+    const _customLab=!!(_numLab&&(p.numLabelOverride||/[^0-9]/.test(_numLab)));
     const lab=(p.hideLabel||p.img)?"":(p.coach?"C":((state.label==="none")?"":(_customLab?_numLab:((isPosLabel())?(p.pos||_numLab):_numLab))));
     const ls=(""+lab).length;
     const _sh=(tokShape==="shirt"||tokShape==="person")&&!p.coach&&!p.shaper;
@@ -13093,7 +13090,7 @@ async function openTrainingWizardImport(){
   items.forEach(function(d){
     var b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText="width:100%;height:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;text-align:left";
     var count=Array.isArray(d.trainings)&&d.trainings.length?d.trainings.length:1;
-    var left=document.createElement("span");left.style.cssText="min-width:0;display:grid;gap:3px";var nm=document.createElement("b");nm.textContent=d.name||"이름 없는 훈련";var meta=document.createElement("small");meta.style.color="var(--txt-dim,#718096)";meta.textContent="훈련 "+count+"개";left.appendChild(nm);left.appendChild(meta);
+    var left=document.createElement("span");left.style.cssText="min-width:0;display:grid;gap:3px";var nm=document.createElement("b");nm.textContent=d.name||"이름 없는 훈련";var meta=document.createElement("small");meta.style.cssText="color:var(--txt-dim,#718096);overflow-wrap:anywhere";meta.textContent="훈련 "+count+"개 · 폴더: "+(String(d.folder||"").trim()||"미분류");left.appendChild(nm);left.appendChild(meta);
     var add=document.createElement("span");add.textContent="복사";add.style.cssText="color:var(--blue,var(--ps-navy,#14213D));font-weight:800";b.appendChild(left);b.appendChild(add);
     b.onclick=function(){
       captureActiveTraining();
@@ -15972,12 +15969,12 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     const clean=v=>Array.from(String(v||"").replace(/\s/g,"")).slice(0,3).join("");
     function applyValue(finalize){
       const ts=selectedPlayers(false);if(!ts.length||(!dirty&&ts.length>1))return;
-      const v=clean(ni.value);ts.forEach(function(p){p.num=v;});
+      const v=clean(ni.value);ts.forEach(function(p){p.num=v;if(v)p.numLabelOverride=true;else delete p.numLabelOverride;});
       /* 한글 IME 조합 중 value를 다시 쓰면 조합이 취소되므로 조합 완료 뒤에만 정규화한다. */
       if(!composing&&ni.value!==v)ni.value=v;
       clearTimeout(paintT);
       const paint=()=>{try{renderTokens();}catch(_){}try{positionSelCtl();}catch(_){}try{boardSaveLive();}catch(_){}};
-      if(finalize){paint();try{ts.forEach(function(p){psSyncTokenAll(p,["num"]);});}catch(_){}}else paintT=setTimeout(paint,50);   /* 2.975 — 번호도 모든 장면·페이지 */
+      if(finalize){paint();try{ts.forEach(function(p){psSyncTokenAll(p,["num","numLabelOverride"]);});}catch(_){}}else paintT=setTimeout(paint,50);   /* 2.975 — 번호도 모든 장면·페이지 */
     }
     ni.addEventListener("focus",()=>{const ts=selectedPlayers(false),key=ts.map(function(p){return p.id;}).join(",");dirty=false;if(ts.length&&undoRef!==key){undoRef=key;try{pushUndo();}catch(_){}}});
     ni.addEventListener("compositionstart",()=>{composing=true;});
@@ -17415,6 +17412,11 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 (function(){
   if(window.__vaultInit)return; window.__vaultInit=1;
   var VFOLD_KEY="cs_vault_folders_v1";
+  var VFORDER_KEY="cs_vault_folder_order_v1",folderOrderLoading=null,folderOrder=PSVaultFolderMove.ordering(function(){return boardStore.get(VFORDER_KEY);},function(v){return typeof window.psSaveSharedAsync==="function"?window.psSaveSharedAsync(VFORDER_KEY,JSON.stringify(v)):boardStore.set(VFORDER_KEY,v);});
+  function folderOrderLoad(force){if(force)folderOrderLoading=null;if(folderOrderLoading)return folderOrderLoading;folderOrderLoading=folderOrder.load().then(function(){try{var b=$id("drillFiles");if(b)b.__vxSig=null;renderDrillFiles();}catch(_){}return true;}).catch(function(){return false;});return folderOrderLoading;}
+  function folderParentPath(path){var i=String(path||"").lastIndexOf("/");return i<0?"":String(path).slice(0,i);}
+  function folderOrderCompare(parent,a,b){return folderOrder.compare(parent,a,b);}
+  function vaultReorderFolder(src,target,after){var cut=String(src||"").lastIndexOf("/"),parent=folderParentPath(src),other=String(target||"").lastIndexOf("/"),targetParent=folderParentPath(target);if(!src||parent!==targetParent||src===target)return;if(folderOrder.move(parent,folderChildrenView(parent),src.slice(cut+1),String(target).slice(other+1),after)){try{var b=$id("drillFiles");if(b)b.__vxSig=null;}catch(_){}renderDrillFiles();}}
   var vaultFolders=[],vaultFolderReads=0,vaultFolderWrites=0,vaultFoldersReady=false;   /* 2.968 — 저장된 목록을 한 번이라도 읽었나 */
   function vaultFolderScope(){
     try{if(!psVaultUnlocked()||localStorage.getItem('ps_ws_switch_guard_v1'))return null;
@@ -17500,22 +17502,14 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       if(me&&psIsTeamWs()&&!cur.by){mm=Object.assign({},mm);mm[p]=Object.assign({},cur,{by:me});}
       if(mm!==folderMeta)folderSettingsSave(mm,null);}catch(_){}
   }
-  /* ══ 2.967 · 폴더 경로는 한 모양으로 ══════════════════════════════════════════
-     오류 제보(10/8 «팀공유 폴더 생성/삭제 과정에서 잘 안됩니다! 삭제가 되지 않습니다»), 서버 실측:
-     팀 폴더 목록에 «팀 공유/공격 /공격-수비»(공격 뒤 띄어쓰기)와 «팀 공유/공격/공격-수비»가 함께 있었다.
-     새 폴더 이름의 «/» 는 경로 구분자라 «공격 /공격-수비» 가 «공격 »(끝 공백) 폴더가 되고,
-     자가 치유는 칸마다 공백을 지워 «공격»을 따로 만든다 → 똑같아 보이는 «공격»이 둘.
-     삭제는 글자 그대로 비교해서, 빈 쪽을 지우면 자료가 안 옮겨지고 다음 그리기에서 자가 치유가 되살렸다.
-     이제 경로는 이 함수들 한 곳에서 만든다: 칸마다 공백 정리 · 빈 칸 제거. 이름 칸에 친 «/» 는 경로로 쪼개지 않는다(／).
-     아래 묶음은 화면·저장을 모르는 순수 함수다(tests/vault-folder-path-2967.test.cjs 가 잘라 쓴다). */
+    /* 2.967 — 폴더 경로 정규화와 이동 규칙(순수 함수). */
   function folderNorm(p){var s=String(p==null?"":p);if(s.indexOf("__")===0)return s;return s.split("/").map(function(x){return x.trim();}).filter(Boolean).join("/");}
   function folderJoin(parent,name){var leaf=String(name==null?"":name).replace(/\//g,"\uFF0F").trim();if(!leaf)return "";return folderNorm(parent?parent+"/"+leaf:leaf);}
   function folderIn(f,full){f=String(f||"");return !!full&&(f===full||f.indexOf(full+"/")===0);}
   /* 폴더 목록: src 아래를 ndest 로 옮긴다(ndest==null 이면 지운다) · 중복은 하나로 */
   function folderListMove(list,src,ndest){var seen={},out=[];(list||[]).forEach(function(fp){var np=fp;if(folderIn(fp,src)){if(ndest==null)return;np=ndest+String(fp).slice(src.length);}if(!np||seen[np])return;seen[np]=1;out.push(np);});return out;}
   function folderListNorm(list){var seen={},out=[];(list||[]).forEach(function(p){var np=folderNorm(p);if(!np||seen[np])return;seen[np]=1;out.push(np);});return out;}
-  /* 자료: 옮긴 자료는 수정 시각을 올린다 — 안 올리면 같은 사람의 다른 기기가 그사이 저장한 서버 판이
-     «더 새로운 쪽이 이긴다»(sync.js _syncLibrary)에서 이겨, 옮긴 자료가 옛 폴더로 되돌아갔다 */
+    /* 옮긴 자료의 수정 시각을 올려 다른 기기와 동기화한다. */
   function folderItemsMove(lib,src,ndest,now){var n=0;(lib||[]).forEach(function(it){if(!it||!folderIn(it.folder,src))return;it.folder=ndest+String(it.folder).slice(src.length);it.editedAt=now;n++;});return n;}
   function folderItemsTo(lib,full,dest,now){var n=0;(lib||[]).forEach(function(it){if(!it||!folderIn(it.folder,full))return;it.folder=dest||"";it.editedAt=now;n++;});return n;}
   /* 남(다른 코치)의 자료 — 주인만 옮길 수 있다. 내 기기에서만 옮기면 서버에는 그대로라 폴더가 되살아난다 */
@@ -17527,15 +17521,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   function folderTagMerge(a,b){var u=(a||[]).slice();(b||[]).forEach(function(x){if(u.indexOf(x)<0)u.push(x);});return u;}
   /* 이미 저장된 자료의 경로 정리 — 내 자료만 시각을 올려 서버로 보낸다(남의 자료는 이 기기 화면만 맞춘다) */
   function folderLibNorm(lib,now,isMine){var n=0;(lib||[]).forEach(function(it){if(!it)return;var f=String(it.folder||"");if(!f||f.indexOf("__")===0)return;var nf=folderNorm(f);if(nf===f)return;it.folder=nf;if(isMine(it))it.editedAt=now;n++;});return n;}
-  /* ══ 2.968 · 팀 공간에서 «내게 보일 폴더»만 ══════════════════════════════════════
-     폴더 목록(cs_vault_folders_v1)과 폴더 정보는 팀 전체가 같이 쓰는 문서 한 벌이다. 그래서
-     ① 다른 코치의 비공개 폴더 이름이 내 보관함에 빈 폴더로 보이고(10/8 제보 팀: 다른 코치의 «세트피스 수비»),
-        지워도 그 코치 기기의 자가 치유가 다시 넣었다 ② 옛 판·다른 기기가 목록 통째로 올리면 지운 폴더가 되살아났다.
-     구조(한 벌)는 그대로 두고 보이는 규칙을 둔다 — 문서를 사람마다 쪼개는 건 동기화 구조를 바꾸는 일이라 위험에 비해 얻는 게 적다:
-       · 내가 볼 수 있는 자료가 (하위까지) 들어 있으면 늘 보인다 — 자료를 숨기는 일은 없다
-       · 내가 지운 폴더(정보의 hid[내 uid])는 안 보인다 — 누가 목록에 다시 넣어도
-       · 팀 공유 중이면 보인다
-       · 만든 사람(정보의 by)이 다른 코치인 빈 폴더는 안 보인다. 만든 사람을 모르는 옛 폴더는 예전처럼 보인다 */
+    /* 2.968 — 팀 폴더는 자료·공유·삭제 표식에 따라 사용자별로 보인다. */
   function folderShownList(list,lib,meta,me,team){
     var has={};(lib||[]).forEach(function(it){var f=String(it&&it.folder||"");if(!f||f.indexOf("__")===0)return;var acc="";f.split("/").forEach(function(x){acc=acc?acc+"/"+x:x;has[acc]=1;});});
     function m(p){return (meta&&meta[p])||{};}
@@ -18634,14 +18620,13 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 
   function folderLeaf(p){p=p||"";var i=p.lastIndexOf("/");var lf=i<0?p:p.slice(i+1);
     return lf==="__mine"?"내 자료":lf;}   /* 1.758 — 내부 키가 그대로 보이던 것(사용자 신고) */
-  function folderChildren(path){path=path||"";var pre=path?path+"/":"";var set={};foldersShown().forEach(function(f){if(path){if(f.indexOf(pre)!==0)return;}var rest=path?f.slice(pre.length):f;if(!rest)return;var leaf=rest.split("/")[0];if(leaf)set[leaf]=1;});return Object.keys(set).sort();}
+  function folderChildren(path){path=path||"";var pre=path?path+"/":"";var set={};foldersShown().forEach(function(f){if(path){if(f.indexOf(pre)!==0)return;}var rest=path?f.slice(pre.length):f;if(!rest)return;var leaf=rest.split("/")[0];if(leaf)set[leaf]=1;});return Object.keys(set).sort(function(a,b){return folderOrderCompare(path,a,b);});}
+  function folderChildSort(path,a,b){if(folderOrder.has(path))return folderOrderCompare(path,a,b);var pa=fmetaOf((path?path+"/":"")+a).pin?0:1,pb=fmetaOf((path?path+"/":"")+b).pin?0:1;return pa-pb||folderOrderCompare(path,a,b);}
+  function folderChildrenView(path){return folderChildren(path).sort(function(a,b){return folderChildSort(path,a,b);});}
+  function folderOrderPaths(){var out=[],seen={};function walk(parent){folderChildrenView(parent).forEach(function(name){var path=parent?parent+"/"+name:name;if(seen[path])return;seen[path]=1;out.push(path);walk(path);});}walk("");return out;}
   
   var vaultDrag=null, dropZones=[], dragGhost=null, _dgStart=null, _dgTimer=null;
-  /* ⚠ 2.364 — 이름이 `vaultMoveItem` 이었다. 그런데 12818 근처에 **같은 이름의 다른 함수**가 있다
-     (폴더 고르기 시트 — 인자는 항목 객체 `d` 하나). 함수 선언은 호이스팅돼 **나중 것이 앞 것을 덮으므로**,
-     끌어다 놓기 마무리(fin)가 부르던 이 2-인자 이동이 그 시트로 들어갔다 →
-     `d` 에 libId 문자열이 들어가 `d.libId` 가 undefined → 시트에서 폴더를 골라도 **아무 것도 안 옮겨졌다**.
-     이름을 나눠 둔다(2.363 의 svgGrowth 와 같은 사고). 새 이름 지을 땐 먼저 grep 할 것. */
+    /* 2.364 — 폴더 이동과 폴더 선택 시트의 함수를 이름으로 구분한다. */
   function vaultMoveItemTo(libId,dest){dest=folderNorm(dest);libTurn(function(){return libGet().then(function(lib){var ids=[].concat(libId),n=0;lib.forEach(function(it){if(ids.indexOf(it.libId)>=0&&itemMine(it)){it.folder=dest||"";it.editedAt=Date.now();n++;}});if(n<ids.length)try{toast("다른 코치의 자료는 만든 코치만 옮길 수 있습니다");}catch(_){}if(n)return libSet(lib).then(function(){renderDrillFiles();});});});}   /* 2.967 — 경로 정리·시각 올림·남의 자료 막음 · 2.994 — 읽고-쓰기는 libTurn 한 차례로 */
   function vaultMoveFolder(src,dest){
     /* 2.967 — 경로 정리 · 남의 자료가 있으면 막음 · 옮긴 자료 시각 올림 · 공유·색·태그가 따라감 */
@@ -18649,7 +18634,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if(!ndest||ndest===src)return; if(ndest.indexOf(src+"/")===0||dest===src){try{toast&&toast("그 폴더 안으로는 못 옮깁니다");}catch(_){}return;}
     libTurn(function(){return libGet().then(function(lib){   /* 2.994 — 읽고-쓰기는 libTurn 한 차례로 */
       var fx=folderForeign(lib,src,itemMine); if(fx.length){folderForeignToast(src,fx.length,"옮길");return;}
-      vaultFolders=folderListMove(vaultFolders,src,ndest);
+      vaultFolders=folderListMove(vaultFolders,src,ndest);folderOrder.movePath(src,ndest);
       try{saveVaultFolders();}catch(_){}
       folderSettingsMove(src,ndest);folderClaim(ndest);   /* 2.968 */
       folderItemsMove(lib,src,ndest,Date.now());
@@ -18662,7 +18647,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   function dragSrc(el,payload){
     el.style.touchAction="pan-y";
     el.addEventListener("pointerdown",function(e){ if(e.button&&e.button!==0)return; if(e.target.closest&&e.target.closest("button,select,input,textarea,a"))return; _dgStart={x:e.clientX,y:e.clientY,payload:payload,el:el,id:e.pointerId,started:false}; clearTimeout(_dgTimer); _dgTimer=setTimeout(_dgArm,260); });
-    el.addEventListener("pointermove",function(e){ if(!_dgStart||_dgStart.el!==el)return; var dx=e.clientX-_dgStart.x,dy=e.clientY-_dgStart.y; if(!_dgStart.started){ if(Math.hypot(dx,dy)>10){clearTimeout(_dgTimer);if(e.pointerType==="mouse")_dgArm();else _dgStart=null;} return;} e.preventDefault(); if(dragGhost){dragGhost.style.left=e.clientX+"px";dragGhost.style.top=e.clientY+"px";} _clearZoneHi(); var z=_zoneAt(e.clientX,e.clientY); if(z&&!(payload.kind==="folder"&&(z.dest===payload.src||(""+z.dest).indexOf(payload.src+"/")===0)))z.el.classList.add("vdrop"); });
+    el.addEventListener("pointermove",function(e){ if(!_dgStart||_dgStart.el!==el)return; var dx=e.clientX-_dgStart.x,dy=e.clientY-_dgStart.y; if(!_dgStart.started){ if(Math.hypot(dx,dy)>10){clearTimeout(_dgTimer);if(e.pointerType==="mouse")_dgArm();else _dgStart=null;} return;} e.preventDefault(); if(dragGhost){dragGhost.style.left=e.clientX+"px";dragGhost.style.top=e.clientY+"px";} _clearZoneHi(); var z=_zoneAt(e.clientX,e.clientY); if(z&&!(payload.kind==="folder"&&(z.dest===payload.src||folderParentPath(z.dest)!==folderParentPath(payload.src))))z.el.classList.add("vdrop"); });
     function fin(e){ clearTimeout(_dgTimer); if(!_dgStart||_dgStart.el!==el){_dgStart=null;return;} if(_dgStart.started){ var z=_zoneAt(e.clientX,e.clientY); _clearZoneHi(); el.classList.remove("vdragging"); if(dragGhost){dragGhost.remove();dragGhost=null;} var dg=vaultDrag; vaultDrag=null; _dgStart=null; if(z&&dg){ if(dg.kind==="item")vaultMoveItemTo(PSVaultMulti.ids(dg.libId),z.dest); else if(dg.kind==="folder")vaultMoveFolder(dg.src,z.dest);} var kill=function(ev){ev.stopPropagation();ev.preventDefault();el.removeEventListener("click",kill,true);}; el.addEventListener("click",kill,true); setTimeout(function(){try{el.removeEventListener("click",kill,true);}catch(_){}} ,450);} else {_dgStart=null;} }
     el.addEventListener("pointerup",fin);
     el.addEventListener("pointercancel",function(){clearTimeout(_dgTimer); if(_dgStart&&_dgStart.started){_clearZoneHi();el.classList.remove("vdragging");if(dragGhost){dragGhost.remove();dragGhost=null;}} _dgStart=null; vaultDrag=null;});
@@ -18703,7 +18688,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     closeVMenu();var m=document.createElement("div");m.className="vmenu";m.id="vMenu";
     function mi(l,fn){var b=document.createElement("button");b.textContent=l;b.onclick=function(e){e.stopPropagation();closeVMenu();fn();};m.appendChild(b);}
     mi("열기",function(){libFilter.folder=full;renderDrillFiles();});
-    mi("폴더 이동…",function(){PSVaultFolderMove.open({src:full,folders:foldersShown(),leaf:folderLeaf,onMove:function(dest){vaultMoveFolder(full,dest);}});});
+    mi("폴더 이동…",function(){PSVaultFolderMove.openOrder({src:full,folders:folderOrderPaths(),leaf:folderLeaf,onMove:function(mode,source,target,after){if(mode==="inside")vaultMoveFolder(source,target);else vaultReorderFolder(source,target,after);}});});
     mi("이름 변경",function(){psPrompt("폴더 이름",folderLeaf(full),function(nn){if(nn&&nn.trim()){_renameFolder(full,folderJoin(parent,nn));}});});
     mi("태그",function(){var cur=folderTagsOf(full).join(", ");psPrompt("폴더 태그 (쉼표로 구분)",cur,function(v){setFolderTags(full,v.split(",").map(function(x){return x.trim();}).filter(Boolean));try{toast("태그 저장됨 \u2713");}catch(_){}renderDrillFiles();});});
     mi(fmetaOf(full).pin?"고정 해제":"즐겨찾기 고정",function(){setFolderMeta(full,"pin",!fmetaOf(full).pin);renderDrillFiles();});
@@ -19464,7 +19449,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     function walkFolders(base,depth){
       folderChildren(base).slice().sort(function(a,b){
         var pa=fmetaOf((base?base+"/":"")+a).pin?0:1, pb=fmetaOf((base?base+"/":"")+b).pin?0:1;
-        return pa-pb||a.localeCompare(b);
+        return pa-pb||folderOrderCompare(base,a,b);
       }).forEach(function(nm){
         var path=base?base+"/"+nm:nm;
         var cnt=lib.filter(function(d){var f=d.folder||"";return f===path||f.indexOf(path+"/")===0;}).length;
@@ -19980,7 +19965,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       if(cf==="__recent"){arr.sort(function(a,b){return (b.savedAt||0)-(a.savedAt||0);});arr=arr.slice(0,24);}
       else{var _srt=libFilter.sort||"new";if(_srt==="name")arr.sort(function(a,b){return (a.name||"").localeCompare(b.name||"");});else if(_srt==="type"){var _ord={train:0,board:1,match:2,meeting:3,setpiece:4};arr.sort(function(a,b){return ((_ord[a.type||"train"]||0)-(_ord[b.type||"train"]||0))||((b.savedAt||0)-(a.savedAt||0));});}else arr.sort(function(a,b){return (b.savedAt||0)-(a.savedAt||0);});}
       var kids=(cf==="__all")?folderChildren(""):(special?[]:folderChildren(cf||""));
-      kids.sort(function(a,b){var pa=fmetaOf((cf?cf+"/":"")+a).pin?0:1,pb=fmetaOf((cf?cf+"/":"")+b).pin?0:1;return pa-pb||a.localeCompare(b);});
+      kids.sort(function(a,b){return folderChildSort(cf==="__all"?"":(cf||""),a,b);});
       box.classList.add("vault-shell");box.classList.toggle("vlist",!!window.__vaultList);
       var shell=document.createElement("div");shell.className="vault-explorer";
       shell.appendChild(vaultExplorerTree(lib));
@@ -20241,9 +20226,9 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
      보관함이 풀린 경우에만 아래에서 폴더를 읽고 한 번 더 상태를 맞춘다. */
   try{toggleSave();}catch(_){}
   // 폴더 로드 후 렌더
-  reloadVaultFolders();
-  window.addEventListener('storage',function(e){if(e&&[VFOLD_KEY,'ps_sync_meta','ps_cache_owner_v1','ps_active_ws','ps_sync_session'].indexOf(e.key)>=0)reloadVaultFolders();});
-  window.addEventListener('message',function(e){if(e.source===window.parent&&e.origin===location.origin&&e.data&&e.data.source==='process-studio'&&e.data.type==='ps-auth-state')reloadVaultFolders();});
+  reloadVaultFolders();folderOrderLoad();
+  window.addEventListener('storage',function(e){if(e&&[VFOLD_KEY,VFORDER_KEY,'ps_sync_meta','ps_cache_owner_v1','ps_active_ws','ps_sync_session'].indexOf(e.key)>=0)reloadVaultFolders();if(e&&[VFORDER_KEY,'ps_sync_meta','ps_cache_owner_v1','ps_active_ws','ps_sync_session'].indexOf(e.key)>=0)folderOrderLoad(true);});
+  window.addEventListener('message',function(e){if(e.source===window.parent&&e.origin===location.origin&&e.data&&e.data.source==='process-studio'&&e.data.type==='ps-auth-state'){reloadVaultFolders();folderOrderLoad(true);}});
 })();
 </script>
 
