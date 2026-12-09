@@ -19,18 +19,17 @@ test('the scoped folder menu opens the picker with its scoped move functions',()
 });
 
 
-test('folder order picker reorders siblings and supports held nesting',()=>{
+test('folder order picker reorders siblings and previews changes until confirmation',()=>{
   assert.deepEqual(move.reorder(['원본','대상','다음'],'원본','대상',true),['대상','원본','다음']);
   assert.deepEqual(move.reorder(['원본','대상','다음'],'다음','대상',false),['원본','다음','대상']);
   assert.equal(move.reorder(['원본','대상'],'원본','원본',true),null);
   const module=fs.readFileSync(path.join(__dirname,'../studio/vault-folder-move.js'),'utf8');
-  assert.match(module,/setTimeout\(function\(\)\{readyNest=true/);
+  assert.match(module,/changes\.forEach/);
   assert.match(module,/data-drag-path/);
   assert.match(module,/var paths=\(o\.folders\|\|\[\]\)\.filter/);
   assert.ok(!module.includes('맨 아래에 놓기'),'the picker does not render manual order actions');
-  assert.ok(module.includes("className='ps-folder-live'"),'dragging shows the live destination and action');
-  assert.ok(module.includes('드래그해 놓으면 이동 위치를 미리 봅니다'),'the picker explains the two drop zones');
-  assert.match(module,/,center=e\.clientX>=cx&&e\.clientX<=dx&&e\.clientY>=cy&&e\.clientY<=dy/,'nesting requires holding in the folder center');
+  assert.ok(module.includes("activeRow.style.position='fixed'"),'the folder row follows the pointer');
+  assert.ok(module.includes('폴더 손잡이를 끌어 순서를 바꾸세요'),'the picker explains the two drop zones');
   const board=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
   assert.match(board,/folderOrder\.move\(parent,folderChildrenView\(parent\)/);
   assert.match(board,/vaultReorderFolder\(src,target,after\)/);
