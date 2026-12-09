@@ -99,3 +99,8 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "후보 자료 확인 중 · 끝나면 저장합니다":"Checking candidate data · will save when done",
 "저장하지 못했습니다 · 잠시 뒤 다시 눌러 주세요":"Couldn't save · please try again shortly"
 });
+/* 3.421 — 후보 프로필 «구분 › 우리 선수» */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;for(k in D)(E[k]||(E[k]={})).en=D[k];})(window,{
+"이미 선수단에 있는 선수입니다":"This player is already on the squad",
+"선수단에 넣었습니다 · 스카우팅 후보는 그대로 남습니다":"Added to the squad · the scouting candidate stays as is"
+});
