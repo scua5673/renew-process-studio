@@ -71,7 +71,7 @@ try{
   await bf.waitForSelector('#psFolderMoveOv');
   const from=await bf.locator('#psFolderMoveOv [data-drag-path="팀 공유/공격"]').boundingBox(),to=await bf.locator('#psFolderMoveOv [data-folder-path="tactice"]').boundingBox();
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);await page.mouse.down();
-  await page.mouse.move(to.x+to.width*.85,to.y+to.height/2,{steps:10});await page.mouse.up();
+  await page.mouse.move(to.x+to.width*.85,to.y+to.height/2,{steps:1});await page.mouse.up();
   await bf.locator('#psFolderMoveOv button').filter({hasText:'확인'}).click();
   await bf.waitForSelector('#psFolderMoveOv',{state:'detached'});
   await bf.waitForFunction(async()=>{const l=(await boardStore.get('cs_drill_lib_v1'))||[],f=(await boardStore.get('cs_vault_folders_v1'))||[],m=JSON.parse(localStorage.getItem('cs_vault_folder_meta_v1')||'{}'),t=JSON.parse(localStorage.getItem('cs_vault_folder_tags_v1')||'{}');return l.filter(d=>/^Vqa_f[12]$/.test(d.libId)).every(d=>d.folder==='tactice/공격/공격-수비')&&f.includes('tactice/공격/수비')&&m['tactice/공격']?.color==='#3A6DF0'&&t['tactice/공격']?.[0]==='전진';},null,{timeout:15000});
@@ -88,8 +88,11 @@ try{
   await bf.waitForFunction(async()=>{const l=(await boardStore.get('cs_drill_lib_v1'))||[];return l.filter(d=>/^Vqa_f[12]$/.test(d.libId)).every(d=>d.folder==='tactice/공격/공격-수비');},null,{timeout:20000});
   await menuOn('공격','폴더 이동…');
   await bf.waitForSelector('#psFolderMoveOv');
-  const backFrom=await bf.locator('#psFolderMoveOv [data-drag-path="tactice/공격"]').boundingBox(),backTo=await bf.locator('#psFolderMoveOv [data-folder-path="팀 공유"]').boundingBox();
-  await page.mouse.move(backFrom.x+backFrom.width/2,backFrom.y+backFrom.height/2);await page.mouse.down();await page.mouse.move(backTo.x+backTo.width*.85,backTo.y+backTo.height/2,{steps:10});await page.mouse.up();
+  await bf.locator('#psFolderMoveOv [data-drag-path="tactice/공격"]').scrollIntoViewIfNeeded();
+  const backTo=await bf.locator('#psFolderMoveOv [data-folder-path="팀 공유"]').boundingBox();
+  await bf.locator('#psFolderMoveOv [data-drag-path="tactice/공격"]').hover();await page.mouse.down();
+  await bf.waitForFunction(()=>document.querySelector('#psFolderMoveOv [data-folder-path="tactice/공격"]').style.position==='fixed');
+  await page.mouse.move(backTo.x+backTo.width*.85,backTo.y+backTo.height/2,{steps:1});await page.mouse.up();
   await bf.locator('#psFolderMoveOv button').filter({hasText:'확인'}).click();
   await bf.waitForFunction(async()=>{const l=(await boardStore.get('cs_drill_lib_v1'))||[];return l.filter(d=>/^Vqa_f[12]$/.test(d.libId)).every(d=>d.folder==='팀 공유/공격/공격-수비');},null,{timeout:15000});
   await menuOn('공격','삭제');
