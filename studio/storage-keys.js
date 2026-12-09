@@ -42,6 +42,7 @@
     ['cs_vault_folder_meta_v1','team','ls','data','sync.js'],
     ['cs_vault_folder_tags_v1','team','ls','data','board.html'],
     ['cs_vault_folders_v1','team','idb','data','board.html'],
+    ['cs_vault_folder_order_v1','team','idb','data','board.html'],
     ['process_coach_v1','team','idb','data','scout.html',{mirror:1}],
     ['scout_tool_v1','team','idb','data','sync.js',{mirror:1}],
     ['training_sessions_v1','team','idb','data','board.html'],

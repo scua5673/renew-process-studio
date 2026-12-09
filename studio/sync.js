@@ -47,7 +47,7 @@ var KEY_LABEL={
   'process_coach_v1':'일정·주간 훈련','cs_themes_v1':'테마',
   'cs_analysis_workspaces_v1':'매치데스크','cs_analysis_team_library_v1':'등록한 팀·선수',
   /* 1.526 — 이름이 없어 화면에 날것 키(cs_vault_folders_v1 …)가 그대로 찍히던 것들 */
-  'cs_vault_folders_v1':'보관함 폴더','cs_vault_folder_tags_v1':'보관함 폴더 태그','cs_vault_folder_meta_v1':'보관함 폴더 정보',
+  'cs_vault_folders_v1':'보관함 폴더','cs_vault_folder_order_v1':'보관함 폴더 순서','cs_vault_folder_tags_v1':'보관함 폴더 태그','cs_vault_folder_meta_v1':'보관함 폴더 정보',
   'cs_coach_img_v1':'지도자 이미지노트','cs_team_attrs_v1':'평가 항목','cs_drill_lib_v1':'보관함',
   'cs_analysis_role_v1':'매치데스크 역할','cs_analysis_depth_v1':'매치데스크 관찰 깊이',
   'cs_match_del_v1':'삭제한 경기','cs_player_del_v1':'삭제한 선수','ps_tomb_v1':'삭제 기록',
@@ -119,7 +119,7 @@ function verifyWorkspacePubCleared(){
     return true;
   });
 }
-var BOARD_KEEP={'cs_vault_folders_v1':1,'cs_vault_folder_tags_v1':1,'cs_vault_folder_meta_v1':1,'cs_themes_v1':1};
+var BOARD_KEEP={'cs_vault_folders_v1':1,'cs_vault_folder_order_v1':1,'cs_vault_folder_tags_v1':1,'cs_vault_folder_meta_v1':1,'cs_themes_v1':1};
 function teamCacheKeys(){
   var mine='';try{var s=getSess();if(s&&s.uid)mine=IDP_PRIV_PREFIX+String(s.uid);}catch(_){}
   var out=KEYS.filter(function(k){ return !PERSONAL[k]&&!BOARD_KEEP[k]; });
@@ -339,7 +339,7 @@ function syncMaxLen(k){return k==='process_coach_v1'?SCHEDULE_MAXLEN:MAXLEN;}
 /* training_session_cur_v1(편집 중 초안)은 여기서 뺐다 — 작업 버퍼라 팀에 전파하면 서로 튕긴다.
    cs_board_live_v1은 PSSync.boardLive 전용 통로가 Supabase를 직접 읽고 쓴다. */
 var KEYS=[
-  'cs_vault_folders_v1','cs_vault_folder_tags_v1','cs_vault_folder_meta_v1',
+  'cs_vault_folders_v1','cs_vault_folder_order_v1','cs_vault_folder_tags_v1','cs_vault_folder_meta_v1',
   'process_coach_v1','cs_themes_v1','cs_team_v1',
   'cs_squad_v1','scout_tool_v1','cs_gamemodel_v1',
   'training_sessions_v1',

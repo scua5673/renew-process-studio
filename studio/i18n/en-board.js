@@ -8,6 +8,9 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"팀의 선수 명단·등번호·유니폼을 저장해 작전판에서 반복해서 불러오세요.":"Save your team roster, shirt numbers and kits to reuse on the tactics board.",
+"보관함 폴더 순서":"Vault folder order",
+"미분류":"Unfiled",
 "되살리기":"Restore",
 "만들던 작전판 초안을 버렸어요":"Discarded the board draft you were making",
 "만들던 작전판 초안을 버렸습니다":"Discarded the board draft you were making",
