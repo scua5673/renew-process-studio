@@ -18,7 +18,7 @@ try{for(const size of ['desktop','ipad','phone']){
   // 가져올 카드(훈련 둘) · 세트피스 카드
   await f.evaluate(async([SRC,SP])=>{const lib=((await boardStore.get('cs_drill_lib_v1'))||[]).filter(d=>d.libId!==SRC&&d.libId!==SP);
     const sn=n=>({players:[{id:'p'+n,team:'red',num:String(n),x:300+n*40,y:300}],equipment:[],drawings:[],ball:{x:500,y:300},pitchTheme:'train'});
-    lib.push({libId:SRC,name:'가져올 카드',type:'train',savedAt:Date.now()-9000,snap:sn(1),trainings:[{name:'3팀 론도',type:'train',snap:sn(1)},{name:'빌드업 연습',type:'train',snap:sn(2)}]});
+    lib.push({libId:SRC,name:'가져올 카드',type:'train',folder:'훈련/기본기',savedAt:Date.now()-9000,snap:sn(1),trainings:[{name:'3팀 론도',type:'train',snap:sn(1)},{name:'빌드업 연습',type:'train',snap:sn(2)}]});
     lib.push({libId:SP,name:'코너킥 약속',type:'setpiece',savedAt:Date.now()-8000,snap:sn(3)});
     await libWrite(lib);},[SRC,SP]);
   const tabs=()=>f.evaluate(()=>[...document.querySelectorAll('#trainingStrip .tr-tab')].map(b=>b.firstChild&&b.firstChild.textContent));
@@ -45,6 +45,7 @@ try{for(const size of ['desktop','ipad','phone']){
     row.wizard=await libBtn();assert.equal(row.wizard.n,1,'wizard keeps the import button '+JSON.stringify(row.wizard));
     // 마법사에서 불러오기 — 탭 줄이 바로 늘어난다(예전엔 _activateTraining 만이라 탭 줄이 «훈련 1» 그대로였다)
     await f.locator('#trainingStrip .tr-lib').click();await f.locator('#twImportOverlay').waitFor({state:'visible'});
+    assert.equal(await f.locator('#twImportOverlay button.btn',{hasText:'가져올 카드'}).locator('small').last().textContent(),'훈련 2개 · 폴더: 훈련/기본기','the import list shows the full source folder path');
     await f.locator('#twImportOverlay button.btn',{hasText:'가져올 카드'}).click();await f.locator('#twImportOverlay').waitFor({state:'detached'});
     row.wizardTabs=await tabs();assert.deepEqual(row.wizardTabs.slice(1),['3팀 론도','빌드업 연습'],'wizard import redraws the tab strip '+JSON.stringify(row.wizardTabs));
     assert.equal(await f.evaluate(()=>[editorTrainIdx,document.querySelector('#trainingStrip .tr-tab.on')?.firstChild?.textContent].join()),'2,빌드업 연습','the copied training is the open tab');
@@ -64,6 +65,7 @@ try{for(const size of ['desktop','ipad','phone']){
     await f.locator('#trainingStrip .tr-lib').click();await f.locator('#twImportOverlay').waitFor({state:'visible'});
     row.list=await f.evaluate(()=>[...document.querySelectorAll('#twImportOverlay button.btn b')].map(b=>b.textContent));
     assert.ok(row.list.includes('가져올 카드'),'other stored trainings are listed '+JSON.stringify(row.list));
+    assert.equal(await f.locator('#twImportOverlay button.btn',{hasText:'가져올 카드'}).locator('small').last().textContent(),'훈련 2개 · 폴더: 훈련/기본기','the source folder stays visible when editing a stored training');
     assert.ok(!row.list.some(n=>n.startsWith(NAME)&&n.endsWith(size)),'the card being edited is not listed '+JSON.stringify(row.list));
     assert.ok(!row.list.includes('코너킥 약속'),'set pieces are not listed');
     await page.screenshot({path:path.join(SHOTS,'train-lib-edit-3395-'+engine+'-'+size+'-list.png')});
