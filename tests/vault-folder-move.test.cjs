@@ -29,7 +29,7 @@ test('folder order picker reorders siblings and previews changes until confirmat
   assert.match(module,/var paths=\(o\.folders\|\|\[\]\)\.filter/);
   assert.ok(!module.includes('맨 아래에 놓기'),'the picker does not render manual order actions');
   assert.ok(module.includes("activeRow.style.position='fixed'"),'the folder row follows the pointer');
-  assert.ok(module.includes('폴더 손잡이를 끌어 순서를 바꾸세요'),'the picker explains the two drop zones');
+  assert.ok(module.includes('폴더 가운데에서 1.5초 머무르면'),'the picker explains the two drop zones');
   const board=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
   assert.match(board,/folderOrder\.move\(parent,folderChildrenView\(parent\)/);
   assert.match(board,/vaultReorderFolder\(src,target,after\)/);
