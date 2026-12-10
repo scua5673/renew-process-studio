@@ -575,3 +575,9 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
 })(window,{"어느 폴더로 옮길까요?":"Move to which folder?","지금은 옮길 수 없습니다":"Can't move right now","옮길 자료가 없습니다":"Nothing to move","옮기지 못했습니다 · 잠시 뒤 다시 해 주세요":"Couldn't move · please try again shortly"},
 {"{}개를 «{}»(으)로 옮겼습니다":"Moved {} to “{}”","{}개를 «{}»(으)로 옮겼습니다 · 다른 코치의 자료 {}개는 그대로":"Moved {} to “{}” · {} items from other coaches left in place"});
+/* 3.425 — 고른 것 한꺼번에 삭제 */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"지금은 삭제할 수 없습니다":"Can't delete right now","고른 자료는 다른 코치의 자료입니다 · 내 자료만 삭제합니다":"The selected items belong to other coaches · only your own items are deleted","삭제하면 보관함에서 완전히 사라집니다":"Deleted items are removed from the vault for good","삭제할 자료가 없습니다":"Nothing to delete","삭제하지 못했습니다 · 잠시 뒤 다시 해 주세요":"Couldn't delete · please try again shortly","이름 없는 자료":"Untitled item"},
+{"자료 {}개를 삭제할까요?":"Delete {} items?","외 {}개":"and {} more","다른 코치의 자료 {}개는 그대로 둡니다":"{} items from other coaches stay as they are","{}개를 삭제했습니다":"Deleted {}","{}개를 삭제했습니다 · 다른 코치의 자료 {}개는 그대로":"Deleted {} · {} items from other coaches left in place","삭제할 자료가 없습니다 · 다른 코치의 자료 {}개는 그대로":"Nothing to delete · {} items from other coaches left in place"});
