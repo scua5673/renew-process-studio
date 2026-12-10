@@ -36,6 +36,7 @@ suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 
 suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · 팀 컨디션 리포트(PDF). idp 묶음은 웹킷에서 20분 한도에 닿아 identity 로 */
 suites.idp.push('squad-group-change');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
+suites.entry.push('vault-multi-del-3425');   /* 3.425 — 보관함 «선택» → 띠 «삭제» → 확인 창 → 내 자료만 한 번에 삭제 */
 suites.identity.push('scout-edit-hold-3419');   /* 3.419 — 후보 문서 «확인 중»에 누른 단계 · 포지션을 쥐었다가 저장(제보 ccf54027) */
 suites.identity.push('scout-twin-3421');   /* 3.421 — 선수단 · 후보 문서에 같은 id 가 함께 있던 줄 · «구분 › 우리 선수»(제보 a749a44d) */
 suites.records.push('scout-dup-rows-3386');   /* 3.386 — 스카우팅 후보 줄이 겹쳐 쌓이지 않는다(제보 a1e2b866): 회차 중 다시 읽기 · 프로필 열기 · 자리에 붙이기 · 겹친 줄 접기 */
