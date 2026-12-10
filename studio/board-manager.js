@@ -76,9 +76,10 @@
     function editing(){var b=bar();return !!(b&&b.classList.contains('on')&&made&&win.__curVaultId===made&&!win.__vaultReadOnly);}
     function sync(){
       var b=bar(),btn=doc.getElementById('vCreateMgrUp');
-      if(b&&!btn){btn=doc.createElement('button');btn.type='button';btn.id='vCreateMgrUp';btn.className='btn primary';btn.textContent='커뮤니티에 올리기';btn.title='저장하고 닫은 뒤 커뮤니티 «감독» 칸의 올리기 화면으로 갑니다';
-        btn.addEventListener('click',function(e){e.stopPropagation();send();});b.appendChild(btn);}
-      if(btn){var on=editing();if(btn.hidden===on)btn.hidden=!on;}
+      if(b&&!btn){btn=doc.createElement('button');btn.type='button';btn.id='vCreateMgrUp';btn.className='btn ghost';btn.style.display='none';btn.textContent='커뮤니티에 올리기';btn.title='저장하고 닫은 뒤 커뮤니티 «감독» 칸의 올리기 화면으로 갑니다';
+        btn.addEventListener('click',function(e){e.stopPropagation();send();});b.insertBefore(btn,doc.getElementById('vCreateSave'));}
+      /* 3.424 — hidden 속성은 board.html 의 .btn{display:inline-flex} 에 져서 모든 미팅 편집 막대에 이 단추가 보였다 → display 로 숨긴다 */
+      if(btn){var on=editing(),dv=on?'':'none';if(btn.hidden===on)btn.hidden=!on;if(btn.style.display!==dv)btn.style.display=dv;}
       if(want&&b&&!b.classList.contains('on')){var id=want;want='';win.clearTimeout(wantT);
         win.setTimeout(function(){win.parent.postMessage({source:'board',type:'managerUpload',libId:id},'*');},350);}
     }

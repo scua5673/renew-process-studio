@@ -17954,7 +17954,8 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       var _mup=null; if(!ro){ try{ _mup=window.__meetUpgrade?window.__meetUpgrade():null; }catch(_){ _mup=null; } }   /* 2.974 — 예전 미팅도 새 규칙으로(고칠 수 있을 때만 — 보기 전용은 저장본 그대로 보인다) */
       try{setView("meeting");}catch(_){}
       try{showCreateBar("meeting",true);}catch(_){}
-      try{window.__vaultViewMode=true;window.__vaultReadOnly=ro;var _ms=$id("vCreateSave");if(_ms)_ms.style.display="none";var _mso=$id("vCreateSaveOnly");if(_mso)_mso.style.display="none";var _mss=$id("vCreateSub");if(_mss)_mss.textContent=ro?"· 보기 전용 · 저장 안 함":"· 편집 중 · 자동 저장";var _mc=$id("vCreateCancel");if(_mc)_mc.textContent="닫기";}catch(_){}
+      try{window.__vaultViewMode=true;window.__vaultReadOnly=ro;var _ms=$id("vCreateSave");if(_ms){_ms.style.display=ro?"none":"";_ms.textContent="보관함에 저장";}   /* 3.424 — 미팅 편집의 오른쪽 위 주 단추는 «보관함에 저장»(저장하고 닫기 · 자동 저장은 그대로) */
+      var _mso=$id("vCreateSaveOnly");if(_mso)_mso.style.display="none";var _mss=$id("vCreateSub");if(_mss)_mss.textContent=ro?"· 보기 전용 · 저장 안 함":"· 편집 중 · 자동 저장";var _mc=$id("vCreateCancel");if(_mc)_mc.textContent="닫기";}catch(_){}
       window.__vaultHydrating=false;
       if(_mup&&_mup.changed){ try{toast(window.__meetUpgradeText(_mup));}catch(_){} try{if(window.__vaultAutoSaveSchedule)window.__vaultAutoSaveSchedule();}catch(_){} }   /* 2.974 — 바꾼 것은 말하고 저장한다 */
       return;
