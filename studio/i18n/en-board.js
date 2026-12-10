@@ -8,6 +8,7 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"폴더 안으로 이동 중…":"Preparing to move into folder\u2026","✓ 놓으면 폴더 안으로 이동":"\u2713 Release to move into folder","폴더 안으로 이동 대기":"Waiting to move into folder","폴더 안으로 이동 준비 완료":"Ready to move into folder","상위 폴더로 꺼내기":"Move to parent folder","폴더 사이에 놓으면 순서 변경 · 폴더 가운데에서 1.5초 머무르면 안으로 이동 · 확인하면 저장":"Drop between folders to reorder \u00b7 Hold over a folder for 1.5 seconds to move inside \u00b7 Confirm to save","같은 이름의 폴더가 이미 있습니다":"A folder with this name already exists","안으로 이동":"Move inside","폴더 드래그":"Drag folder","폴더 순서 변경":"Reorder folder","폴더를":"Folder","폴더가 없습니다":"No folders","폴더":"Folder",
 "팀의 선수 명단·등번호·유니폼을 저장해 작전판에서 반복해서 불러오세요.":"Save your team roster, shirt numbers and kits to reuse on the tactics board.",
 "보관함 폴더 순서":"Vault folder order",
 "미분류":"Unfiled",
