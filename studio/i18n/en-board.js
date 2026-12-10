@@ -426,6 +426,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "폰보드를 고쳤습니다":"Phone board updated",
 "보관함에 저장했어요 · 폰보드":"Saved to the library · Phone board",
 "보관함에 저장했습니다 · 폰보드":"Saved to the library · Phone board",
+"보관함에 저장":"Save to library",
 "이 판을 보관함에서 찾지 못했어요. 지워졌거나 아이패드 · 컴퓨터에서 바뀌었어요":"This board was not found in the library. It was deleted or changed on an iPad or computer",
 "이 판을 보관함에서 찾지 못했습니다. 지워졌거나 아이패드 · 컴퓨터에서 바뀌었습니다":"This board was not found in the library. It was deleted or changed on an iPad or computer",
 "저장하지 못했어요. 판은 그대로 있어요. 다시 눌러 주세요":"Could not save. Your board is still here. Tap again",
