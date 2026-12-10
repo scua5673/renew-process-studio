@@ -24,7 +24,7 @@ try{
     assert.equal(geometry.doc,geometry.vw,'no horizontal document overflow');
     assert.ok(geometry.tabs.left>=0&&geometry.tabs.right<=geometry.vw+1,'source tabs fit');
     assert.ok(geometry.search.bottom<=geometry.tabs.top,'search precedes the six sources');
-    assert.equal(geometry.sourceButtons.length,6);   // 3.399 FIFA 는 «트레이닝» 칸 안의 출처로   // 3.398 «감독» · 3.399 «칼럼»(자료 게시판 — 필진 칼럼은 걷음)
+    assert.equal(geometry.sourceButtons.length,7);   // «프로필» 칸   // 3.399 FIFA 는 «트레이닝» 칸 안의 출처로   // 3.398 «감독» · 3.399 «칼럼»(자료 게시판 — 필진 칼럼은 걷음)
     for(const button of geometry.sourceButtons)assert.ok(button.left>=0&&button.right<=geometry.vw&&button.hit>=43.9&&button.height>=44&&!button.overflow,'every source remains readable and tappable: '+JSON.stringify(button));
     {const gaps=geometry.sourceButtons.slice(1).map((b,i)=>b.text[0]-geometry.sourceButtons[i].text[1]);assert.ok(Math.max(...gaps)-Math.min(...gaps)<=2&&Math.min(...gaps)>=4,'3.399 — 칸 이름 사이 간격이 고르다 '+JSON.stringify(gaps));}
     assert.ok(geometry.card.width>=260,'letter cards retain enough width for natural titles');
