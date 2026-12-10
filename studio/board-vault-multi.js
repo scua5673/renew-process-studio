@@ -10,7 +10,7 @@
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
   var picked = [], anchor = null, win = null, told = 0, selecting = false;
-  var PICK = '선택', DONE = '완료', COPY = '다른 워크스페이스로 복사', MOVE = '폴더 이동', ROOT = '보관함 최상위';
+  var PICK = '선택', DONE = '완료', COPY = '다른 워크스페이스로 복사', MOVE = '폴더 이동', ROOT = '보관함 최상위', DEL = '삭제', TOMB = 'ps_tomb_v1';
   var CSS = '#drillFiles:not(#_):not(#__) .vx-items .vcard.ps-msel{background:color-mix(in srgb,var(--ps-navy,#14213D) 13%,transparent)!important;box-shadow:inset 0 0 0 2px var(--blue,var(--ps-navy,#14213D))!important}'
     + '#drillFiles .vcard,#drillFiles .vx-folder{-webkit-user-select:none;user-select:none}'
     + '#drillFiles:not(#_) #psVaultPick.on,#psVaultPick#psVaultPick.on{background:var(--blue,var(--ps-navy,#14213D))!important;color:#fff!important;border-color:transparent!important}'
@@ -22,7 +22,9 @@
     + '#psVaultSelBar{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:8px 10px 8px 16px;border-radius:14px;background:var(--panel,#141a22);color:var(--txt,#fff);border:1px solid var(--line,#2a3442);box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 14px/1.2 inherit}'
     + '#psVaultSelBar[hidden]{display:none}#psVaultSelBar b{white-space:nowrap;margin-right:4px}'
     + '#psVaultSelBar button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line,#2a3442);background:var(--panel2,#1b232e);color:inherit;font:inherit;cursor:pointer;white-space:nowrap}'
-    + '#psVaultSelBar button[data-vp=copy]{background:var(--blue,var(--ps-navy,#14213D));color:#fff;border-color:transparent}#psVaultSelBar button[disabled]{opacity:.45;cursor:default}';   // 마우스로 바로 끌 때 글자가 긁히지 않게
+    + '#psVaultSelBar button[data-vp=copy]{background:var(--blue,var(--ps-navy,#14213D));color:#fff;border-color:transparent}#psVaultSelBar button[disabled]{opacity:.45;cursor:default}'
+    + '#psVaultSelBar{left:12px;right:12px;transform:none;margin:0 auto;width:fit-content;max-width:calc(100% - 24px);box-sizing:border-box;flex-wrap:wrap;justify-content:center}#psVaultSelBar button[data-vp=del]{color:#C24A46;border-color:color-mix(in srgb,#C24A46 45%,transparent)}'
+    + '@media (max-width:600px){#psVaultSelBar{padding:8px 10px;gap:6px}#psVaultSelBar b{flex:1 0 100%;text-align:center;margin:0}#psVaultSelBar button{padding:0 11px}}';   // 마우스로 바로 끌 때 글자가 긁히지 않게
   // 순수 셈 — order: 화면에 보이는 자료 id 차례
   function toggle(sel, id) { var i = sel.indexOf(id), out = sel.slice(); if (i >= 0) out.splice(i, 1); else out.push(id); return out; }
   function range(order, from, to, sel) {
@@ -68,6 +70,25 @@
     });
     return { moved: moved, other: other, same: same };
   }
+  /* 3.425 «삭제» — 순수 셈. 고른 것 가운데 내 자료만 지운다(한 개 삭제 canEditItem + 폴더 이동 mineItem 과 같은 규칙) */
+  function delPlan(lib, ids, me, team) {
+    var mine = [], other = 0;
+    (Array.isArray(lib) ? lib : []).forEach(function (it) {
+      if (!it || ids.indexOf(it.libId) < 0) return;
+      if (mineItem(it, me, team)) mine.push(it); else other++;
+    });
+    return { mine: mine, other: other };
+  }
+  function delFrom(lib, ids, me, team) {
+    var p = delPlan(lib, ids, me, team), gone = p.mine.map(function (it) { return it.libId; });
+    return { lib: (Array.isArray(lib) ? lib : []).filter(function (it) { return !it || gone.indexOf(it.libId) < 0; }), gone: gone, other: p.other };
+  }
+  /* 삭제 기록(90일) — board.html delFromLib 와 같은 칸 · 같은 모양. 다른 기기와 합쳐질 때 지운 자료가 되살아나지 않게 */
+  function tombAdd(list, ids, now) {
+    var cut = now - 7776e6, out = (Array.isArray(list) ? list : []).slice();
+    ids.forEach(function (id) { out.push({ id: id, at: now }); });
+    return out.filter(function (t) { return t && t.at > cut; });
+  }
   function rows() { var d = win && win.document; return d ? [].slice.call(d.querySelectorAll('#drillFiles .vcard')).filter(function (r) { return r.__libId; }) : []; }
   function order() { return rows().map(function (r) { return r.__libId; }); }
   function visible() { var o = order(); return picked.filter(function (id) { return o.indexOf(id) >= 0; }); }
@@ -92,11 +113,13 @@
       x.onclick = function () { setMode(false); };
       var mv = d.createElement('button'); mv.type = 'button'; mv.textContent = MOVE; mv.setAttribute('data-vp', 'move');
       mv.onclick = function () { var ids = visible(); if (ids.length) moveSheet(ids); };
-      el.appendChild(b); el.appendChild(mv); el.appendChild(c); el.appendChild(x); d.body.appendChild(el);
+      var dl = d.createElement('button'); dl.type = 'button'; dl.textContent = DEL; dl.setAttribute('data-vp', 'del');
+      dl.onclick = function () { var ids = visible(); if (ids.length) delAsk(ids); };
+      el.appendChild(b); el.appendChild(mv); el.appendChild(c); el.appendChild(dl); el.appendChild(x); d.body.appendChild(el);
     }
     var n = visible().length;
     el.hidden = false; var tx = n ? count(n) : '자료를 눌러 고르세요'; if (el.__psT !== tx) { el.__psT = tx; el.firstChild.textContent = tx; }
-    el.querySelector('[data-vp=copy]').disabled = !n; el.querySelector('[data-vp=move]').disabled = !n;
+    el.querySelector('[data-vp=copy]').disabled = !n; el.querySelector('[data-vp=move]').disabled = !n; el.querySelector('[data-vp=del]').disabled = !n;
   }
   function gfn(n) { return win && typeof win[n] === 'function' ? win[n] : null; }
   function who() { var me = '', team = false; try { me = String((gfn('psMyUid') && win.psMyUid()) || ''); team = !!(gfn('psIsTeamWs') && win.psIsTeamWs()); } catch (e) { api.fail = e; } return { me: me, team: team }; }
@@ -147,6 +170,63 @@
       ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
       card.appendChild(h); card.appendChild(s); card.appendChild(box); card.appendChild(x); ov.appendChild(card); d.body.appendChild(ov);
     }).then(null, function (e) { api.fail = e; say('지금은 옮길 수 없습니다'); });
+  }
+  /* 3.425 «삭제» — 확인 창(개수 · 이름 여덟까지 · 남의 자료는 빼고 그 수) → 한 차례(libTurn)에 지우고 삭제 기록 · 다시 그리기. 되돌리기 없음(한 개 삭제와 같다) */
+  function delClose() { var d = win && win.document, ov = d && d.getElementById('psVaultDelMany'); if (ov) { if (ov.__psKey) d.removeEventListener('keydown', ov.__psKey, true); ov.remove(); } }
+  function delAsk(ids) {
+    var d = win.document, get = gfn('libGet');
+    if (gfn('psVaultRequireLogin') && !win.psVaultRequireLogin()) return Promise.resolve(null);
+    if (!get || !gfn('libTurn') || !gfn('libWrite')) { say('지금은 삭제할 수 없습니다'); return Promise.resolve(null); }
+    return Promise.resolve(get()).then(function (lib) {
+      var w = who(), p = delPlan(lib, ids, w.me, w.team), n = p.mine.length;
+      if (!n) { say('고른 자료는 다른 코치의 자료입니다 · 내 자료만 삭제합니다'); return null; }
+      delClose();
+      var ov = d.createElement('div'); ov.id = 'psVaultDelMany'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      ov.style.cssText = 'position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(8,12,16,.55);padding:16px';
+      var card = d.createElement('div');
+      card.style.cssText = 'width:min(380px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--panel,#141a22);color:var(--txt,#fff);border:1px solid var(--line,#2a3442);border-radius:14px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.5);font-family:inherit;box-sizing:border-box';
+      var h = d.createElement('div'); h.textContent = '자료 ' + n + '개를 삭제할까요?'; h.setAttribute('data-vd', 'title'); h.style.cssText = 'font-size:15px;font-weight:800';
+      var box = d.createElement('div'); box.style.cssText = 'overflow-y:auto;flex:1;margin:10px 0;display:flex;flex-direction:column;gap:4px';
+      p.mine.slice(0, 8).forEach(function (it) {
+        var r = d.createElement('div'); r.textContent = String(it.name || '이름 없는 자료'); r.setAttribute('data-vd', 'name'); r.setAttribute('translate', 'no');
+        r.style.cssText = 'font-size:14px;font-weight:600;padding:8px 10px;border-radius:8px;background:var(--panel2,#1b232e);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 0 auto'; box.appendChild(r);
+      });
+      function note(t, k) { var s = d.createElement('div'); s.textContent = t; s.setAttribute('data-vd', k); s.style.cssText = 'font-size:13px;opacity:.75;line-height:1.5;flex:0 0 auto'; card.appendChild(s); }
+      card.appendChild(h); card.appendChild(box);
+      if (n > 8) note('외 ' + (n - 8) + '개', 'more');
+      if (p.other) note('다른 코치의 자료 ' + p.other + '개는 그대로 둡니다', 'other');
+      note('삭제하면 보관함에서 완전히 사라집니다', 'warn');
+      var row = d.createElement('div'); row.style.cssText = 'display:flex;gap:8px;margin-top:12px;flex:0 0 auto';
+      var x = d.createElement('button'), ok = d.createElement('button'); x.type = ok.type = 'button'; x.textContent = '취소'; ok.textContent = DEL; x.setAttribute('data-vd', 'cancel'); ok.setAttribute('data-vd', 'ok');
+      x.style.cssText = 'flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line,#2a3442);background:transparent;color:inherit;font:600 14px/1.3 inherit;cursor:pointer';
+      ok.style.cssText = 'flex:1;min-height:44px;border-radius:10px;border:0;background:#C24A46;color:#fff;font:700 14px/1.3 inherit;cursor:pointer';
+      x.onclick = delClose; ok.onclick = function () { if (ok.disabled) return; ok.disabled = x.disabled = true; delNow(ids); };
+      ov.onclick = function (e) { if (e.target === ov) delClose(); };
+      ov.__psKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); delClose(); } };   // Esc 는 창만 닫는다(고른 것은 그대로)
+      d.addEventListener('keydown', ov.__psKey, true);
+      row.appendChild(x); row.appendChild(ok); card.appendChild(row); ov.appendChild(card); d.body.appendChild(ov);
+      return p;
+    }).then(null, function (e) { api.fail = e; say('지금은 삭제할 수 없습니다'); return null; });
+  }
+  function delNow(ids) {
+    var turn = gfn('libTurn'), get = gfn('libGet'), write = gfn('libWrite'), touch = gfn('libTouch');
+    if (!turn || !get || !write) { delClose(); say('지금은 삭제할 수 없습니다'); return Promise.resolve(null); }
+    var w = who(), res = null;
+    return Promise.resolve(turn(function () {
+      return Promise.resolve(get()).then(function (lib) {
+        res = delFrom(lib, ids, w.me, w.team);
+        if (!res.gone.length) return null;
+        return Promise.resolve(write(res.lib)).then(function () { if (touch) touch(); });
+      });
+    })).then(function () {
+      delClose();
+      if (res.gone.length) try { var ls = win.localStorage; ls.setItem(TOMB, JSON.stringify(tombAdd(JSON.parse(ls.getItem(TOMB) || '[]'), res.gone, Date.now()))); } catch (e) { api.fail = e; }
+      ['renderLib', 'renderLibDock', 'renderDrillFiles'].forEach(function (n) { try { if (gfn(n)) win[n](); } catch (e) { api.fail = e; } });
+      var msg = res.gone.length ? res.gone.length + '개를 삭제했습니다' : '삭제할 자료가 없습니다';
+      if (res.other) msg += ' · 다른 코치의 자료 ' + res.other + '개는 그대로';
+      say(msg); picked = []; anchor = null; paint(); bar();
+      return res;
+    }, function (e) { api.fail = e; delClose(); say('삭제하지 못했습니다 · 잠시 뒤 다시 해 주세요'); return null; });
   }
   function pickBtn() {
     var d = win && win.document; if (!d) return;
@@ -205,7 +285,7 @@
     });
   }
   var api = {
-    toggle: toggle, range: range, moving: moving, mount: mount, clear: clear, shownFolders: shownFolders, moveInto: moveInto, mineItem: mineItem,
+    toggle: toggle, range: range, moving: moving, mount: mount, clear: clear, shownFolders: shownFolders, moveInto: moveInto, mineItem: mineItem, delPlan: delPlan, delFrom: delFrom, tombAdd: tombAdd, delAsk: delAsk, delNow: delNow, DEL: DEL,
     ids: function (id) { var out = moving(order(), picked, id); if (out.length > 1) { picked = []; anchor = null; } return out.length > 1 ? out : id; },
     picked: function () { return visible(); },
     mode: function (on) { if (on !== undefined) setMode(on); return selecting; }, PICK: PICK, DONE: DONE, COPY: COPY
