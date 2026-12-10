@@ -73,6 +73,19 @@ try{
   await dragBack();
   await bf.locator('#psFolderMoveOv button').filter({hasText:'확인'}).click();
   await bf.waitForFunction(async()=>((await boardStore.get('cs_vault_folder_order_v1'))||{})['']?.join(',')==='드래그 원본,이동 대상');
+  await current.locator('.vc-more').click();await bf.locator('#vMenu button').filter({hasText:'폴더 이동'}).click();
+  const nestedHandle=bf.locator('#psFolderMoveOv [data-drag-path="드래그 원본"]');await nestedHandle.hover();await page.mouse.down();
+  const nestBox=await bf.locator('#psFolderMoveOv [data-folder-path="이동 대상"]').boundingBox();
+  await page.mouse.move(nestBox.x+nestBox.width/2,nestBox.y+nestBox.height/2,{steps:1});
+  await bf.locator('.ps-folder-countdown').waitFor({state:'visible'});
+  await bf.waitForTimeout(900);
+  assert.equal(await bf.locator('#psFolderMoveOv .ps-folder-ready').count(),0,'a short hold does not nest');
+  await bf.locator('#psFolderMoveOv .ps-folder-ready').waitFor({state:'attached'});await page.mouse.up();
+  await bf.locator('#psFolderMoveOv [data-folder-path="이동 대상/드래그 원본"]').waitFor();
+  await bf.locator('#psFolderMoveOv [data-folder-path="이동 대상/드래그 원본"] .ps-folder-return').click();
+  await bf.locator('#psFolderMoveOv [data-folder-path="드래그 원본"]').waitFor();
+  await bf.locator('#psFolderMoveOv button').filter({hasText:'취소'}).click();
+  assert.equal(await bf.evaluate(async()=>((await boardStore.get('cs_drill_lib_v1'))||[]).find(x=>x.libId==='Vqa_folder_drag').folder),'드래그 원본','nested movement and return remain unsaved on cancel');
   console.log(JSON.stringify({engine,test:'vault-folder-order-3421',passed:true}));
 }finally{
   for(const b of Object.values(browsers))await b.close().catch(()=>{});
