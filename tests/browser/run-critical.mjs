@@ -111,6 +111,7 @@ suites.boardperf.push('xss-synced-docs-team');   /* 3.272 — 명단 · 경기 �
 suites.boardperf.push('depth-panel-reorder-3273');   /* 3.273 — «선택한 포지션» 목록에서 끌어 순서 · 이름을 누르면 프로필 바로 */
 suites.entry.push('oauth-callback-gate');   /* 3.272 — 남이 만든 #access_token 링크로는 로그인되지 않는다 · 단추로 시작한 로그인 · 초대 링크 · 다른 창 콜백 · 관리자 화면은 그대로 */
 suites.entry.push('logout-direct-pages');   /* 3.272 — 로그아웃한 기기에서 팀 화면을 주소로 바로 열어도 자료를 그리지 않는다(data-lock-guard.js) */
+suites.identity.push('roster-depth-delete-3426');
 suites.boardperf.push('squad-depth-drag');suites.boardperf.push('board-color-preview-performance');suites.identity.push('idp-update-reload');suites.idp.push('idp-recovery');   /* RGB 색상표를 프레임별로 끌어도 기존 토큰만 갱신하고 손을 놓을 때 한 번 저장 */   /* 12/7 — idp WebKit 이 20분 한도에 닿아 검사 시간을 묶음 사이에서 분산 */
 /* roster-season:   /* 시즌별 선수단 — 새 시즌 시작 · 되돌리기 · 지난 시즌 · 졸업생 · 선수별 행은 살아 있다 */
 suites.identity.push('roster-season');   /* 시즌별 선수단 — 새 시즌 시작 · 되돌리기 · 지난 시즌 · 졸업생 · 선수별 행은 살아 있다 */
