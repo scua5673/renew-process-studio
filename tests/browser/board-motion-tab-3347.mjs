@@ -48,13 +48,17 @@ try{
 
   // ② 잔상
   stage='trail';
-  const tok=()=>f.evaluate(()=>({live:state.players.map(p=>[p.trail||0,p.lookAt||'',!!p.dirMark,!!p.vis]),ball:state.ball.trail||0,scene1:anim.frames[1].snap.players.map(p=>[p.trail||0,p.lookAt||'',!!p.dirMark]),ball1:anim.frames[1].snap.ball.trail||0,toast:(document.getElementById('cs-ftoast')||{}).textContent||''}));
+  const tok=()=>f.evaluate(()=>({live:state.players.map(p=>[p.trail||0,p.lookAt||'',!!p.dirMark,!!p.vis]),ball:state.ball.trail||0,scene1:anim.frames[1].snap.players.map(p=>[p.trail||0,p.lookAt||'',!!p.dirMark]),ball1:anim.frames[1].snap.ball.trail||0,toasts:(window.__mtToasts||[]).slice()}));
   const cell=(kind,key,v)=>f.click(`#viewMenu .seg[data-mt="${kind}"][data-mt-key="${key}"] > button[data-v="${v}"]`);
+  // 알림(#cs-ftoast)은 1.7초 뒤 스스로 지워진다 — 붐비는 CI 실행기에서는 눌렀다 읽는 사이에 지워져 빈 글을 읽었다
+  // (12/11 staging 웹킷 selection). 알림이 뜨는 순간의 글을 적어 두고 그것으로 본다.
+  await f.evaluate(()=>{window.__mtToasts=[];new MutationObserver(()=>{const e=document.getElementById('cs-ftoast'),s=e&&e.textContent;
+    if(s&&window.__mtToasts[window.__mtToasts.length-1]!==s)window.__mtToasts.push(s);}).observe(document.body,{childList:true,subtree:true,characterData:true});});
   await cell('trail','blue','2');await cell('trail','ball','5');await page.waitForTimeout(200);
   let t=await tok();
   assert.deepEqual(t.live.map(v=>v[0]),[2,2,0],'both players of team 1, not team 2');assert.equal(t.ball,5);
   assert.deepEqual(t.scene1.map(v=>v[0]),[2,2,0],'…in the next scene too');assert.equal(t.ball1,5);
-  assert.match(t.toast,/잔상 5단계 · 공/);
+  assert.ok(t.toasts.some(x=>/잔상 5단계 · 공/.test(x)),'the ball row says what it did: '+JSON.stringify(t.toasts));
   u=await ui();assert.deepEqual(u.rows.slice(0,3).map(r=>r[3]),['5','2','0']);
   await f.evaluate(()=>undoLast());await page.waitForTimeout(200);
   t=await tok();assert.equal(t.ball,0,'one undo takes back one press');assert.deepEqual(t.live.map(v=>v[0]),[2,2,0]);
