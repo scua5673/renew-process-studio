@@ -129,6 +129,7 @@ try{
   await page.screenshot({path:path.join(shots,'depth-edit-'+engine+'.png')});
   // 이름 바꾸기(⋯)
   await frame.locator('#pwTeam .pw-depth-slot[data-pw-slot="'+np.id+'"] .pw-depth-posmenu').click();
+  await frame.locator('.pw-position-menu').getByRole('button',{name:'이름 바꾸기',exact:true}).click();
   await frame.locator('[data-k="name"]').first().fill('왼쪽 풀백');await frame.locator('[data-k="abbr"]').fill('');
   await frame.locator('button[data-act="ok"]').click();
   await frame.waitForFunction(()=>data.positions.some(p=>p.name==='왼쪽 풀백'));
