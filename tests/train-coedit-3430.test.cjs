@@ -117,3 +117,23 @@ test('merge: 편집기 모양(baseMine)으로 내 쪽을 견준다 — 손대지
   const r2=C.merge(base,theirs,mine,'박코치');   /* baseMine 이 없으면(임시본으로 다시 연 판) 남긴다 — 잃지 않는 쪽 */
   assert.equal(r2.trs.length,4);
 });
+
+test('여는 중(편집기 표시 전)에 감시가 돌아도 연 때의 판을 지우지 않는다 — 느린 기기',async()=>{
+  const cls=new Set(),els={};
+  const D={body:{classList:{contains:c=>cls.has(c)}},createElement:()=>({}),head:{appendChild(){}},getElementById:id=>els[id]||null};
+  let release;const gate=new Promise(r=>{release=r;});
+  const W={document:D,localStorage:{getItem:()=>null},setInterval:()=>0,
+    libGet:async()=>[{libId:'co1',type:'train',trainings:[{tid:'a',name:'웜업'}]}],
+    openLibDrawEditor:async function(){await gate;cls.add('editing');}};
+  C.state.W=null;C.state.base=null;C.state.opening=0;
+  assert.equal(C.mountBoard(W),true);
+  const p=W.openLibDrawEditor('co1',false);
+  await new Promise(r=>setTimeout(r,10));
+  assert.ok(C.state.base&&C.state.base.id==='co1','연 때의 판을 잡았다');
+  C.watch();
+  assert.ok(C.state.base,'여는 중 감시가 판을 지우지 않는다');
+  release();await p;
+  assert.equal(C.state.opening,0);
+  cls.delete('editing');C.watch();
+  assert.equal(C.state.base,null,'편집기를 닫으면 지운다');
+});

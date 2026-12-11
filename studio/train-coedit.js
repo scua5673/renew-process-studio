@@ -185,7 +185,7 @@
   }
   function watch(){
     var W=S.W;if(!W)return;
-    if(!S.base||!W.document.body.classList.contains('editing')){hideBand();if(!W.document.body.classList.contains('editing'))S.base=null;return;}
+    if(!S.base||!W.document.body.classList.contains('editing')){hideBand();if(!S.opening&&!W.document.body.classList.contains('editing'))S.base=null;return;}
     var rev=null;try{rev=W.localStorage.getItem('cs_lib_rev');}catch(e){S.fail=e;}
     if(rev===S.rev)return;S.rev=rev;
     var id=S.base.id;
@@ -209,14 +209,14 @@
     try{var st=W.document.createElement('style');st.id='ps-coedit-css';st.textContent=CSS;W.document.head.appendChild(st);}catch(e){S.fail=e;}
     var orig=W.openLibDrawEditor;
     W.openLibDrawEditor=async function(libId,readOnly){
-      S.base=null;hideBand();
+      S.base=null;hideBand();S.opening=(S.opening||0)+1;
       var d=null,resumed=false;
       try{if(!readOnly&&typeof W.libGet==='function'){var lib=await W.libGet();d=(lib||[]).find(function(x){return x&&x.libId===libId;})||null;
         if(d&&isTrain(d))S.base={id:libId,trs:clone(d.trainings||[])||[]};
         /* 저장 못 한 임시본으로 다시 열리면(openLibDrawEditor 와 같은 판정) 연 때의 편집기 판은 이미 내 수정이다 — baseMine 없이 견준다 */
         if(S.base&&typeof boardStore!=='undefined'&&typeof EWORK_KEY!=='undefined'){var ws=await boardStore.get(EWORK_KEY),w=ws&&ws[libId];resumed=!!(w&&w.trainings&&w.trainings.length&&(+w.ts||0)>(+d.editedAt||+d.savedAt||0));}}}catch(e){S.fail=e;}
       try{S.rev=W.localStorage.getItem('cs_lib_rev');}catch(e){S.fail=e;}
-      var r=await orig.apply(this,arguments);
+      var r;try{r=await orig.apply(this,arguments);}finally{S.opening--;}
       try{if(S.base&&S.base.id===libId&&!resumed&&typeof editorSerializeTrainings==='function'){if(typeof captureActiveTraining==='function')captureActiveTraining();S.base.mine=clone(editorSerializeTrainings());}}catch(e){S.fail=e;}
       try{if(d&&S.base&&ok(d)&&W.document.body.classList.contains('editing')){var t=W.document.getElementById('modalTitle');if(t)t.textContent='함께 고치는 훈련';}}catch(e){S.fail=e;}
       return r;
