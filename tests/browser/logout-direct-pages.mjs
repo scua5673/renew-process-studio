@@ -10,9 +10,12 @@ const fx=await startFixture(),browsers={};
 let cur='';const step=s=>{cur=s;try{fx.setStep(s);}catch(_){}};
 const DATA=/가상 (?:선수|훈련|상대|원칙|정체성)/;
 fx.db.set(WT+'|cs_gamemodel_v1',{workspace_id:WT,k:'cs_gamemodel_v1',v:JSON.stringify({identity:'가상 정체성 문장',moments:[{key:'ao',name:'공격',tag:'IN POSS',main:'가상 원칙 하나',phases:[{id:'ph1',name:'전개',principles:['가상 원칙 둘']}]}]}),cupd:1000,updated_by:A});
-const look=async(context,file)=>{
+const look=async(context,file,want)=>{
   const tab=await context.newPage();const errors=[];tab.on('pageerror',e=>errors.push(e.message));
   await tab.goto(fx.base+'/studio/'+file,{waitUntil:'commit'});await tab.waitForTimeout(2600);   /* 잠긴 화면은 문서 읽기를 멈춘다(window.stop) — DOMContentLoaded 를 기다리지 않는다 */
+  /* 3.430 — 로그인한 화면은 자료가 그려질 때까지 기다린다(느린 CI 실행기에서 scout.html 이 2.6초 안에 선수 줄을 아직 안 그려 떨어졌다 — PR #1093).
+     «그려진다»를 보는 단정은 그대로 · 로그아웃 뒤 «안 그려진다» 쪽은 예전처럼 같은 시각에 잰다. */
+  if(want)await tab.waitForFunction(src=>{const re=new RegExp(src);return re.test((document.body&&document.body.innerText||'')+' '+[...document.querySelectorAll('input,textarea')].map(e=>e.value).join(' '));},DATA.source,{timeout:15000}).catch(()=>{});
   const out=await tab.evaluate(()=>({text:(document.body&&document.body.innerText||'').replace(/\s+/g,' '),guard:!!document.getElementById('psLockGuard'),hidden:document.documentElement.classList.contains('ps-lock-guard'),
     inputs:[...document.querySelectorAll('input,textarea')].map(e=>e.value).join(' ')}));
   await tab.close();return {...out,errors};
@@ -23,7 +26,7 @@ try{
   await page.waitForFunction(()=>{try{return /가상 선수 7/.test(localStorage.getItem('scout_tool_v1')||'');}catch(_){return false;}},null,{timeout:30000});
   await page.waitForTimeout(1500);
   const seenIn={};
-  for(const f of ['scout.html','process.html','idp.html','gamemodel.html']){const r=await look(context,f);seenIn[f]=r;assert.equal(r.guard,false,f+': a signed-in user is not blocked');}
+  for(const f of ['scout.html','process.html','idp.html','gamemodel.html']){const r=await look(context,f,f==='scout.html'||f==='process.html');seenIn[f]=r;assert.equal(r.guard,false,f+': a signed-in user is not blocked');}
   for(const f of ['scout.html','process.html'])assert.match(seenIn[f].text+seenIn[f].inputs,DATA,f+': signed in, the team data is drawn when the page is opened directly');
 
   step('logout');
