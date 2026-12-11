@@ -32,10 +32,14 @@ test('progress · lines',()=>{
   p.f={name:'가',contact:'010'};p.photo='data:image/jpeg;base64,AAAA';assert.equal(P.progress(p).done,2,'연락처는 세지 않는다');
   assert.deepEqual(P.lines('1. 가\n2) 나\n- 다\n\n• 라'),['가','나','다','라']);
 });
-test('실린 곳: 왼쪽 메뉴 커뮤니티 뒤 · 틀 · 설치 묶음 · 폰 더보기 · 기기 전용 키',()=>{
+test('실린 곳: 커뮤니티 «프로필» 칸 안 · 옛 길은 그 칸으로 · 설치 묶음 · 기기 전용 키',()=>{
   const app=read('studio/app.html'),sw=read('sw.js'),keys=read('studio/storage-keys.js'),page=read('studio/profile.html'),src=read('studio/profile-app.js');
-  assert.ok(app.indexOf('data-app="community"><svg')<app.indexOf('data-app="profile"><svg')&&app.indexOf('data-app="profile"><svg')<app.indexOf('data-app="learning"><svg'),'커뮤니티 바로 뒤');
-  assert.match(app,/<iframe id="fProfile" title="프로필"/);assert.match(app,/profile:\[fProfile,'profile\.html\?v='\+PS_BUILD\]/);assert.match(app,/data-am-app="profile">프로필</);
+  /* 메뉴의 «프로필»은 커뮤니티 › 프로필 칸으로 옮겼다 — 단추는 없고, 옛 길 showApp('profile') 은 그 칸을 연다 */
+  const comm=read('studio/community.html'),mod=read('studio/community-profiles.js');
+  assert.doesNotMatch(app,/data-app="profile"|data-am-app="profile"/,'왼쪽 메뉴 · 폰 더보기에 단추 없음');
+  assert.match(app,/if\(app==='profile'\)\{ app='community';[\s\S]{0,400}type:'profilesTab'/,'옛 길은 커뮤니티 프로필 칸으로');
+  assert.match(comm,/<script src="profile-app\.js"><\/script><script src="community-profiles\.js"><\/script>/);
+  assert.match(mod,/<iframe title="프로필 만들기" src="profile\.html">/,'만들기 · 고치기는 그 칸 안의 틀');
   assert.match(sw,/'\/studio\/profile\.html', '\/studio\/profile-app\.js'/);assert.match(keys,/\['ps_profiles_v1:','device','idb'/);
   assert.match(page,/storage\.js[\s\S]*photo-crop\.js[\s\S]*pdf-export\.js[\s\S]*profile-app\.js/);
   assert.doesNotMatch(src,/PSSync\.|rest\/v1|fetch\(/,'서버 · 동기화에 닿지 않는다');assert.doesNotMatch(src,/scout_tool_v1|cs_scout/,'팀 명단과 별개');

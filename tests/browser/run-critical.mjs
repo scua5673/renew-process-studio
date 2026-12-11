@@ -89,7 +89,7 @@ suites.entry.push('sync-diagnosis','team-mobile','mobile-navigation');
 suites.entry.push('admin-metrics');
 suites.entry.push('player-bulk-touch','phone-consistency');
 suites.entry.push('schedule-fab-phone-3273');   /* 3.273 — 폰 일정의 떠 있는 «＋ 오늘에 추가»: 폭 112 · 글자 양옆 여백(3.218 의 min-width:44px 에 눌렸다) */
-suites.entry.push('note-export');suites.entry.push('note-picture-3279');suites.entry.push('profile-app-3280');suites.boardperf.push('items-stale-bulk-3281');   /* 3.265 — 개인 노트 «내보내기»(PDF로 저장 · 인쇄 · 이미지 저장) */
+suites.entry.push('note-export');suites.entry.push('note-picture-3279');suites.idp.push('profile-app-3280');suites.boardperf.push('items-stale-bulk-3281');   /* 3.265 — 개인 노트 «내보내기»(PDF로 저장 · 인쇄 · 이미지 저장) */
 suites.entry.push('i18n-english-shell');   /* 영어 모드 셸: 한글이 남지 않음 · 한국어로 되돌리기 · 한국어 사용자는 영어 사전을 받지 않음 · «학습» 없는 다섯 칸 */
 /* 3.272 — storage 묶음이 두 엔진 모두 20분 한도에 닿았다(PR #800 — 시험 합 16.4분 + 준비). 긴 셋(roster-outbox-full · xss-synced-docs · xss-synced-docs-team, 약 4.7분)은
    3~5분에 끝나는 boardperf 묶음에서 돈다 */
@@ -126,8 +126,9 @@ suites.identity.push('team-level-3359');   /* 3.359 — 학교급(초 · 중 · 
 suites.identity.push('roster-future-depth-3358');   /* 3.358 — 미리 만든 시즌에도 «포지션» 보기(읽기 전용 판 · 합류 예정 칸 · 보기 이어 가기) · 명단 표 선수 칸 너비 */
 suites.identity.push('roster-future-import-3356');   /* 3.356 — 미리 만든 시즌에서 스카우팅 불러오기는 그 시즌에만(지금 명단 그대로) · 빼기 · 새 시즌 시작 때 신입 */
 suites.identity.push('roster-quick-edit-3339');   /* 3.339 — 선수단 «명단» 표에서 바로 넣기(Enter · 맨 위 초록 줄) · 여러 명 골라 조 바꾸기 · 명단에서 빼기(삭제 기록 먼저) · 스카우팅에서 불러오기(후보 원장 그대로) · 잠긴 명단 · PS_SIZE=ipad|phone 도 */
-suites.entry.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
-suites.entry.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
+suites.idp.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
+suites.idp.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
+suites.idp.push('community-profiles-3425');   /* 커뮤니티 «프로필» 칸: 목록 · 한 장 · 올리기 · 내리기 — 3.429: 웹킷 entry 가 이미 19.5~19.8분(한도 20분)이라 이 줄과 위 셋(profile-app · community-files · community-manager, 약 100초)을 웹킷 9분대인 idp 로 옮김 */
 suites.entry.push('vault-multi-3404');   /* 3.404 — 보관함: ⌘/Ctrl · Shift 로 여러 개 고르기 → 끌어서 폴더로 함께 · 마우스 바로 끌기 · 두 번 눌러 제목 변경 · 로빙 패스 단축키 */
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
 /* 3.012 — 엔진과 상관없이 Chromium 을 직접 띄우는 시험(PS_BROWSER_ENGINE 을 읽지 않는다). WebKit 잡에서는 Chrome 경로가 없어 바로 죽거나
