@@ -59,7 +59,8 @@ try{
   await ctx.routeWebSocket('**/*',s=>s.close());
   const open=async()=>{
     const p=await ctx.newPage();p.setDefaultTimeout(45000);cur=p;
-    p.on('pageerror',e=>{if(!/Failed to fetch|Load failed|NetworkError|network connection was lost|ERR_INTERNET|abort/i.test(e.message))errors.push(step+': '+e.message.slice(0,200));});
+    /* 웹킷은 인터넷 없이 못 받은 파일(서비스 워커가 미리 받지 않는 글꼴 조각 · 캐시 밖 파일 · /auth/v1/user)을 주소만 든 오류로 알린다 — 스크립트 오류가 아니다(CI 첫 실행) */
+    p.on('pageerror',e=>{const m=e.message||'';if(!/Failed to fetch|Load failed|NetworkError|network connection was lost|ERR_INTERNET|abort/i.test(m)&&!/^\S*:\d+\/\S*$/.test(m))errors.push(step+': '+m.slice(0,200));});
     p.on('dialog',d=>d.dismiss().catch(()=>{}));
     await p.goto(base+'/studio/app.html',{waitUntil:'domcontentloaded'});
     await p.waitForFunction(({WT})=>window.PSSync&&PSSync.dataUnlocked()&&PSSync.activeWs()===WT,{WT},{timeout:45000});
@@ -145,10 +146,12 @@ try{
   assert.equal((c.text.match(/작전판 · 보관함/g)||[]).length,1,'안내 한 줄은 한 번만');
 
   step='back-online';
-  /* 기기의 «다시 연결됨» 신호는 모든 화면(프레임)에 온다 — 작전판은 그 신호에 맞춰 못 올린 저장을 다시 보낸다(board.html boardPrivateRetry) */
+  /* 기기의 «다시 연결됨» 신호는 모든 화면(프레임)에 온다 — 작전판은 그 신호에 맞춰 못 올린 저장을 다시 보낸다(board.html boardPrivateRetry).
+     시험이 그 신호를 직접 보낸다: 느린 실행기에서는 크로미움의 setOffline 흉내가 인터넷 없이 연 창에 걸리지 않아
+     setOffline(false) 가 어느 프레임에도 online 을 보내지 않았다(CI 첫 실행 · 이 컨테이너에서 CPU 4배 느리게 하면 매번 — online/offline 이벤트 0). */
   offline=false;await page.evaluate(()=>localStorage.setItem('__pt_offline','0'));
   if(engine==='chromium')await ctx.setOffline(false);
-  else for(const f of page.frames())await f.evaluate(()=>window.dispatchEvent(new Event('online'))).catch(()=>{});
+  for(const f of page.frames())await f.evaluate(()=>window.dispatchEvent(new Event('online'))).catch(()=>{});
   await page.getByRole('button',{name:'다시 시도'}).click().catch(()=>{});
   await page.waitForFunction(()=>!document.getElementById('psCacheWait')&&!!localStorage.getItem('process_coach_v1'),null,{timeout:45000});
   await page.waitForFunction(()=>window.PSSync&&!PSSync.pending().count,null,{timeout:45000});
