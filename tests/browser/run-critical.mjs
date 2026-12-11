@@ -128,6 +128,7 @@ suites.identity.push('roster-quick-edit-3339');   /* 3.339 — 선수단 «명�
 suites.idp.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
 suites.idp.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
 suites.idp.push('community-profiles-3425');   /* 커뮤니티 «프로필» 칸: 목록 · 한 장 · 올리기 · 내리기 — 3.429: 웹킷 entry 가 이미 19.5~19.8분(한도 20분)이라 이 줄과 위 셋(profile-app · community-files · community-manager, 약 100초)을 웹킷 9분대인 idp 로 옮김 */
+suites.identity.push('vault-folder-share-owner-3433');   /* 3.433 — 제보 ecd9258e: 남이 만든 폴더의 ☁ 공유는 알림만(폴더 정보 그대로) · 내 폴더 · 옛 폴더는 예전처럼 */
 suites.entry.push('vault-multi-3404');   /* 3.404 — 보관함: ⌘/Ctrl · Shift 로 여러 개 고르기 → 끌어서 폴더로 함께 · 마우스 바로 끌기 · 두 번 눌러 제목 변경 · 로빙 패스 단축키 */
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
 /* 3.012 — 엔진과 상관없이 Chromium 을 직접 띄우는 시험(PS_BROWSER_ENGINE 을 읽지 않는다). WebKit 잡에서는 Chrome 경로가 없어 바로 죽거나
