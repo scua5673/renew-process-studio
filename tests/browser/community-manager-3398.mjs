@@ -58,7 +58,7 @@ try{
   const toast=()=>c.evaluate(()=>document.getElementById('toast').textContent);
 
   // 1) 칸 · 경기 목록 — 열린 경기가 킥오프 차례로, 숨긴 경기는 안 보인다. 고른 경기의 미팅만
-  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['coach','proc','training','elmiha','manager','files']);
+  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['coach','proc','training','elmiha','manager','files','profiles']);
   await c.click('#prTabManager');
   await c.waitForSelector('.mg-post',{timeout:10000}).catch(async e=>{console.error('DBG',await st(),await c.evaluate(()=>document.getElementById('grid').innerHTML.slice(0,400)));throw e;});
   let s=await c.evaluate(()=>({matches:[...document.querySelectorAll('.mg-match')].map(b=>b.dataset.mgMatch),on:document.querySelector('.mg-match.on').dataset.mgMatch,theme:document.querySelector('.mg-theme b').textContent,
