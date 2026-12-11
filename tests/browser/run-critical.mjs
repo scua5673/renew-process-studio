@@ -36,8 +36,10 @@ suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 
 suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · 팀 컨디션 리포트(PDF). idp 묶음은 웹킷에서 20분 한도에 닿아 identity 로 */
 suites.idp.push('squad-group-change');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
+suites.entry.push('vault-multi-del-3425');   /* 3.425 — 보관함 «선택» → 띠 «삭제» → 확인 창 → 내 자료만 한 번에 삭제 */
 suites.identity.push('scout-edit-hold-3419');   /* 3.419 — 후보 문서 «확인 중»에 누른 단계 · 포지션을 쥐었다가 저장(제보 ccf54027) */
 suites.identity.push('scout-twin-3421');   /* 3.421 — 선수단 · 후보 문서에 같은 id 가 함께 있던 줄 · «구분 › 우리 선수»(제보 a749a44d) */
+suites.identity.push('offline-board-3428');   /* 3.428 — 인터넷 없이 다시 연 앱: 작전판 · 보관함은 «오프라인이에요» 덮개에 안 가린다 · 미리 받은 훈련 보기 · 그리고 저장 · 다시 열어도 남음 · 팀 화면은 덮개 그대로 · 연결되면 올라감 */
 suites.records.push('scout-dup-rows-3386');   /* 3.386 — 스카우팅 후보 줄이 겹쳐 쌓이지 않는다(제보 a1e2b866): 회차 중 다시 읽기 · 프로필 열기 · 자리에 붙이기 · 겹친 줄 접기 */
 suites.idp.push('avail-held-row-3281');suites.idp.push('items-stale-held');suites.idp.push('avail-table-3308');suites.idp.push('avail-absent-keep');   /* 3.295 — 보관된 선수 행(journal + 기기 묶음 영수증)은 새 판 적용 · 화면 떠나기 전 저장 확인을 막지 않는다(held) · 알약 «일부 변경 보관» · 고르면 풀림 */   /* 3.281 — 보관된 선수 행(sq:<id>)이 있는 기기에서 가용인원 기록: 통짜 문서만 기다려 기록 · 보관 그대로 · 멈추면 까닭과 가는 길(e6fc5d26 · de2e508c) */
 suites.records.push('training-toolbar-layout');
@@ -49,7 +51,7 @@ suites.identity.push('sched-vacation-3380');   /* 3.380 — 일정 종류 «휴�
 suites.records.push('train-play-status-3331');   /* 3.331 — 일정 훈련 ▶ 를 닫고 돌아오면 상태 줄이 «기기에 저장 중…»에 머물던 것(보관함 목록으로 떠날 때 초안 영수증 확인) */   /* 3.329 — 일정에 가져온 작전판 줄의 ▶ → 보기 전용 슬라이드쇼(그 페이지부터 · 재생) → 닫으면 일정 · 보관함 · 작업 보드 그대로 */   /* 3.315 — 일정 사본의 그림은 참조만(화면 · 저장 · 새로고침 · 옛 사본 다이어트) */
 suites.board2.push('board-training-edit','meeting-cover','meeting-reserve','meeting-reserve-edit');
 suites.board2.push('meeting-slide-transition');   /* 3.256 — 미팅 슬라이드 넘김: 같은 팀 · 번호만 잇기 · 넘기는 중 저장 막기 */
-suites.board2.push('meeting-page-flip-3369');   /* 3.369 — 미팅 «페이지 보기» 넘길 때 깜빡임: 틀을 다시 싣지 않고 같은 문서에서 바꾼다 */
+suites.board2.push('meeting-page-flip-3369');suites.board2.push('meeting-save-3424');   /* 3.369 — 미팅 «페이지 보기» 넘길 때 깜빡임: 틀을 다시 싣지 않고 같은 문서에서 바꾼다 */
 suites.board.push('board-flat-turf-3263');   /* 3.263 — 평면 잔디: 잎결 · 실사 잔디 줄 약 4m · 가로 · 세로 · 운동장 카드마다(board2 웹킷은 20분 한도에 닿아 board 로) */
 suites.board.push('board-page-thumb-diet-3288');   /* 3.288 — 페이지 장면 썸네일은 저장으로 나가는 사본에서만 뗀다 · 다시 열면 장면 줄이 다시 그린다(제보 de2e508c) */
 suites.board.push('team-load-team34-3288');   /* 3.288 — 저장 팀을 팀 3 · 4 에도(제보 29c97fc5): 자리 그대로 · 남는 선수와 판에 없는 팀은 대기 줄 둘째 줄 · 다른 팀을 덮지 않는다 */

@@ -826,3 +826,9 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "{} 개인 PDF": "{} — player PDF",
 "컨디션 개인별{}{}": "Condition per player{}{}"
 },{});
+/* 3.428 — 인터넷 없이 다시 연 앱의 팀 화면 덮개 안내(offline-cover.js) */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+})(window,{
+"작전판 · 보관함 · 개인 노트는 지금도 쓸 수 있어요.": "The board, vault and personal notes still work offline."
+});
