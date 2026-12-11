@@ -5914,14 +5914,8 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev)
       /* ── 1.532 폴더가 공유를 정한다 ───────────────────────────────────
          공유 폴더 안에 있으면 팀 공개본(private=false), 아니면 내 비공개 백업(private=true).
          자료마다 '팀에 공유'를 누르던 방식은 없어졌다 — 폴더 스위치 하나로 켜고 끈다. */
-      /* 서버가 공개였을 때 받아 둔 자료가 나중에 원본 주인에 의해 비공개로
-         바뀌면 RLS 때문에 목록에서는 s가 사라진다. 예전 코드는 그것을 새 내
-         자료로 오인해 같은 lib_id로 upsert했고, 숨은 비공개 원본과 충돌한 403이
-         워크스페이스 전환 전체를 막았다.
-
-         서버 owner_id가 없는 구자료도 item.createdBy가 남아 있으면 원본 주인을
-         알 수 있다. 둘 중 하나라도 다른 사용자를 가리키면 절대 내 자료로
-         소유권을 바꾸거나 밀어 올리지 않는다. */
+      /* 남의 공개본이 비공개로 바뀌면 s가 목록에서 사라진다 — 내 새 자료로 오인해 upsert하면 403이
+         전환을 막았다. owner_id 또는 createdBy가 남을 가리키면 내 것으로 올리지 않는다. */
       var myUid=libUid();
       var localOwner=(it&&(it._teamOwner||it.createdBy))||null;
       var localForeign=!!(teamOnly&&myUid&&localOwner&&localOwner!==myUid);
@@ -5941,6 +5935,9 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev)
           if(foreignOwner)it._teamOwner=foreignOwner;else delete it._teamOwner;
           mutated=true;
         }
+        /* 3.430 — 함께 고치기 폴더의 훈련: 주인 그대로 올린다(train-coedit.js) */
+        var co=window.PSCoEdit&&PSCoEdit.plan(it,s,rec,h,t,now,teamOnly&&priv,libFolderMeta());
+        if(co){if(co.bump){it.editedAt=co.t;mutated=true;h=libHash(it);}var cr=libRow(it,co.t,wid,false);cr.owner_id=s.owner_id;queueLibPush(cr,false);m.li[id]={h:h,s:co.t};return;}
         if(srvStamp(s)>(rec?rec.s:0)){
           if(s.deleted_at&&s.deleted_at>=(s.saved_at||0))delLocal.push(id); else pullIds.push(id);
         }

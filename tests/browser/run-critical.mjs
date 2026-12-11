@@ -37,6 +37,7 @@ suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · �
 suites.idp.push('squad-group-change');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
 suites.entry.push('vault-multi-del-3425');   /* 3.425 — 보관함 «선택» → 띠 «삭제» → 확인 창 → 내 자료만 한 번에 삭제 */
+suites.entry.push('train-coedit-3430');   /* 3.430 — 함께 고치기 폴더: 남이 만든 훈련 고치기 문 · 여는 사이 고친 곳 띠 · 블록마다 합쳐 저장 · 서버 줄 주인 그대로 */
 suites.identity.push('scout-edit-hold-3419');   /* 3.419 — 후보 문서 «확인 중»에 누른 단계 · 포지션을 쥐었다가 저장(제보 ccf54027) */
 suites.identity.push('scout-twin-3421');   /* 3.421 — 선수단 · 후보 문서에 같은 id 가 함께 있던 줄 · «구분 › 우리 선수»(제보 a749a44d) */
 suites.identity.push('offline-board-3428');   /* 3.428 — 인터넷 없이 다시 연 앱: 작전판 · 보관함은 «오프라인이에요» 덮개에 안 가린다 · 미리 받은 훈련 보기 · 그리고 저장 · 다시 열어도 남음 · 팀 화면은 덮개 그대로 · 연결되면 올라감 */
