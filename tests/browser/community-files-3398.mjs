@@ -17,7 +17,7 @@ try{
   const over=()=>c.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
 
   // 1) 칸 일곱 · 목록
-  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['coach','proc','training','elmiha','manager','files']);
+  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['coach','proc','training','elmiha','manager','files','profiles']);
   await c.click('#prTabFiles');await c.waitForSelector('#grid button.pf-row');
   let s=await c.evaluate(()=>({rows:[...document.querySelectorAll('button.pf-row .pf-ttl b')].map(x=>x.textContent.replace(/\s*NEW$/,'')),pressed:document.getElementById('prTabFiles').getAttribute('aria-pressed'),
     fab:getComputedStyle(document.getElementById('upBtn')).display,sub:document.getElementById('prSub').textContent,count:document.getElementById('commCount').textContent,
