@@ -4216,11 +4216,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.430"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.431"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.430"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
-<script src="board-color-input.js?v=3.430"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.431"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script><script src="train-coedit.js"></script>
+<script src="board-color-input.js?v=3.431"></script>
 
 <script>
 "use strict";
@@ -11346,7 +11346,7 @@ function psIsTeamWs(){ var w=psActiveWs(); return !!(w&&w.kind==="team"); }
 function psLibBackedUp(){ try{ return psLoggedIn() && localStorage.getItem("ps_lib_priv")!=="0"; }catch(_){ return false; } }
 function psMyUid(){ var s=psCurrentUser(); return (s&&s.uid)||""; }
 /* 편집 가능? 개인 워크스페이스이거나 · 작성자 정보 없는 기존 항목이거나 · 내가 만든 항목이면 true */
-function canEditItem(d){ if(!psIsTeamWs())return true; if(!d||!d.createdBy)return true; return d.createdBy===psMyUid(); }
+function canEditItem(d,c){ if(!psIsTeamWs())return true; if(!d||!d.createdBy)return true; return d.createdBy===psMyUid()||!!(c&&window.PSCoEdit&&PSCoEdit.ok(d)); }
 function psDisplayName(){ try{ if(window.parent&&window.parent!==window&&window.parent.PSSync&&window.parent.PSSync.displayName){ return window.parent.PSSync.displayName()||""; } }catch(_){} try{ return (localStorage.getItem("ps_display_name")||"").trim(); }catch(_){ return ""; } }
 /* 내 항목은 지금 설정한 표시 이름을 실시간으로(이름 바꾸면 바로 반영), 남의 항목은 저장된 이름·이메일 */
 function itemCreatorLabel(d){ if(!d||!d.createdBy)return "";
@@ -13786,7 +13786,7 @@ function applyEditorReadOnly(d){
     if(editorReadOnly){ var b=document.createElement("div"); b.id="epRoBanner";
       b.style.cssText="margin:0 0 10px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ps-navy,#14213D) 10%,transparent);border:1px solid color-mix(in srgb,var(--ps-navy,#14213D) 30%,transparent);font-size:12px;font-weight:600;color:var(--txt);line-height:1.5;";
       /* 2.276 — 내 훈련이면 배너에서 바로 편집(사용자 "보기에서 바로 편집") */
-      var _own=false; try{_own=canEditItem(d);}catch(_){}
+      var _own=false; try{_own=canEditItem(d,1);}catch(_){}
       b.innerHTML="<svg style=\"width:14px;height:14px;vertical-align:-2px\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M22 12c-2.67 4.67-6 7-10 7s-7.33-2.33-10-7c2.67-4.67 6-7 10-7s7.33 2.33 10 7\"/></svg> <b>보기 전용</b> — "+(_own?"내 훈련입니다.":(itemCreatorLabel(d)?(esc(itemCreatorLabel(d))+"님이 만든 훈련입니다. "):"")+"편집하려면 보관함에서 <b>복사</b>를 눌러 내 훈련으로 만드세요.");
       if(psPhoneBoardReadOnly())b.textContent=PSPhoneBoardView.message;
       if(_own&&!psPhoneBoardReadOnly()){ var _eb3=document.createElement("button"); _eb3.type="button"; _eb3.textContent="편집하기";
@@ -14159,7 +14159,7 @@ function closeEditor(save){
       (async()=>{const r=await libTurn(async()=>{const lib=await libGet();const d=lib.find(x=>x.libId===lid);
           if(!d)return null;
           if(asCopy)return {src:dc(d)};
-          applyToCard(d);await libWrite(lib);libTouch();return {saved:true};});
+          var _co=window.PSCoEdit&&PSCoEdit.pre(d);applyToCard(d);_co&&_co(d);await libWrite(lib);libTouch();return {saved:true};});
         if(r){
           if(r.src){var cp=applyToCard(r.src);delete cp.libId;delete cp.savedAt;delete cp.editedAt;delete cp.createdBy;delete cp.createdByEmail;delete cp.createdByName;cp.name=_fname+" 복사본";await saveToLib(cp);toast("복사본으로 저장됨 ✓");}
           else{if(fromOvl)openLib();renderLibDock();toast(_multi?("저장됨 ✓ · 훈련 "+trs.length+"개"):"변경사항 저장됨 ✓");}
@@ -18698,7 +18698,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if(psIsTeamWs())(function(){
       var on=!!fmetaOf(full).shared, inherited=!on&&folderSharedPath(full);
       if(inherited){ mi("☁ 상위 폴더에서 공유 중 — "+inherited,function(){}); return; }
-      mi(on?"☁ 팀 공유 끄기":"☁ 팀과 공유",function(){ folderShareToggle(full,lib); });   /* 2.518 — 규칙은 folderShareToggle 한 곳(사이드바 ☁ 스위치와 공용) */
+      mi(on?"☁ 팀 공유 끄기":"☁ 팀과 공유",function(){ folderShareToggle(full,lib); });if(window.PSCoEdit)PSCoEdit.menu(full,mi,setFolderMeta,fmetaOf,function(){libTouch();renderDrillFiles();});   /* 2.518 — 규칙은 folderShareToggle 한 곳(사이드바 ☁ 스위치와 공용) */
     })();
     (function(){var row=document.createElement("div");row.style.cssText="display:flex;gap:6px;padding:8px 11px 4px;align-items:center;";var lbl=document.createElement("span");lbl.textContent="색";lbl.style.cssText="font-size:12px;color:#8A9099;margin-right:4px";row.appendChild(lbl);["#e8b84a","#3A6DF0","#1a8f44","#C24A46","#8E80B5","#646A73"].forEach(function(col){var on=(fmetaOf(full).color===col)||(!fmetaOf(full).color&&col==="#e8b84a");var sw=document.createElement("button");sw.style.cssText="width:21px;height:21px;border-radius:50%;border:2px solid "+(on?"var(--txt,#fff)":"transparent")+";background:"+col+";cursor:pointer;padding:0;flex:0 0 auto";sw.onclick=function(e){e.stopPropagation();closeVMenu();setFolderMeta(full,"color",col==="#e8b84a"?"":col);renderDrillFiles();};row.appendChild(sw);});m.appendChild(row);})();
     mi("⤓ 내보내기",function(){exportFolder(full);});
@@ -18802,8 +18802,8 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if((ty==="meeting"||ty==="board")&&d.matchRef){ try{ meta+=" · ⚽ "+meetMatchShort(d.matchRef,meetLiveMatch(d.matchRef)); }catch(_){} }   /* 2.928 · 2.965 작전판도 */
     if(d.folder)meta+=" · "+folderLeaf(d.folder);
     var canEdit=canEditItem(d), team=psIsTeamWs();
-    var _edc=(window.__psVaultDraft&&window.__psVaultDraft.editingId&&window.__psVaultDraft.editingId()===d.libId)?'<span class="vc-editing">편집 중</span>':'';if(d.phone||d.quick)_edc+='<span class="vc-phone">폰보드</span>';   /* 3.317 — 보드에서 고치다 둔 자료(저장 안 한 변경이 기기 초안에 있음) */
-    var ownerHtml=(team&&d.createdBy)?('<div class="vc-owner"'+(canEdit?' style="color:var(--blue,var(--ps-navy,#14213D))"':'')+'><svg style=\"width:12px;height:12px;vertical-align:-2px\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"7\" r=\"4\"/><path d=\"M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2\"/></svg> '+esc(itemCreatorLabel(d))+'</div>'):"";
+    var _edc=(window.__psVaultDraft&&window.__psVaultDraft.editingId&&window.__psVaultDraft.editingId()===d.libId)?'<span class="vc-editing">편집 중</span>':'';if(d.phone||d.quick)_edc+='<span class="vc-phone">폰보드</span>';if(window.PSCoEdit)_edc+=PSCoEdit.tag(d);   /* 3.317 — 보드에서 고치다 둔 자료(저장 안 한 변경이 기기 초안에 있음) */
+    var ownerHtml=(team&&d.createdBy)?('<div class="vc-owner"'+(canEdit?' style="color:var(--blue,var(--ps-navy,#14213D))"':'')+'><svg style=\"width:12px;height:12px;vertical-align:-2px\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"7\" r=\"4\"/><path d=\"M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2\"/></svg> '+esc(itemCreatorLabel(d))+(window.PSCoEdit?PSCoEdit.last(d,1):'')+'</div>'):"";
     /* 1.532 — 공유 여부는 폴더가 정한다. 배지도 "어느 폴더에서 공유 중"인지 말한다. */
     var _bk=psLibBackedUp(), _shf=team?folderSharedPath(d.folder):"";
     var _mine=!d._teamOwner;
@@ -18818,7 +18818,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       var _sub=[meta];
       var _st=(team?(_shf?('☁ '+folderLeaf(_shf)+'에서 공유 중'+(_mine?'':' · 받은 자료')):(_bk?'▣ 내 자료 · 백업됨':'▣ 이 기기에만')):"");
       if(_st)_sub.push(_st);
-      if(team&&d.createdBy){ try{ var _ow=itemCreatorLabel(d); if(_ow)_sub.push(_ow); }catch(_){} }
+      if(team&&d.createdBy){ try{ var _ow=itemCreatorLabel(d); if(_ow)_sub.push(_ow); }catch(_){} }if(window.PSCoEdit)_sub.push(PSCoEdit.last(d));
       bd.innerHTML='<div class="vc-txt two"><div class="vc-nm">'+esc(d.name||"항목")+_edc+'</div>'
         +'<div class="vc-mt">'+esc(_sub.filter(Boolean).join(" · "))+'</div></div>';
     }else{
@@ -18830,7 +18830,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     var acts=document.createElement("div");acts.className="vc-acts";
     var bView=document.createElement("button");bView.className="vc-act view";bView.textContent="보기";bView.title="열어서 보기";
     bView.onclick=function(e){e.stopPropagation();openItemView(d);};acts.appendChild(bView);
-    if(canEdit){ var bEdit=document.createElement("button");bEdit.className="vc-act edit";bEdit.textContent="편집";bEdit.title="편집";
+    if(canEditItem(d,1)){ var bEdit=document.createElement("button");bEdit.className="vc-act edit";bEdit.textContent="편집";bEdit.title="편집";
       bEdit.onclick=function(e){e.stopPropagation();openItemEdit(d);};acts.appendChild(bEdit); }
     /* 1.689 — PDF를 행 버튼으로(사용자: 보기·편집 옆에). ⋯ 메뉴의 'PDF 내보내기'와 같은 동작 */
     var bPdf=document.createElement("button");bPdf.className="vc-act pdf";bPdf.textContent="PDF";bPdf.title="PDF 내보내기 — 파일 이름을 정하고 인쇄 창에서 저장";
@@ -18854,7 +18854,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   function openItemView(d){ if(!psVaultRequireLogin())return;window.__vvNextItem=d;   /* 2.276 — 보기 바의 편집 버튼용(원샷) */
     if((d.type==='train'||d.type==='setpiece')&&_vaultBoardContext)window.__vaultBoardLeave();
     var ty=d.type||"train"; if(ty==="train"||ty==="setpiece"){ try{openLibDrawEditor(d.libId,true);}catch(_){} } else { openItem(d,true); } }
-  function openItemEdit(d){ if(!psVaultRequireLogin())return;if(!canEditItem(d)){ try{toast("만든 사람만 편집할 수 있습니다 — '복사'로 내 훈련을 만드세요");}catch(_){} return; }
+  function openItemEdit(d){ if(!psVaultRequireLogin())return;if(!canEditItem(d,1)){ try{toast("만든 사람만 편집할 수 있습니다 — '복사'로 내 훈련을 만드세요");}catch(_){} return; }
     if((d.type==='train'||d.type==='setpiece')&&_vaultBoardContext)window.__vaultBoardLeave();
     var ty=d.type||"train"; if(ty==="train"||ty==="setpiece"){ try{openLibDrawEditor(d.libId,false);}catch(_){} } else { openItem(d,false); } }
   window.__psVaultOpenItem=function(d,ro){ return ro?openItemView(d):openItemEdit(d); };   /* 3.297 — 앱을 열면 «불러오기» 창(board-open-chooser.js)의 문 — 보기 · 편집 길 그대로 */
@@ -19087,7 +19087,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
           return;
         } }
       window.__vaultFromMatch={libId:d.libId,ref:d.matchRef||null,inplace:_inp&&!!d.matchRef,parts:Array.isArray(opts.parts)?opts.parts:null,name:d.name||"",showReturn:_inp&&_show};   /* 2.965 — «‹ 경기 준비로» · 2.966 경기 준비 안 편집 */
-      if(canEditItem(d))openItemEdit(d);else openItemView(d);
+      if(canEditItem(d,1))openItemEdit(d);else openItemView(d);
       if(_inp)setTimeout(meetMatchReadyPost,60);
       if(_show)setTimeout(function(){try{if(window.__meet&&window.__meet.show)window.__meet.show(true);}catch(_){}},320);
     }).catch(function(e){try{toast((e&&e.psVaultLocked)?"보관함을 보려면 먼저 로그인해 주세요":"보관함을 열지 못했습니다");}catch(_){} if(_inp)meetMatchDonePost(null,true);});
@@ -19168,7 +19168,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     function mi(l,fn){var b=document.createElement("button");b.textContent=l;b.onclick=function(e){e.stopPropagation();closeVMenu();fn();};m.appendChild(b);}
     var canEdit=canEditItem(d);
     mi("보기",function(){openItemView(d);});
-    if(canEdit&&!psPhoneBoardReadOnly())mi("편집",function(){openItemEdit(d);});
+    if(canEditItem(d,1)&&!psPhoneBoardReadOnly())mi("편집",function(){openItemEdit(d);});
     if(canEdit)mi("제목 변경",function(){vaultRenameItem(d);});
     mi("복사",function(){vaultDupItem(d);});
     mi("PDF 내보내기",function(){psPrompt("PDF 파일 이름",(d.name||"훈련"),function(v){var nm=(v||"").trim()||d.name||"훈련";try{printDrill(d,nm);}catch(_){}});});
@@ -19737,7 +19737,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       +'<button class="primary" data-vx-view>큰 화면으로 보기</button>'
       +(isDrill?'<button class="vx-note" data-vx-note>개인 노트에서 쓰기</button>':'')
       +'<button class="vx-pub" data-vx-pub>커뮤니티에 올리기</button>'
-      +'<span class="vx-act-row">'+(canEdit?'<button data-vx-edit>편집</button>':'')+'<button data-vx-copy>복사</button><button data-vx-more>⋯ 더보기</button></span></div>';
+      +'<span class="vx-act-row">'+(canEditItem(d,1)?'<button data-vx-edit>편집</button>':'')+'<button data-vx-copy>복사</button><button data-vx-more>⋯ 더보기</button></span></div>';
     var _sw=el.querySelector("[data-vx-share]");
     if(_sw)_sw.onclick=function(e){ e.stopPropagation(); itemShareToggle(d); };
     try{ vxMatchBind(el,d); }catch(_){}   /* 2.928 */
@@ -19947,7 +19947,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       /* 2.967 — 서명에 폴더 목록·폴더 정보(공유·색·고정)·태그도 넣는다. 빠져 있어서 자료가 안 바뀌는 폴더 일 — 빈 폴더 만들기·지우기, ☁ 공유 켜기·끄기 —
          은 «같은 내용»으로 보고 조기 return 해 화면이 그대로였다(오류 제보 «팀공유 폴더 생성/삭제가 잘 안 됨», 브라우저 시험으로 재현). */
       try{var _sig=JSON.stringify([libFilter.folder,libFilter.sort||"",libFilter.cats||[],libFilter.tag||"",qTok,ft,_fcs,window.__vaultView||"",vaultFolders,folderMeta,folderTags,
-          arr.map(function(d){return d.libId+":"+(d.savedAt||0)+":"+(d.name||"")+":"+((d.tags||[]).join(","))+":"+(d.folder||"")+":"+(d.fav?1:0)+":"+((d.matchRef&&d.matchRef.mid)||"");})]);   /* 2.928 — 경기 연결도 */
+          arr.map(function(d){return d.libId+":"+(d.savedAt||0)+":"+(d._editAt||0)+":"+(d.name||"")+":"+((d.tags||[]).join(","))+":"+(d.folder||"")+":"+(d.fav?1:0)+":"+((d.matchRef&&d.matchRef.mid)||"");})]);   /* 2.928 — 경기 연결도 */
         if(box.__vxSig===_sig&&box.querySelector(".vx-items")){
           var _pid=window.__vaultPreviewId;
           box.querySelectorAll(".vcard.selected").forEach(function(x){x.classList.remove("selected");});

@@ -832,3 +832,27 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 })(window,{
 "작전판 · 보관함 · 개인 노트는 지금도 쓸 수 있어요.": "The board, vault and personal notes still work offline."
 });
+/* 3.430 — 훈련 함께 고치기(train-coedit.js) */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{
+"함께 고침": "Co-edit",
+"✎ 코치도 고치기 켜짐 — 폴더를 만든 사람 · 임원이 바꿉니다": "✎ Coaches can edit — the folder creator or an executive changes this",
+"✎ 코치도 고치기 끄기": "✎ Stop coaches editing",
+"✎ 코치도 고치기": "✎ Let coaches edit",
+"코치도 고치기 끔": "Coach editing off",
+"코치도 고치기 켬 ✎": "Coach editing on ✎",
+"· 같은 블록은 두 판 모두": "· both versions kept for the same block",
+"바뀐 곳 보기": "See changes",
+"합쳐서 저장": "Merge and save",
+"함께 고치는 훈련": "Shared training"
+},{
+"삭제 — {}": "Removed — {}",
+"마지막 수정 {} · {}": "Last edited by {} · {}",
+"「{}」의 «코치도 고치기»를 끌까요? 이 폴더 훈련은 다시 만든 사람만 고칩니다.": "Stop coach editing in «{}»? Only the creator will edit these trainings again.",
+"「{}」 훈련을 코치도 고치게 할까요? 편집 권한이 있는 코치가 이 폴더 훈련을 고칩니다. 삭제 · 이름 · 폴더 옮기기는 만든 사람이 합니다.": "Let coaches edit the trainings in «{}»? Coaches with edit rights edit them. The creator deletes, renames and moves them.",
+"{}의 수정 {}곳을 합쳐 저장했습니다{}": "Merged {}'s {} change(s) and saved{}",
+"연 뒤에 {}이(가) 이 훈련을 고쳤습니다": "{} edited this training after you opened it",
+"«{}»{} · 저장하면 블록마다 합칩니다 — 같은 블록은 두 판 모두 남습니다": "«{}»{} · saving merges block by block — if both edited the same block, both versions stay"
+});
