@@ -17365,7 +17365,8 @@ function renderMatchList(){
             +'<span>이 경기를 목록에 그리지 못했어요 — 눌러서 열어 보세요</span></div>'; }
       });
     });
-    box.innerHTML=h;
+    /* 3.434 — 같은 글이면 다시 넣지 않는다: 누르는 사이(down↔up) 다시 그리면 클릭이 사라진다(3.351 · 3.416 과 같은 뿌리) */
+    if(_mlBad.length||box.__psH!==h||!box.firstChild||box.__psF!==box.firstChild||[].some.call(box.querySelectorAll('input,textarea'),function(i){return i.value!==i.defaultValue;})){box.innerHTML=h;box.__psH=h;box.__psF=box.firstChild;}
     if(_mlBad.length){
       /* 조용히 넘어가지 않는다 — 무엇이 왜 안 그려졌는지 그 자리에 적는다 */
       var wn=document.createElement('div'); wn.className='ml-warn';

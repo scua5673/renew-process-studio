@@ -25,5 +25,5 @@ try{
  await page.reload();await page.evaluate(()=>document.querySelector('#appSeg button[data-app="design"]:not([data-train])').click());
  const re=await(await page.waitForSelector('#fBoard')).contentFrame();
  await re.waitForFunction(async ids=>{const l=await boardStore.get('cs_drill_lib_v1');return ids.every(id=>l?.some(x=>x.libId===id&&x.createdBy));},copies.map(x=>x.id));
- console.log(JSON.stringify({engine,test:'vault-shared-copy-3435',passed:true,copies:copies.length}));
+ console.log(JSON.stringify({engine,test:'vault-shared-copy-3437',passed:true,copies:copies.length}));
 }finally{for(const b of Object.values(browsers))await b.close();await fx.close();}
