@@ -8314,10 +8314,7 @@ function forceSyncPostSwitch(reason){
     return r;
   });
 }
-/* 1.642 — 팀 전환은 현재 팀의 콘텐츠를 로컬·IDB에서 지운 다음 새 팀을 받는 작업이다.
-   일정 편집이 열려 있거나 shared write가 끝나지 않았다면 preswitch sync가
-   `scheduleDeferred`로 정상 종료해도 저장 성공이 아니다. 스냅샷을 읽기 전과
-   지우기 직전 두 번 확인해, 현재 팀 일정이 완전히 저장된 때만 전환한다. */
+/* 1.642 — 전환은 지운 뒤 새 팀을 받는다. 스냅샷 전 · 지우기 직전 두 번, 저장이 다 끝났을 때만 넘어간다. */
 function flushWorkspaceFrames(track){
   function watch(id,p){
     if(track){track.pending=track.pending||{};track.pending[id]=1;}
@@ -8371,7 +8368,8 @@ function workspaceSwitchWriteBarrier(){
   return withTimeout(p.then(function(){return {ready:1};},function(e){
     var step=track.step,frame=String((e&&e.psFrame)||''),name=String((e&&e.name)||'Error');
     try{var d=new Error('switch barrier failed');d.name=name;d.psCode=frame||String((e&&(e.psCode||e.code))||name);syncDiagnostic('workspace-switch-'+step,d);}catch(_){}
-    return {error:1,step:step,frame:frame,errName:name};
+    /* 3.438 — why: 프레임이 단 까닭(store_ready.transition_scope 등)을 기록 코드 끝에 */
+    return {error:1,step:step,frame:frame,errName:name,why:frame&&e&&e.psCode?String(e.psCode).slice(0,40):''};
   }),WS_BARRIER_MS).then(function(r){
     if(scheduleHeld())return {held:1};
     if(r&&r.__timeout){
@@ -8388,10 +8386,10 @@ function workspaceBarrierStop(gate){
   var g=gate||{},frames=g.frame?[g.frame]:(g.frames||[]).filter(function(f){return f!=='shell'&&f!=='mirror';});
   var labels=frames.map(function(f){return WS_FRAME_LABEL[f]||'';}).filter(Boolean);
   var where=labels.length?labels.join('·')+' 화면의 ':'';
-  var tail=(g.step||'')+(frames.length?':'+frames.join(','):'');
+  var tail=(g.step||'')+(frames.length?':'+frames.join(','):''),err=' '+(g.errName||'')+(g.why?' '+g.why:'');
   if(g.__timeout)return {msg:'전환 취소 — '+where+'저장 확인이 '+(WS_BARRIER_MS/1000)+'초 안에 끝나지 않았어요. 자료는 그대로이니 잠시 뒤 다시 시도해 주세요',code:'barrier timeout '+tail};
-  if(labels.length)return {msg:'전환 취소 — '+where+'저장을 확인하지 못했어요. 그 화면을 열어 저장된 것을 확인한 뒤 다시 시도해 주세요',code:'barrier failed '+tail+' '+(g.errName||'')};
-  return {msg:'전환 취소 — 이 기기에 저장하는 것을 확인하지 못했어요. 앱을 새로고침한 뒤 다시 시도해 주세요',code:'barrier failed '+tail+' '+(g.errName||'')};
+  if(labels.length)return {msg:'전환 취소 — '+where+'저장을 확인하지 못했어요. 그 화면을 열어 저장된 것을 확인한 뒤 다시 시도해 주세요',code:'barrier failed '+tail+err};
+  return {msg:'전환 취소 — 이 기기에 저장하는 것을 확인하지 못했어요. 앱을 새로고침한 뒤 다시 시도해 주세요',code:'barrier failed '+tail+err};
 }
 /* 지우기 전 현재 콘텐츠를 IDB에 백업(서버 저장 실패 대비 복구망).
    IDB에 사는 키까지 담아야 한다 — 안 그러면 보관함·선수단이 복구망에서 빠진다.
