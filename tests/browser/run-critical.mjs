@@ -33,6 +33,7 @@ suites.records.push('multipitch-rotation','board-settings-pitches');
 suites.board.push('board-scout-import','board-roster-import');
 suites.identity.push('sched-scope-staff-3417');   /* 3.417 — «일정»을 지정받은 코치는 일정 잠금과 상관없이 편집(제보 d78d27f4) */
 suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 다시 그려져도 «명단 · 포지션» 누름이 살아 있다 */
+suites.identity.push('match-list-click-3434');   /* 3.434 — 경기 목록 줄을 누르는 사이 다시 그려져도 누름이 산다(같은 글이면 목록을 그대로) */
 suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · 팀 컨디션 리포트(PDF). idp 묶음은 웹킷에서 20분 한도에 닿아 identity 로 */
 suites.idp.push('squad-group-change');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
@@ -114,6 +115,8 @@ suites.boardperf.push('depth-panel-reorder-3273');   /* 3.273 — «선택한 �
 suites.entry.push('oauth-callback-gate');   /* 3.272 — 남이 만든 #access_token 링크로는 로그인되지 않는다 · 단추로 시작한 로그인 · 초대 링크 · 다른 창 콜백 · 관리자 화면은 그대로 */
 suites.entry.push('logout-direct-pages');   /* 3.272 — 로그아웃한 기기에서 팀 화면을 주소로 바로 열어도 자료를 그리지 않는다(data-lock-guard.js) */
 suites.identity.push('roster-depth-delete-3426');
+suites.boardperf.push('board-smooth-3434');   /* 3.434 — 재생 프레임 맞춤 건너뛰기 · 워터마크 자리 · 글 편집 창 · 셸 저장 상태 줄 · 위쪽 막대 */
+suites.boardperf.push('board-smooth-3435');   /* 3.435 — 재생 토큰 자리만 옮기기 · 멈추면 온전히 · 페이지 전환 여백 한 번 · 같은 판 두 번 그리기 건너뛰기 · 깜박임 */
 suites.boardperf.push('squad-depth-drag');suites.boardperf.push('board-color-preview-performance');suites.identity.push('idp-update-reload');suites.idp.push('idp-recovery');   /* RGB 색상표를 프레임별로 끌어도 기존 토큰만 갱신하고 손을 놓을 때 한 번 저장 */   /* 12/7 — idp WebKit 이 20분 한도에 닿아 검사 시간을 묶음 사이에서 분산 */
 /* roster-season:   /* 시즌별 선수단 — 새 시즌 시작 · 되돌리기 · 지난 시즌 · 졸업생 · 선수별 행은 살아 있다 */
 suites.identity.push('roster-season');   /* 시즌별 선수단 — 새 시즌 시작 · 되돌리기 · 지난 시즌 · 졸업생 · 선수별 행은 살아 있다 */

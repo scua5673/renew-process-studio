@@ -36,7 +36,7 @@
 <script src="storage-keys.js"></script>
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
-<script src="autosave-status.js?v=3.433"></script>
+<script src="autosave-status.js?v=3.436"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -534,7 +534,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.433';</script>
+<script>window.PS_BUILD='3.436';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -3989,7 +3989,10 @@ window.psFailAlert=function(lead,e,stage){
   function pushScope(){try{var S=window.PSSync,s=S&&S.session&&S.session();return s&&s.uid&&(!S.dataUnlocked||S.dataUnlocked())?JSON.stringify([s.uid,S.activeWs?S.activeWs():'',localStorage.getItem('ps_ws_switch_epoch_v1')||'']):'';}catch(_){return '';}}
   function autosaveView(state){return window.PSAutosaveStatus?PSAutosaveStatus.view(state):{kind:'pending',text:'저장 상태를 불러오지 못했어요',detail:'페이지를 다시 열어 주세요.',action:'retry',attention:true,complete:false};}
   var localSaveStatus=null;
-  try{if(window.PSAutosaveStatus&&PSAutosaveStatus.observeShell)localSaveStatus=PSAutosaveStatus.observeShell(window,function(){refreshPushState();});}catch(_){}
+  /* 3.434 — 관찰자 신호(글자 · 다른 화면의 저장소 쓰기 · 틀 바뀜)는 0.12초에 한 번으로 모은다. 화면을 바꾸는 동안 1초에 30번 남짓 모든 화면을 훑어(선수 변경 보관함까지) 전환 · 입력이 끊겼다.
+     직접 부르는 길(저장 확인 단추 · 동기화 · 로그인 신호)은 예전처럼 바로 그린다 */
+  var _psRefreshT=0;function refreshPushStateSoon(){if(_psRefreshT)return;_psRefreshT=setTimeout(function(){_psRefreshT=0;refreshPushState();},120);}
+  try{if(window.PSAutosaveStatus&&PSAutosaveStatus.observeShell)localSaveStatus=PSAutosaveStatus.observeShell(window,refreshPushStateSoon);}catch(_){}
   function saveView(){
     var scope=pushScope(),state=pushState(),view=autosaveView(scope?state:null);
     if(pushInFlight&&pushInFlight.scope!==scope)pushInFlight=null;
@@ -4001,7 +4004,7 @@ window.psFailAlert=function(lead,e,stage){
     if(!localSaveStatus&&window.__psBoardDirty&&scope&&out.kind!=='bad'&&out.kind!=='busy'&&out.kind!=='held')return {kind:'pending',text:'보드 · 저장 전',detail:'작전판에 저장하지 않은 변경이 있습니다. 보드 화면의 «보드 저장»을 누르면 저장됩니다. 그전에도 이 기기에는 초안으로 남아 있습니다.',action:'',attention:true,complete:false};
     return out;
   }
-  window.__psAutosaveView=saveView;
+  window.__psAutosaveView=function(){return window.__psSaveViewNow||saveView();};   /* 3.434 — 한 번 그리는 동안(아래 refreshPushState) 띠 · 설정 점이 같은 계산을 쓴다 */
   try{var _fbd=document.getElementById('fBoard');if(_fbd)_fbd.addEventListener('load',function(){ var chg=false; try{ var bw=_fbd.contentWindow; chg=!!(bw&&typeof bw.boardManualChanged==='function'&&bw.boardManualChanged()); }catch(_){} if(!!window.__psBoardDirty!==chg){window.__psBoardDirty=chg;try{refreshPushState();}catch(_){}} });   /* 3.038 리뷰 — 보드의 load 는 첫 편집보다 늦을 수 있다: 무조건 끄지 않고 보드의 실제 상태를 읽는다(about:blank 면 false) */}catch(_){}
   var recoveryButton=document.getElementById('psRecoveryOpen');
   if(recoveryButton)recoveryButton.addEventListener('click',function(){
@@ -4017,7 +4020,7 @@ window.psFailAlert=function(lead,e,stage){
     if(!pst)return;
     var view=saveView();pst.textContent=view.text;pst.title=view.detail||'';
     if(pbtn){pbtn.disabled=!pushScope()||view.kind==='busy';pbtn.textContent=view.kind==='busy'?'저장 중…':view.action==='login'?'로그인':view.action==='retry'?'다시 시도':'저장 확인';}
-    try{if(window.__psDrawAutosave)window.__psDrawAutosave();if(window.__psRefreshSaveDot)window.__psRefreshSaveDot();}catch(_){}
+    try{window.__psSaveViewNow=view;if(window.__psDrawAutosave)window.__psDrawAutosave();if(window.__psRefreshSaveDot)window.__psRefreshSaveDot();}catch(_){}finally{window.__psSaveViewNow=null;}
   }
   window.__psRefreshPushState=refreshPushState;
   window.__psRefreshPullState=refreshPushState;
@@ -7930,18 +7933,18 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="sync-sched-blob.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.433"></script>
-<script src="autosave-merge.js?v=3.433"></script>
-<script src="autosave-runtime.js?v=3.433"></script>
-<script src="autosave-recovery.js?v=3.433"></script>
+<script src="autosave-journal.js?v=3.436"></script>
+<script src="autosave-merge.js?v=3.436"></script>
+<script src="autosave-runtime.js?v=3.436"></script>
+<script src="autosave-recovery.js?v=3.436"></script>
 <script src="roster-outbox.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.433"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.436"></script>
 <script src="team-files.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.433">
+<link rel="stylesheet" href="support.css?v=3.436">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">
 <script src="support-image.js?v=20261023"></script>
