@@ -33,6 +33,7 @@ suites.records.push('multipitch-rotation','board-settings-pitches');
 suites.board.push('board-scout-import','board-roster-import');
 suites.identity.push('sched-scope-staff-3417');   /* 3.417 — «일정»을 지정받은 코치는 일정 잠금과 상관없이 편집(제보 d78d27f4) */
 suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 다시 그려져도 «명단 · 포지션» 누름이 살아 있다 */
+suites.identity.push('match-list-click-3434');   /* 3.434 — 경기 목록 줄을 누르는 사이 다시 그려져도 누름이 산다(같은 글이면 목록을 그대로) */
 suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · 팀 컨디션 리포트(PDF). idp 묶음은 웹킷에서 20분 한도에 닿아 identity 로 */
 suites.idp.push('squad-group-change');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
