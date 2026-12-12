@@ -49,7 +49,7 @@ test('the brand says where (link · training · meeting · vault edit · work bo
   assert.match(SRC,/if \(body\.classList\.contains\('vcreating'\)\) return '보관함 편집';/);
   assert.match(SRC,/replace\(\/\^보관함 연결:\\s\*\/, ''\)/,'연결 칩의 aria-label 에서 이름');
   assert.match(SRC,/return '작업 보드';/);
-  assert.match(SRC,/w\.textContent = whereLabel\(\); if \(p\) p\.textContent = pageLabel\(\);/,'textContent — 자료 이름은 사용자 글');
+  assert.match(SRC,/var wl = whereLabel\(\), pl = pageLabel\(\); if \(w && w\.textContent !== wl\) w\.textContent = wl; if \(p && p\.textContent !== pl\) p\.textContent = pl;/,'textContent — 자료 이름은 사용자 글(3.434 — 같은 글이면 쓰지 않는다)');
   assert.match(SRC,/<span class="tb-where"><\/span><span class="tb-page"><\/span>/);
   assert.match(SRC,/function paintView\(\) \{\n\s+paintBrand\(\);/);
   assert.match(SRC,/attributeFilter: \['class', 'aria-label'\]/,'탭 .on · 연결 칩이 바뀌면 다시');

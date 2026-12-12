@@ -193,7 +193,7 @@
       return '작업 보드';
     }
     function pageLabel() { try { var P = win.__psPages, bk = P && P.book; if (!bk || body.classList.contains('meet-mode')) return ''; var n = bk.count(), i = bk.idx(); return n > 1 ? (i + 1) + ' / ' + n : ''; } catch (_) { return ''; } }
-    function paintBrand() { var b = doc.getElementById('tbBrand'); if (!b) return; var w = b.querySelector('.tb-where'), p = b.querySelector('.tb-page'); if (w) w.textContent = whereLabel(); if (p) p.textContent = pageLabel(); }
+    function paintBrand() { var b = doc.getElementById('tbBrand'); if (!b) return; var w = b.querySelector('.tb-where'), p = b.querySelector('.tb-page'); var wl = whereLabel(), pl = pageLabel(); if (w && w.textContent !== wl) w.textContent = wl; if (p && p.textContent !== pl) p.textContent = pl; }   // 3.434 — 같은 글이면 쓰지 않는다(쓸 때마다 스타일이 다시 계산된다)
     win.__psTopBarPaintBrand = paintBrand;
     function paintView() {
       paintBrand();
@@ -295,7 +295,11 @@
       return true;
     }
     // 띠가 다시 그려질 때 · 떠 있는 도크가 켜지고 꺼질 때 · 3D/카메라가 바뀔 때
-    try { new win.MutationObserver(function () { var s = strip(); if (s && on() !== s.classList.contains('ps-tb')) { var was = s.classList.contains('ps-tb'); if (on()) build(); else unbuild(); if (s.classList.contains('ps-tb') !== was) win.setTimeout(function () { try { win.dispatchEvent(new win.Event('resize')); } catch (_) {} }, 0); }   /* 3.083 — 바뀐 때만 · 다음 차례에(커뮤니티 보기에서 세우지 못하면 resize → 도크 mount → class 가 끝없이 돌았다) */ paintView(); try { clearSelCtl(); } catch (_) {} if (menu.classList.contains('on') && body.classList.contains('cmd-dock-folded')) menu.classList.remove('on');   /* 3.306 — 띠가 같이 접히면 열려 있던 «보드 ▾» 메뉴도 닫는다(펼쳤을 때 다시 뜨지 않게) */ }).observe(body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+    try { new win.MutationObserver(function () { var s = strip(); if (s && on() !== s.classList.contains('ps-tb')) { var was = s.classList.contains('ps-tb'); if (on()) build(); else unbuild(); if (s.classList.contains('ps-tb') !== was) win.setTimeout(function () { try { win.dispatchEvent(new win.Event('resize')); } catch (_) {} }, 0); }   /* 3.083 — 바뀐 때만 · 다음 차례에(커뮤니티 보기에서 세우지 못하면 resize → 도크 mount → class 가 끝없이 돌았다) */ later(); }).observe(body, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+    /* 3.434 — body class 는 누를 때마다 바뀐다(token-drag · 도구 · 선택). 그 자리에서 «어디» 글 · 무대 맞춤 · 선택 패널 자리를 재면 문서 전체의 스타일 · 배치를
+       눌린 그 순간 강제로 다시 계산했다(4배 느린 기기에서 누름 · 뗌마다 10~37ms). 다음 그림 직전(requestAnimationFrame)에 한 번만 — 그리기 전이라 보이는 결과는 같다 */
+    var laterF = 0;
+    function later() { if (laterF) return; laterF = win.requestAnimationFrame(function () { laterF = 0; paintView(); try { clearSelCtl(); } catch (_) {} if (menu.classList.contains('on') && body.classList.contains('cmd-dock-folded')) menu.classList.remove('on');   /* 3.306 — 띠가 같이 접히면 열려 있던 «보드 ▾» 메뉴도 닫는다(펼쳤을 때 다시 뜨지 않게) */ }); }
     win.addEventListener('resize', function () { win.setTimeout(clearSelCtl, 50); win.setTimeout(center, 60); });
     // 3.309 — 가운데 덩어리가 없으니 «가운데 맞추기»(3.083 tb-mid)는 할 일이 없다: 덩어리 · 문의 크기 변화를 지켜보고 refit 만
     function center() {

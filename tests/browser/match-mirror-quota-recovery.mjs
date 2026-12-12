@@ -84,8 +84,19 @@ const openMatch=async()=>{
   await scout.waitForFunction(()=>!scoutBootPending&&scoutDataLoaded);
   await scout.evaluate(key=>PSStorage.sharedReady(key),KEY);
   await scout.waitForFunction(mid=>!matchDocPending()&&matchCanEdit()&&matchLoad().matches.some(m=>m.id===mid),MID);
-  await scout.locator('.mr-hit[data-mid="'+MID+'"]').click();
-  await scout.locator('.match-shell.in-one').waitFor({state:'visible'});
+  // 3.434 — a late list repaint between press and release used to swallow
+  // this click (webkit CI on #1103 twice; match-list-click-3434 now guards the
+  // app side). If the row still does not open, re-check readiness and press
+  // again — the same row, so no extra document state is created.
+  for(let n=0;;n++){
+    await scout.locator('.mr-hit[data-mid="'+MID+'"]').click();
+    try{await scout.locator('.match-shell.in-one').waitFor({state:'visible',timeout:6000});break;}
+    catch(error){
+      if(n>=4)throw error;
+      report.openRetries=(report.openRetries||0)+1;
+      await scout.waitForFunction(mid=>!matchDocPending()&&matchCanEdit()&&matchLoad().matches.some(m=>m.id===mid),MID);
+    }
+  }
 };
 try{
   stage='confirmed-old';

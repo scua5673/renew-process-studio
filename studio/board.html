@@ -4216,11 +4216,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.433"></script>
-<script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.434"></script>
+<script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.433"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
-<script src="board-color-input.js?v=3.433"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.434"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="board-color-input.js?v=3.434"></script>
 
 <script>
 "use strict";
@@ -7134,7 +7134,7 @@ function addText(u,existing){
     try{const g=d&&PSBoardText.node(d);if(g){g.style.visibility="";g.removeAttribute("data-text-editing");}bar.remove();hd.remove();ed.remove();}catch(_){}
   }
   function finish(commit){
-    if(closed)return;closed=true;_bTxtEd=null;cleanup();
+    if(closed)return;if(ed._fw){cancelAnimationFrame(ed._fw);fitW();}closed=true;_bTxtEd=null;cleanup();
     if(!commit){if(d){_activateMoveTool();renderDrawings();selectItem("drawing",d);}return;}
     const v=ed.value.replace(/\s+$/,"");
     try{ if(!_w&&_wDef){ var _lg=v.split("\n").reduce(function(a,b){return _txMeasW(b,_fs,_ts)>a?_txMeasW(b,_fs,_ts):a;},0); if(_lg>_wDef)_w=_wDef; } }catch(_){}
@@ -7153,7 +7153,7 @@ function addText(u,existing){
   }
   function outside(e){if(closed||ed.contains(e.target)||bar.contains(e.target)||hd.contains(e.target))return;finish(true);}
   applyWrap();
-  ed.addEventListener("input",fitW);
+  ed.addEventListener("input",()=>{cancelAnimationFrame(ed._fw);ed._fw=requestAnimationFrame(fitW)});
   ed.addEventListener("keydown",ev=>{ev.stopPropagation();
     var touchInput=(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)||window.innerWidth<=640;
     if(ev.key==="Enter"&&!ev.shiftKey&&!touchInput){if(ev.isComposing||ev.keyCode===229)return;ev.preventDefault();finish(true);}   /* 데스크톱 Enter=완료 · 모바일 Enter=줄바꿈 */
@@ -8016,8 +8016,8 @@ function renderPitchImg(){try{
     ex.setAttribute('href',_pu);
     ex.setAttribute('x',vbA[0]);ex.setAttribute('y',vbA[1]);ex.setAttribute('width',vbA[2]);ex.setAttribute('height',vbA[3]);
     ex.setAttribute('preserveAspectRatio','xMidYMid slice');
-    document.body.classList.add('ps-custompitch');
-  }else{ if(ex)ex.remove(); document.body.classList.remove('ps-custompitch'); }
+    document.body.classList.toggle('ps-custompitch',!0);
+  }else{ if(ex)ex.remove(); document.body.classList.toggle('ps-custompitch',!1); }
 }catch(_){}}
 window.__setPitchImg=function(u){state.pitchImg=u||null;
   /* 프리셋(@키)은 공 스타일처럼 기기 설정으로 유지 — 새로고침 후에도 복원. 업로드 데이터URI는 용량 때문에 저장 안 함 */
@@ -16378,7 +16378,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     setTimeout(meetHint,600);try{if(window.__ksEnter)window.__ksEnter();}catch(_){}};
   window.__bmExitMeeting=function(){var _wasMeet=document.body.classList.contains("meet-mode");
     if(_wasMeet){try{meetAutoTok++;if(meetSceneRaf){cancelAnimationFrame(meetSceneRaf);meetSceneRaf=null;}if(!window.__ksNav&&!meetInShow()&&meetIdx>=0&&anim.slides[meetIdx])meetStore(meetIdx,true);else meetFlush();}catch(_){}}   /* 2.935 — 나가기 전에 지금 슬라이드·장면을 담는다 */
-    document.body.classList.remove("meet-mode");exitFocus();try{if(window.__ksExit)window.__ksExit();}catch(_){}
+    document.body.classList.remove("meet-mode");exitFocus();window.__ksQ=!_wasMeet;try{if(window.__ksExit)window.__ksExit();}catch(_){}window.__ksQ=0;
     if(_wasMeet){ try{ if(window.__meetBoardStash){loadSnap(window.__meetBoardStash);} }catch(_){} try{meetRestoreBoardAnim();}catch(_){} }   // 실제 미팅 종료일 때만 메모리 스태시 복원 — 뷰 전환마다 옛 저장분(cs_board_stash_v1)이 부활하던 근본 원인 제거
     window.__meetBoardStash=null;
     };   // The live meeting stash is memory-only and stays inside this account session.
@@ -20625,7 +20625,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   window.__ksRender=function(){ if(!inMeet())return; build(); stripRender(); ovRender(); progRender(); edSync(); };
   window.__ksThumb=function(i){ if(!strip)return; var c=strip.querySelectorAll(".ksc")[i]; if(c){var f=frames()[i];var t=c.querySelector(".ktb");if(t&&f)t.innerHTML=PSSafe.svg(f.thumb||"")+kAnim(f);} };
   window.__ksEnter=function(){ build(); try{ if(M()){ if(frames().length===0){ if(window.__meetBlank){var _mb={players:[],equipment:[],ball:{x:CX,y:CY},drawings:[],orientation:(meetingPdfOrientation(anim.slides)==="landscape"?"h":"v"),area:state.area,pitchView:pitchViewKey(),tokenScale:state.tokenScale,teamColors:dc(state.teamColors||{}),gkColors:dc(state.gkColors||{}),teamColor2:dc(state.teamColor2||{}),teamPattern:dc(state.teamPattern||{}),teamStrokeC:dc(state.teamStrokeC||{}),customImages:dc(state.customImages||[])}; window.__meetBlank=false; var _seeded=false; try{_seeded=!!(window.__meetSeed&&window.__meetSeed(_mb));}catch(_){}   /* 2.959 — 빈 새 미팅은 기본 9장(22명씩)으로 시작. 실패하면 예전처럼 빈 한 장 */ if(!_seeded){try{loadSnap(_mb);}catch(_){} M().add();} } else { M().add(); } } else { M().go(0); } } }catch(_){} window.__ksRender(); try{setTimeout(function(){window.dispatchEvent(new Event("resize"));},70);setTimeout(function(){window.dispatchEvent(new Event("resize"));},320);}catch(_){} };
-  window.__ksExit=function(){ if(ov)ov.classList.remove("on"); try{setTimeout(function(){window.dispatchEvent(new Event("resize"));},70);}catch(_){} };
+  window.__ksExit=function(){ if(ov)ov.classList.remove("on"); try{if(!window.__ksQ)setTimeout(function(){window.dispatchEvent(new Event("resize"));},70);}catch(_){} };
 })();
 </script>
 
