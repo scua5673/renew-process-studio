@@ -3,7 +3,7 @@
  * exact localStorage copy exists and the IndexedDB original is gone. */
 (function(root,factory){var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.PSRosterPending=api;})(typeof window!=='undefined'?window:null,function(){
   'use strict';
-  function error(message,name){var e=new Error(message);e.name=name||'StorageOwnerChangedError';return e;}
+  function error(message,name,code){var e=new Error(message);e.name=name||'StorageOwnerChangedError';if(code)e.psCode=code;return e;}
   function quota(e){return !!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014);}
   function create(options){
     options=options||{};
@@ -131,10 +131,12 @@
         return keys.map(function(k,i){return [k,raws[i]];}).filter(function(pair){return pair[1]!==null;});
       });
     }
+    /* 3.438 — 전환 확인 실패마다 psCode(transition_scope · busy · owner · changed · left). 팀 전환 취소 기록
+       «barrier failed frames:fScout StorageOwnerChangedError»가 이 다섯 길과 다른 저장 확인을 가르지 못했다(CI · 12/6 운영). */
     function transitionProof(c,s){
       var p=typeof options.suspended==='function'?options.suspended():null;
-      if(!p||p.uid!==c.uid||p.wid!==c.wid||!p.proof||p.stamp!==c.stamp||!s.preparedStamp||p.beforeStamp!==s.preparedStamp||!local.getItem('ps_ws_switch_guard_v1'))throw error('전환 전 선수 변경 보관 상태를 확인하지 못했습니다');
-      if(s.cache.size||s.jobs.size||s.loading||s.promoting||s.hydrateError||s.promotionError)throw error('선수 변경 원문 보관 확인이 남아 있습니다');
+      if(!p||p.uid!==c.uid||p.wid!==c.wid||!p.proof||p.stamp!==c.stamp||!s.preparedStamp||p.beforeStamp!==s.preparedStamp||!local.getItem('ps_ws_switch_guard_v1'))throw error('전환 전 선수 변경 보관 상태를 확인하지 못했습니다','','transition_scope');
+      if(s.cache.size||s.jobs.size||s.loading||s.promoting||s.hydrateError||s.promotionError)throw error('선수 변경 원문 보관 확인이 남아 있습니다','','transition_busy');
       return JSON.stringify(p);
     }
     function transitionEmptyCurrent(c,s){
@@ -143,14 +145,14 @@
     }
     function emptyForTransition(){
       var c,s,proof,localRaw;
-      try{c=context();if(!c)throw error('전환 전 선수 변경의 계정과 팀을 확인하지 못했습니다');s=state(c);s.transitionEmpty=null;proof=transitionProof(c,s);localRaw=JSON.stringify(localNames(c).map(function(k){return [k,local.getItem(k)];}));}
+      try{c=context();if(!c)throw error('전환 전 선수 변경의 계정과 팀을 확인하지 못했습니다','','transition_owner');s=state(c);s.transitionEmpty=null;proof=transitionProof(c,s);localRaw=JSON.stringify(localNames(c).map(function(k){return [k,local.getItem(k)];}));}
       catch(e){return Promise.reject(e);}
       function current(){
         var now=context();
-        if(!now||now.prefix!==c.prefix||now.stamp!==c.stamp||proof!==transitionProof(now,s)||localRaw!==JSON.stringify(localNames(c).map(function(k){return [k,local.getItem(k)];}))||native.pending())throw error('전환 확인 중 선수 변경의 원문이나 소유자가 바뀌었습니다');
+        if(!now||now.prefix!==c.prefix||now.stamp!==c.stamp||proof!==transitionProof(now,s)||localRaw!==JSON.stringify(localNames(c).map(function(k){return [k,local.getItem(k)];}))||native.pending())throw error('전환 확인 중 선수 변경의 원문이나 소유자가 바뀌었습니다','','transition_changed');
       }
       return Promise.resolve().then(function(){current();return snapshot(c,0,current);}).then(function(entries){
-        current();if(entries.length)throw error('큰 저장소에 확인할 선수 변경 원문이 남아 있습니다');
+        current();if(entries.length)throw error('큰 저장소에 확인할 선수 변경 원문이 남아 있습니다','','transition_left');
         s.transitionEmpty={stamp:c.stamp,proof:proof,local:localRaw};return true;
       });
     }
