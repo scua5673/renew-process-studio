@@ -43,7 +43,8 @@ try{
   });
   result.steps.push({step,skipped:play.skipped,applied:play.applied,samples:play.samples.length});
   assert.ok(play.samples.length>10,'재생 프레임을 봤다: '+play.samples.length);
-  assert.ok(play.skipped>play.samples.length/2,'같은 보기의 프레임은 맞춤을 건너뛴다: '+JSON.stringify({skipped:play.skipped,applied:play.applied,frames:play.samples.length}));
+  // 장면 사이 머무는 동안(hold)은 그리기가 없어 맞춤도 없다 — 프레임 수가 아니라 «맞춤을 부른 프레임» 가운데 건너뛴 몫으로 본다(첫 CI 웹킷: 건너뜀 124 · 맞춤 12 · rAF 298)
+  assert.ok(play.skipped>play.applied*2,'같은 보기의 프레임은 맞춤을 건너뛴다: '+JSON.stringify({skipped:play.skipped,applied:play.applied,frames:play.samples.length}));
   const bad=play.samples.filter(([o,vb])=>vb!==play.want[o]);
   assert.deepEqual(bad.slice(0,3),[],'재생 중 viewBox 는 그 장면 방향의 맞춤과 같다 '+JSON.stringify(play.want));
   assert.ok(play.samples.some(([o])=>o==='v')&&play.samples.some(([o])=>o==='h'),'두 방향 구간을 다 봤다');
