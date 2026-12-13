@@ -4219,7 +4219,7 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 <script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.442"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.442"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.442"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js"></script><script src="board-color-input.js?v=3.442"></script>
 
 <script>
@@ -13058,10 +13058,8 @@ async function openBoardImport(){
       if(_capNow)_canLink=false;
       try{ if(_canLink&&undoStack.length)undoStack[undoStack.length-1].__linkMark=d.libId; }catch(_){}   /* 2.927 — 이 가져오기를 ⌘Z 하면 연결도 끊는다 */
       var snap=(Array.isArray(d.pages)&&d.pages.length&&d.pages[0].snap)?d.pages[0].snap:d.snap;
-      /* 3.017 — 가져오기는 내용(선수·장비·공·그림·운동장)만: 지금 보드 설정(토큰 크기·모양·표시…)은 그대로 둔다.
-         사용자 «토큰의 크기가 다른 작업물들 불러올 때 막 변경이 되는데 변경되지 않게». 예전엔 가져온 자료의 설정이 지금 보드를 덮었다.
-         가져온 장면에도 지금 설정을 적는다(재생 중 장면 크기가 가져온 자료 것으로 튀지 않게). 그 자료의 설정은 그 자료에 남는다(boardLinkWriteBack). */
-      try{ loadSnap(snap,{keepLook:true}); }catch(_){}
+      /* 3.440 — 가져온 페이지는 보관함에서 보던 설정 그대로 · 다른 페이지는 그대로(board-look-group.js) */
+      try{ PSLookGroup.load(window,snap); }catch(_){}
       try{ if(nf&&window.__animLoad){ __animLoad(d.frames); } else if(window.__animReset){ __animReset(); } }catch(_){}
       try{ lookStampScenes(); }catch(_){}
       try{ renderTokens(); renderDrawings(); updateDelUI(); }catch(_){}
@@ -20949,7 +20947,7 @@ try{ var _nb=document.getElementById('dfNew');
     var animation=strict?(window.__animGet?window.__animGet(true):null):_animNow();
     var thumb=strict?pages[idx].thumb:_thumb();
     pages[idx].snap=snap;pages[idx].thumb=thumb;pages[idx].anim=animation;
-    if(pages.length>1)_lookStampPages();   /* 3.017 — 한 작업물은 설정이 하나 */
+    PSLookGroup.on(pages[idx]);if(pages.length>1)_lookStampPages();   /* 3.017 — 한 작업물은 설정이 하나 */
   } }   /* 2.682 — 페이지마다 장면 목록 */
   function ensure(){ if(!pages){ pages=[{snap:_snap(),thumb:_thumb(),name:"",anim:_animNow()}]; if(_singleLink){ pages[0].vlink=_singleLink; _singleLink=null; } idx=0; } }   /* 2.927 — 연결은 첫 페이지로 */
   function blankSnap(){
@@ -20965,14 +20963,14 @@ try{ var _nb=document.getElementById('dfNew');
      사용자 «토큰 크기가 … 막 변경이 되는데 변경되지 않게 · 작업물마다 보드 설정 했던 것들 전부 각각 저장되게». 2.929 부터 설정은 스냅(페이지)마다라
      한 페이지에서 크기를 바꾸면 다른 페이지는 옛 크기로 남아, 페이지를 넘길 때마다 크기가 바뀌었다. 이제 한 작업물은 설정이 하나 — 고른 페이지와 그 장면에도 지금 설정을 적는다(_lookStampPages).
      작업물을 새로 열 때(새로고침 이어받기·«이전 보드»·보관함 페이지 열기)는 keep 없이 그 작업물의 것을 올린다. 운동장(규격·범위·방향)은 설정이 아니라 페이지마다다. */
-  function loadIdx(i,keep){ try{ window.loadSnap(pages[i].snap||{},keep?{keepLook:true}:undefined); window.renderTokens&&window.renderTokens(); window.renderDrawings&&window.renderDrawings(); window.updateDelUI&&window.updateDelUI(); }catch(_){}
+  function loadIdx(i,keep){ try{ window.loadSnap(pages[i].snap||{},PSLookGroup.keep(pages,i,keep)?{keepLook:true}:undefined); window.renderTokens&&window.renderTokens(); window.renderDrawings&&window.renderDrawings(); window.updateDelUI&&window.updateDelUI(); }catch(_){}
     /* 2.682 — 이 페이지의 장면 목록으로 바꾼다(없으면 비움). 바의 열림 여부는 그대로. */
     try{ var _a=pages[i].anim; if(_a&&Array.isArray(_a.frames)&&_a.frames.length>1&&window.__animRestore){window.__animRestore(_a.frames,_a.active);if(window.__animRestoreMeta)window.__animRestoreMeta(_a);} else if(window.__animReset)window.__animReset(); }catch(_){}
     if(keep)_lookStampPages(); }
   /* 3.017 — 지금 보드 설정을 모든 페이지(와 그 장면)에 적는다 — 저장본·내보내기·썸네일이 페이지마다 다른 크기로 남지 않게. 지금 페이지의 장면은 lookStampScenes 가 */
   function _lookStampPages(){ var lk=null; try{ lk=window.__lookNow&&window.__lookNow(); }catch(_){} if(!lk||!pages)return;
     function st(sn){ if(sn&&typeof sn==="object")for(var k in lk)sn[k]=lk[k]; }
-    pages.forEach(function(p){ if(!p)return; st(p.snap); try{ if(p.anim&&Array.isArray(p.anim.frames))p.anim.frames.forEach(function(f){ if(f)st(f.snap); }); }catch(_){} });
+    pages.forEach(function(p){ if(!p||!PSLookGroup.same(p,pages[idx]))return; st(p.snap); try{ if(p.anim&&Array.isArray(p.anim.frames))p.anim.frames.forEach(function(f){ if(f)st(f.snap); }); }catch(_){} });
     try{ window.__lookStampScenes&&window.__lookStampScenes(); }catch(_){} }
 
   function clearHistory(k){try{window.__clearBoardHistory&&window.__clearBoardHistory(k);}catch(_){}}
@@ -21036,7 +21034,7 @@ try{ var _nb=document.getElementById('dfNew');
     pages.splice(idx+1,0,{snap:blankSnap(),thumb:"",name:""}); idx++; loadIdx(idx,true);clearHistory(1);render(); persist(); _toast("페이지 "+pages.length); }
   function dup(i){ ensure(); if(pages.length>=MAXP){ _toast("페이지는 최대 "+MAXP+"개까지"); return; } capture();
     var src=pages[i]; if(!src)return; var _cp={snap:_clone(src.snap),anim:src.anim?_clone(src.anim):null,thumb:src.thumb,name:(src.name||((window.__vaultBook?"시퀀스 ":"페이지 ")+(i+1)))+" 복사"};
-    ["grp","when","call","mo","ph"].forEach(function(k){ if(typeof src[k]==="string"&&src[k])_cp[k]=src[k]; });   /* 2.985 · 2.990 국면 자리도 */
+    ["grp","when","call","mo","ph","lookG"].forEach(function(k){ if(typeof src[k]==="string"&&src[k])_cp[k]=src[k]; });   /* 2.985 · 2.990 국면 자리도 */
     pages.splice(i+1,0,_cp); idx=i+1; loadIdx(idx,true);clearHistory(1);render(); persist(); }
   function switchTo(i){ if(!pages||i===idx||!pages[i])return; try{ if(window.__bkMap)window.__bkMap.close(); }catch(_){} restoreAnimBeforeCapture();capture();   /* 2.990 — 시퀀스를 고르면 국면 지도는 걷힌다 */ idx=i; loadIdx(idx,true);if(!window.PSBoardPageHistory||!PSBoardPageHistory.keep())clearHistory();render(); persist(); }
   function del(i){ if(!pages||pages.length<=1)return;
@@ -21284,11 +21282,11 @@ try{ var _nb=document.getElementById('dfNew');
         if(_was===JSON.stringify([p.mo,p.ph,p.grp])&&np.every(function(q,k){ return q===pages[k]; }))return false;
         pages.length=0; Array.prototype.push.apply(pages,np); idx=Math.max(0,pages.indexOf(_cur)); render(); _bkTouch(); return true; },
       /* 작전판에서 가져오기 — bkSeqsFromBoard 가 만든 시퀀스들을 끝에 붙이고 첫 것으로 간다. 원본은 그대로다 */
-      append:function(arr){ arr=(Array.isArray(arr)?arr:[]).filter(function(p){return p&&p.snap;}); if(!arr.length)return 0; ensure();
+      append:function(arr,k){ arr=(Array.isArray(arr)?arr:[]).filter(function(p){return p&&p.snap;}); if(!arr.length)return 0; ensure();
         var room=MAXP-pages.length; if(room<=0){ _toast("시퀀스는 최대 "+MAXP+"개까지"); return 0; } arr=arr.slice(0,room); capture();
         var at=pages.length; arr.forEach(function(p){ var q=_clone(p); delete q.vlink; pages.push(q); });
-        /* 빈 첫 시퀀스 하나뿐이던 패턴북이면 그 빈 칸을 걷는다 — 가져온 것이 1번이 된다 */
-        if(at===1&&_bkBlank(pages[0])){ pages.splice(0,1); at=0; }
+        /* 빈 첫 시퀀스 하나뿐이던 패턴북이면 그 빈 칸을 걷는다 — 가져온 것이 1번이 된다 · k: 첫 장을 지킨다 */
+        if(at===1&&!k&&_bkBlank(pages[0])){ pages.splice(0,1); at=0; }
         var _first=pages[at]; if(arr.some(function(q){ return !!bkMoKeyOf(q,bkMO()); })){ _bkResort(); at=Math.max(0,pages.indexOf(_first)); }   /* 2.990 — 국면을 달고 온 시퀀스는 제 국면 자리로 */
         idx=at; loadIdx(idx,true);clearHistory();render(); _bkTouch(); return arr.length; },
       sig:function(){ try{ return (pages||[]).map(function(p){ return [p&&p.name||"",p&&p.grp||"",p&&p.when||"",p&&p.call||"",p&&p.mo||"",p&&p.ph||""].join("~"); }).join("|")+"@"+(pages?pages.length:0); }catch(_){ return ""; } }
