@@ -100,12 +100,17 @@ try{
   await sf.waitForFunction(()=>!document.querySelector('.match-shell').classList.contains('readonly'));
   // A round can suspend MATCH readiness after the last UI check. Such input
   // must remain pending, rather than passing the exit barrier from memory.
+  // 3.434 — setView('match') starts the match-open round (syncMatchFromCloud),
+  // which ends with matchFlushNow(). When it lands inside the barrier, the
+  // native barrier sees that save still queued and refuses with
+  // match_pending_left (webkit CI on #1103). That is also a refusal, never a
+  // pass; the rounds below retry until the server holds the exact text.
   const reviewTrace=[];proof.reviewTrace=reviewTrace;
   async function flushReview(stage){
     const result=await sf.evaluate(async()=>{
       let barrier;
       try{await psFlushPendingReady();barrier={ok:true};}
-      catch(e){if(e.psCode!=='match_input_pending')throw e;barrier={ok:false,code:e.psCode,pending:psHasPending(),typed:window.__psMatchLockApi.typed()};}
+      catch(e){if(e.psCode!=='match_input_pending'&&e.psCode!=='match_pending_left')throw e;barrier={ok:false,code:e.psCode,pending:psHasPending(),typed:window.__psMatchLockApi.typed()};}
       const row=await storage.peek('cs_team_matches_v1');
       return {barrier,pending:psHasPending(),docPending:matchDocPending(),canEdit:matchCanEdit(),canEditOne:matchCanEditOne(matchCurrent),
         typed:window.__psMatchLockApi.typed(),memory:matchGet()?.reviewGood,
@@ -113,7 +118,7 @@ try{
         idb:JSON.parse(row?.value||'null')?.matches?.find(m=>m.id==='fixture-review')?.reviewGood};
     });
     reviewTrace.push({stage,...result});
-    if(!result.barrier.ok)assert.equal(result.barrier.pending,true,'a deferred input cannot pass the exit barrier');
+    if(!result.barrier.ok&&result.barrier.code==='match_input_pending')assert.equal(result.barrier.pending,true,'a deferred input cannot pass the exit barrier');
     return result;
   }
   await field.fill('가상 리뷰 입력 저장 확인');

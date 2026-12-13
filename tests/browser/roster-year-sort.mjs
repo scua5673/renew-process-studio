@@ -30,7 +30,9 @@ try{
 
   // ② 한 조에 학년을 섞어 적으면 — 3 · 2 · 1 · 미지정 차례, 학년마다 머리 줄 · 그 안은 가나다
   step='years';
-  const n=await frame.evaluate(()=>{const g=(tmOurs()[0].grp||'').trim(),L=tmOurs().filter(p=>(p.grp||'').trim()===g);['1','3','2','3','1'].forEach((y,i)=>{if(L[i])L[i].schoolYear=y;});renderTeam();return L.length;});
+  /* 학년은 앱의 학년 고르개(cellYear)와 같은 저장 길로 — 메모리만 바꾸면 동기화 회차의 선수 행 신호(ps_items_rev → itemsApply)가
+     저장된 행으로 되돌려 다음 단계에서 학년 머리 줄이 사라진다(12/12 CI 웹킷 identity · 이 컨테이너 크로미움 6번 중 1번) */
+  const n=await frame.evaluate(()=>{const g=(tmOurs()[0].grp||'').trim(),L=tmOurs().filter(p=>(p.grp||'').trim()===g);['1','3','2','3','1'].forEach((y,i)=>{if(L[i])L[i].schoolYear=y;});save({skipTargets:true});renderTeam();return L.length;});
   assert.ok(n>=4,'한 조에 선수 넷 이상 '+n);
   await page.waitForTimeout(600);
   L=await lines();W=await want();G=groupsOf(L);
@@ -41,6 +43,10 @@ try{
   assert.deepEqual(ys,ys.slice().sort((a,b)=>['3학년','2학년','1학년','신입생','학년 미지정'].indexOf(a)-['3학년','2학년','1학년','신입생','학년 미지정'].indexOf(b)),'높은 학년 먼저 '+JSON.stringify(ys));
   assert.equal(mixed.years.reduce((s,t)=>s+(+(/(\d+)명$/.exec(t)||[])[1]||0),0),mixed.ids.length,'학년 머리 인원의 합 = 조 인원');
   assert.equal(await frame.locator('#pwTeam .pw-table tbody tr:not(.pw-grouphead)').count(),(await frame.evaluate(()=>tmOurs().length)),'선수 줄 수 그대로');
+  // ②-2 회차의 선수 행 신호가 와도 학년이 남는다(저장한 값이라 되돌리지 않는다)
+  step='items-refresh';
+  await frame.evaluate(()=>itemsRefresh(false));await page.waitForTimeout(800);
+  assert.ok(await frame.evaluate(()=>document.querySelectorAll('#pwTeam tr.pw-yearhead').length>0),'선수 행 신호 뒤에도 학년 머리 줄 '+JSON.stringify(await lines()));
 
   // ④ 가용인원 조별 + 학년 나누기 — 학년 안에서 가능 → 재활 → 부상 → 불참 → 휴식, 같은 상태는 이름순(자리 차례 없음)
   step='avail-order';

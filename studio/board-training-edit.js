@@ -264,7 +264,7 @@
       var labels=['기본 · 프리텐다드','제목 · 검은고딕','둥근 · 주아','손글씨 · 개구','명조 · 고운바탕'];
       NF.ORDER.forEach(function(k,i){var o=doc.createElement('option');o.value=k;o.textContent=labels[i];font.appendChild(o);});font.value=draft.textFont;
       bar.insertBefore(fontLabel,bar.querySelector('.ps-text-done').nextSibling);
-      function prepare(){var key=draft.textFont;if(win.__boardFontLoad)win.__boardFontLoad(key,ed.value).then(function(){if(ed.isConnected&&draft.textFont===key)repaint();});}
+      function prepare(){var key=draft.textFont;if(win.__boardFontLoad)win.__boardFontLoad(key,ed.value).then(function(loaded){if(loaded===true&&ed.isConnected&&draft.textFont===key)repaint();});}   /* 3.434 — 새 글꼴 조각을 실었을 때만 다시 그린다(예전엔 글자마다 글자 상자를 한 번 더 쟀다) */
       font.addEventListener('change',function(){draft.textFont=font.value;repaint();prepare();ed.focus();});ed.addEventListener('input',prepare);prepare();
       function button(label,action){var b=doc.createElement('button');b.type='button';b.textContent=label;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();action(b);repaint();ed.focus();});bar.appendChild(b);return b;}
       var weight=button('굵게',b=>{draft.textWeight=draft.textWeight===700?900:draft.textWeight===900?400:700;syncText();});

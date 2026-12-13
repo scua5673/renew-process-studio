@@ -134,6 +134,7 @@
     }
     function remove(binding){binding.listeners.forEach(function(x){try{x[0].removeEventListener(x[1],x[2],x[3]);}catch(_){}});if(binding.observer)binding.observer.disconnect();}
     function prune(){bindings=bindings.filter(function(b){try{if(b.window===w||(b.frame.isConnected&&b.window.document===b.document))return true;}catch(_){}remove(b);return false;});}
+    function framesIn(list){for(var i=0;i<list.length;i++){var n=list[i];if(!n||n.nodeType!==1)continue;if(String(n.localName||'').toLowerCase()==='iframe')return true;try{if(n.querySelector&&n.querySelector('iframe'))return true;}catch(_){return true;}}return false;}
     function attach(win,frame,parent){
       try{
         if(!active||win.location.origin!==w.location.origin)return null;
@@ -150,7 +151,8 @@
         // before its first script. The load fallback deduplicates that document.
         on(doc,'load',scan,true);on(doc,'DOMContentLoaded',scan);
         if(win===w){['ps-auth-state','ps-sync-state','storage','pageshow','focus'].forEach(function(event){on(win,event,check);});}
-        if(win.MutationObserver){binding.observer=new win.MutationObserver(function(records){if(records.some(function(r){return r.addedNodes.length||r.removedNodes.length;}))scan();});binding.observer.observe(doc,{childList:true,subtree:true});}
+        // 3.435 — iframe 이 들어오거나 나간 변화에만 문서를 다시 훑는다(예전엔 노드가 하나라도 바뀌면 — 작전판 재생 · 글자 입력마다 문서 전체 querySelectorAll)
+        if(win.MutationObserver){binding.observer=new win.MutationObserver(function(records){if(records.some(function(r){return framesIn(r.addedNodes)||framesIn(r.removedNodes);}))scan();});binding.observer.observe(doc,{childList:true,subtree:true});}
         scan();return binding;
       }catch(_){return null;}
     }

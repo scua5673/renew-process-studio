@@ -196,12 +196,12 @@
         }));
       }).then(function () {
         // Re-measure visible text after a cold font load without saving a board.
-        if (!changed || !win.PSBoardText || typeof state === 'undefined') return;
-        (state.drawings || []).forEach(function (d) {
+        if (changed && win.PSBoardText && typeof state !== 'undefined') (state.drawings || []).forEach(function (d) {
           if (d.type !== 'text' || d.textFont !== key) return;
           var g = win.PSBoardText.node(d);
           if (g && !g.hasAttribute('data-text-editing')) g.replaceWith(win.drawingEl(d));
         });
+        return changed;   // 3.434 — 이번에 새 글꼴 조각을 실었나(글 편집 창은 그때만 글자 상자를 다시 잰다)
       });
     }
     win.__boardFontLoad = prepare;

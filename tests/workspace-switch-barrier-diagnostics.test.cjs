@@ -41,7 +41,23 @@ test('a frame that still reports pending names that frame, not the schedule',asy
   assert.deepEqual(h.diags,[{stage:'workspace-switch-frames',name:'Error',code:'fScout'}]);
   const stop=h.c.workspaceBarrierStop(gate);
   assert.match(stop.msg,/선수단·경기 화면의 저장을 확인하지 못했어요/);assert.doesNotMatch(stop.msg,/일정/);
-  assert.equal(stop.code,'barrier failed frames:fScout Error');
+  assert.equal(stop.code,'barrier failed frames:fScout Error frame_pending','3.438 — the frame\'s own reason follows the error name');
+});
+
+test('3.438 — a frame rejection keeps its reason code so the switch record names the failing path',async()=>{
+  const reject=()=>{const e=new Error('전환 전 선수 변경 보관 상태를 확인하지 못했습니다');e.name='StorageOwnerChangedError';e.psCode='store_ready.transition_scope';return Promise.reject(e);};
+  const h=harness({frames:[frame('fScout',{psFlushPendingReady:reject,psHasPending:()=>false})]});
+  const gate=await h.c.workspaceSwitchWriteBarrier();
+  assert.equal(gate.error,1);assert.equal(gate.frame,'fScout');assert.equal(gate.why,'store_ready.transition_scope');
+  assert.deepEqual(h.diags,[{stage:'workspace-switch-frames',name:'StorageOwnerChangedError',code:'fScout'}],'the support log still carries only the frame name');
+  const stop=h.c.workspaceBarrierStop(gate);
+  assert.equal(stop.code,'barrier failed frames:fScout StorageOwnerChangedError store_ready.transition_scope');
+  /* ps_events keeps [a-zA-Z0-9_.:-] and 80 characters: the error name and the path both survive */
+  const kept=stop.code.replace(/[^a-zA-Z0-9_.:-]/g,'').slice(0,80);
+  assert.ok(kept.includes('StorageOwnerChangedError')&&kept.endsWith('transition_scope'),kept);
+  const long=()=>{const e=new Error('x');e.name='StorageOwnerChangedError';e.psCode='store_ready.owner_changed:cs_team_matches_v1_and_more_text';return Promise.reject(e);};
+  const g2=await harness({frames:[frame('fScout',{psFlushPendingReady:long})]}).c.workspaceSwitchWriteBarrier();
+  assert.ok(g2.why.length<=40,g2.why);
 });
 
 test('a frame that never settles times out with the unfinished frame recorded',async()=>{

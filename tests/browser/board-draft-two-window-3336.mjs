@@ -27,8 +27,12 @@ async function scenario(mode){
   stage=mode+':B-open';const pb=await ctx.newPage();pb.setDefaultTimeout(45000);await pb.goto(fx.base+'/studio/app.html',{waitUntil:'domcontentloaded'});let fb=await board(pb);
   const fromA=await fa.evaluate(()=>{const o=_boardPrivateOwner,k=boardDraftKey(o);return k;});
   stage=mode+':A-writes-after-B-booted';let aCopy;
-  if(mode==='ls'){   /* A 가 손댄 직후(700ms 안) 닫혀 수명 주기 사본(작은 저장소)만 남은 모양 */
-    await pa.bringToFront();await edit(fa,2);await pa.close({runBeforeUnload:true});await pb.waitForTimeout(800);
+  if(mode==='ls'){   /* A 가 손댄 직후(700ms 안) 닫혀 수명 주기 사본(작은 저장소)만 남은 모양.
+       닫기 전 A 의 초안 IDB 쓰기를 붙잡는다 — 그냥 닫으면 A 가 사라지기 전에 IDB 쓰기(수십 ms)를 끝내고 작은 저장소 사본을 정상적으로 지울 때가 있다
+       (12/12 CI 크로미움 board 두 번 · 이 컨테이너에서 창을 살려 두면 35ms 안에 지워짐). «브라우저가 IDB 를 끝내기 전에 거둔 모양»을 시험이 직접 만든다. */
+    await pa.bringToFront();
+    await fa.evaluate(k=>{const s=window.storage,orig=s.replaceIfValue;s.replaceIfValue=function(key){return key===k?new Promise(()=>{}):orig.apply(this,arguments);};},fromA);
+    await edit(fa,2);await pa.close({runBeforeUnload:true});await pb.waitForTimeout(800);
     aCopy=await fb.evaluate(k=>localStorage.getItem(k),fromA);assert.ok(aCopy,'A 의 수명 주기 사본이 작은 저장소에 남았다');
   }else{
     await edit(fa,2);await settled(fa);aCopy=(await snap(pa,fa)).idb;

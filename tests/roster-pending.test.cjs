@@ -67,7 +67,7 @@ for(const kind of ['unknown','rescue','native batch','read failure','owner','epo
   if(kind==='epoch')f.epoch();
   if(kind==='permissions')f.permission('changed source permission');
   f.suspend();const before=JSON.stringify([[...f.ls],[...f.idb]]),puts=f.calls.put.length,dels=f.calls.del.length;
-  await assert.rejects(b.emptyForTransition());assert.equal(b.hasRescue(),true);
+  await assert.rejects(b.emptyForTransition(),e=>/^transition_(scope|busy|owner|changed|left)$/.test(e.psCode)&&e.name==='StorageOwnerChangedError','3.438 — each refusal names its path');assert.equal(b.hasRescue(),true);
   assert.equal(JSON.stringify([[...f.ls],[...f.idb]]),before);assert.equal(f.calls.put.length,puts);assert.equal(f.calls.del.length,dels);
 });
 
@@ -85,7 +85,7 @@ for(const changed of ['IDB batch','LS batch','permission','epoch','guard','proof
     if(changed==='proof')f.revoke();
     if(changed==='read failure')throw Error('synthetic source read failure');
   };
-  await assert.rejects(b.emptyForTransition());assert.equal(b.hasRescue(),true);assert.equal(b.prepared(),false);
+  await assert.rejects(b.emptyForTransition(),e=>changed==='read failure'||e.name==='StorageConflictError'||/^transition_(scope|changed|left)$/.test(e.psCode));assert.equal(b.hasRescue(),true);assert.equal(b.prepared(),false);
   assert.equal(f.calls.put.length,0);assert.equal(f.calls.del.length,0);
   if(changed==='IDB batch')assert.equal(f.idb.get(key),raw);
   if(changed==='LS batch')assert.equal(f.ls.get(key),raw);

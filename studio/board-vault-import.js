@@ -15,6 +15,8 @@
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
   var MAX = 40 * 1024 * 1024;   /* 보관함 한 묶음(카드 스무 장 ≈ 3MB)보다 넉넉히 — 그보다 크면 읽지 않는다 */
+  // A duplicate is a new local item, never a cached copy owned by another coach.
+  function copyItem(item){var copy=JSON.parse(JSON.stringify(item));Object.keys(copy).forEach(function(k){if(k.indexOf('_team')===0)delete copy[k];});return copy;}
   var TOP_DROP = ['libId', 'id', 'tpl', 'fav', 'pin', 'savedAt', 'editedAt', 'createdBy', 'createdByEmail', 'createdByName', 'matchRef', 'ex'];
   var IMG_RE = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
 
@@ -303,7 +305,7 @@
     return {run: run, pick: pick, arrive: arrive, sendDiag: sendDiag, sendIds: sendIds};
   }
 
-  var api = {cleanPack: cleanPack, foldersOf: foldersOf, MAX: MAX, sendAdd: sendAdd, sendTake: sendTake, sendTargets: sendTargets, sendList: sendList, sendPick: sendPick, sendName: sendName, sendManyLabel: sendManyLabel, SEND_KEY: SEND_KEY, SEND_LABEL: SEND_LABEL, EXPORT_LABEL: EXPORT_LABEL};
+  var api = {copyItem:copyItem,cleanPack: cleanPack, foldersOf: foldersOf, MAX: MAX, sendAdd: sendAdd, sendTake: sendTake, sendTargets: sendTargets, sendList: sendList, sendPick: sendPick, sendName: sendName, sendManyLabel: sendManyLabel, SEND_KEY: SEND_KEY, SEND_LABEL: SEND_LABEL, EXPORT_LABEL: EXPORT_LABEL};
   if (typeof window !== 'undefined' && window.document) { try { api.mounted = mount(window); } catch (_) {} }
   return api;
 });
