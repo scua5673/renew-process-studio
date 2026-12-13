@@ -21282,11 +21282,11 @@ try{ var _nb=document.getElementById('dfNew');
         if(_was===JSON.stringify([p.mo,p.ph,p.grp])&&np.every(function(q,k){ return q===pages[k]; }))return false;
         pages.length=0; Array.prototype.push.apply(pages,np); idx=Math.max(0,pages.indexOf(_cur)); render(); _bkTouch(); return true; },
       /* 작전판에서 가져오기 — bkSeqsFromBoard 가 만든 시퀀스들을 끝에 붙이고 첫 것으로 간다. 원본은 그대로다 */
-      append:function(arr){ arr=(Array.isArray(arr)?arr:[]).filter(function(p){return p&&p.snap;}); if(!arr.length)return 0; ensure();
+      append:function(arr,k){ arr=(Array.isArray(arr)?arr:[]).filter(function(p){return p&&p.snap;}); if(!arr.length)return 0; ensure();
         var room=MAXP-pages.length; if(room<=0){ _toast("시퀀스는 최대 "+MAXP+"개까지"); return 0; } arr=arr.slice(0,room); capture();
         var at=pages.length; arr.forEach(function(p){ var q=_clone(p); delete q.vlink; pages.push(q); });
-        /* 빈 첫 시퀀스 하나뿐이던 패턴북이면 그 빈 칸을 걷는다 — 가져온 것이 1번이 된다 */
-        if(at===1&&_bkBlank(pages[0])){ pages.splice(0,1); at=0; }
+        /* 빈 첫 시퀀스 하나뿐이던 패턴북이면 그 빈 칸을 걷는다 — 가져온 것이 1번이 된다 · k: 첫 장을 지킨다 */
+        if(at===1&&!k&&_bkBlank(pages[0])){ pages.splice(0,1); at=0; }
         var _first=pages[at]; if(arr.some(function(q){ return !!bkMoKeyOf(q,bkMO()); })){ _bkResort(); at=Math.max(0,pages.indexOf(_first)); }   /* 2.990 — 국면을 달고 온 시퀀스는 제 국면 자리로 */
         idx=at; loadIdx(idx,true);clearHistory();render(); _bkTouch(); return arr.length; },
       sig:function(){ try{ return (pages||[]).map(function(p){ return [p&&p.name||"",p&&p.grp||"",p&&p.when||"",p&&p.call||"",p&&p.mo||"",p&&p.ph||""].join("~"); }).join("|")+"@"+(pages?pages.length:0); }catch(_){ return ""; } }

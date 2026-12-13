@@ -77,6 +77,37 @@ test('3.142 — 여러 페이지 작전판은 저장된 페이지와 애니메�
   assert.equal(S.importPages({type:'board',snap:{},pages:[pg(6),null]}),null,'유효한 페이지가 둘 이상일 때만');
 });
 
+test('3.440 — 한 장뿐인 작업 보드의 첫 장에 선수만 있어도 여러 페이지 가져오기가 그 장을 걷지 않는다', async ()=>{
+  // 실제 install → 가져오기 창의 줄을 감싼 단추를 누른다. book.append 의 둘째 인자 = 첫 장을 지킬까
+  const calls=[],said=[];
+  const btn={textContent:'여러 장 가져오기',onclick(){ assert.fail('여러 페이지 자료는 원래 동작(지금 페이지에 올리기)으로 가지 않는다'); },querySelector:()=>({textContent:'여러 장'})};
+  const ov={querySelectorAll:s=>s==='button'?[btn]:[],remove(){}};
+  const doc={readyState:'complete',body:{classList:{contains:()=>false}},getElementById:id=>id==='bdImportOverlay'?ov:null};
+  const pg=n=>({snap:{players:[{id:n}]}});
+  const item={type:'board',snap:pg(1).snap,pages:[pg(1),pg(2)]};
+  const win={document:doc,navigator:{platform:'MacIntel'},toast:m=>said.push(m),libGet:async()=>[item],_animToFrames:()=>null,
+    __psPages:{pg:()=>null,book:{append:(arr,keepFirst)=>{calls.push([arr.length,keepFirst]);return arr.length;}}}};
+  win.openBoardImport=async function(){ await win.libGet(); };
+  S.install(win);
+  const blank={players:[],equipment:[],drawings:[]};
+  try{
+    await win.openBoardImport();
+    assert.equal(btn.onclick.__psSafe,true);
+    global.state={...blank,players:[{id:'w1'}]};global.anim={frames:[]};btn.onclick();
+    global.state={...blank};btn.onclick();
+    global.state={...blank,drawings:[{id:'d'}]};btn.onclick();
+    global.state={...blank};global.anim={frames:[{},{}]};btn.onclick();
+  }finally{ delete global.state;delete global.anim; }
+  assert.deepEqual(calls,[[2,true],[2,false],[2,true],[2,true]],'선수만 · 빈 장 · 그림 · 장면 둘');
+  assert.equal(said.length,4);assert.match(said[0],/«여러 장» 2페이지를 가져왔습니다/);
+  // board.html — 둘째 인자가 있으면 첫 장을 걷지 않는다. 패턴북의 «작전판에서 가져오기»는 인자 하나(빈 첫 시퀀스를 걷는 예전 동작 그대로)
+  const html=fs.readFileSync(path.join(root,'studio/board.html'),'utf8');
+  assert.ok(html.includes('append:function(arr,k){'));
+  assert.ok(html.includes('if(at===1&&!k&&_bkBlank(pages[0])){ pages.splice(0,1); at=0; }'));
+  assert.ok(html.includes('try{ n=p.append(seqs); }catch(_){ n=0; }'),'패턴북 쪽은 그대로');
+  assert.ok(fs.readFileSync(path.join(root,'tests/browser/run-critical.mjs'),'utf8').includes("'board-import-keep-first-3440'"),'브라우저 시험이 CI 묶음에 있다');
+});
+
 test('3.137 — 보관함 저장의 대표 장면 = 1페이지(board.html)', ()=>{
   const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','studio','board.html'),'utf8');
   assert.ok(html.includes('if(pages&&pages[0]){ try{ frames=_animToFrames(pages[0].anim); }catch(_){ frames=null; } }'),'여러 페이지면 1페이지 장면(패턴북만이 아니다)');
