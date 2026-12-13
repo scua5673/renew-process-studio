@@ -90,7 +90,7 @@ test('the map: one cell per sub-phase, untagged sequences wait in «rest»',()=>
 test('copies carry the place — duplicating or importing a sequence keeps its phase and tag',()=>{
   const out=plain(B.bkSeqsFromBoard({name:'원본',pages:[seq('p1',{mo:'do',ph:'std_do_1',grp:'수비 조직',call:'올려'}),seq('p2')]}));
   assert.deepEqual(out.map(q=>[q.name,q.mo,q.ph,q.grp,q.call]),[['p1','do','std_do_1','수비 조직','올려'],['p2',undefined,undefined,undefined,undefined]]);
-  assert.match(src,/\["grp","when","call","mo","ph"\]\.forEach\(function\(k\)\{ if\(typeof src\[k\]==="string"&&src\[k\]\)_cp\[k\]=src\[k\]; \}\);/,'dup()');
+  assert.match(src,/\["grp","when","call","mo","ph","lookG"\]\.forEach\(function\(k\)\{ if\(typeof src\[k\]==="string"&&src\[k\]\)_cp\[k\]=src\[k\]; \}\);/,'dup() — 3.440 설정 묶음(lookG)도 원본 것');
   assert.match(src,/p&&p\.call\|\|"",p&&p\.mo\|\|"",p&&p\.ph\|\|""\]\.join\("~"\)/,'the «변경 있음» fingerprint sees the place');
 });
 
