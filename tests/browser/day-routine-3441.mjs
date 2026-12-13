@@ -39,6 +39,8 @@ try{
   await frame.locator('#psrtPaste textarea').fill('시간\t일정\t비고\n18:30\t가상 저녁식사\t\n21:30\t각 방 점호 / 청소 시작\t폰 제출\n');
   await frame.locator('#psrtEditor [data-psrt-e="pasteok"]').click();
   assert.equal(await frame.locator('#psrtRows .psrt-er').count(),4,'pasted rows join the written rows, header dropped');
+  assert.deepEqual(await frame.locator('#psrtRows .psrt-er').first().locator('select.psrt-in-g option').allTextContents(),['전체','A팀','B팀'],'the audience choices are the team groups');
+  await frame.locator('#psrtRows .psrt-er').nth(2).locator('select.psrt-in-g').selectOption('B팀');
   await frame.locator('#psrtEditor [data-psrt-e="save"]').click();
   await frame.waitForSelector('#psrtEditor',{state:'detached'});
   report.stage='saved';
@@ -46,6 +48,8 @@ try{
   assert.equal(saved.items.length,1,'the notice list is untouched');
   assert.deepEqual(saved.routine.days[today].map(r=>r.t),['06:40','18:30','21:30','22:30']);
   assert.equal(saved.routine.days[today][2].n,'폰 제출');
+  assert.equal(saved.routine.days[today][2].g,'B팀');assert.equal(saved.routine.days[today][2].gk,'B팀');
+  assert.equal(await frame.locator('#ckHome .psrt-rows .psrt-g').innerText(),'B팀','the chip shows on the card');
   assert.equal(await frame.locator('#ckHome .psrt-rows li').count(),card.rows.length+2,'the card redraws with the new rows');
   assert.equal(await frame.locator('#ckNotice .ntc-ls li').count(),1,'the notice strip still shows its item');
   await page.waitForFunction(()=>window.PSSync&&!PSSync.pending().count,null,{timeout:30000});

@@ -889,7 +889,10 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "이 줄 지우기": "Delete this row",
 "하루 일과 동기화 요청 실패": "Couldn't request day plan sync",
 "하루 일과 읽기 실패": "Couldn't read the day plan",
-"하루 일과 모양 넣기 실패": "Couldn't add day plan styles"
+"하루 일과 모양 넣기 실패": "Couldn't add day plan styles",
+"대상": "For",
+"전체": "Everyone",
+"일과 대상 목록": "Day plan audience list"
 },{
 "내일 {} · {}": "Tomorrow {} · {}",
 "하루 일과 · {}": "Day plan · {}",

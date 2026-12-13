@@ -64,6 +64,20 @@ test('3.441 the card escapes text, shows nothing to players when the week is emp
   assert.ok(!html.includes('psrt-foot'),'an OFF tomorrow is not announced as a next item');
 });
 
+test('3.441 a row with a group or year chip reaches only that audience; coaches and ungrouped players see all',()=>{
+  const day='2026-12-18';
+  const {R}=load({[KEY]:JSON.stringify({items:[],routine:{days:{[day]:[{t:'14:00',w:'숙소 소집'},{t:'14:30',w:'워크숍 출발',g:'2학년',gk:'y:2'},{t:'15:30',w:'피지컬 훈련',g:'B팀',gk:'B팀'}]}}})});
+  const ws=a=>R.rowsOf(day,a).map(r=>r.w);
+  assert.deepEqual(ws(),['숙소 소집','워크숍 출발','피지컬 훈련']);
+  assert.deepEqual(ws([]),['숙소 소집','워크숍 출발','피지컬 훈련']);
+  assert.deepEqual(ws(['A팀','y:2','2학년']),['숙소 소집','워크숍 출발']);
+  assert.deepEqual(ws(['B팀','y:1','1학년']),['숙소 소집','피지컬 훈련']);
+  assert.deepEqual(ws(['2학년']),['숙소 소집','워크숍 출발'],'a label alone still matches rows written without a key');
+  const html=R.cardHTML({iso:day,today:'2026-12-14',canEdit:false,audience:['A팀','y:1'],derivedOf:()=>[]});
+  assert.ok(html.includes('숙소 소집')&&!html.includes('워크숍 출발')&&!html.includes('피지컬 훈련'));
+  assert.equal(R.cleanRows([{w:'줄',gk:'y:2'}])[0].gk,undefined,'a key without a label is dropped');
+});
+
 test('3.441 the module is loaded by both screens, precached, and the build agrees',()=>{
   const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
   assert.match(read('studio/scout.html'),/<script src="day-routine\.js\?v=3\.\d+"><\/script>/);
