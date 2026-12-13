@@ -52,6 +52,7 @@ suites.identity.push('sched-lib-page-3394');   /* 3.394 — 세션 채우기 «�
 suites.identity.push('sched-vacation-3380');   /* 3.380 — 일정 종류 «휴가»(제보 9f762d66) */
 suites.records.push('train-play-status-3331');   /* 3.331 — 일정 훈련 ▶ 를 닫고 돌아오면 상태 줄이 «기기에 저장 중…»에 머물던 것(보관함 목록으로 떠날 때 초안 영수증 확인) */   /* 3.329 — 일정에 가져온 작전판 줄의 ▶ → 보기 전용 슬라이드쇼(그 페이지부터 · 재생) → 닫으면 일정 · 보관함 · 작업 보드 그대로 */   /* 3.315 — 일정 사본의 그림은 참조만(화면 · 저장 · 새로고침 · 옛 사본 다이어트) */
 suites.board2.push('board-training-edit','meeting-cover','meeting-reserve','meeting-reserve-edit');
+suites.board2.push('board-import-own-look-3440');   /* 3.440 — «보드 가져오기»: 가져온 페이지는 보관함에서 보던 설정 그대로 · 원래 페이지는 그대로 · 묶음 안에서만 함께 바뀜 · 되돌리기 · 저장 뒤에도 */
 suites.board2.push('meeting-slide-transition');   /* 3.256 — 미팅 슬라이드 넘김: 같은 팀 · 번호만 잇기 · 넘기는 중 저장 막기 */
 suites.board2.push('meeting-page-flip-3369');suites.board2.push('meeting-save-3424');   /* 3.369 — 미팅 «페이지 보기» 넘길 때 깜빡임: 틀을 다시 싣지 않고 같은 문서에서 바꾼다 */
 suites.board.push('board-flat-turf-3263');   /* 3.263 — 평면 잔디: 잎결 · 실사 잔디 줄 약 4m · 가로 · 세로 · 운동장 카드마다(board2 웹킷은 20분 한도에 닿아 board 로) */

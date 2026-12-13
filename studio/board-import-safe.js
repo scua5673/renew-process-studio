@@ -11,7 +11,9 @@
    보관함 그 자료의 1페이지 장면이 덮였다(장면 [6,16,14,29] → [29,16,14,29]). 저장은 board.html 이 1페이지 장면으로 고쳤고,
    이미 저장된 자료는 가져오는 동안만 목록(libGet)을 감싸 d.pages[0].anim 으로 바꿔 보인다(보관함은 그대로).
    3.142 — 일반 편집에서 여러 페이지 작전판을 고르면 첫 페이지만 올리지 않고 저장된 pages 전체를 애니메이션과 함께 새 페이지들로 복사한다.
-   첨부 판(ps-capturing)과 한 페이지 작전판은 기존 동작을 유지한다. */
+   첨부 판(ps-capturing)과 한 페이지 작전판은 기존 동작을 유지한다.
+   3.440 — 가져온 페이지는 보관함에서 보던 보드 설정(토큰 크기 · 모양 · 표시) 그대로다 — 여러 페이지는 여기서 PSLookGroup.own 으로 묶음 표식을 달고,
+   한 페이지는 board.html openBoardImport 가 PSLookGroup.load 로 올린다. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
@@ -93,7 +95,10 @@
           var pages = importPages(item), append = win.__psPages && win.__psPages.book && win.__psPages.book.append;
           if (pages && typeof append === 'function') {
             var added = 0;
-            try { added = append(pages) || 0; } catch (_) { added = 0; }
+            // 3.440 — 가져온 페이지들은 그 자료의 보드 설정 그대로(새 «설정 묶음» — board-look-group.js). 지금 있던 페이지는 그대로다
+            var LG = win.PSLookGroup, mine = pages;
+            try { if (LG && typeof LG.own === 'function') mine = LG.own(win.__psPages.pg(), pages); } catch (_) { mine = pages; }
+            try { added = append(mine) || 0; } catch (_) { added = 0; }
             if (added > 0) {
               try { ov.remove(); } catch (_) {}
               say('«' + name + '» ' + added + '페이지를 가져왔습니다 · 보관함 원본은 그대로입니다');
