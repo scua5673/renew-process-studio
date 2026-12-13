@@ -78,5 +78,5 @@ test('배선 — 보관함(개인 판)에서만 서고 같은 model · save · r
   assert.match(js,/scope=personal\(\?:&\|\$\)\/\.test\(w\.location\.search\|\|''\)\)return;/,'팀 판에는 서지 않는다');
   assert.ok(!/localStorage|psSaveShared|catch\(_\)\{\}/.test(js),'제 저장 길 · 빈 catch 없음');
   assert.ok(sw.includes("'/studio/gamemodel-sheet.js'"));
-  assert.ok(R('tests/browser/run-critical.mjs').includes("suites.entry.push('gamemodel-sheet-3368')"));
+  assert.ok(R('tests/browser/run-critical.mjs').includes("suites.idp.push('gamemodel-sheet-3368')"));
 });

@@ -453,7 +453,8 @@ Claude 가 이 저장소에서 일할 때 먼저 읽는 파일이다. 배운 규
 
 ## 시험
 - 단위: `npm test`(`tests/*.test.cjs`, 3.096 기준 3,837개).
-- 브라우저(이 컨테이너): `PS_PLAYWRIGHT_MODULE=/opt/node22/lib/node_modules/playwright PS_BROWSER_ENGINE=chromium PS_CHROME_PATH=/opt/pw-browsers/chromium-1194/chrome-linux/chrome node tests/browser/<이름>.mjs`. 묶음 목록은 `tests/browser/run-critical.mjs`.
+- 브라우저(이 컨테이너): `PS_PLAYWRIGHT_MODULE=/opt/node22/lib/node_modules/playwright PS_BROWSER_ENGINE=chromium PS_CHROME_PATH=/opt/pw-browsers/chromium node tests/browser/<이름>.mjs`(12/13 — 판 폴더 `chromium-1194` 는 이제 없다. 이 링크는 이미지가 바뀌어도 그대로다). 묶음 목록은 `tests/browser/run-critical.mjs`.
+- 12/13(판 그대로 — 시험만) — 새 브라우저 시험은 `run-critical.mjs` 의 «묶음을 고르는 줄»(`const group=`) **위**에 `suites.<묶음>.push('…')` 로 더한다. 파일 맨 끝에 붙이면 실행 반복문이 끝난 뒤라 오류도 없이 한 번도 돌지 않는다 — `gamemodel-sheet-3368` 이 3.368(11/23)부터 그랬고(entry → idp 로 올림), 파일만 있고 묶음에 없던 `board-style-full-state`(11/8)도 같이 찾아 boardperf 에 넣었다. «이름이 파일 글에 있나»만 보는 시험은 이것을 못 잡는다. `tests/browser-suites.test.cjs` 가 지킨다: 고른 뒤 suites 를 고치는 줄 · 어느 묶음에도 없는 파일 · 파일 없는 이름 · 두 번 적힌 이름 · CI matrix 에 없는 묶음. 일부러 뺀 도구(`dock-white` · `first-work` · `self-use-crawl`)는 그 시험의 `NOT_GATED` 에 까닭과 함께.
 - 여기서는 WebKit 이 없다(`PS_SIZE=ipad` 는 WebKit 을 띄워 실패). `anim-all-pages` · `anim-export-fit` 은 영상 녹화 때문에 손대지 않은 코드에서도 여기서 실패한다 — CI 가 판단한다.
 - CI 는 Chromium · WebKit 둘 다 돈다. 느린 WebKit 에서 «다음 프레임» 을 기다리는 시험은 `waitForFunction` 으로 기다린다(3.084 shaper-ball).
 - 헤드리스 크로미움은 iframe 안 `a.download` 내려받기 이름을 «download»로만 알린다(3.115) — 이름은 `HTMLAnchorElement.prototype.click` 을 감싸 `this.download` 로 본다. 받은 PDF 는 `pdftoppm -png` 로 그림을 볼 수 있다.

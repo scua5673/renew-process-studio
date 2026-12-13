@@ -115,6 +115,7 @@ suites.identity.push('sched-safe-actions');   /* 세션 × 되돌리기 알림 �
 suites.entry.push('phone-drill-blank');   /* 폰 보기 전용: 장면이 있는 가로 작전판이 빈 화면(숨은 장면 줄 몫으로 판 높이 0) — 보관함 보기 · 전체화면 · 팀 오늘의 훈련 보기, 360 · 390 · 430 */
 suites.boardperf.push('xss-synced-docs-team');   /* 3.272 — 명단 · 경기 · 게임모델 · 일정 사전 · 공지 · 팀원 이름 · 코치→선수 문서(코치로 한 번 · 선수로 한 번, 크로미움 약 160초) */
 suites.boardperf.push('depth-panel-reorder-3273');   /* 3.273 — «선택한 포지션» 목록에서 끌어 순서 · 이름을 누르면 프로필 바로 */
+suites.boardperf.push('board-style-full-state');   /* 11/8 «내 스타일»에 방향 · 지금 판 배치까지 저장 — 되살리기 · 되돌리기 · 옛 스타일 그대로. 12/13: 파일만 있고 어느 묶음에도 없어 한 번도 돌지 않았다(tests/browser-suites.test.cjs 가 찾음) · 웹킷 board 는 14~18분이라 10~13분인 boardperf 로 */
 suites.entry.push('oauth-callback-gate');   /* 3.272 — 남이 만든 #access_token 링크로는 로그인되지 않는다 · 단추로 시작한 로그인 · 초대 링크 · 다른 창 콜백 · 관리자 화면은 그대로 */
 suites.entry.push('logout-direct-pages');   /* 3.272 — 로그아웃한 기기에서 팀 화면을 주소로 바로 열어도 자료를 그리지 않는다(data-lock-guard.js) */
 suites.identity.push('roster-depth-delete-3426');
@@ -135,6 +136,7 @@ suites.identity.push('roster-quick-edit-3339');   /* 3.339 — 선수단 «명�
 suites.idp.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
 suites.idp.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
 suites.idp.push('community-profiles-3425');   /* 커뮤니티 «프로필» 칸: 목록 · 한 장 · 올리기 · 내리기 — 3.429: 웹킷 entry 가 이미 19.5~19.8분(한도 20분)이라 이 줄과 위 셋(profile-app · community-files · community-manager, 약 100초)을 웹킷 9분대인 idp 로 옮김 */
+suites.idp.push('gamemodel-sheet-3368');   /* 3.368 — 보관함 게임모델 «한 장에서 고르기»: 고르기 · 직접 쓰기 · 다시 고르기 · 자세히 · 세 폭 · 팀 판 그대로 — 12/13: 이 줄이 파일 맨 끝(실행 반복문 아래)에 붙어 있어 3.368 부터 한 번도 돌지 않았다. 위로 올리며 entry → idp(웹킷 entry 14~17분 · idp 10~14분, 한도 20분). 새 줄은 «묶음을 고르는 줄»(const group=) 위에 — tests/browser-suites.test.cjs 가 지킨다 */
 suites.identity.push('vault-folder-share-owner-3433');   /* 3.433 — 제보 ecd9258e: 남이 만든 폴더의 ☁ 공유는 알림만(폴더 정보 그대로) · 내 폴더 · 옛 폴더는 예전처럼 */
 suites.entry.push('vault-multi-3404');   /* 3.404 — 보관함: ⌘/Ctrl · Shift 로 여러 개 고르기 → 끌어서 폴더로 함께 · 마우스 바로 끌기 · 두 번 눌러 제목 변경 · 로빙 패스 단축키 */
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
@@ -162,4 +164,3 @@ for(const engine of engines){
 fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
 fs.writeFileSync(path.join(root,'test-results',`critical-${group}-${engines.join('-')}.json`),JSON.stringify(results,null,2));
 if(results.some(r=>!r.passed))process.exitCode=1;
-suites.entry.push('gamemodel-sheet-3368');   /* 3.368 — 보관함 게임모델 «한 장에서 고르기»: 고르기 · 직접 쓰기 · 다시 고르기 · 자세히 · 세 폭 · 팀 판 그대로 */
