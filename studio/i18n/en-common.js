@@ -856,3 +856,43 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "연 뒤에 {}이(가) 이 훈련을 고쳤습니다": "{} edited this training after you opened it",
 "«{}»{} · 저장하면 블록마다 합칩니다 — 같은 블록은 두 판 모두 남습니다": "«{}»{} · saving merges block by block — if both edited the same block, both versions stay"
 });
+/* 3.441 — 하루 일과(day-routine.js) */
+(function(w,D,T,C){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
+for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
+})(window,{
+"하루 일과 저장 실패": "Couldn't save the day plan",
+"주 전체 접기": "Hide week",
+"주 전체": "Whole week",
+"일과 고치기": "Edit day plan",
+"일과 적기": "Add day plan",
+"이날 일과가 비어 있습니다.": "No day plan for this day yet.",
+"이날 적힌 일과가 없습니다.": "Nothing is planned for this day.",
+"일정 — 예: 운동장 소집": "Item — e.g. Meet at the pitch",
+"팀 일정에서": "From team schedule",
+"비고": "Note",
+"시각": "Time",
+"틀 지우기": "Delete template",
+"＋ 지금 일과를 틀로 저장": "＋ Save this plan as a template",
+"하루 일과 고치기": "Edit day plan",
+"노션 표를 복사해 붙여 넣습니다 — 시간 · 일정 · 비고": "Paste a table copied from Notion — time · item · note",
+"＋ 줄 추가": "＋ Add row",
+"표 붙여넣기": "Paste table",
+"줄로 넣기": "Add as rows",
+"훈련 · 경기 줄은 팀 일정에서 옵니다. 시각은 일정에서 고칩니다.": "Training and match rows come from the team schedule. Change their times in Schedule.",
+"같은 일과를 이 주의 다른 날에도 넣기": "Also use this plan on other days this week",
+"틀 이름 — 예: 훈련일(오후)": "Template name — e.g. Training day (afternoon)",
+"저장하지 못했습니다. 기기 저장 공간을 확인해 주세요.": "Couldn't save. Please check this device's storage space.",
+"하루 일과 그리기 실패": "Couldn't draw the day plan",
+"하루 일과 붙이기 실패": "Couldn't attach the day plan",
+"이 줄 지우기": "Delete this row",
+"하루 일과 동기화 요청 실패": "Couldn't request day plan sync",
+"하루 일과 읽기 실패": "Couldn't read the day plan",
+"하루 일과 모양 넣기 실패": "Couldn't add day plan styles"
+},{
+"내일 {} · {}": "Tomorrow {} · {}",
+"하루 일과 · {}": "Day plan · {}",
+"지금 적힌 줄을 «{}» 틀로 바꿀까요?": "Replace the current rows with the «{}» template?",
+"«{}» 틀을 지울까요?": "Delete the «{}» template?"
+},{});
