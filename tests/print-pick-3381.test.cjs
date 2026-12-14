@@ -18,8 +18,8 @@ function specCtx(){
 function sheetCtx(){
   const c=vm.createContext({Math,Array,String,JSON,esc,session:{drills:[]},
     focusOf:()=>({c:'#123456',label:'공격'}),inkifySVG:s=>s,printThumb:()=>'<svg/>',drillScenesAll:d=>[d],fsxHeadcount:()=>'',fsxRoster:()=>'',
-    BLANK_PITCH:'<svg/>',_legacyMethodText:()=>'',printDocHTML:(t,o,b)=>b,FIELD_SHEET_CSS:'',drillTotalMin:d=>(+d.minutes||0)*((+d.sets>0?+d.sets:1))});
-  vm.runInContext(part('function buildFieldSheetDoc(','function printFieldSheet('),c);return c;
+    BLANK_PITCH:'<svg/>',sectionsOf:()=>[['method','훈련 방법'],['coaching','코칭 포인트'],['prog','발전'],['custom','추가 주제']],_legacyMethodText:d=>d.method||d.setup||'',printDocHTML:(t,o,b)=>b,FIELD_SHEET_CSS:'',drillTotalMin:d=>(+d.minutes||0)*((+d.sets>0?+d.sets:1))});
+  vm.runInContext(part('function fsxPrintSections(','function printFieldSheet('),c);return c;
 }
 const nos=html=>Array.from(html.matchAll(/class="fsx-no">([^<]*)</g),m=>m[1]);
 
@@ -134,4 +134,14 @@ test('④ board.html 배선 — 미리보기 틀에 넣는 세 곳(열기 · 갱
   /* 갱신 구간은 모듈 없이도 돈다(meeting-pdf 시험이 이 구간만 잘라 돌린다) */
   const frame={classList:{toggle(){}},srcdoc:''},c=vm.createContext({$:()=>frame,_ppbOpts:{},_ppbRebuild:()=>'DOC'});
   vm.runInContext(refresh,c);c._ppbRefresh();assert.equal(frame.srcdoc,'DOC');
+});
+
+test('훈련별 PDF 항목 — 첫 훈련 두 항목, 둘째 발전·추가 주제는 4·3·2·1개 배치 모두 출력',()=>{
+ const c=sheetCtx(),drills=[{name:'첫 훈련',method:'첫 방법',coaching:'첫 코칭'},{name:'둘째 훈련',method:'둘 방법',coaching:'둘 코칭',prog:'둘 발전 내용',custom:'사용자 추가 내용'}];
+ for(const perPage of [4,3,2,1]){
+  const html=c.buildFieldSheetDoc({drills},{perPage});
+  for(const value of ['첫 방법','첫 코칭','둘 방법','둘 코칭','둘 발전 내용','사용자 추가 내용'])assert.ok(html.includes(value),perPage+'개 배치: '+value);
+  assert.equal(html.split('둘 발전 내용').length-1,1,'발전은 둘째에만 출력');
+  assert.equal(html.split('추가 주제').length-1,1,'비어 있는 첫 훈련의 추가 주제는 출력하지 않음');
+ }
 });

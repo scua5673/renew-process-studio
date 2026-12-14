@@ -827,7 +827,7 @@ html.ps-page-scout #homeView .team-session .team-home-empty{display:flex!importa
     grid-template-columns:none!important;align-items:stretch!important;
     border-right:1px solid var(--line,#E3E6EA)!important;border-bottom:0!important;
     border-radius:16px 0 0 16px!important;padding:10px 8px!important;
-    max-height:none!important;overflow:auto!important;width:auto!important;
+    max-height:calc(100dvh - 76px)!important;min-height:0!important;overflow:auto!important;width:auto!important;
   }
   html.ps-page-board #drillFiles .vx-tree .vx-nav,
   html.ps-page-board #drillFiles .vx-tree .vx-folder-list,
