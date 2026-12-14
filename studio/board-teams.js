@@ -5,7 +5,7 @@
      안 쓰는 알약은 숨기지 않고 떼어 둔다 — 떠 있는 도크의 `#benchCat .tpill{display:flex!important}` 가 hidden 을 이긴다. 본문은 알약 열을 한 번만 잡으므로(pills)
      추가 알약은 본문보다 먼저(이 스크립트가 읽힐 때) 만들어 두고, DOMContentLoaded 에 안 쓰는 것을 뗀다.
    · 오른쪽 팀(기본 방향 · 불러오기 구석)은 짝수 번호 — 팀 2 · 4 가 원래 그랬다. */
-/* global state, anim */
+/* global state, anim, animActive, animPlaying, sel:writable, multiSel:writable */
 (function(root,factory){
   var api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -98,7 +98,55 @@
     addBtn.addEventListener('click',function(e){e.stopPropagation();reveal();});
     var wrapped=function(){var r=orig.apply(this,arguments);try{refresh();}catch(_){}return r;};wrapped.__psTeams=true;win.syncTeamDots=wrapped;
     refresh();label();
+    doc.addEventListener('click',function(){win.setTimeout(clearRow,0);},true);clearRow();
     return true;
+  }
+  /* ══ 3.446 — 팀 지우기(제보 f7a119d2 «한쪽 팀 전체 삭제»): 보드 설정 › 배치 › 지우기·초기화 의 «필드 비우기» 아래 줄 — 판에 놓인 팀마다 칩 하나.
+     이 장면과 뒤 장면에서 그 팀 선수를 지운다(앞 장면은 그대로 · 3.282 그림 지우기와 같은 방향). 되돌리기 한 번(기록이 장면까지 담는다 — 그래서 장면 객체를 고쳐 쓰지 않고 바꿔 끼운다). */
+  function teamsOn(players){var n={};if(Array.isArray(players))players.forEach(function(p){if(p&&has(p.team))n[p.team]=(n[p.team]||0)+1;});return KEYS.filter(function(k){return n[k];}).map(function(k){return [k,n[k]];});}
+  function dropTeam(frames,index,k){
+    var out={frames:frames.slice(),changed:0,last:index};
+    for(var i=index+1;i<frames.length;i++){var f=frames[i],ps=f&&f.snap&&f.snap.players;if(!Array.isArray(ps))continue;
+      var keep=ps.filter(function(p){return !(p&&p.team===k);});if(keep.length===ps.length)continue;
+      out.changed+=ps.length-keep.length;out.last=i;out.frames[i]=Object.assign({},f,{snap:Object.assign({},f.snap,{players:keep})});delete out.frames[i].thumb;}
+    return out;
+  }
+  var clearSig=null,clearErr=null;
+  function call(fn){try{if(W&&typeof W[fn]==='function')return W[fn].apply(W,[].slice.call(arguments,1));}catch(e){clearErr=e;}}
+  function activeScene(){try{return typeof animActive!=='undefined'?animActive:-1;}catch(e){clearErr=e;return -1;}}
+  function busy(){var p=false;try{p=typeof animPlaying!=='undefined'&&!!animPlaying;}catch(e){clearErr=e;}return p||!!call('psPhoneBoardReadOnly')||!!call('communityBoardReadOnly');}
+  function later(){var an=boardAnim(),k=activeScene();return !!(an&&Array.isArray(an.frames)&&k>=0&&k<an.frames.length-1);}
+  function removeTeam(k){
+    var st=boardState();if(!st||!has(k)||!Array.isArray(st.players)||busy())return 0;
+    var keep=st.players.filter(function(p){return !(p&&p.team===k);}),n=st.players.length-keep.length;if(!n)return 0;
+    call('pushUndo');st.players=keep;
+    try{sel=null;multiSel=[];}catch(e){clearErr=e;}
+    var an=boardAnim(),at=activeScene(),last=-1;
+    if(later()){var plan=dropTeam(an.frames,at,k);if(plan.changed){an.frames=plan.frames;last=plan.last;}}
+    call('renderTokens');call('updateDelUI');call('autoSaveAnimFrame');call('renderAnimFrames');call('renderOnion');call('boardSaveLive');
+    var HEAD='지웠습니다 · ';
+    call('toast',HEAD+name(k)+' '+n+'명'+(last>at?' · 장면 '+(last+1)+'까지':''));
+    clearRow();return n;
+  }
+  function askRemove(k){
+    var st=boardState(),n=teamsOn(st&&st.players).filter(function(x){return x[0]===k;}).map(function(x){return x[1];})[0]|0;if(!n||busy())return;
+    var ASK='팀 지우기 — ',msg=ASK+name(k)+' · '+n+'명\n'+(later()?'이 장면과 뒤 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다':'이 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다');
+    if(W&&typeof W.psConfirm==='function')W.psConfirm(msg,function(){removeTeam(k);},null,{ok:'지우기',danger:true});else removeTeam(k);
+  }
+  function clearRow(){
+    if(!doc)return null;
+    var btn=doc.getElementById('clearPlayersBtn'),base=btn&&btn.closest&&btn.closest('.menurow');if(!base||!base.parentNode)return null;
+    var row=doc.getElementById('teamClearRow');
+    if(!row){row=doc.createElement('div');row.className='menurow';row.id='teamClearRow';row.style.cssText='flex-wrap:wrap;gap:6px;align-items:center';clearSig=null;
+      row.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-team-clear]');if(b){e.stopPropagation();askRemove(b.getAttribute('data-team-clear'));}});}
+    if(row.previousSibling!==base)base.parentNode.insertBefore(row,base.nextSibling);
+    var st=boardState(),on=teamsOn(st&&st.players),sig=on.join('|');
+    if(sig!==clearSig){clearSig=sig;row.textContent='';row.style.display=on.length?'':'none';
+      if(on.length){var lb=doc.createElement('span');lb.className='menulbl';lb.textContent='팀 지우기';row.appendChild(lb);}
+      on.forEach(function(x){var b=doc.createElement('button');b.type='button';b.className='btn ghost danger';b.setAttribute('data-team-clear',x[0]);b.style.cssText='flex:0 0 auto;justify-content:center;gap:6px';
+        var dot=doc.createElement('i');dot.style.cssText='width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgba(127,127,127,.5);background:'+COL[x[0]];
+        var t=doc.createElement('span');t.textContent=name(x[0]);b.appendChild(dot);b.appendChild(t);b.setAttribute('aria-label','팀 지우기 '+NO[x[0]]);b.title='이 장면과 뒤 장면에서 이 팀 선수를 지웁니다';row.appendChild(b);});}
+    return row;
   }
   function install(win){
     if(!win||!win.document)return;W=win;doc=win.document;
@@ -106,5 +154,5 @@
     doc.addEventListener('DOMContentLoaded',function(){try{mount(win);}catch(_){}});
   }
   return {BASE:BASE,MAX:MAX,KEYS:KEYS,NO:NO,COL:COL,GK:GK,TXT:TXT,has:has,no:no,name:name,right:right,fill:fill,benchFrom:benchFrom,used:used,countOf:countOf,
-    count:count,shown:shown,refresh:refresh,reveal:reveal,mount:mount,install:install};
+    count:count,shown:shown,refresh:refresh,reveal:reveal,mount:mount,install:install,teamsOn:teamsOn,dropTeam:dropTeam,removeTeam:removeTeam,clearRow:clearRow};
 });

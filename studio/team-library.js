@@ -35,7 +35,22 @@ function create(w){
   if(w.navigator&&w.navigator.locks&&w.navigator.locks.request)return w.navigator.locks.request('ps-team-library-write-v1',commit);
   return commit();
  }
- return {read:read,save:save,owner:function(){return owner(w);}};
+ /* 3.446 — 저장한 팀 하나 지우기(제보 f7a119d2). 저장과 같은 문: 주인 · 연 뒤 바뀌지 않음(base) · 기기 저장 확인. 이미 없으면 그대로 끝. 다른 팀은 글자 그대로 */
+ async function remove(id,base,seal){
+  async function commit(){
+   guard(seal);var a=await read(seal);guard(seal);var current=a.find(function(t){return t.id===id;});
+   if(!current)return false;
+   if(JSON.stringify(current)!==base)throw Error('다른 화면에서 이 팀이 변경됐습니다. 팀을 다시 선택한 뒤 삭제해 주세요.');
+   var raw=JSON.stringify(a.filter(function(t){return t.id!==id;}));guard(seal);
+   if(!w.psSaveSharedAsync||!w.PSStorage||!w.PSStorage.sharedVerified)throw Error('저장 확인 기능을 준비하지 못했습니다.');
+   await w.psSaveSharedAsync(KEY,raw);guard(seal);await w.PSStorage.sharedVerified(KEY,raw);guard(seal);
+   if(w.localStorage.getItem(KEY)!==raw)throw Error('삭제 중 명단이 변경됐습니다. 다시 시도해 주세요.');
+   pending=null;return true;
+  }
+  if(w.navigator&&w.navigator.locks&&w.navigator.locks.request)return w.navigator.locks.request('ps-team-library-write-v1',commit);
+  return commit();
+ }
+ return {read:read,save:save,remove:remove,owner:function(){return owner(w);}};
 }
 return {key:KEY,parse:parse,create:create};
 });
