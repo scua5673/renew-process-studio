@@ -7,19 +7,22 @@
    서버 표가 없으면(404) «준비하고 있습니다». */
 (function(root,factory){
   'use strict';
-  var api=factory();
+  var api=factory(root&&root.PSProfileCareer||(typeof require==='function'?require('./profile-career.js'):null));
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root)root.PSCommunityProfiles=api;
   /* ?pf= 로 열리면 «프로필» 칸부터(첫 칸은 community.html 이 이 값으로 정한다) */
   if(root&&/[?&]pf=[0-9a-f-]{36}/.test(String(root.location&&root.location.search||'')))try{root.localStorage.setItem('ps_comm_tab_v1','profiles');}catch(e){api.bootDiag=e;}
-})(typeof window!=='undefined'?window:null,function(){
+})(typeof window!=='undefined'?window:null,function(C){
   'use strict';
+  /* 3.440 — 경력 칸(profile-career.js): body 의 coachJobs · playJobs · teams 줄. 목록은 body 없이 받으므로 그 줄과 자격증 첫 줄만 따로(jc · jp · jt · lic) —
+     카드 한 줄 «지도 경력 7년 10개월 · 팀 2곳 · AFC B». 처음 올린 지 7일이 안 된 카드에 «새로» · 맨 위로(order). */
   var REGIONS=['서울','경기','인천','강원','충북','충남','대전','세종','전북','전남','광주','경북','경남','대구','울산','부산','제주','해외'];
   var KIND={player:'선수',coach:'코치'};
   /* 올리는 «자세한 내용» 칸 — [프로필 앱의 칸, 이름표, 여러 줄] */
   var BODY={player:[['body','키 · 몸무게'],['strengths','장점',1],['improve','보완할 점',1],['career','경력 · 수상',1],['video','경기 영상']],
     coach:[['license','자격증',1],['coaching','지도 경력',1],['playing','선수 경력',1],['philosophy','지도 철학',1]]};
-  var LIST_COLS='owner,kind,status,name,role,team,want,regions,birth_year,has_contact,created_at,updated_at,expires_at,hidden_at';
+  var LIST_COLS='owner,kind,status,name,role,team,want,regions,birth_year,has_contact,created_at,updated_at,expires_at,hidden_at,jc:body->coachJobs,jp:body->playJobs,jt:body->teams,lic:body->>license';
+  var ALIAS={coachJobs:'jc',playJobs:'jp',teams:'jt'},ALL_W='모두';
   var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   var PERSON='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/></svg>';
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -34,6 +37,7 @@
   function pubFrom(p,o){
     o=o||{};p=p||{};var f=p.f||{},kind=p.kind==='coach'?'coach':'player',show=o.show||{},body={};
     if(show.detail!==false)BODY[kind].forEach(function(d){var v=cut(f[d[0]],600);if(d[0]==='video')v=okUrl(v);if(v)body[d[0]]=v;});
+    if(show.detail!==false&&C){var j=C.readyAll(kind,p.jobs),k;for(k in j)body[k]=j[k];}
     return {kind:kind,status:o.status==='open'?'open':'seek',name:cut(f.name,40),role:cut(kind==='coach'?f.role:f.position,80),team:cut(f.team,80),want:cut(o.want,60),
       regions:regionsOk(o.regions),birth_year:show.year!==false?birthYear(f.birth):null,body:body,photo:show.photo!==false?okPhoto(p.photo):'',
       contact:show.contact===true?cut(f.contact,160):'',consent:o.consent===true};
@@ -48,11 +52,12 @@
     if(!r||typeof r!=='object'||!UUID.test(String(r.owner||''))||(r.kind!=='player'&&r.kind!=='coach'))return null;
     var body={},src=r.body&&typeof r.body==='object'?r.body:{};
     BODY[r.kind].forEach(function(d){var v=src[d[0]];if(typeof v==='string'&&v.trim())body[d[0]]=v.slice(0,1200);});
-    var y=+r.birth_year;
+    var y=+r.birth_year,jobs={},lic=typeof src.license==='string'?src.license:(typeof r.lic==='string'?r.lic:'');
+    if(C)C.groups(r.kind).forEach(function(g){var v=C.ready(src[g.k]!==undefined?src[g.k]:r[ALIAS[g.k]]);if(v.length)jobs[g.k]=v;});
     return {owner:r.owner,kind:r.kind,status:r.status==='open'?'open':'seek',name:cut(r.name,40),role:cut(r.role,80),team:cut(r.team,80),want:cut(r.want,60),
       regions:(Array.isArray(r.regions)?r.regions:[]).filter(function(x){return typeof x==='string';}).map(function(x){return x.slice(0,12);}).slice(0,3),
       birth_year:y>=1940&&y<=2030?y:null,has_contact:r.has_contact===true,created_at:String(r.created_at||''),updated_at:String(r.updated_at||''),expires_at:String(r.expires_at||''),
-      hidden:!!r.hidden_at,body:body,photo:okPhoto(r.photo),full:'body' in r};
+      hidden:!!r.hidden_at,body:body,photo:okPhoto(r.photo),full:'body' in r,jobs:jobs,lic:cut(lic,120)};
   }
   function rowsRead(rows){return (Array.isArray(rows)?rows:[]).map(rowRead).filter(function(r){return r&&r.name;});}
   function live(r,now){var t=Date.parse(r.expires_at);return !r.hidden&&!!t&&t>(now||Date.now());}
@@ -63,15 +68,19 @@
         &&(!q||[r.name,r.role,r.team,r.want].join(' ').toLowerCase().indexOf(q)>=0);
     });
   }
+  /* 처음 올린 지 7일이 안 된 줄을 맨 위로(새것부터) — 나머지는 받은 차례(최근에 고친 순) 그대로 */
+  function isNew(r,now){return !!(C&&C.fresh(r.created_at,now));}
+  function order(rows,now){var a=[],b=[];(rows||[]).forEach(function(r){(isNew(r,now)?a:b).push(r);});a.sort(function(x,y){return Date.parse(y.created_at)-Date.parse(x.created_at);});return a.concat(b);}
   function yearsOf(rows,now){var s={};(rows||[]).forEach(function(r){if(live(r,now)&&r.birth_year)s[r.birth_year]=1;});return Object.keys(s).map(Number).sort(function(a,b){return b-a;});}
   function dayLabel(iso){var t=Date.parse(iso);if(!t)return '';var d=new Date(t+9*36e5);return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';}
   function subLine(r){return [r.role,r.birth_year?r.birth_year+'년생':'',r.team].filter(Boolean).join(' · ');}
   function face(r){return r.photo?'<img class="pp-face" alt="" src="'+esc(r.photo)+'">':'<span class="pp-face pp-noface">'+PERSON+'</span>';}
-  function cardHTML(r){
+  function cardHTML(r,now){
+    var car=C?C.summary(r.kind,r.jobs,r.lic,now):'';
     return '<button type="button" class="pp-card" data-pp-open="'+esc(r.owner)+'"><span class="pp-face pp-noface">'+PERSON+'</span><span class="pp-cb">'
-      +'<span class="pp-tags"><i class="pp-kind">'+KIND[r.kind]+'</i><i class="pp-st'+(r.status==='open'?' open':'')+'">'+esc(statusLabel(r.kind,r.status))+'</i></span>'
+      +'<span class="pp-tags">'+(isNew(r,now)?'<i class="pp-new">새로</i>':'')+'<i class="pp-kind">'+KIND[r.kind]+'</i><i class="pp-st'+(r.status==='open'?' open':'')+'">'+esc(statusLabel(r.kind,r.status))+'</i></span>'
       +'<b>'+esc(r.name)+'</b><span class="pp-sub">'+esc(subLine(r))+'</span>'+(r.want?'<span class="pp-want">'+esc(r.want)+'</span>':'')
-      +'<span class="pp-reg">'+esc(r.regions.join(' · '))+'</span></span></button>';
+      +'<span class="pp-reg">'+esc(r.regions.join(' · '))+'</span>'+(car?'<span class="pp-car">'+esc(car)+'</span>':'')+'</span></button>';
   }
   function chip(attr,val,label,on){return '<button type="button" class="pp-chip" '+attr+'="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+'</button>';}
   function opt(v,label,sel){return '<option value="'+esc(v)+'"'+(String(sel||'')===String(v)?' selected':'')+'>'+esc(label)+'</option>';}
@@ -91,16 +100,22 @@
     var tools='<div class="pp-tools"><div class="pp-row" role="group" aria-label="종류">'+chip('data-pp-kind','all','전체',f.kind==='all')+chip('data-pp-kind','player','선수',f.kind==='player')+chip('data-pp-kind','coach','코치',f.kind==='coach')+'</div>'
       +'<div class="pp-row"><label class="pp-sel"><span>지역</span><select data-pp-region>'+opt('','전체',f.region)+REGIONS.map(function(r){return opt(r,r,f.region);}).join('')+'</select></label>'
       +'<label class="pp-sel"><span>출생 연도</span><select data-pp-year>'+opt('','전체',f.year)+years.map(function(y){return opt(y,y+'년생',f.year);}).join('')+'</select></label></div></div>';
-    var body=shown.length?'<div class="pp-grid">'+shown.map(cardHTML).join('')+'</div>'
+    var body=shown.length?'<div class="pp-grid">'+shown.map(function(r){return cardHTML(r,o.now);}).join('')+'</div>'
       :'<div class="pp-status" role="status"><p>'+(o.any?'조건에 맞는 프로필이 없습니다.':'올라온 프로필이 없습니다. 첫 프로필을 올려 보세요.')+'</p></div>';
     return '<div class="pp">'+stripHTML(o)+'<div class="pp-head"><h2>자리를 찾는 선수 · 코치</h2></div>'+tools+body+'</div>';
   }
   function viewHTML(r,o){
     o=o||{};var secs='';
+    var gOf=function(k,at){return C?C.groups(r.kind).filter(function(g){return g[at]===k;})[0]||null:null;},jobs=r.jobs||{};
+    var ul=function(v){return '<ul>'+lines(v).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';};
+    var head=function(g){var rows=jobs[g.k]||[],t=rows.length>1?C.dur(C.total(rows,o.now)):'';return '<h3>'+esc(g.label)+(t?'<em>'+ALL_W+' '+esc(t)+'</em>':'')+'</h3>';};
     BODY[r.kind].forEach(function(d){
-      var v=r.body[d[0]];if(!v)return;
+      var v=r.body[d[0]],g=gOf(d[0],'text'),gb=gOf(d[0],'before'),tl='';
+      if(g){tl=C.timelineHTML(jobs[g.k],o.now);if(tl||v)secs+='<section class="pp-jobs">'+head(g)+tl+(v?ul(v):'')+'</section>';return;}
+      if(gb){tl=C.timelineHTML(jobs[gb.k],o.now);if(tl)secs+='<section class="pp-jobs">'+head(gb)+tl+'</section>';}
+      if(!v)return;
       if(d[0]==='video'){v=okUrl(v);if(!v)return;}
-      secs+='<section><h3>'+esc(d[1])+'</h3>'+(d[2]?'<ul>'+lines(v).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':'<p>'+esc(v)+'</p>')+'</section>';
+      secs+='<section><h3>'+esc(tl&&d[0]==='career'?'수상 · 대회':d[1])+'</h3>'+(d[2]?ul(v):'<p>'+esc(v)+'</p>')+'</section>';
     });
     var contact=!r.has_contact?'':o.contact?'<div class="pp-contact"><small>연락처</small><p>'+esc(o.contact)+'</p></div>'
       :'<div class="pp-contact"><small>연락처</small><button type="button" class="pp-btn primary" data-pp-contact>연락처 보기</button>'+(o.login?'':'<span>로그인한 사람에게 보입니다</span>')+'</div>';
@@ -137,7 +152,7 @@
     var f={name:r.name,team:r.team};if(r.birth_year)f.birth=r.birth_year+'년생';
     if(r.kind==='coach')f.role=r.role;else f.position=r.role;
     BODY[r.kind].forEach(function(d){if(r.body[d[0]])f[d[0]]=r.body[d[0]];});
-    return {id:'pub',kind:r.kind,photo:r.photo,f:f,updated:0};
+    return {id:'pub',kind:r.kind,photo:r.photo,f:f,updated:0,jobs:r.jobs||{}};
   }
   var CSS=''
     +'html body.pr-profiles #wrap#wrap#wrap .comm-nav{display:none!important}'
@@ -170,6 +185,10 @@
     +'.pp-note{margin:0;font-size:12px;opacity:.7}.pp-submit{justify-content:flex-end}'
     +'.pp-edit{display:flex;flex-direction:column;gap:10px}.pp-edit iframe{width:100%;height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:520px;border:1px solid var(--line,#E3E6EA);border-radius:10px;background:var(--surface,#fff)}'
     +'.pp-edit-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pp-edit-bar span{font-size:12px;opacity:.7}'
+    +'.pp-tags .pp-new{background:var(--accent-soft,rgba(20,33,61,.09));border-color:transparent;font-weight:700}'
+    +'.pp-car{display:block;font-size:12px;border-top:1px solid var(--line,#E3E6EA);margin-top:6px;padding-top:6px;overflow-wrap:anywhere}'
+    +'.pp-view section.pp-jobs h3{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}.pp-view section.pp-jobs h3 em{font-style:normal;font-weight:500}.pp-view section.pp-jobs ul.pc-tl+ul{margin-top:8px}'
+    +(C?C.VIEW_CSS:'')
     +'@media (max-width:640px){.pp-view{padding:14px}.pp-vh .pp-face{width:72px;height:72px}.pp-vt h1{font-size:20px}.pp-strip .pp-row,.pp-submit{width:100%}.pp-strip .pp-btn,.pp-submit .pp-btn{flex:1 1 auto}.pp-tools .pp-row{width:100%}.pp-sel{flex:1 1 0}.pp-sel select{flex:1;min-width:0}}';
 
   function create(options){
@@ -222,7 +241,7 @@
       var r=byOwner(id),s=me();if(!r||r.full)return;
       get('/rest/v1/ps_comm_profiles?select='+LIST_COLS+',body,photo&owner=eq.'+encodeURIComponent(id),s&&s.at).then(function(x){if(!x.ok)throw Error('one');return x.json();}).then(function(x){
         var f=rowsRead(x)[0];if(!f)throw Error('gone');
-        r.body=f.body;r.photo=f.photo;r.full=true;
+        r.body=f.body;r.photo=f.photo;r.jobs=f.jobs;r.lic=f.lic;r.full=true;
       }).catch(function(e){note(e);r.full=true;r.failed=true;}).then(function(){if(active()&&mode==='view'&&sel===id)paint();});
     }
     function paint(){
@@ -239,9 +258,10 @@
         put(viewHTML(r,{login:!!s,own:!!(s&&s.uid===r.owner),contact:contacts[sel]||'',loading:!r.full}));if(count)count.textContent='';return;
       }
       if(mode==='up'){put(formHTML(locals,upSeed));if(count)count.textContent='';return;}
-      var q=options.query?options.query():'',shown=select(rows,{kind:filter.kind,region:filter.region,year:filter.year,q:q},now()),all=select(rows,null,now());
+      var q=options.query?options.query():'',shown=order(select(rows,{kind:filter.kind,region:filter.region,year:filter.year,q:q},now()),now()),all=select(rows,null,now());
+      var fresh=shown.filter(function(r){return isNew(r,now());}).length;
       put(listHTML({filter:filter,shown:shown,any:all.length>0,years:yearsOf(rows,now()),mine:mine,login:!!s,local:locals.length,now:now()}));
-      if(count)count.textContent=all.length?'프로필 '+shown.length+'개':'';
+      if(count)count.textContent=!all.length?'':fresh?'프로필 '+shown.length+'개 · 이번 주 새로 '+fresh:'프로필 '+shown.length+'개';
     }
     function focusTop(){try{var h=host.querySelector('h1,h2');if(h&&mode==='view')h.focus({preventScroll:true});win.scrollTo(0,0);}catch(e){note(e);}}
     function go(m,id){mode=m;sel=id||'';paint();focusTop();}
@@ -348,6 +368,6 @@
       state:function(){return {mode:mode,sel:sel,filter:filter,rows:rows?rows.length:null,mine:mine?{owner:mine.owner,hidden:mine.hidden,live:live(mine,now())}:null,locals:locals.length,busy:busy,error:error,missing:missing,diag:diag?String(diag&&diag.message||diag):''};}
     };
   }
-  return {REGIONS:REGIONS,BODY:BODY,create:create,pubFrom:pubFrom,check:check,rowsRead:rowsRead,live:live,select:select,yearsOf:yearsOf,birthYear:birthYear,statusLabel:statusLabel,dayLabel:dayLabel,
+  return {REGIONS:REGIONS,BODY:BODY,LIST_COLS:LIST_COLS,create:create,pubFrom:pubFrom,check:check,rowsRead:rowsRead,live:live,select:select,order:order,isNew:isNew,yearsOf:yearsOf,birthYear:birthYear,statusLabel:statusLabel,dayLabel:dayLabel,
     cardHTML:cardHTML,listHTML:listHTML,viewHTML:viewHTML,formHTML:formHTML,stripHTML:stripHTML,paperOf:paperOf};
 });

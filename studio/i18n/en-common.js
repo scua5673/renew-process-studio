@@ -856,6 +856,42 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "연 뒤에 {}이(가) 이 훈련을 고쳤습니다": "{} edited this training after you opened it",
 "«{}»{} · 저장하면 블록마다 합칩니다 — 같은 블록은 두 판 모두 남습니다": "«{}»{} · saving merges block by block — if both edited the same block, both versions stay"
 });
+
+/* 3.440 프로필 경력 칸 (profile-career.js · profile-app.js) */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{
+"경력": "Career",
+"수상 · 대회": "Awards · competitions",
+"옮길 줄이 없어요": "Nothing to move",
+"예: OO중학교 축구부": "e.g. OO Middle School",
+"예: RB": "e.g. RB",
+"예: GK 코치": "e.g. GK coach",
+"예: OO FC": "e.g. OO FC",
+"예: 골키퍼": "e.g. Goalkeeper",
+"개월": "months",
+"최근 것부터 · 월은 비워도 됩니다": "Most recent first · the month is optional",
+"예전에 적은 글": "What you wrote before",
+"— 지우지 않고 그대로 둡니다.": "— kept as it is, not deleted.",
+"줄마다 경력으로 옮기기": "Turn each line into a row",
+"연도": "Year",
+"시작 연도": "Start year",
+"시작 월": "Start month",
+"끝 연도": "End year",
+"끝 월": "End month",
+"＋ 경력 더하기": "＋ Add a row",
+"2월": "Feb",
+"3월": "Mar",
+"4월": "Apr",
+"5월": "May",
+"6월": "Jun",
+"7월": "Jul"
+},{
+"경력은 {}줄까지 적을 수 있어요": "You can add up to {} rows",
+"{}줄을 경력으로 옮겼어요 · 빈 칸을 채워 주세요": "Moved {} line(s) into rows · fill in the blanks",
+"팀 {}곳": "{} team(s)"
+});
 /* 3.441 — 하루 일과(day-routine.js) */
 (function(w,D,T,C){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
 for(k in D)(E[k]||(E[k]={})).en=D[k];
