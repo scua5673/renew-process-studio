@@ -20222,6 +20222,7 @@ var okNames=""; if(open){ try{ var PLB={GK:"GK",DEF:"수비",MID:"미드필더",
       }catch(_){} }
   /* 2.571 — 가용 인원이 **맨 왼쪽**(사용자). 세션 카드(hs)는 그 다음에 붙인다. 2.570 의 «이번 주 국면» 패널은 «지금까지» 카드로 합쳤다 */
   /* 2.979 — 세션은 맨 위 큰 칸(오른쪽에 할 일·공지), 그 아래 주간 띠, 그 아래 [가용인원 | 지금까지]. 2.583 의 세 칸 한 줄을 사용자 승인 목업대로 바꿨다 */
+  try{ if(window.PSRoutine)h+=PSRoutine.cardHTML(PSRoutine.scoutOpts()); }catch(e){ console.warn("하루 일과 그리기 실패",e); }   /* 3.441 — 맨 위: 오늘 하루를 시간 순서로 */
   h+='<div class="ck-top'+((_nx||_ntc)?'':' solo')+'">'+hs+((_nx||_ntc)?'<div class="ck-side">'+_nx+_ntc+'</div>':'')+'</div>'+_wkH+'<div class="ck-grid">';
   h+='<div class="pn avail-pn"><div class="hd">가용인원<small>'+ours.length+'명 · 가능 '+(cnt.ok||0)+'</small><button type="button" class="r ps-btn-text" data-ck="avail">전체 보기 →</button></div><div class="bd">'+stReturnDueHTML()
     /* 2.571 — 팀 전체 4칸(가능·재활·부상·불참)은 조 상자 안으로 내려갔다(사용자 "팀별로 완전히 분리"). 총원·가능은 머리줄에 */
@@ -20298,6 +20299,7 @@ var okNames=""; if(open){ try{ var PLB={GK:"GK",DEF:"수비",MID:"미드필더",
   try{ ckWaitMark(host); }catch(_){}   /* 2.981 — 아직 안 온 자료는 뼈대로 */
   try{ if(window.innerWidth<=600){ var _tc=host.querySelector('.wk-c.sel')||host.querySelector('.wk-c.today'); var _sc=_tc&&_tc.parentElement; while(_sc&&_sc!==host&&_sc.scrollWidth<=_sc.clientWidth+1)_sc=_sc.parentElement; if(_tc&&_sc&&_sc!==host){ var _a=_tc.getBoundingClientRect(),_b=_sc.getBoundingClientRect(); _sc.scrollLeft+=(_a.left+_a.width/2)-(_b.left+_b.width/2); } } }catch(_){}   /* 2.570 · 2.895 — 띠만 가로로 가운데(scrollIntoView 는 세로 페이지도 움직였다) */
   try{ ntcBind(host); }catch(e){ console.warn("공지 붙이기 실패",e); }
+  try{ if(window.PSRoutine)PSRoutine.bind(host,PSRoutine.scoutOpts()); }catch(e){ console.warn("하루 일과 붙이기 실패",e); }
   try{ host.querySelectorAll("[data-ck-rp]").forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); plSheetOpen(b.dataset.ckRp); }; }); }catch(_){ }
   host.onclick=function(e){
     var sr=e.target.closest(".sf-row[data-mo]");
@@ -21087,7 +21089,7 @@ function syncPlayerPickerLabel(){
   if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire);
   setTimeout(wire,600);setTimeout(wire,1600);
 })();</script>
-<script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.361"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
+<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.361"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded",scPrepare);
 document.addEventListener("DOMContentLoaded",function(){rosterRecoveryMenu();rosterKeepSave();});

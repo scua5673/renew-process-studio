@@ -6,7 +6,7 @@
 <!-- PROCESS — IDP (선수 개인 성장: 프로필·셀프 평가·개인 훈련) · 설계: IDP-설계.md v1.1 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<script src="storage.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="idp-profile-name.js"></script><script src="team-audience.js"></script>
+<script src="storage.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="idp-profile-name.js"></script><script src="team-audience.js"></script><script src="day-routine.js?v=3.441"></script>
 <script src="idp-evidence.js"></script>
 <script src="idp-recovery.js"></script>
 <script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.416"></script><script src="pdf-export.js"></script><script src="condition-report.js?v=3.416"></script>
@@ -6051,6 +6051,8 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     }
     html+=rRisk();
     if(curL!=='home')html+=rMobileHead();
+    /* 3.441 — 하루 일과(코치가 팀 운영 › 오늘에서 적은 것). 첫 화면 «이번 주» 맨 위 — 사용자 "선수는 IDP 홈 맨 위". 읽기만. 적힌 주가 아니면 자리도 없다 */
+    if(curL==='home'){ try{ if(window.PSRoutine){ PSRoutine.delegate(document,rtIdpOpts); html+=PSRoutine.cardHTML(rtIdpOpts()); } }catch(e){ console.warn('하루 일과 그리기 실패',e); } }
     if(curL==='home')html+=idpWeekly().renderPlayer();
     else if(curL==='match') html+=(function(){ try{ return rMatchTab(); }catch(e){ return '<section class="card"><b>경기를 그리지 못했습니다</b><div style="font-size:12px;color:var(--text-3)">'+esc(String(e&&e.message||e))+'</div></section>'; } })();   /* 2.195 */
     /* ⚠ 2.361 — 여기에 try/catch 가 **반드시** 있어야 한다(사용자 "목표 들어가도 오늘이 나와").
@@ -11513,6 +11515,17 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     }
     return (tr.time?String(tr.time).trim()+' · ':'')+aim+(String(tr.place||'').trim()?(' · '+String(tr.place).trim()):'');   /* 2.908 — 훈련 장소 */
   }
+  /* 3.441 — 하루 일과의 «팀 일정에서 오는 줄». teamScheduleInfo 를 그대로 읽는다(쓰지 않는다) */
+  function rtIdpDerived(isoDay){
+    var info=teamScheduleInfo(teamScheduleDay(new Date(isoDay+'T00:00:00'))); if(!info)return [];
+    if(info.match)return [{src:'m',t:info.match.time,w:'경기 · vs '+info.match.opp}];
+    if(info.off)return [{src:'off',w:'OFF'}];
+    return info.trainings.map(function(tr){ return {src:'tr',t:String(tr.time||'').trim(),w:String(tr.aims||'팀 훈련'),n:String(tr.place||'').trim()}; });
+  }
+  var _rtIdpDay='';   /* «주 전체»에서 고른 날. 비면 오늘 */
+  function rtIdpOpts(){ var t=ymd(new Date()); var g=myGrp(),y=mySchoolYear(),aud=[]; if(g)aud.push(g); if(y){ aud.push('y:'+y); aud.push(PSTeamAudience.yearLabel(y)); }
+    return {iso:_rtIdpDay||t,today:t,derivedOf:rtIdpDerived,canEdit:false,audience:aud,rerender:render,
+    pick:function(k){ _rtIdpDay=(k===t)?'':k; render(); }}; }
   function teamScheduleDayView(dt){
     var info=teamScheduleInfo(teamScheduleDay(dt));if(!info)return null;
     var out=Object.assign({},info.day);
