@@ -587,3 +587,12 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
 })(window,{},
 {"‘{}’는 다른 코치가 만든 폴더예요 — 공유는 만든 코치만 바꿀 수 있습니다":"‘{}’ was made by another coach — only that coach can change its sharing"});
+
+/* 3.446 — 팀 지우기(board-teams.js) */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"팀 지우기":"Clear a team","이 장면과 뒤 장면에서 이 팀 선수를 지웁니다":"Removes this team's players from this scene and the scenes after it","지웠습니다 ·":"Removed ·","이 장면과 뒤 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다":"Removed from this scene and the scenes after it · undo (↶) brings them back","이 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다":"Removed from this scene · undo (↶) brings them back"},
+{"팀 지우기 {}":"Clear team {}","· 장면 {}까지":"· through scene {}","지웠습니다 · {} {}명":"Removed · {} · {} players","지웠습니다 · {} {}명 · 장면 {}까지":"Removed · {} · {} players · through scene {}",
+"팀 지우기 — {} · {}명\n이 장면과 뒤 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다":"Clear a team — {} · {} players\nRemoved from this scene and the scenes after it · undo (↶) brings them back",
+"팀 지우기 — {} · {}명\n이 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다":"Clear a team — {} · {} players\nRemoved from this scene · undo (↶) brings them back"});
