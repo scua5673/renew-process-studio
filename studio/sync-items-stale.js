@@ -61,7 +61,10 @@
     function ready(){var c=context();return !!c&&same(c,loaded)&&d.permission()===loadedPermission;}
     function active(){return records.filter(function(r){return !resolved.has(r.id);});}
     function capturing(){var c=context();return c?(captures.get(JSON.stringify(c))||0):0;}
-    function count(){return context()?Math.max(capturing(),ready()?active().length:1):0;}
+    /* 3.444 — q: «받은 행을 화면에 올려도 되나»를 묻는 쪽(itemsReadAll). 보관이 다 읽혔고 보관 중인 작업이 없으면 보류는 그 선수들만 막는다(mark) —
+       예전엔 보류가 한 건이라도 있으면 다른 코치가 바꾼 모든 선수가 이 기기 화면에 올라오지 않았다(제보 babc20db · 열하루). 모르는 동안(안 읽힘 · 보관 중)은 예전처럼 전부 막는다. */
+    function count(q){if(q&&ready()&&!capturing())return 0;return context()?Math.max(capturing(),ready()?active().length:1):0;}
+    function mark(m){if(ready()&&!capturing())active().forEach(function(r){r.payload.ids.forEach(function(k){m['sq:'+k]=1;});});return m;}
     function fenced(k){
       if(!count())return false;
       if(CARRIERS.indexOf(k)>=0)return true;
@@ -296,7 +299,7 @@
       await load();current();if(!resolved.has(p.id))throw issue('items_stale_archive');
       return {resolved:true};
     }
-    var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,fenced:fenced,hold:hold,keys:keys,state:state,prepare:prepare,resolve:resolve};
+    var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,fenced:fenced,hold:hold,keys:keys,state:state,prepare:prepare,resolve:resolve};
     latest=api;return api;
   }
   return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,held:latestHeld,archived:latestArchived};

@@ -4905,7 +4905,7 @@ function itemsStaleAPI(){
 }
 var _itemsT=null, _itemsPending=null, _itemsWaiters=[], _itemsWriteTail=Promise.resolve(), _itemsFailedJob=null;
 var _itemsWritingN=0,_itemsActiveJobs=[],_itemsObserved=null,_itemsExplicitFailures=[],_itemsPatchFailures=[],_itemsJobSequence=0;
-function itemsWriteBusy(){return !!(_itemsPending||_itemsWritingN||_itemsExplicitFailures.some(itemsWriteRetryable)||_itemsPatchFailures.some(itemsWriteRetryable)||itemsWriteRetryable(_itemsFailedJob)||(typeof itemsStaleAPI==='function'&&itemsStaleAPI().count()));}
+function itemsWriteBusy(q){function r(j){return itemsWriteRetryable(j)&&!(q&&itemsStaleAPI().skip(j));}return !!(_itemsPending||_itemsWritingN||_itemsExplicitFailures.some(r)||_itemsPatchFailures.some(r)||r(_itemsFailedJob)||(typeof itemsStaleAPI==='function'&&itemsStaleAPI().count(q)));}
 function itemsWriteRetryable(job){return !!job&&!(typeof itemsStaleAPI==='function'&&itemsStaleAPI().retired(job))&&(job.patch?job.changedIds.length+job.deletedIds.length>0:(!job.explicit||job.deletedIds.length>0))&&itemsWriteCurrent(job.owner)&&(!job.patch||itemsPatchPermission()===job.permission)&&(!job.reviewContext||histRosterCurrent(job.reviewContext))&&(!job.intent||itemsDeleteCurrent(job.intent));}
 function itemsReviewKeys(){
   var keys={};if(typeof holdList==='function')holdList().forEach(function(x){if(x&&x.kind==='item-delete'&&x.itemKey)keys[x.itemKey]=1;else if(x&&x.kind==='conflict'&&x.k&&x.k.indexOf(ITEMP)===0)keys[x.k]=1;});return keys;
@@ -5399,7 +5399,7 @@ function itemsReadAll(){
       if(!o||typeof o!=='object')return; var id=k.slice(ITEMP.length); if(o._del){ tombs[id]=+o._del||1; return; } if(!o.id)o.id=id; players.push(o); n++;
       if(Object.prototype.hasOwnProperty.call(observed,k)&&m.c[k]===observed[k]&&m.h[k]===hash(v))confirmed[k]=1;
     });
-    return {players:players,tombs:tombs,n:n,rows:rows,held:itemsReviewKeys(),confirmed:confirmed,pending:itemsWriteBusy()};
+    return {players:players,tombs:tombs,n:n,rows:rows,held:itemsStaleAPI().mark(itemsReviewKeys()),confirmed:confirmed,pending:itemsWriteBusy(1)};
   }).catch(function(e){ syncDiagnostic('items-read',e); return null; });
 }
 /* Legacy copies have no workspace identity. Keep them intact and offer an
@@ -5581,7 +5581,7 @@ function kvWrite(k,v,writes,expectedLoc,writeGuard,ownerGuard){
               var mismatch=new Error('storage copies disagree');
               mismatch.psCode='mirror-'+sourceShape(mirror)+'_idb-'+sourceShape(r&&r.value)+'_expected-'+sourceShape(expectedLoc)+'_next-'+sourceShape(v);
               if(k==='cs_vault_folders_v1')try{var ma=JSON.parse(mirror),va=JSON.parse(v);if(Array.isArray(ma)&&Array.isArray(va)){var ea=JSON.parse(expectedLoc);mismatch.psCode+='_extra'+ma.filter(function(x){return va.indexOf(x)<0;}).length;if(Array.isArray(ea))mismatch.psCode+='_removed'+ea.filter(function(x){return ma.indexOf(x)<0;}).length;}}catch(_){}
-              syncDiagnostic('kv-write-source-mismatch',mismatch);
+              _idbLiveAt=0;syncDiagnostic('kv-write-source-mismatch',mismatch);
               ownerStale();if(k==='scout_tool_v1')throw syncIssue('sync_storage','roster_write_stale','선수 자료의 새 편집을 다시 확인해야 합니다');return {stale:true};}}
           try{ rescueStash(k, r&&r.value, v); }catch(_){}
           return Promise.resolve(scheduleDietWrite).then(function(){   /* 3.327 일정 다이어트 뒤에 — 그 사슬은 거부하지 않는다 */

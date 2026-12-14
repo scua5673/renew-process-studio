@@ -93,7 +93,8 @@ try{
  const kept=(await archives()).filter(r=>r.doc.reason==='items-stale-device');assert.equal(kept.length,1);const original=kept[0],payload=JSON.parse(original.doc.localRaw),comparison=JSON.parse(original.doc.remoteRaw);
  assert.equal(payload.authored.vp01,JSON.stringify({...JSON.parse(baseline.item),memo:'SYNTHETIC QUEUED A'}));assert.equal(payload.expected.vp01,baseline.item);assert.equal(comparison.provenance,'device-idb');assert.equal(comparison.values.vp01,queued.otherRaw);assert.deepEqual(payload.intent,queued.receipt);
  assert.equal(await page.evaluate(async()=>{try{await PSItems.flush();return false;}catch(e){return e.psStage==='items_stale_review';}}),true);
- assert.equal(await page.evaluate(async()=>(await PSItems.readAll()).pending),true,'row projection remains blocked while held');
+ /* 3.444 — 일부러 고친 기대: 보류는 그 선수만 막는다(held 표시). 다른 선수의 받은 행은 화면에 올라온다(items-stale-receive-3444). */
+ assert.deepEqual(await page.evaluate(async()=>{const r=await PSItems.readAll();return {pending:r.pending,held:r.held['sq:vp01']||0};}),{pending:false,held:1},'only the held player stays out of the row projection');
  // Mount the actual failed scout retry closure. Its fresh request carries the
  // same durable A sources; the UI choice must settle this cached path as well.
  const mounted=await team.evaluate(receipt=>{const accepted=rosterSaveRows([],{},receipt);return {accepted};},queued.receipt);assert.equal(mounted.accepted,true);
