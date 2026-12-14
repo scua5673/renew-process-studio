@@ -596,3 +596,9 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 {"팀 지우기 {}":"Clear team {}","· 장면 {}까지":"· through scene {}","지웠습니다 · {} {}명":"Removed · {} · {} players","지웠습니다 · {} {}명 · 장면 {}까지":"Removed · {} · {} players · through scene {}",
 "팀 지우기 — {} · {}명\n이 장면과 뒤 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다":"Clear a team — {} · {} players\nRemoved from this scene and the scenes after it · undo (↶) brings them back",
 "팀 지우기 — {} · {}명\n이 장면에서 지웁니다 · 되돌리기(↶)로 살릴 수 있습니다":"Clear a team — {} · {} players\nRemoved from this scene · undo (↶) brings them back"});
+/* 3.446 — 보관함 «팀 등록»의 «이 팀 삭제»(analysis.html · team-library.js) */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
+})(window,{"이 팀 삭제":"Delete this team","삭제하고 확인하는 중…":"Deleting and verifying…","다른 화면에서 이 팀이 변경됐습니다. 팀을 다시 선택한 뒤 삭제해 주세요.":"This team was changed on another screen. Select the team again, then delete it.","삭제 중 명단이 변경됐습니다. 다시 시도해 주세요.":"The roster changed while deleting. Please try again."},
+{"«{}» 팀을 삭제할까요? 저장한 선수 {}명과 이 기기의 선수 사진이 함께 지워집니다. 되돌릴 수 없습니다.":"Delete the team «{}»? Its {} saved players and the player photos on this device are removed too. This can't be undone.","«{}» 팀을 삭제했습니다.":"Deleted the team «{}».","{}팀은 그대로 있습니다.":"{}The team is still there."});
