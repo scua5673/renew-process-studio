@@ -104,8 +104,7 @@ try{
   proof.steps.push({step:'new-input-blocked',...blocked});save('new-input-blocked.json',blocked);
   assert.equal(blocked.flush.ok,false,'보관되지 않은 새 입력은 저장 확인을 막는다');assert.match(blocked.flush.code,/^store_ready\.sync_local_changed:sq:vp01/);
   assert.equal(blocked.pending,true);
-  assert.ok(blocked.pill&&blocked.pill.includes('일부 변경 보관')&&blocked.pill.includes('앱 설정 › 데이터 › 보관된 변경'),'알약은 «일부 변경 보관 — 앱 설정 › 데이터 › 보관된 변경»: '+blocked.pill);
-  assert.ok(!blocked.pill.includes('앱을 닫으면'),blocked.pill);
+  assert.equal(blocked.pill,null,'3.444 — 보관 오류는 빨간 알약을 띄우지 않는다(상태 줄 · «지금 정리» 띠가 말한다): '+blocked.pill);
   for(let n=5;n<=6;n++)await page.evaluate(n=>PSSync.syncNow('items-held-round-'+n),n);
   const two=await poll(async()=>{const k=(await archives()).filter(r=>r.doc.reason==='items-stale-device');return k.length===2?k:false;},'new input archived as its own review');
   const released=await settled();proof.steps.push({step:'new-input-held',...released});

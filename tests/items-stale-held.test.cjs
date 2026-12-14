@@ -132,18 +132,19 @@ function pillHarness(){
   c.window=c;vm.createContext(c);vm.runInContext(source.slice(a,b),c);
   return {c,find,pill:()=>{const el=find('psSaveFailed');if(!el)return null;const t=el.children[0];return t.children.length?t.textContent:t.innerHTML;}};
 }
-test('알약: 선수 행 보관 오류는 «일부 변경 보관 — 앱 설정 › 데이터 › 보관된 변경», 다른 실패는 «저장되지 않았습니다 · 앱을 닫으면 …»',()=>{
+test('알약: 선수 행 보관 오류는 빨간 알약을 띄우지 않는다(3.444), 다른 실패는 «저장되지 않았습니다 · 앱을 닫으면 …»',()=>{
   const h=pillHarness();
   h.c.PSSaveState.fail('team',Object.assign(Error('선수 입력 원문을 보관했습니다'),{psCode:'sync_local_changed',psStage:'items_stale_review'}));
-  const held=h.pill();assert.ok(held,'알약이 뜬다');
-  assert.match(held,/^⚠ 일부 변경 보관/);assert.ok(held.includes(S.paths.held),held);assert.ok(!held.includes('앱을 닫으면'),held);
-  h.c.PSSaveState.ok('team');assert.equal(h.pill(),null,'행이 held 로 끝나면 알약이 내려간다');
+  assert.equal(h.pill(),null,'보관 오류는 알약 없음');assert.equal(h.c.PSSaveState.get('team'),'failed','실패 상태는 그대로');
+  h.c.PSSaveState.ok('team');
   h.c.PSSaveState.fail('team',Object.assign(Error('stale'),{psCode:'sync_local_changed',psStage:'items_write_stale_job'}));
-  assert.match(h.pill(),/^⚠ 일부 변경 보관/);h.c.PSSaveState.ok('team');
+  assert.equal(h.pill(),null);h.c.PSSaveState.ok('team');
   h.c.PSSaveState.fail('schedule',Error('quota'));
   assert.equal(h.pill(),'⚠ <b>저장되지 않았습니다.</b><br>앱을 닫으면 방금 편집이 사라집니다.','다른 실패는 예전 문장(innerHTML)');
-  h.c.PSSaveState.ok('schedule');
-  delete h.c.PSAutosaveStatus;   // autosave-status.js 를 싣지 않은 화면 — 길을 모르면 예전 문장
   h.c.PSSaveState.fail('team',Object.assign(Error('stale'),{psStage:'items_stale_review'}));
-  assert.match(h.pill(),/저장되지 않았습니다/);
+  assert.match(h.pill(),/저장되지 않았습니다/,'이미 뜬 다른 실패의 알약은 그대로');
+  h.c.PSSaveState.ok('schedule');h.c.PSSaveState.ok('team');assert.equal(h.pill(),null);
+  delete h.c.PSAutosaveStatus;   // autosave-status.js 를 싣지 않은 화면에서도 보관 오류는 알약 없음
+  h.c.PSSaveState.fail('team',Object.assign(Error('stale'),{psStage:'items_stale_review'}));
+  assert.equal(h.pill(),null);
 });

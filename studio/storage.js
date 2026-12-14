@@ -1912,27 +1912,24 @@
   /* 3.295 — 선수 행의 옛 입력 실패(sync-items-stale: items_write_stale_job · items_stale_review)는 «앱을 닫으면 사라지는» 편집이 아니다 —
      원문은 기기 묶음(roster-outbox)에 있고 다음 배경 회차가 journal 에 보관해 «보관된 변경»에서 고른다(3.217). 그 길(PATH_HELD)은 autosave-status.js 한 곳에서 읽는다. */
   function heldPath(error){
-    try{
-      if(!error||typeof error!=='object'||!/^items_stale|^items_write_stale/.test(String(error.psStage||'')))return '';
-      var A=window.PSAutosaveStatus||(window.parent&&window.parent!==window&&window.parent.PSAutosaveStatus);
-      return A&&A.paths&&A.paths.held?String(A.paths.held):'';
-    }catch(_){return '';}
+    return !!error&&typeof error==='object'&&/^items_stale|^items_write_stale/.test(String(error.psStage||''));
   }
   function pill(show,error){
     if(!document.body) return;
     var el=document.getElementById('psSaveFailed');
     if(!show){ if(el)try{el.remove();}catch(_){} return; }
+    /* 3.444 — 보관된 선수 입력(held)은 빨간 알약을 띄우지 않는다(사용자 12/14): 같은 말을 아래 상태 줄(«선수 입력 확인이 필요해요 · N건»)과
+       위쪽 «지금 정리» 띠가 이미 한다. 실패 상태(teamSaves · 저장 확인 장벽)는 그대로 — 화면의 알약만 뺀다. */
+    if(heldPath(error))return;
     if(quotaChecking())return;
     if(document.getElementById('psStorageFull')) return;
     if(el) return;
-    var held=heldPath(error);
     el=document.createElement('div'); el.id='psSaveFailed';
     el.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99998;max-width:min(340px,88vw);'
       +'background:#C24A46;color:#fff;font:700 12px/1.45 Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;'
       +'padding:10px 12px;border-radius:11px;box-shadow:0 8px 24px rgba(0,0,0,.28);display:flex;align-items:center;gap:9px;';
     var t=document.createElement('span'); t.style.cssText='flex:1';
-    if(held){t.appendChild(document.createTextNode('⚠ '));var hb=document.createElement('b');hb.textContent='일부 변경 보관';t.appendChild(hb);t.appendChild(document.createElement('br'));t.appendChild(document.createTextNode('선수 변경은 이 기기에 남아 있어요. '+held+'에서 남길 쪽을 고르면 이어서 저장해요.'));}
-    else t.innerHTML='⚠ <b>저장되지 않았습니다.</b><br>앱을 닫으면 방금 편집이 사라집니다.';
+    t.innerHTML='⚠ <b>저장되지 않았습니다.</b><br>앱을 닫으면 방금 편집이 사라집니다.';
     var x=document.createElement('button'); x.type='button'; x.textContent='닫기';
     x.style.cssText='flex:0 0 auto;border:0;background:rgba(255,255,255,.22);color:#fff;font:inherit;padding:5px 9px;border-radius:7px;cursor:pointer';
     x.onclick=function(){ try{el.remove();}catch(_){} };
