@@ -9,24 +9,26 @@ SIZES.tabletc={engine:'chromium',ctx:{viewport:{width:768,height:1024},deviceSca
 const U=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),DAY=864e5,iso=d=>new Date(Date.now()+d).toISOString();
 const PHOTO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z';
 const seed=(n,o)=>({owner:U(n),kind:'player',status:'seek',name:'가상 선수'+n,role:'RB',team:'프로세스FC U15',want:'고등학교 팀',regions:['서울'],birth_year:2010,body:{strengths:'빠름\n일대일'},photo:'',contact:'',
-  created_at:iso(-3*DAY),updated_at:iso(-n*DAY),expires_at:iso(80*DAY),hidden_at:null,...o});
+  created_at:iso(-20*DAY),updated_at:iso(-n*DAY),expires_at:iso(80*DAY),hidden_at:null,...o});
 const fx=await startFixture(),browsers={};
 try{
   const {page,context,logs}=await openApp(fx,size,{browsers});
-  const rows=new Map([seed(1,{name:'가1<img src=x onerror="window.__xss=1">',contact:'010-0000-0001',photo:PHOTO,body:{strengths:'빠름\n<b>일대일</b>',video:'https://example.invalid/v'}}),
-    seed(2,{kind:'coach',name:'가상 코치2',role:'GK 코치',team:'프로세스FC',want:'중등 GK 코치',regions:['부산','경남'],birth_year:1985,status:'open',body:{license:'AFC B'}}),
+  const rows=new Map([seed(1,{name:'가1<img src=x onerror="window.__xss=1">',created_at:iso(-2*DAY),contact:'010-0000-0001',photo:PHOTO,body:{strengths:'빠름\n<b>일대일</b>',video:'https://example.invalid/v'}}),
+    seed(2,{kind:'coach',name:'가상 코치2',role:'GK 코치',team:'프로세스FC',want:'중등 GK 코치',regions:['부산','경남'],birth_year:1985,status:'open',body:{license:'AFC B',coachJobs:[{team:'프로세스FC U15',role:'GK 코치',from:'2023-03',to:'now'},{team:'<b>OO중학교</b> 축구부',role:'수석코치',from:'2019',to:'2023-02'}]}}),
     seed(3,{name:'가상 선수3',role:'ST',regions:['경기','서울'],birth_year:2011,want:'대학 팀'}),seed(4,{name:'숨긴 선수4',hidden_at:iso(-DAY)}),seed(5,{name:'지난 선수5',expires_at:iso(-DAY)})].map(r=>[r.owner,r]));
   const writes=[],selects=[],contactCalls=[];let missing=false;
   const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
   const J=(route,b,st=200)=>route.fulfill({status:st,contentType:'application/json',headers:cors,body:JSON.stringify(b)});
-  const pub=(r,full)=>{const {contact,body,photo,...o}=r;o.has_contact=!!contact.trim();return full?{...o,body,photo}:o;};
+  const pub=(r,sel)=>{const {contact,body,photo,...o}=r;o.has_contact=!!contact.trim();
+    for(const c of sel.split(',')){const m=c.match(/^(\w+):body->(>?)(\w+)$/);if(m){const v=(body||{})[m[3]];o[m[1]]=v===undefined?null:m[2]?(typeof v==='string'?v:JSON.stringify(v)):v;}}
+    return /(^|,)body(,|$)/.test(sel)?{...o,body,photo}:o;};
   await context.route('**/rest/v1/ps_comm_profiles**',route=>{const r=route.request(),u=new URL(r.url()),m=r.method(),q=u.searchParams,auth=/fixture-access-A/.test(r.headers().authorization||'');
     if(m==='OPTIONS')return route.fulfill({status:204,headers:cors,body:''});
     if(missing)return J(route,{code:'PGRST205',message:'not found'},404);
     const own=(q.get('owner')||'').replace(/^eq\./,'');
     if(m==='GET'){selects.push(q.get('select')||'');
       const seen=[...rows.values()].filter(x=>(!own||x.owner===own)&&((!x.hidden_at&&Date.parse(x.expires_at)>Date.now())||(auth&&x.owner===A))).sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
-      return J(route,seen.map(x=>pub(x,/\bbody\b/.test(q.get('select')||''))));}
+      return J(route,seen.map(x=>pub(x,q.get('select')||'')));}
     if(!auth)return J(route,{message:'denied'},401);
     const body=r.postData()?JSON.parse(r.postData()):null;writes.push({m,own,body,prefer:r.headers().prefer||''});
     if(m==='POST'){if(rows.has(A))return J(route,{code:'23505'},409);rows.set(A,{...seed(0),...body,owner:A,created_at:iso(0),updated_at:iso(0),expires_at:iso(90*DAY),hidden_at:null});return J(route,[],201);}
@@ -62,7 +64,11 @@ try{
     clip:[...document.querySelectorAll('#prSeg button')].filter(b=>(g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())>b.clientWidth+1).map(b=>b.textContent)}));
   assert.deepEqual(s.tabs,['coach','proc','training','elmiha','manager','files','profiles']);
   assert.deepEqual(await names(),['가1<img src=x onerror="window.__xss=1">','가상 코치2','가상 선수3']);
-  assert.deepEqual([s.pressed,s.sub,s.ph,s.count,s.imgs,s.up,s.fab,s.xss],['true','팀을 찾는 선수 · 자리를 찾는 코치','이름·포지션·소속 검색','프로필 3개',0,true,'none',undefined]);
+  assert.deepEqual([s.pressed,s.sub,s.ph,s.count,s.imgs,s.up,s.fab,s.xss],['true','팀을 찾는 선수 · 자리를 찾는 코치','이름·포지션·소속 검색','프로필 3개 · 이번 주 새로 1',0,true,'none',undefined]);
+  /* 3.440 «새로»(올린 지 7일) · 경력 한 줄 — 목록 요청은 body 를 통째로 받지 않고 경력 · 자격 별칭만 */
+  const nk=await c.evaluate(()=>({nw:[...document.querySelectorAll('.pp-card')].filter(x=>x.querySelector('.pp-new')).map(x=>x.querySelector('b').textContent),car:[...document.querySelectorAll('.pp-car')].map(x=>x.textContent),b:document.querySelectorAll('.pp-card b').length}));
+  assert.deepEqual(nk.nw,['가1<img src=x onerror="window.__xss=1">']);assert.equal(nk.car.length,1);assert.match(nk.car[0],/^지도 경력 \d+년( \d+개월)? · 팀 2곳 · AFC B$/);assert.equal(nk.b,3,'경력 글은 글자로만');
+  assert.ok(selects.some(x=>/jc:body->coachJobs/.test(x)&&!/(^|,)body(,|$)/.test(x)),'목록은 별칭만 '+selects.join(' | '));
   assert.match(s.strip,/프로필을 만들고 커뮤니티에 올려 보세요/);
   assert.equal(s.tops,1,'칸 일곱 — 한 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');
   await fits('목록');await shot('list');
@@ -100,6 +106,11 @@ try{
   // 연락처를 안 올린 프로필엔 칸이 없다
   await c.click(`[data-pp-open="${U(2)}"]`);await c.waitForSelector('.pp-view section');
   assert.equal(await c.evaluate(()=>document.querySelectorAll('.pp-contact').length),0);
+  /* 3.440 지도 경력 — 최근 것부터 시간줄 · «지금» · 전체 기간 · 팀 이름은 글자로 */
+  s=await c.evaluate(()=>({h:document.querySelector('.pp-jobs h3').textContent,li:[...document.querySelectorAll('.pp-jobs ul.pc-tl>li')].map(x=>x.innerText.replace(/\s+/g,' ').trim()),now:document.querySelectorAll('.pp-jobs .pc-now').length,b:document.querySelectorAll('.pp-jobs .pc-tx b b').length}));
+  assert.match(s.h,/^지도 경력모두 \d+년/);assert.equal(s.li.length,2);assert.match(s.li[0],/^프 프로세스FC U15 GK 코치\s?지금 2023\.3 – 지금 · \d+년/);assert.match(s.li[1],/<b>OO중학교<\/b> 축구부 수석코치 2019 – 2023\.2 · 4년 2개월$/);
+  assert.deepEqual([s.now,s.b],[1,0]);
+  await fits('지도 경력');await shot('career');
   await c.click('[data-pp-back]');await c.waitForSelector('.pp-card');
 
   // 4) 올리기 — 이 기기에 프로필이 없으면 만들기부터
@@ -110,6 +121,12 @@ try{
   await f.waitForFunction(()=>window.__psProfileApp&&__psProfileApp.loaded(),null,{timeout:30000});
   await f.locator('#pfAddPlayer').click();
   for(const [k,v] of [['name','가상 김선수'],['birth','2010. 3. 14.'],['position','RB · 오른발'],['team','프로세스FC U15'],['strengths','오버래핑\n일대일 수비'],['contact','010-0000-0009']])await f.locator('#pf_'+k).fill(v);
+  /* 3.440 경력 한 줄 — 월을 먼저 고르고 해를 나중에(둘 다 적힌다) · 끝은 «지금» */
+  await f.locator('[data-jadd="teams"]').click();
+  await f.locator('.pc-row[data-j="teams"] [data-c="team"]').fill('프로세스FC U15');await f.locator('.pc-row[data-j="teams"] [data-c="role"]').fill('RB');
+  await f.selectOption('.pc-row[data-j="teams"] [data-c="fm"]','03');await f.selectOption('.pc-row[data-j="teams"] [data-c="fy"]','2024');
+  await f.check('.pc-row[data-j="teams"] [data-c="now"]');
+  assert.equal(await f.evaluate(()=>[...document.querySelectorAll('.pc-row[data-j="teams"] [data-c="ty"],.pc-row[data-j="teams"] [data-c="tm"]')].every(x=>x.disabled)),true,'«지금»이면 끝 고르개를 잠근다');
   s=await c.evaluate(()=>({vw:innerWidth,docW:document.documentElement.scrollWidth,ih:Math.round(document.querySelector('.pp-edit iframe').getBoundingClientRect().height)}));
   assert.ok(s.docW<=s.vw+1&&s.ih>=500,'만들기 틀 '+JSON.stringify(s));
   await c.click('.pp-edit [data-pp-back]');
@@ -134,8 +151,10 @@ try{
   assert.deepEqual([w.body.kind,w.body.name,w.body.role,w.body.team,w.body.want,w.body.regions,w.body.birth_year,w.body.contact,w.body.consent,w.body.status],
     ['player','가상 김선수','RB · 오른발','프로세스FC U15','고등학교 팀 · 오른쪽 수비',['서울','경기','인천'],2010,'',true,'seek']);
   assert.doesNotMatch(JSON.stringify(w.body),/3\. 14|010-0000-0009|"owner"/,'생일 · 끈 연락처 · owner 는 보내지 않는다');assert.match(w.prefer,/return=minimal/);
-  assert.deepEqual(Object.keys(w.body.body),['strengths']);
-  assert.equal((await names())[0],'가상 김선수');assert.equal(await c.evaluate(()=>document.getElementById('commCount').textContent),'프로필 4개');
+  assert.deepEqual(Object.keys(w.body.body).sort(),['strengths','teams']);
+  assert.deepEqual(w.body.body.teams,[{team:'프로세스FC U15',role:'RB',from:'2024-03',to:'now'}],'경력 줄 — 해 · 월 · 지금');
+  assert.equal((await names())[0],'가상 김선수');assert.equal(await c.evaluate(()=>document.getElementById('commCount').textContent),'프로필 4개 · 이번 주 새로 2');
+  assert.match(await c.evaluate(()=>document.querySelector('.pp-card .pp-car').textContent),/^경력 \d+년( \d+개월)? · 팀 1곳$|^경력 \d+개월 · 팀 1곳$/);
   await shot('posted');
 
   // 6) 고쳐 올리기 — 올린 값이 미리 들어 있고 연락처를 켜면 그때 보낸다
