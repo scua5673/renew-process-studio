@@ -7,11 +7,12 @@
    · 뽑기: pdf-export.js 창(PDF 내려받기 · 인쇄) — 선수 문서 · 일정 PDF 와 같은 창. 종이는 검정 · 회색 · 가는 선(3.094 문서 결).
    글은 모두 esc 를 지나 종이 · 화면에 들어간다. 영상 주소는 http(s) 만 글자로 싣는다(링크 태그 없음). */
 (function(root,factory){
-  var api=factory();
+  var api=factory(root&&root.PSProfileCareer||(typeof require==='function'?require('./profile-career.js'):null));
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root){root.PSProfileApp=api;var go=function(){api.mount(root);};if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',go);else go();}
-})(typeof window==='undefined'?null:window,function(){
+})(typeof window==='undefined'?null:window,function(C){
   'use strict';
+  /* 3.440 — 경력 칸(profile-career.js · PSProfileCareer): 한 장의 p.jobs. 코치의 예전 줄글(coaching · playing)은 그대로 두고 줄 아래 보인다 */
   var PREFIX='ps_profiles_v1:',MAX=200,PHOTO=240;
   var KIND={player:'선수',coach:'코치'};
   /* [키, 이름표, 모양(line 한 줄 · area 여러 줄), 도움말, 머리줄에 실을지] */
@@ -33,12 +34,15 @@
     var list=d&&Array.isArray(d.list)?d.list:[];
     return list.filter(function(p){return p&&typeof p==='object'&&(p.kind==='player'||p.kind==='coach')&&typeof p.id==='string';}).slice(0,MAX).map(function(p){
       var f={},src=p.f&&typeof p.f==='object'?p.f:{};FIELDS[p.kind].forEach(function(d){var v=src[d[0]];if(typeof v==='string'&&v)f[d[0]]=v.slice(0,d[2]==='area'?1200:160);});
-      return {id:p.id.slice(0,40),kind:p.kind,photo:okPhoto(p.photo),f:f,updated:+p.updated||0};
+      var o={id:p.id.slice(0,40),kind:p.kind,photo:okPhoto(p.photo),f:f,updated:+p.updated||0},j=C?C.keepAll(p.kind,p.jobs):{};
+      if(Object.keys(j).length)o.jobs=j;return o;
     });
   }
   function pack(list){return JSON.stringify({v:1,list:list});}
   /* 채운 칸 수 / 전체(연락처는 선택이라 세지 않는다) */
-  function progress(p){var defs=FIELDS[p.kind].filter(function(d){return d[0]!=='contact';}),n=defs.filter(function(d){return String(p.f[d[0]]||'').trim();}).length+(p.photo?1:0);return {done:n,total:defs.length+1};}
+  function groupOf(p,key,at){return C?C.groups(p.kind).filter(function(g){return g[at]===key;})[0]||null:null;}
+  function rowsOf(p,g){return g&&C?C.ready(p.jobs&&p.jobs[g.k]):[];}
+  function progress(p){var defs=FIELDS[p.kind].filter(function(d){return d[0]!=='contact';}),n=defs.filter(function(d){return String(p.f[d[0]]||'').trim()||rowsOf(p,groupOf(p,d[0],'text')).length;}).length+(p.photo?1:0);return {done:n,total:defs.length+1};}
   function title(p){return String(p.f.name||'').trim()||('이름 없는 '+KIND[p.kind]);}
   function sub(p){return FIELDS[p.kind].filter(function(d){return d[4];}).map(function(d){return String(p.f[d[0]]||'').trim();}).filter(Boolean).join(' · ');}
   /* A4 한 장(794×1123) — 빈 칸은 싣지 않는다 */
@@ -46,12 +50,15 @@
     var h='',num=p.kind==='player'&&String(p.f.number||'').trim();
     h+='<div class="pf-h">'+(p.photo?'<img class="pf-ph" alt="" src="'+esc(okPhoto(p.photo))+'">':'<div class="pf-ph pf-noph"></div>')
       +'<div class="pf-hd"><div class="pf-k">'+esc(KIND[p.kind])+' 프로필</div><div class="pf-n">'+esc(title(p))+(num?'<span class="pf-no">#'+esc(num)+'</span>':'')+'</div><div class="pf-s">'+esc(sub(p))+'</div></div></div>';
+    var ul=function(v){return '<ul>'+lines(v).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';},sec=function(t,b){h+='<section class="pf-sec"><h3>'+esc(t)+'</h3>'+b+'</section>';};
     FIELDS[p.kind].forEach(function(d){
       if(d[4]||d[0]==='name'||d[0]==='number')return;
-      var v=String(p.f[d[0]]||'').trim();if(!v)return;
+      var v=String(p.f[d[0]]||'').trim(),g=groupOf(p,d[0],'text'),gb=groupOf(p,d[0],'before'),tb='';
+      if(g){tb=C.sheetHTML(p.jobs&&p.jobs[g.k]);if(tb||v)sec(g.label,tb+(v?ul(v):''));return;}
+      if(gb){tb=C.sheetHTML(p.jobs&&p.jobs[gb.k]);if(tb)sec(gb.label,tb);}
+      if(!v)return;
       if(d[0]==='video'){v=okUrl(v);if(!v)return;}
-      var body=d[2]==='area'?'<ul>'+lines(v).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>':'<p>'+esc(v)+'</p>';
-      h+='<section class="pf-sec"><h3>'+esc(d[1].replace('(선택)',''))+'</h3>'+body+'</section>';
+      sec(tb&&d[0]==='career'?'수상 · 대회':d[1].replace('(선택)',''),d[2]==='area'?ul(v):'<p>'+esc(v)+'</p>');
     });
     return '<div class="a4 pf-a4">'+h+'</div>';
   }
@@ -62,6 +69,7 @@
     +'.pf-no{font-size:18px;font-weight:700;color:#6B7380;margin-left:10px}.pf-s{font-size:14px;color:#3D4450;margin-top:8px;overflow-wrap:anywhere}'
     +'.pf-sec{margin:0 0 20px;break-inside:avoid}.pf-sec h3{margin:0 0 6px;font-size:11px;letter-spacing:.12em;color:#6B7380;font-weight:700;border-bottom:1px solid #D7DBE2;padding-bottom:5px}'
     +'.pf-sec p{margin:0;overflow-wrap:anywhere}.pf-sec ul{margin:0;padding:0;list-style:none}.pf-sec li{padding:3px 0;overflow-wrap:anywhere}';
+  if(C)SHEET_CSS+=C.SHEET_CSS;
   function docHTML(p){return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>'+esc(title(p))+'</title><style>html,body{margin:0;background:#fff}@page{size:A4;margin:0}'+SHEET_CSS+'</style></head><body>'+sheet(p)+'</body></html>';}
   function fileName(p){return (String(p.f.name||'').trim()||KIND[p.kind])+'_프로필';}
 
@@ -91,7 +99,7 @@
     +'.pf-paper .pf-a4{transform-origin:0 0;position:absolute;left:0;top:0;height:1123px;overflow:hidden}'
     +'@media(max-width:1100px){.pf-grid{grid-template-columns:240px minmax(0,1fr)}.pf-prev{grid-column:1/-1;position:static;max-width:420px}}'
     +'@media(max-width:700px){.pf-wrap{padding:12px 12px 80px}.pf-grid{grid-template-columns:minmax(0,1fr)}.pf-f{grid-template-columns:minmax(0,1fr)}.pf-f label{padding-top:4px}.pf-top .pf-lead{flex-basis:100%;order:3}}'
-    +SHEET_CSS;
+    +SHEET_CSS+(C?C.EDIT_CSS:'');
 
   function mount(w){
     var d=w&&w.document,host=d&&d.getElementById('pfApp');if(!host||w.__psProfileApp)return null;
@@ -143,7 +151,9 @@
       form.appendChild(ph);
       var f=el('div','pf-f');
       FIELDS[p.kind].forEach(function(def){
-        var id='pf_'+def[0],lb=el('label',null,def[1]);lb.setAttribute('for',id);
+        var g=groupOf(p,def[0],'text'),gb=groupOf(p,def[0],'before'),box;
+        if(g||gb){box=el('div');box.innerHTML=C.editorHTML(g||gb,p.jobs&&p.jobs[(g||gb).k],g?String(p.f[def[0]]||''):'');f.appendChild(box.firstChild);if(g)return;}
+        var id='pf_'+def[0],lb=el('label',null,gb&&def[0]==='career'?'수상 · 대회':def[1]);lb.setAttribute('for',id);
         var inp=d.createElement(def[2]==='area'?'textarea':'input');inp.id=id;inp.setAttribute('data-f',def[0]);inp.placeholder=def[3]||'';inp.value=p.f[def[0]]||'';inp.maxLength=def[2]==='area'?1200:160;if(def[2]!=='area')inp.type='text';
         if(def[0]==='video')inp.inputMode='url';f.appendChild(lb);f.appendChild(inp);
       });
@@ -160,9 +170,10 @@
       if(t.hasAttribute('data-tab')){tab=t.getAttribute('data-tab');var a=shown();cur=a.length?a[0].id:'';return paint();}
       if(t.classList.contains('pf-row'))return select(t.getAttribute('data-id'));
       var p=get(cur);if(!p)return;
+      if(C&&(t.hasAttribute('data-jadd')||t.hasAttribute('data-jdel')||t.hasAttribute('data-jmove')||t.hasAttribute('data-jconv')))return jobClick(p,t);
       if(t.id==='pfPhotoBtn')return pick.click();
       if(t.id==='pfPhotoDel'){p.photo='';p.updated=Date.now();touch();return paint();}
-      if(t.id==='pfDup'){var c=blank(p.kind);c.photo=p.photo;c.f=JSON.parse(JSON.stringify(p.f));if(c.f.name)c.f.name=(c.f.name+' 사본').slice(0,160);list.splice(list.indexOf(p),0,c);cur=c.id;touch();return paint();}
+      if(t.id==='pfDup'){var c=blank(p.kind);c.photo=p.photo;c.f=JSON.parse(JSON.stringify(p.f));if(p.jobs)c.jobs=JSON.parse(JSON.stringify(p.jobs));if(c.f.name)c.f.name=(c.f.name+' 사본').slice(0,160);list.splice(list.indexOf(p),0,c);cur=c.id;touch();return paint();}
       if(t.id==='pfDel'){if(t.getAttribute('data-sure')!=='1'){t.setAttribute('data-sure','1');t.textContent='정말 지울까요? 한 번 더';w.setTimeout(function(){if(t.isConnected){t.removeAttribute('data-sure');t.textContent='지우기';}},4000);return;}
         list.splice(list.indexOf(p),1);var a2=shown();cur=a2.length?a2[0].id:'';touch();paint();return say('프로필을 지웠어요');}
       if(t.id==='pfPrint'||t.classList.contains('pf-print')){flush();if(w.PSPdfExport&&typeof w.PSPdfExport.open==='function')return w.PSPdfExport.open({title:title(p)+' — PDF',html:docHTML(p),fname:fileName(p),land:false,note:false,pages:{sel:'.a4',land:function(){return false;}}});
@@ -170,6 +181,35 @@
     });
     /* 치는 중엔 칸을 다시 그리지 않는다(한글 조합이 끊긴다) — 목록 · 종이만 */
     form.addEventListener('input',function(e){var k=e.target&&e.target.getAttribute&&e.target.getAttribute('data-f'),p=get(cur);if(!k||!p)return;var v=e.target.value;if(v)p.f[k]=v;else delete p.f[k];p.updated=Date.now();touch();paintList();paintPrev();});
+    /* 경력 줄 — 글 칸은 input 마다, 고르개 · «지금»은 change 에. 칸을 다시 그리지 않는다(한글 조합) */
+    function jobInput(e){
+      var t=e.target,c=t&&t.getAttribute&&t.getAttribute('data-c'),p=get(cur);if(!c||!p||!C)return;
+      if((t.tagName==='INPUT'&&t.type==='text')!==(e.type==='input'))return;
+      var k=t.getAttribute('data-j'),i=+t.getAttribute('data-i');p.jobs=p.jobs||{};var rows=p.jobs[k]=p.jobs[k]||[];if(!rows[i])return;
+      var row=t.closest('.pc-row'),now=Date.now();
+      /* 해 · 월은 그 줄의 두 고르개를 같이 읽는다 — 월을 먼저 고르고 해를 나중에 골라도 둘 다 적힌다 */
+      if(/^[ft][ym]$/.test(c)&&row){var q=function(n){var x=row.querySelector('[data-c="'+n+'"]');return x?x.value:'';},a=c.charAt(0);C.edit(rows,i,a+'y',q(a+'y'),now);C.edit(rows,i,a+'m',q(a+'m'),now);}
+      else C.edit(rows,i,c,c==='now'?t.checked:t.value,now);
+      if(c==='now'){[].forEach.call(row?row.querySelectorAll('[data-c="ty"],[data-c="tm"]'):[],function(s){s.disabled=t.checked;if(t.checked)s.value='';});}
+      p.updated=Date.now();touch();paintList();paintPrev();
+    }
+    form.addEventListener('input',jobInput);form.addEventListener('change',jobInput);
+    function jobClick(p,t){
+      var k=t.getAttribute('data-jadd')||t.getAttribute('data-jconv')||t.getAttribute('data-j'),i=+t.getAttribute('data-i');p.jobs=p.jobs||{};var rows=p.jobs[k]=p.jobs[k]||[];
+      var g=C.groups(p.kind).filter(function(x){return x.k===k;})[0];if(!g)return;
+      if(t.hasAttribute('data-jadd')){if(rows.length>=C.MAX)return say('경력은 '+C.MAX+'줄까지 적을 수 있어요');rows.push({team:'',role:'',from:'',to:''});}
+      else if(t.hasAttribute('data-jdel'))rows.splice(i,1);
+      else if(t.hasAttribute('data-jmove')){var j=i+(+t.getAttribute('data-jmove'));if(j<0||j>=rows.length)return;var x=rows[i];rows[i]=rows[j];rows[j]=x;}
+      else if(t.hasAttribute('data-jconv')){
+        var ls=String(p.f[g.text]||'').split(/\r?\n/),left=[],n=0;
+        ls.forEach(function(l){var r=rows.length<C.MAX&&C.fromLine(l,Date.now());if(r){rows.push(r);n++;}else if(l.trim())left.push(l);});
+        if(left.length)p.f[g.text]=left.join('\n');else delete p.f[g.text];
+        say(n?n+'줄을 경력으로 옮겼어요 · 빈 칸을 채워 주세요':'옮길 줄이 없어요');
+      }
+      if(!rows.length)delete p.jobs[k];
+      p.updated=Date.now();touch();paintForm();paintList();paintPrev();
+      if(t.hasAttribute('data-jadd')){var all=form.querySelectorAll('.pc-row[data-j="'+k+'"] [data-c="team"]');if(all.length)all[all.length-1].focus();}
+    }
     pick.addEventListener('change',function(){
       var f=pick.files&&pick.files[0],p=get(cur);pick.value='';if(!f||!p)return;
       var r=new w.FileReader();r.onload=function(){
@@ -188,5 +228,5 @@
     var api={flush:flush,list:function(){return list;},key:KEY,loaded:function(){return loaded;}};
     w.__psProfileApp=api;w.psFlushPending=flush;return api;
   }
-  return {mount:mount,norm:norm,pack:pack,sheet:sheet,docHTML:docHTML,progress:progress,blank:blank,lines:lines,okPhoto:okPhoto,okUrl:okUrl,title:title,sub:sub,FIELDS:FIELDS,PREFIX:PREFIX};
+  return {mount:mount,norm:norm,pack:pack,sheet:sheet,docHTML:docHTML,progress:progress,blank:blank,lines:lines,okPhoto:okPhoto,okUrl:okUrl,title:title,sub:sub,FIELDS:FIELDS,PREFIX:PREFIX,career:C};
 });
