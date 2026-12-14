@@ -205,8 +205,16 @@
     function say(m){try{D.toast(m);}catch(e){note(e);}}
     function api(path,init,auth){return options.fetch(D.base()+path,Object.assign({headers:D.hd(auth)},init||{}));}
     function byOwner(id){if(mine&&mine.owner===id)return mine;for(var i=0;rows&&i<rows.length;i++)if(rows[i].owner===id)return rows[i];return null;}
-    function status(msg,retry,make){host.innerHTML='<div class="pp"><div class="pp-status" role="status"><p>'+esc(msg)+'</p>'+(retry?'<button type="button" class="pp-btn" data-pp-retry>다시 시도</button>':'')
-      +(make?'<button type="button" class="pp-btn" data-pp-edit>프로필 만들기 · 고치기</button>':'')+'</div></div>';if(count)count.textContent='';}
+    /* 3.442 — 같은 내용이면 갈아 끼우지 않는다. 셸의 profilesTab · 칸의 render()(글 목록을 다 받았을 때 · 찾기)가 겹쳐 오는데, 그때마다 통째로 바꾸면
+       누르는 사이(down ↔ up) 단추가 새 요소가 되어 click 이 사라지고, 올리기 창에 적던 글도 지워진다(3.434 경기 목록과 같은 뿌리).
+       #grid 는 다른 칸도 쓴다 — 넣어 둔 뿌리 하나가 그대로 있을 때만 건너뛴다(칸을 떠나면 잊는다). */
+    var putHTML='',putRoot=null;
+    function put(html){
+      if(html===putHTML&&putRoot&&host.firstChild===putRoot&&host.lastChild===putRoot)return;
+      host.innerHTML=html;putHTML=html;putRoot=host.firstChild||null;
+    }
+    function status(msg,retry,make){put('<div class="pp"><div class="pp-status" role="status"><p>'+esc(msg)+'</p>'+(retry?'<button type="button" class="pp-btn" data-pp-retry>다시 시도</button>':'')
+      +(make?'<button type="button" class="pp-btn" data-pp-edit>프로필 만들기 · 고치기</button>':'')+'</div></div>');if(count)count.textContent='';}
     /* 이 기기의 프로필(프로필 앱이 적은 것) — 읽기만 */
     function readLocals(){
       var P=win.PSProfileApp,s=me(),key=(P?P.PREFIX:'ps_profiles_v1:')+((s&&s.uid)||'guest');
@@ -247,12 +255,12 @@
       if(mode==='view'){
         var r=byOwner(sel);if(!r){mode='';return paint();}
         if(!r.full)loadFull(sel);
-        host.innerHTML=viewHTML(r,{login:!!s,own:!!(s&&s.uid===r.owner),contact:contacts[sel]||'',loading:!r.full});if(count)count.textContent='';return;
+        put(viewHTML(r,{login:!!s,own:!!(s&&s.uid===r.owner),contact:contacts[sel]||'',loading:!r.full}));if(count)count.textContent='';return;
       }
-      if(mode==='up'){host.innerHTML=formHTML(locals,upSeed);if(count)count.textContent='';return;}
+      if(mode==='up'){put(formHTML(locals,upSeed));if(count)count.textContent='';return;}
       var q=options.query?options.query():'',shown=order(select(rows,{kind:filter.kind,region:filter.region,year:filter.year,q:q},now()),now()),all=select(rows,null,now());
       var fresh=shown.filter(function(r){return isNew(r,now());}).length;
-      host.innerHTML=listHTML({filter:filter,shown:shown,any:all.length>0,years:yearsOf(rows,now()),mine:mine,login:!!s,local:locals.length,now:now()});
+      put(listHTML({filter:filter,shown:shown,any:all.length>0,years:yearsOf(rows,now()),mine:mine,login:!!s,local:locals.length,now:now()}));
       if(count)count.textContent=!all.length?'':fresh?'프로필 '+shown.length+'개 · 이번 주 새로 '+fresh:'프로필 '+shown.length+'개';
     }
     function focusTop(){try{var h=host.querySelector('h1,h2');if(h&&mode==='view')h.focus({preventScroll:true});win.scrollTo(0,0);}catch(e){note(e);}}
@@ -269,8 +277,8 @@
     }
     function startEdit(){
       mode='edit';
-      host.innerHTML='<div class="pp pp-edit"><div class="pp-edit-bar"><button type="button" class="pp-back" data-pp-back>← 프로필 목록</button><span>만든 프로필은 이 기기에 저장됩니다. 커뮤니티에는 «올리기»를 눌러야 보입니다.</span></div>'
-        +'<iframe title="프로필 만들기" src="profile.html"></iframe></div>';
+      put('<div class="pp pp-edit"><div class="pp-edit-bar"><button type="button" class="pp-back" data-pp-back>← 프로필 목록</button><span>만든 프로필은 이 기기에 저장됩니다. 커뮤니티에는 «올리기»를 눌러야 보입니다.</span></div>'
+        +'<iframe title="프로필 만들기" src="profile.html"></iframe></div>');
       if(count)count.textContent='';win.scrollTo(0,0);
     }
     function flushEdit(){
@@ -355,7 +363,7 @@
     host.addEventListener('submit',function(e){var f=e.target;if(!active()||!f.hasAttribute||!f.hasAttribute('data-pp-form'))return;e.preventDefault();submit(f);});
     return {
       render:function(){if(mode==='edit'&&host.querySelector('.pp-edit iframe')){doc.body.classList.add('pr-profiles');return;}if(mode==='edit')mode='';paint();},
-      leave:function(){if(mode==='edit'){flushEdit();mode='';}doc.body.classList.remove('pr-profiles');seq++;},
+      leave:function(){if(mode==='edit'){flushEdit();mode='';}doc.body.classList.remove('pr-profiles');seq++;putHTML='';putRoot=null;},
       open:function(m){if(m==='edit')startEdit();else if(m==='up')startUp();else go('');},
       state:function(){return {mode:mode,sel:sel,filter:filter,rows:rows?rows.length:null,mine:mine?{owner:mine.owner,hidden:mine.hidden,live:live(mine,now())}:null,locals:locals.length,busy:busy,error:error,missing:missing,diag:diag?String(diag&&diag.message||diag):''};}
     };
