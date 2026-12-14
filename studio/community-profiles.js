@@ -185,6 +185,11 @@
     +'.pp-note{margin:0;font-size:12px;opacity:.7}.pp-submit{justify-content:flex-end}'
     +'.pp-edit{display:flex;flex-direction:column;gap:10px}.pp-edit iframe{width:100%;height:calc(100vh - 170px);height:calc(100dvh - 170px);min-height:520px;border:1px solid var(--line,#E3E6EA);border-radius:10px;background:var(--surface,#fff)}'
     +'.pp-edit-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pp-edit-bar span{font-size:12px;opacity:.7}'
+    /* 3.445 — 폰에서 편집 중(body.pr-edit)엔 커뮤니티 머리(제목 · 찾기 · 탭)를 접는다: «← 프로필 목록» 한 줄 + 편집 칸이 프레임 높이를 쓴다(스크롤은 편집 칸 안 하나) */
+    +'@media (max-width:767px){html body.pr-edit #wrap#wrap#wrap .cl-heading,html body.pr-edit #wrap#wrap#wrap .top,html body.pr-edit #wrap#wrap#wrap .pr-src,html body.pr-edit #wrap#wrap#wrap .comm-list .bar,html body.pr-edit #wrap#wrap#wrap .cl-topics,html body.pr-edit #wrap#wrap#wrap #commCount{display:none!important}'
+    +'html body.pr-edit #wrap#wrap#wrap{padding-top:10px!important;padding-bottom:10px!important}html body.pr-edit #wrap#wrap#wrap .comm-shell,html body.pr-edit #wrap#wrap#wrap .comm-list,html body.pr-edit #wrap#wrap#wrap #grid{margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important}'
+    +'body.pr-edit .pp-edit{gap:8px;height:calc(100vh - 20px);height:calc(100dvh - 20px)}body.pr-edit .pp-edit iframe{flex:1 1 0;height:auto;min-height:0}'
+    +'body.pr-edit .pp-edit-bar{flex-wrap:nowrap}body.pr-edit .pp-edit-bar .pp-back{flex:none}body.pr-edit .pp-edit-bar span{flex:1 1 0;min-width:0}}'
     +'.pp-tags .pp-new{background:var(--accent-soft,rgba(20,33,61,.09));border-color:transparent;font-weight:700}'
     +'.pp-car{display:block;font-size:12px;border-top:1px solid var(--line,#E3E6EA);margin-top:6px;padding-top:6px;overflow-wrap:anywhere}'
     +'.pp-view section.pp-jobs h3{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}.pp-view section.pp-jobs h3 em{font-style:normal;font-weight:500}.pp-view section.pp-jobs ul.pc-tl+ul{margin-top:8px}'
@@ -213,6 +218,7 @@
       if(html===putHTML&&putRoot&&host.firstChild===putRoot&&host.lastChild===putRoot)return;
       host.innerHTML=html;putHTML=html;putRoot=host.firstChild||null;
     }
+    function room(){doc.body.classList[mode==='edit'?'add':'remove']('pr-edit');}   /* 3.445 — 편집 중일 때만(폰에서 머리 접기) */
     function status(msg,retry,make){put('<div class="pp"><div class="pp-status" role="status"><p>'+esc(msg)+'</p>'+(retry?'<button type="button" class="pp-btn" data-pp-retry>다시 시도</button>':'')
       +(make?'<button type="button" class="pp-btn" data-pp-edit>프로필 만들기 · 고치기</button>':'')+'</div></div>');if(count)count.textContent='';}
     /* 이 기기의 프로필(프로필 앱이 적은 것) — 읽기만 */
@@ -246,7 +252,7 @@
     }
     function paint(){
       if(!host)return;
-      doc.body.classList.add('pr-profiles');
+      doc.body.classList.add('pr-profiles');room();
       if(mode==='edit')return;
       if(missing)return status('프로필 칸을 준비하고 있습니다. 만들기와 PDF는 지금도 쓸 수 있습니다.',false,true);
       if(error&&!rows)return status('프로필을 불러오지 못했습니다.',true,true);
@@ -276,7 +282,7 @@
       });
     }
     function startEdit(){
-      mode='edit';
+      mode='edit';room();
       put('<div class="pp pp-edit"><div class="pp-edit-bar"><button type="button" class="pp-back" data-pp-back>← 프로필 목록</button><span>만든 프로필은 이 기기에 저장됩니다. 커뮤니티에는 «올리기»를 눌러야 보입니다.</span></div>'
         +'<iframe title="프로필 만들기" src="profile.html"></iframe></div>');
       if(count)count.textContent='';win.scrollTo(0,0);
@@ -362,8 +368,8 @@
     });
     host.addEventListener('submit',function(e){var f=e.target;if(!active()||!f.hasAttribute||!f.hasAttribute('data-pp-form'))return;e.preventDefault();submit(f);});
     return {
-      render:function(){if(mode==='edit'&&host.querySelector('.pp-edit iframe')){doc.body.classList.add('pr-profiles');return;}if(mode==='edit')mode='';paint();},
-      leave:function(){if(mode==='edit'){flushEdit();mode='';}doc.body.classList.remove('pr-profiles');seq++;putHTML='';putRoot=null;},
+      render:function(){if(mode==='edit'&&host.querySelector('.pp-edit iframe')){doc.body.classList.add('pr-profiles');room();return;}if(mode==='edit')mode='';paint();},
+      leave:function(){if(mode==='edit'){flushEdit();mode='';}doc.body.classList.remove('pr-profiles');room();seq++;putHTML='';putRoot=null;},
       open:function(m){if(m==='edit')startEdit();else if(m==='up')startUp();else go('');},
       state:function(){return {mode:mode,sel:sel,filter:filter,rows:rows?rows.length:null,mine:mine?{owner:mine.owner,hidden:mine.hidden,live:live(mine,now())}:null,locals:locals.length,busy:busy,error:error,missing:missing,diag:diag?String(diag&&diag.message||diag):''};}
     };
