@@ -5581,7 +5581,7 @@ function kvWrite(k,v,writes,expectedLoc,writeGuard,ownerGuard){
               var mismatch=new Error('storage copies disagree');
               mismatch.psCode='mirror-'+sourceShape(mirror)+'_idb-'+sourceShape(r&&r.value)+'_expected-'+sourceShape(expectedLoc)+'_next-'+sourceShape(v);
               if(k==='cs_vault_folders_v1')try{var ma=JSON.parse(mirror),va=JSON.parse(v);if(Array.isArray(ma)&&Array.isArray(va)){var ea=JSON.parse(expectedLoc);mismatch.psCode+='_extra'+ma.filter(function(x){return va.indexOf(x)<0;}).length;if(Array.isArray(ea))mismatch.psCode+='_removed'+ea.filter(function(x){return ma.indexOf(x)<0;}).length;}}catch(_){}
-              syncDiagnostic('kv-write-source-mismatch',mismatch);
+              _idbLiveAt=0;syncDiagnostic('kv-write-source-mismatch',mismatch);
               ownerStale();if(k==='scout_tool_v1')throw syncIssue('sync_storage','roster_write_stale','선수 자료의 새 편집을 다시 확인해야 합니다');return {stale:true};}}
           try{ rescueStash(k, r&&r.value, v); }catch(_){}
           return Promise.resolve(scheduleDietWrite).then(function(){   /* 3.327 일정 다이어트 뒤에 — 그 사슬은 거부하지 않는다 */
