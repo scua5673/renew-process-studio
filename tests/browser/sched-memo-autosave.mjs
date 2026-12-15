@@ -44,6 +44,7 @@ try{
   assert.equal(m.note,want,'치는 동안 모델에 담긴다(«완료» 없이) '+JSON.stringify(m));
   assert.deepEqual({same:m.same,focus:m.focus,sheet:m.sheet},{same:true,focus:'wfNote',sheet:true},'칸을 다시 그리지 않는다');
   assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('process_coach_v1'))).weeks[0][DI].trainings[0].note,want,'기기 저장본');
+  await f.waitForFunction(()=>document.getElementById('wfSaveStatus')?.dataset.state==='saved'&&!window.__schedWritePending);
   // 조합이 이어진다: 저장이 지난 뒤에도 같은 조합에 글자를 더 칠 수 있다(끼 → 낌) — 다시 그렸다면 조합이 끊겨 «끼ㅁ»이 된다
   let want2=want;
   if(engine==='chromium'){
@@ -86,6 +87,50 @@ try{
   await page.keyboard.type('Z',{delay:10});
   await page.reload({waitUntil:'domcontentloaded'});await ready(page);
   f=await openSched();assert.equal((await model(f)).note,want3+'!?Z','pagehide 에서 바로 쓴다');
+  // ⑦ Closed inputs are still in the DOM. A newer model may already be in memory.
+  await openMemo(f);
+  const guard=await f.evaluate(async()=>{
+    closeSheet();
+    const tr=_fillTr(),seq=__schedWriteSeq;
+    tr.note='Newer note';tr.place='Newer place';
+    await psFlushPendingReady();
+    return [tr.note,tr.place,__schedWriteSeq-seq];
+  });
+  assert.deepEqual(guard,['Newer note','Newer place',0],'닫힌 창의 옛 입력이 최신 일정을 덮어쓰지 않는다');
+  // ⑧ Only edit the note. Keep a newer place, including on a sheet redraw.
+  await openMemo(f);
+  const changed=await f.evaluate(()=>{
+    _fillTr().place='Field C';
+    const note=document.getElementById('wfNote');
+    note.value='One edit';note.dispatchEvent(new Event('input',{bubbles:true}));
+    wksFillRender(true);
+    return [_fillTr().note,_fillTr().place,document.getElementById('wfNote').value];
+  });
+  assert.deepEqual(changed,['One edit','Field C','One edit']);
+  await f.evaluate(()=>psFlushPendingReady());
+  // ⑨ Fail exactly one device acknowledgement, retry without another edit.
+  await f.evaluate(()=>{
+    const original=PSStorage.sharedCommitted;
+    PSStorage.sharedCommitted=function(key,...args){
+      if(key!=='process_coach_v1')return original.call(this,key,...args);
+      PSStorage.sharedCommitted=original;return Promise.reject(new Error('synthetic receipt failure'));
+    };
+  });
+  await f.locator('#wfNote').fill('Recover me');
+  await f.locator('#wfRetry').waitFor({state:'visible',timeout:6000});
+  assert.equal((await model(f)).val,'Recover me');
+  const targets=await f.locator('#sheet .wf-x,#wfRetry,#sheet .actionbar .btn.solid').evaluateAll(es=>es.map(e=>{
+    const b=e.getBoundingClientRect();return [e.id||e.className,b.width,b.height];
+  }));
+  assert.equal(targets.length,3);
+  assert.ok(targets.every(([,w,h])=>w>=44&&h>=44),'세션 닫기·재시도·완료 '+JSON.stringify(targets));
+  await page.screenshot({path:path.join(SHOTS,'retry.png')});
+  assert.equal(await f.locator('#wfSaveStatus').getAttribute('data-state'),'failed');
+  await f.locator('#wfRetry').tap();
+  await f.waitForFunction(()=>document.getElementById('wfSaveStatus')?.dataset.state==='saved'&&!__schedWritePending,null,{timeout:7000});
+  assert.equal(await f.locator('#wfRetry').isVisible(),false);
+  await f.evaluate(()=>psFlushPendingReady());
+  assert.equal(JSON.parse(await page.evaluate(async()=>(await storage.peek('process_coach_v1')).value)).weeks[0][DI].trainings[0].note,'Recover me');
   const errs=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));
   assert.deepEqual(errs,[],'페이지 오류 없음 '+JSON.stringify(errs));
   console.log(JSON.stringify({engine,passed:true,note:want3,ime:engine==='chromium'?'cdp-composition':'insertText'}));

@@ -121,6 +121,10 @@
       S + ' #bpBoardSettings>span{display:inline!important}',
       S + ' #bpLinkChip{height:26px!important}',
       S + ' #vaultSave{position:static!important;right:auto!important;bottom:auto!important;top:auto!important;left:auto!important;transform:none!important;margin:0 0 0 2px!important}',
+      // Fit touch targets inside the existing 52px header. The tabs keep their own scroll area.
+      '@media (any-pointer:coarse){' + S + '>.tb-g{height:44px}' +
+        S + ' #ehDoor,' + S + ' .bp-tab,' + S + ' .tb-add,' + S + '>.tb-r button:not(#vaultSave){min-height:44px!important;min-width:44px!important;touch-action:manipulation}' +
+        S + '>.tb-r{flex-shrink:0}' + S + '>.tb-l{overflow-x:auto;scrollbar-width:none}}',
       // 선수 모양: «사람»은 3D 에서만(평면은 유니폼으로 그린다)
       'html body:not(.bc-tilt3d) #shapeSeg button[data-s="person"]{display:none!important}',
       // 메뉴

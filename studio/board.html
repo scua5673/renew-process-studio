@@ -4216,11 +4216,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.449"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.450"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.449"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
-<script src="train-coedit.js"></script><script src="board-color-input.js?v=3.449"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.450"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="train-coedit.js"></script><script src="board-color-input.js?v=3.450"></script>
 
 <script>
 "use strict";
@@ -19276,10 +19276,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   function buildBar(){
     var box=$id("drillFiles");if(!box)return;
     var bar=$id("vaultBar");
-    /* 1.859 — 렌더 끝에 bar 를 목록 열(.vx-main) 안으로 옮긴다(커뮤니티 문법).
-       2.478 — 여기서 미리 밖으로 꺼내던 구출을 걷었다(사용자 "누를 때마다 화면이 달라져"): 중복 렌더가
-       서명 일치로 조기 종료하면 꺼낸 바가 제자리로 못 돌아가 헤더가 두 모양을 오갔다.
-       파괴 보호는 renderDrillFiles 의 '비우기 직전 구출'이 전담한다 — 여기선 내용만 다시 채운다. */
+    /* 목록을 비울 때만 바를 잠시 꺼낸다. 평소에는 검색 포커스와 누르는 중인 단추를 유지한다. */
     if(!bar){
       bar=document.createElement("div");bar.id="vaultBar";box.parentNode.insertBefore(bar,box);
       var ttl=document.querySelector("#sessionView .df-ttl");if(ttl)ttl.textContent="보관함";
@@ -19304,12 +19301,14 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       var nb=$id("dfNew");if(nb){var n2=nb.cloneNode(true);n2.textContent="＋ 만들기";n2.id="dfNew";nb.parentNode.replaceChild(n2,nb);n2.addEventListener("click",openCreateMenu);}
       var sb=$id("dfSearch");if(sb)sb.placeholder="보관함 검색 — 이름·#태그";
     }
-    /* 검색·양식은 바 안(셀렉트 옆)으로 옮겨 쓴다 — 커뮤니티처럼 '필터는 한 줄'.
-       바는 매 렌더마다 비워지므로, 지우기 전에 원래 자리(.df-head)로 잠시 빼두고 아래에서 다시 넣는다. */
     var _dfHead=document.querySelector("#sessionView .df-head");
     var _sbEl=$id("dfSearch"), _fbEl=$id("dfForms");
-    /* v319 — 이동 전에 포커스·커서 위치를 기억한다. DOM 이동은 포커스를 날리므로,
-       타이핑 → input → 재렌더 → 블러 → 다음 키가 작전판 단축키로 새던 버그(김포 U15 제보)의 원인. */
+    // 중복 갱신이 touchstart와 click 사이에 단추를 교체하면 첫 탭이 사라진다.
+    var key=JSON.stringify([libFilter.folder,libFilter.type,libFilter.sort,window.__vaultView,__vxPos,__vxHist.length]);
+    if(bar.__controls===key&&bar.contains(_sbEl)&&(!_fbEl||bar.contains(_fbEl))&&bar.querySelector(".vviewseg")){
+      bar.querySelectorAll(".vfolder").forEach(function(el){dropTarget(el,el.__folder);});
+      return;
+    }
     var _sbFoc=_sbEl&&document.activeElement===_sbEl,_sbS=0,_sbE=0;
     if(_sbFoc){try{_sbS=_sbEl.selectionStart;_sbE=_sbEl.selectionEnd;}catch(_){}}
     if(_sbEl)_sbEl.placeholder="보관함 검색 — 이름·#태그";   /* 바로 옮겨오므로 여기서 확실히 지정 */
@@ -19326,7 +19325,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       var segs=path.split("/");var acc="";
       segs.forEach(function(sname,i){acc=acc?acc+"/"+sname:sname;var p=acc;
         if(i){var sp=document.createElement("span");sp.className="vcrumb";sp.textContent="›";bar.appendChild(sp);}
-        var bc=_chip(sname,i===segs.length-1,function(){libFilter.folder=p;renderDrillFiles();},"vfolder");try{dropTarget(bc,p);}catch(_){}});
+        var bc=_chip(sname,i===segs.length-1,function(){libFilter.folder=p;renderDrillFiles();},"vfolder");try{bc.__folder=p;dropTarget(bc,p);}catch(_){}});
     }
     /* ★즐겨찾기·가로 분류 칩 줄 제거(내비 4겹→2겹) — 즐겨찾기·분류는 사이드바가 전담(커뮤니티와 같은 세로 문법) */
     /* 오른쪽: 종류·정렬 드롭다운 + 새 폴더 + ⋯ */
@@ -19370,6 +19369,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       bar.appendChild(vv);}
     {var addf=document.createElement("button");addf.className="vchip add";addf.textContent="＋ 새 폴더";
       addf.onclick=function(){psPrompt(path?("‘"+folderLeaf(path)+"’ 안에 새 폴더 이름"):"새 폴더 이름","",function(nm){var np=folderJoin(path,nm);if(np){addFolder(np);renderDrillFiles();}});};bar.appendChild(addf);}
+    bar.__controls=key;
   }
 
   /* ══ 2.518 · 뒤로 · 앞으로 — 파인더처럼 옮겨 다닌 자취를 되짚는다 ═══════════════ */
@@ -19828,6 +19828,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if(!box._tagH){box._tagH=1;box.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest(".vc-tag");if(t){e.stopPropagation();var tag=(t.textContent||"").replace(/^#/,"").trim();if(tag){libFilter.q=tag;var sb=document.getElementById("dfSearch");if(sb)sb.value=tag;renderDrillFiles();}}});}
     if(false&&!box._prevH){box._prevH=1;var _pv=null;box.addEventListener("mouseover",function(e){var th=e.target.closest&&e.target.closest(".vc-th");if(!th||!th.querySelector("svg"))return;if(_pv)_pv.remove();_pv=document.createElement("div");_pv.className="vc-prev";_pv.innerHTML='<div style="width:248px;height:165px;overflow:hidden;border-radius:7px;background:#1e8c4c">'+th.innerHTML+'</div>';document.body.appendChild(_pv);var r=th.getBoundingClientRect();_pv.style.left=Math.min(window.innerWidth-268,r.right+12)+"px";_pv.style.top=Math.max(8,Math.min(window.innerHeight-185,r.top-60))+"px";});box.addEventListener("mouseout",function(e){var th=e.target.closest&&e.target.closest(".vc-th");if(th&&_pv){_pv.remove();_pv=null;}});}
     var _dz0=dropZones;dropZones=[];
+    if(_vb0)_dz0=_dz0.filter(function(z){return !_vb0.contains(z.el);});
     /* 1.864 — 검색 입력이 #vaultBar 와 함께 목록 열 안으로 들어간 뒤(1.859) 목록이 비워지는 경로(잠금 화면 등)에서 같이 지워지면
        다시 생기지 않아 "검색 안 보여"(사용자). 없으면 헤더에 새로 만든다 — 아래 바인딩·buildBar 가 이어받는다. */
     try{ if(!$id("dfSearch")){ var _hd=document.querySelector("#sessionView .df-head"); if(_hd){ var _ni=document.createElement("input"); _ni.className="inp"; _ni.id="dfSearch"; _ni.placeholder="보관함 검색 — 이름·#태그"; _ni.autocomplete="off"; _ni.value=libFilter.q||""; var _dn=$id("dfNew"); if(_dn&&_dn.parentNode===_hd)_hd.insertBefore(_ni,_dn); else _hd.appendChild(_ni); } } }catch(_){}

@@ -94,7 +94,7 @@ suites.selection.push('board-shape-delete-carry-3282');   /* 3.282 — 지운 �
 suites.selection.push('board-arrange-3396');   /* 3.396 — 배치 줄: 고르면 뜨는 정렬 · 간격(0.5m) · 장비 한 번에 돌리기 · 구역 정가운데 · 둘레에 세우기(훈련 만들기에서도) */
 suites.entry.push('sync-diagnosis','team-mobile','mobile-navigation');
 suites.entry.push('admin-metrics');
-suites.entry.push('player-bulk-touch','phone-consistency');
+suites.entry.push('player-bulk-touch','phone-consistency','touch-targets');
 suites.entry.push('schedule-fab-phone-3273');   /* 3.273 — 폰 일정의 떠 있는 «＋ 오늘에 추가»: 폭 112 · 글자 양옆 여백(3.218 의 min-width:44px 에 눌렸다) */
 suites.entry.push('note-export');suites.entry.push('note-picture-3279');suites.idp.push('profile-app-3280');suites.boardperf.push('items-stale-bulk-3281');   /* 3.265 — 개인 노트 «내보내기»(PDF로 저장 · 인쇄 · 이미지 저장) */
 suites.entry.push('i18n-english-shell');   /* 영어 모드 셸: 한글이 남지 않음 · 한국어로 되돌리기 · 한국어 사용자는 영어 사전을 받지 않음 · «학습» 없는 다섯 칸 */

@@ -100,6 +100,16 @@ try{
   assert.match(await memo.inputValue(),/권한 변경 후 입력 보존/);assert.equal(linked.version,2);assert.equal(await page.getByRole('button',{name:'기록 저장',exact:true}).isDisabled(),true);
   await page.getByRole('button',{name:'사용자 상세 닫기'}).click();
   assert.equal(calls.some(c=>c.rpc==='ps_support_set_status'||c.rpc==='ps_support_reply'),false,'opening and editing internal followups never changes the inbox or sends customer messages');
+  await page.locator('[data-admin-tab="ws"]').click();
+  await page.locator('#wsSearch').waitFor({state:'visible'});
+  const controls=await page.locator('#viewWs .searchrow').evaluate(row=>{
+    const box=row.getBoundingClientRect();
+    return [...row.querySelectorAll('input,select')].map(el=>{
+      const r=el.getBoundingClientRect();
+      return r.width>0&&r.height>0&&r.left>=Math.max(0,box.left)-1&&r.right<=Math.min(innerWidth,box.right)+1;
+    });
+  });
+  assert.deepEqual(controls,[true,true,true],'workspace search and both filters fit the list column');
   assert.deepEqual(errors,[]);results.push({width,saveCalls,noAutomaticBodyRead:true,geometry,errors,network:'All Supabase calls intercepted; every other external origin blocked',blocked});console.log(JSON.stringify({engine,width,saveCalls,passed:true}));await context.close();
  }
  fs.writeFileSync(path.join(out,'verification.json'),JSON.stringify({engine,fixture:'Isolated real admin.html plus in-memory authenticated REST/RPC fixture. No external data or writes.',results},null,2));

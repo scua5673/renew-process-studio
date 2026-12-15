@@ -1,7 +1,7 @@
 /* 3.269 — approved 2026-11-09: shared phone controls and settings.
    Existing theme tokens are the only source of color, type and radii.
    Legacy sheets contain ID-boosted important rules; the bounded overrides below
-   are phone-only. Canvas artwork, print and wide layouts keep their own rules. */
+   apply to phones and touch controls. Canvas artwork and print keep their own rules. */
 @media screen and (max-width:767px){
  :root{--g-pad:16px;--g-pad-s:12px;--g-gap:12px;--g-radius:var(--r-card);--g-row:44px;--g-seg:44px;--g-chip:44px}
  body{font-family:var(--ps-font);color:var(--c-ink)}
@@ -23,7 +23,7 @@
  #teamView .pw-team-summary>summary{gap:var(--sp-2);font-size:var(--t-3);line-height:1.5}
  :is(.pw-view,.av-vseg,.mgrp-seg,.gp-tabs,.sg){background:var(--c-surface-2)!important;border-radius:var(--r-control);gap:var(--sp-1);padding:var(--sp-1)}
  /* Library controls and sorting match the rest of the app. */
- html.ps-page-board #drillFiles#drillFiles :is(.vx-nav button,.vsort,.vchip,.vx-navb,#vTypeSel){height:44px!important;min-height:44px!important;min-width:44px!important;border-radius:var(--r-control)!important;font-size:var(--t-5)!important;font-weight:600!important}
+ html.ps-page-board #drillFiles#drillFiles :is(.vx-nav button,.vsort,.vchip,.vx-navb,#vTypeSel){border-radius:var(--r-control)!important;font-size:var(--t-5)!important;font-weight:600!important}
  #drillFiles .vsort{padding-inline:var(--sp-2)!important;background:var(--c-surface)!important;border:1px solid var(--c-line-2)!important;color:var(--c-ink)!important}
  #drillFiles .vviewtog{padding-inline:var(--sp-2)!important}
  #plOrder{height:44px!important;min-width:110px;padding-inline:var(--sp-2);font-size:var(--t-5)!important;color:var(--c-ink);background:var(--c-surface);border:1px solid var(--c-line-2);border-radius:var(--r-control)}
@@ -44,4 +44,22 @@
  /* Note toolbar targets retain their color meaning. */
  #noteToolsToggle{height:44px!important;min-height:44px!important}
  html.ps-page-note body.note-dock #nDock #cols button:not(#_):not(#__),html.ps-page-note body.note-dock #nDock #cols .custcol:not(#_):not(#__),#memoBar .memo-colors button{width:44px!important;height:44px!important}
+}
+
+/* Session save feedback uses the device receipt. Reserve one line while typing. */
+#sheet .wf-bar:has(.wf-receipt){flex-wrap:wrap;row-gap:var(--sp-1)}
+#sheet .wf-receipt{flex:1 0 100%;display:flex;align-items:center;gap:var(--sp-2)}
+#wfSaveStatus{flex:1;min-height:1.5em;font-size:var(--t-3);line-height:1.5;color:var(--c-muted)}
+#wfSaveStatus:is([data-state=failed],[data-state=changed]){font-weight:700;color:var(--c-ink)}
+#sheet #wfRetry[hidden]{display:none!important}
+#sheet #wfRetry{min-height:44px;flex:none;touch-action:manipulation}
+
+/* The compact vault has later, ID-weighted rules for list and grid rows. */
+@media screen and (max-width:767px), screen and (any-pointer:coarse){
+ #sheet:has(#wfNote) :is(#wfRetry,.wf-x,.wf-time,.wf-chip button,.actionbar .btn),
+ html.ps-page-board #drillFiles#drillFiles .vx-items .vcard .vc-acts :is(button.vc-act,button.vc-more),
+ html.ps-page-board #drillFiles#drillFiles :is(.vx-nav button,.vsort,.vchip,.vx-navb,#vTypeSel){
+   box-sizing:border-box;min-width:44px!important;min-height:44px!important;height:44px!important;
+   touch-action:manipulation
+ }
 }
