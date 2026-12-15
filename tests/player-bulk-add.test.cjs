@@ -35,3 +35,66 @@ test('붙여 넣기는 60줄까지만 받는다',()=>{
   const rows=bulk.parsePaste(Array.from({length:70},(_,i)=>'선수'+i).join('\n'),ctx);
   assert.equal(rows.length,bulk.MAX);
 });
+
+function scoutFixture(){
+  const S=require('../studio/scouting-store.js'),timers=[],messages=[],writes=[],waits=[];
+  const state={doc:S.reconcile(null,{v:1,players:[]}),owner:'A',locked:false,refuse:false,verify:true};
+  const cli={state,check(){if(state.locked)throw Object.assign(Error('확인 중'),{psCode:'scout_not_ready'});}};
+  const win={
+    document:{querySelectorAll:()=>[],getElementById:()=>({})},
+    PSScoutStore:{...S,whenReady(opts){return S.whenReady({...opts,timer:fn=>timers.push(fn)});}},
+    PSPlayerBulk:{},scStore:()=>cli,toast:text=>messages.push(text),scWarn:e=>messages.push(e.message),
+    scRegistryRows:()=>Object.values(state.doc.scoutRegistry.candidates).map(c=>c.source),
+    scoutStore:{
+      owner:()=>state.owner,
+      set(k,d){if(state.refuse)return false;writes.push(k);state.doc=d;return true;},
+      async ready(retry,only){
+        waits.push([!!retry,only(S.KEY),only('scout_tool_v1')]);
+        if(!state.verify)throw Error('확인 실패');
+      }
+    }
+  };
+  bulk.mount(win);
+  return {S,state,messages,writes,waits,api:win.PSPlayerBulk,resume(){state.locked=false;timers.splice(0).forEach(fn=>fn());}};
+}
+
+test('대기 중 팀이 바뀌면 이전 팀 후보를 쓰거나 새 팀 입력칸에 돌려놓지 않는다',async()=>{
+  const f=scoutFixture();f.state.locked=true;
+  let restored=false;
+  assert.equal(f.api.quickScout({name:'이전 팀'},()=>{restored=true;}),true);
+  const sheet=f.api.addSheet({nameKr:'이전 팀 창'},()=>{restored=true;});
+  f.state.owner='B';f.resume();await sheet;
+  assert.equal(restored,false);
+  assert.deepEqual(f.writes,[]);
+});
+
+test('대기 중 다른 코치가 등록한 미배치 후보는 거르고, 다른 소속의 동명이인은 등록한다',async()=>{
+  const f=scoutFixture();f.state.locked=true;
+  f.api.quickScout({name:'동명',club:'가상 FC'});
+  f.api.quickScout({name:'동명',club:'다른 FC'});
+  f.S.importLegacy(f.state.doc,{players:[{id:'other',nameKr:'동명',club:'가상 FC'}]},['other'],false);
+  f.resume();
+  assert.deepEqual(f.writes,[f.S.KEY]);
+  assert.deepEqual(Object.values(f.state.doc.scoutRegistry.candidates).map(c=>c.info.club).sort(),['가상 FC','다른 FC']);
+  assert.match(f.messages.join(' '),/이미 후보/);
+});
+
+test('확인 뒤 첫 쓰기가 거절되면 다시 입력할 수 있도록 돌려준다',()=>{
+  const f=scoutFixture();f.state.locked=true;let restored=0;
+  f.api.quickScout({name:'재시도'},()=>restored++);
+  f.state.refuse=true;f.resume();
+  assert.equal(restored,1);assert.deepEqual(f.writes,[]);
+});
+
+test('등록 창의 쓰기 확인이 실패하면 같은 후보를 새로 쓰지 않고 해당 저장만 재확인한다',async()=>{
+  const f=scoutFixture(),row={nameKr:'확인 재시도',club:'FC',pos:['GK'],oneliner:'메모'};
+  let completed=0;
+  f.state.verify=false;
+  await f.api.addSheet(row,()=>completed++);
+  assert.equal(completed,0);assert.deepEqual(f.messages,['확인 실패']);
+  f.state.verify=true;
+  await f.api.addSheet(row,()=>completed++);
+  assert.equal(completed,1);
+  assert.deepEqual(f.writes,[f.S.KEY]);
+  assert.deepEqual(f.waits,[[false,true,false],[true,true,false]]);
+});
