@@ -177,9 +177,10 @@
     /* 3.257 — 후보를 쓴 직후엔 동기화가 그 문서를 다시 확인하는 동안 «확인 중»(scout_not_ready · scout_locked)일 수 있다
        (scouting-store save 머리글). 예전엔 한 번 보고 포기해 후보는 등록부에 들어가고 배치만 사라졌다 — 확인이 끝날 때까지(15초) 기다린다.
        다른 까닭(자료가 바뀜 · 팀이 바뀜 · 권한)은 예전처럼 바로 멈춘다. */
-    function checked(cli){
+    function checked(cli,current){
       var until=Date.now()+15000,nudged=false;
       function again(){
+        if(current&&!current())return false;
         try{cli.check();return true;}catch(e){
           var code=e&&e.psCode;if((code!=='scout_not_ready'&&code!=='scout_locked')||Date.now()>until)throw e;
           if(!nudged){nudged=true;try{var S=win.parent&&win.parent!==win&&win.parent.PSSync||win.PSSync;if(S&&typeof S.syncNow==='function')S.syncNow('scout-bulk-ready');}catch(_){}}
@@ -188,32 +189,88 @@
       }
       return Promise.resolve().then(again);
     }
+    function candidateReady(retry){
+      // 다른 선수의 저장 보류를 풀거나 기다리지 않고 후보 문서의 쓰기만 확인한다.
+      return store().ready(retry,function(k){return k===tkey();});
+    }
     function commitScout(p,label){
       var cli=win.scStore(),copyDoc=win.PSScoutStore.copy(cli.state.doc),ids=[],legacy=[],owner=cli.state.owner,posById={};
       positions().forEach(function(x){posById[x.id]=x.abbr;});
       p.add.forEach(function(a){var pid=mkId('candidate');ids.push(pid);legacy.push({id:pid,nameKr:a.name,num:a.num,club:a.club,grade:a.grade,pos:a.posId&&posById[a.posId]?[posById[a.posId]]:[]});});
       win.PSScoutStore.importLegacy(copyDoc,{players:legacy},ids,false);
-      if(!store().set(tkey(),copyDoc)){toast('후보를 저장하지 못했어요');return;}
-      close();
-      Promise.resolve(store().ready()).then(function(){return checked(cli);}).then(function(){
+      if(!store().set(tkey(),copyDoc)){toast('후보를 저장하지 못했어요');return false;}
+      if(!label)close();
+      Promise.resolve(candidateReady()).then(function(){return checked(cli);}).then(function(){
         if(cli.state.owner!==owner)throw new Error('팀이 바뀌었습니다. 등록한 후보를 확인해 주세요.');
         var placed=0;p.add.forEach(function(a,i){if(!a.posId)return;try{var t=win.scMakePlacement('db:'+ids[i],a.posId);source().players.push(t);placed++;}catch(_){}});
         if(placed)win.save();
         try{win.renderScoutCands();}catch(_){}try{win.renderScoutBoard();}catch(_){}
         toast((label||p.add.length+'명')+' 등록됨'+(placed?' · '+(label?'':placed+'명 ')+'배치':''));
       }).catch(function(e){try{win.scWarn(e);}catch(_){toast(e&&e.message||'후보를 저장하지 못했어요');}try{win.renderScoutCands();}catch(_){}});
+      return true;
     }
     /* 3.449 — 제보 20431978 «스카우팅에서 선수등록이 안돼요 · 선수단 추가처럼 빠르게»: 스카우팅 표 위 한 줄 등록(player-workspace.js)이 부른다.
        후보 문서가 «확인 중»이면 버리지 않고 쥐었다가(3.420 whenReady) 풀리면 «＋ 여러 명»과 같은 길(commitScout)로 넣는다. a:{name,club,posId} */
-    function quickScout(a){
+    function quickScout(a,restore){
       var name=norm(a&&a.name).slice(0,20);if(!name)return false;
-      var p=plan([{name:name,posId:a.posId||'',club:norm(a.club).slice(0,30)}],ctxFor('scout'));
-      if(!p.add.length){toast(name+' — 이미 후보에 있습니다');return false;}
-      win.PSScoutStore.whenReady({key:'pw-quick:'+name,check:function(){win.scStore().check();},kick:function(){if(g('scPrepare'))win.scPrepare();},
-        run:function(){commitScout(p,name);},wait:function(){toast('후보 자료 확인 중 · 끝나면 등록합니다');},fail:function(){toast(name+' — 등록하지 못했습니다 · 잠시 뒤 다시 넣어 주세요');}});
-      return true;
+      var row={name:name,posId:a.posId||'',club:norm(a.club).slice(0,30)},owner=store().owner(),accepted=false;
+      function current(){return owner===store().owner();}
+      function failed(){
+        if(!current())return;
+        toast(name+' — 등록하지 못했습니다 · 잠시 뒤 다시 넣어 주세요');
+        if(restore)restore();
+      }
+      var immediate=win.PSScoutStore.whenReady({key:JSON.stringify(['pw-quick',key(name),key(row.club)]),
+        check:function(){if(current())win.scStore().check();},kick:function(){if(g('scPrepare'))win.scPrepare();},
+        run:function(){
+          if(!current())return;
+          try{
+            // 미배치 후보도 확인한다. 검색과 같은 기준으로 보관·삭제한 후보는 제외한다.
+            var p=plan([row],ctxFor('scout'));
+            if(!p.add.length||win.scRegistryRows().some(function(c){
+              return !norm(c.num)&&key(c.nameKr)===key(name)&&key(c.club)===key(row.club);
+            })){toast(name+' — 이미 후보에 있습니다');return;}
+            accepted=commitScout(p,name);
+          }catch(e){failed();return;}
+          if(!accepted&&restore)restore();
+        },wait:function(){toast('후보 자료 확인 중 · 끝나면 등록합니다');},fail:failed});
+      return !immediate||accepted;
     }
-    win.PSPlayerBulk.open=open;win.PSPlayerBulk.quickScout=quickScout;win.PSPlayerBulk.checked=checked;
+    // «＋ 후보 등록»에서 대기 중 닫거나 취소한 요청은 새 창의 값이나 저장 결과를 건드리지 않는다.
+    var sheetRequest=null,receipt=null;
+    function sheetBusy(busy){
+      doc.querySelectorAll('#scMobileQuick input,#mqPos button,#mqAdd').forEach(function(x){x.disabled=busy;});
+      if(!busy)doc.getElementById('mqCancel').disabled=false;
+    }
+    function stopSheet(){
+      sheetRequest=null;sheetBusy(false);
+    }
+    async function addSheet(row,done){
+      if(sheetRequest)return;
+      var req=sheetRequest={},cli=win.scStore(),owner=store().owner(),sig=JSON.stringify(row);
+      function current(){return req===sheetRequest&&owner===store().owner();}
+      sheetBusy(true);
+      try{
+        if(receipt&&receipt.owner===owner&&receipt.sig===sig){
+          // 앞서 접수된 쓰기의 확인만 재시도한다. 새 id를 발급하지 않는다.
+          await candidateReady(true);
+        }else{
+          if(!await checked(cli,current)||!current())return;
+          var copyDoc=win.PSScoutStore.copy(cli.state.doc),id=mkId('candidate');
+          win.PSScoutStore.importLegacy(copyDoc,{players:[Object.assign({id:id},row)]},[id],false);
+          if(!store().set(tkey(),copyDoc))return;
+          receipt={id:'db:'+id,owner:owner,sig:sig};
+          doc.getElementById('mqCancel').disabled=true;
+          await candidateReady();
+        }
+        if(!await checked(cli,current)||!current())return;
+        if(!cli.state.doc.scoutRegistry.candidates[receipt.id])throw new Error('등록한 후보를 확인해 주세요.');
+        receipt=null;done();
+      }catch(e){if(current())win.scWarn(e);}
+      finally{if(sheetRequest===req)stopSheet();}
+    }
+    win.PSPlayerBulk.open=open;win.PSPlayerBulk.checked=checked;
+    win.PSPlayerBulk.quickScout=quickScout;win.PSPlayerBulk.addSheet=addSheet;win.PSPlayerBulk.stopSheet=stopSheet;
   }
   return {MAX:MAX,parsePaste:parsePaste,plan:plan,mount:mount};
 });

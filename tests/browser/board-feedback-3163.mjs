@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import path from 'node:path';
-import {startFixture,openApp,ready,SIZES,SHOTS} from '../fixtures/team-app.mjs';
+import {startFixture,openApp,ready,SIZES,SHOTS,WP} from '../fixtures/team-app.mjs';
 const fx=await startFixture(),browsers={},engine=process.env.PS_BROWSER_ENGINE||'chromium';for(const s of Object.values(SIZES))s.engine=engine;
 let step='',lastPage,lastWidth;
 // Editing at narrow widths now represents a narrow computer window; phones are viewers.
@@ -30,7 +30,14 @@ try{for(const width of (process.env.PS_WIDTHS||'375,393,768,1280').split(',').ma
  let pos=await f.evaluate(()=>anim.frames.map(fr=>fr.snap.drawings.map(d=>({id:d._sceneId,text:d.text,x:d.pts[0].x,color:d.color}))));
  assert.deepEqual(pos[0],[{id:'main',text:'전반',x:420,color:'#123456'}]);assert.deepEqual(pos[2],[]);assert.equal(pos[3][0].x,420);assert.equal(pos[3][0].color,'#ffa500');assert.deepEqual(pos[4].map(d=>d.x),[100,200]);
  await f.evaluate(()=>undoLast());assert.equal(await f.evaluate(()=>anim.frames[0].snap.drawings[0].pts[0].x),100);await f.evaluate(()=>redoLast());
- assert.equal(await f.evaluate(()=>__boardSaveExplicit()),true);await page.reload();await ready(page);f=await board();await f.waitForFunction(()=>anim.frames.length===5&&anim.frames[0].snap.drawings[0].pts[0].x===420);
+ step='text-position-save';
+ assert.equal(await f.evaluate(()=>__boardSaveExplicit()),true);
+ const savedFrames=JSON.parse(fx.db.get(WP+'|cs_private_board_v1').v).animFrames;
+ assert.equal(savedFrames.length,5,'saved scene count on fixture server');
+ assert.equal(savedFrames[0].snap.drawings[0].pts[0].x,420,'saved text position on fixture server');
+ step='text-position-reopen';
+ await page.reload();await ready(page);f=await board();
+ await f.waitForFunction(()=>anim.frames.length===5&&anim.frames[0].snap.drawings[0].pts[0].x===420);
  step='reset-key';
  const legacyKeys=await f.evaluate(()=>{localStorage.setItem('cs_tool_shortcuts_tab_v1','board');__psToggleBoardSettings('open');const pop=document.getElementById('cmd-board-settings-pop');if(pop){pop.__psSelectTab('keys');return false;}__openToolShortcutSettings();return true;});
  if(!legacyKeys)await f.locator('#cmd-board-settings-keyspane [data-keytab=board]').click();const key=f.locator((legacyKeys?'#psToolKeyOv':'#cmd-board-settings-keyspane')+' [data-tool=resetLaterSelection]');assert.equal(await key.getAttribute('data-key'),'');await key.click();await key.focus();await page.keyboard.press('Shift+KeyR');assert.equal(await key.getAttribute('data-key'),'shift+r');if(legacyKeys)await f.locator('#dkSave').click();else await f.evaluate(()=>__psToggleBoardSettings('close'));
@@ -88,6 +95,11 @@ try{for(const width of (process.env.PS_WIDTHS||'375,393,768,1280').split(',').ma
  if(lastPage){
   await lastPage.screenshot({path:path.join(SHOTS,`feedback-${engine}-${lastWidth}-failure.png`)}).catch(()=>{});
   const fr=await(await lastPage.$('#fBoard'))?.contentFrame();
+  if(fr&&step==='text-position-reopen')console.error(await fr.evaluate(()=>({
+    ready:!!window.__boardReady,restoring:!!window.__boardRestoring,
+    source:window.__psBoardPrivateReceipt?.source,scenes:anim.frames.length,
+    x:anim.frames[0]?.snap?.drawings?.[0]?.pts?.[0]?.x,edited:_boardManualDirty
+  })).catch(()=>null));
   if(fr)console.error(JSON.stringify(await fr.evaluate(()=>({importer:document.getElementById('psMeetImport')?.innerText,popup:document.getElementById('ksPop')?.innerText,view:window.__csView,id:window.__curVaultId,classes:document.body.className}))));
  }
  throw e;
