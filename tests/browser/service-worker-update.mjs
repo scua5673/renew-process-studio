@@ -17,6 +17,11 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/javascript');
   return res.end(original.replace(/const CACHE = 'process-[^']+'/,`const CACHE = 'process-${release}'`).replace(/const CORE = \[[\s\S]*?\n\];/,"const CORE = ['/studio/app.html','/studio/board.html','/studio/asset.js'];").replace(/const OPTIONAL = \[[\s\S]*?\n\];/,'const OPTIONAL = [];'));
  }
+ if(u.pathname==='/studio/note.html'){
+  if(fail){res.writeHead(503);return res.end('temporarily unavailable');}
+  res.setHeader('Content-Type','text/html');
+  return res.end('<!doctype html><p id="noteVersion">'+u.searchParams.get('v')+'</p>');
+ }
  if(fail&&u.pathname==='/studio/asset.js'){res.writeHead(503);return res.end('unavailable');}
  if(u.pathname.endsWith('.js')){res.setHeader('Content-Type','application/javascript');return res.end(`window.fixtureAsset='${release}';`);}
  res.setHeader('Content-Type','text/html');
@@ -49,7 +54,35 @@ try{
  unreachable=true;if(engine==='chromium')await context.setOffline(true);
  assert.equal(await fresh.evaluate(()=>fetch('/uncached-offline-probe').then(()=>false,()=>true)),true);
  await fresh.reload();assert.equal(await fresh.locator('#version').textContent(),'2.0','offline reload uses complete cached shell');assert.match(await readAsset(old),/1\.0/);
+ // An optional screen may be missing even when install succeeded. Its failure
+ // must stay inside that frame; loading another app shell there starts a second app.
+ await fresh.locator('#draft').fill('keep me');
+ const note=fresh.frameLocator('#note');
+ const openNote=()=>fresh.evaluate(()=>new Promise(resolve=>{
+   const f=document.createElement('iframe');f.id='note';f.onload=()=>resolve();
+   f.src='/studio/note.html?v=2.0';document.body.appendChild(f);
+ }));
+ await openNote();
+ assert.equal(await note.locator('#draft').count(),0,'offline frame must not boot a second shell');
+ const retry=note.getByRole('link',{name:'다시 시도'});
+ await retry.waitFor({timeout:5000});
+ unreachable=false;if(engine==='chromium')await context.setOffline(false);
+ // On reconnect a temporary 503 still allows a retry. Neither failure is cached.
+ const retryNote=()=>Promise.all([
+   fresh.waitForEvent('framenavigated',f=>f.url().includes('/studio/note.html')),
+   retry.click()
+ ]);
+ await retryNote();
+ await retry.waitFor({timeout:5000});
+ release='2.0';fail=false;
+ await retryNote();
+ assert.equal(await note.locator('#noteVersion').textContent(),'2.0','retry keeps the requested version');
+ assert.equal(await fresh.locator('#draft').inputValue(),'keep me','only the missing screen reloads');
+ await fresh.locator('#note').evaluate(f=>f.remove());
+ unreachable=true;if(engine==='chromium')await context.setOffline(true);
+ await openNote();
+ assert.equal(await note.locator('#noteVersion').count(),1,'recovered screen is cached');
  unreachable=false;if(engine==='chromium')await context.setOffline(false);await old.reload();assert.equal(await old.locator('#version').textContent(),'2.0','safe reload moves old tab to current release');
- fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({engine,passed:true,cases:['open-editor-version-pinned','late-iframe-pinned','new-document-upgrades','unrelated-cache-preserved','incomplete-install-rejected','offline-reload','safe-reload-upgrades']},null,2));
+ fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({engine,passed:true,cases:['open-editor-version-pinned','late-iframe-pinned','new-document-upgrades','unrelated-cache-preserved','incomplete-install-rejected','offline-reload','offline-frame-retry','safe-reload-upgrades']},null,2));
  console.log(engine+': service worker update passed');await context.close();
 }finally{await browser.close();await new Promise(r=>server.close(r));}

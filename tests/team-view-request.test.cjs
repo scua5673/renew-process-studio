@@ -8,7 +8,7 @@ function harness(){
  const frame={__psReady:false,contentDocument:{readyState:'loading',querySelector(selector){if(selector==='.view.on')return shown?{id:shown+'View'}:null;return {classList:{contains:()=>false},click(){clicks.push(selector);}};}},
   contentWindow:{location:{href:'https://fixture.test/studio/scout.html'},postMessage(message){views.push(message.view);}},addEventListener(type,callback){assert.equal(type,'load');loads.push(callback);}};
  const c=vm.createContext({currentTeamKey:'today',fScout:frame,document:{body:{dataset:{psApp:'scout'}}},showApp(){},psSchedPhone:()=>false,psSchedOpenMode:mode=>mode,setTimeout(callback,delay){timers.push({callback,delay});}});
- vm.runInContext(html.slice(start,end),c);
+ vm.runInContext(html.slice(html.indexOf('function psFrameUnavailable('),html.indexOf('function ensureAppFrame('))+html.slice(start,end),c);
  const followStart=html.indexOf("} else if(d.source==='scout' && d.type==='teamViewNow'){")+"} else if(d.source==='scout' && d.type==='teamViewNow'){".length,followEnd=html.indexOf("} else if(d.source==='scout' && d.type==='openGameModel')",followStart);
  assert.ok(followEnd>followStart);vm.runInContext('function followTeamView(d){'+html.slice(followStart,followEnd)+'}',c);
  return {frame,views,clicks,
@@ -80,4 +80,12 @@ test('3.266 — a slow frame catching up with older requests cannot roll the men
 test('3.266 — the lag guard expires so a frame that never reports the target cannot freeze the menu',()=>{
  const h=harness();h.ready();h.select('scouting','players');h.flush();h.frame.__psTeamViewLagAt=Date.now()-5000;
  assert.equal(h.notify('team'),'players');
+});
+test('a failed preload preserves only the latest team view until the screen loads',()=>{
+ const h=harness();h.select('today','home');
+ h.frame.contentDocument.documentElement={hasAttribute:name=>name==='data-ps-frame-unavailable'};
+ h.load();h.flush();assert.deepEqual(h.views,[]);
+ h.select('players','team');h.load();h.flush();assert.deepEqual(h.views,[]);
+ delete h.frame.contentDocument.documentElement;
+ h.ready();h.load();h.flush();h.load();h.flush();assert.deepEqual(h.views,['team']);
 });
