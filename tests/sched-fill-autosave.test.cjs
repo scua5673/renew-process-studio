@@ -48,3 +48,43 @@ test('process.html 본문 뒤에 싣고(psFlushPending 이 먼저 있어야 감�
   const i=P.indexOf('<script src="schedule-fill-autosave.js"');assert.ok(i>P.indexOf('window.psFlushPending=function(){')&&i>P.indexOf('function wksFillFlushText(){'));
   assert.ok(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8').includes("'/studio/schedule-fill-autosave.js'"));
 });
+function sheet(){
+  const h=win(),{W,doc}=h,note={id:'wfNote',value:'old'},place={id:'wfPlace',value:'A'};
+  const session={note:note.value,place:place.value};
+  const elements={wfNote:note,wfPlace:place};
+  doc.getElementById=id=>elements[id];
+  doc.createElement=()=>({dataset:{},setAttribute(){},append(...xs){for(const x of xs)elements[x.id]=x;}});
+  doc.querySelector=()=>({appendChild(){}});
+  Object.assign(W,{__sheetCovering:()=>true,__schedSaveOwner:()=>'team-a',_fillTr:()=>session,schedEditBlocked:()=>false,
+    wksFillPlace(v){session.place=v;},wksFillNote(v){session.note=v;},PSSaveState:{get:()=>'idle'},saveNow(){W.saves++;},
+    __schedWriteCurrent(entry){assert.equal(entry,W.__schedWriteEntry);}});
+  const a=api.mount(W);a.bind(session);W.wksFillFlushText=a.flushText;
+  return {...h,a,note,place,session,elements};
+}
+test('only edited fields flush, and clearing an edit settles the typing indicator',()=>{
+  const h=sheet();h.session.place='newer';h.note.value='typing';
+  h.fire('d:input',{target:h.note});assert.equal(h.elements.wfSaveStatus.dataset.state,'editing');
+  h.run();assert.deepEqual(h.session,{note:'typing',place:'newer'});
+  h.fire('d:input',{target:h.note});h.run();assert.equal(h.elements.wfSaveStatus.dataset.state,'idle');
+});
+for(const cause of ['dismissed','another session','new owner','permissions','unknown owner']){
+ test('no delayed write after '+cause,()=>{
+   const h=sheet();h.note.value='dirty';h.place.value='edited';h.fire('d:input',{target:h.place});
+   if(cause==='dismissed')h.W.__sheetCovering=()=>false;
+   if(cause==='another session')h.W._fillTr=()=>({...h.session});
+   if(cause==='new owner')h.W.__schedSaveOwner=()=>'team-b';
+   if(cause==='unknown owner')h.W.__schedSaveOwner=()=>null;
+   if(cause==='permissions')h.W.schedEditBlocked=()=>true;
+   h.run();assert.deepEqual(h.session,{note:'old',place:'A'});
+ });
+}
+test('retry checks the failed receipt again and refuses a superseded mirror',()=>{
+  const h=sheet(),entry={seq:3};
+  h.W.__schedWriteEntry=entry;h.W.__schedWriteError=Error('receipt');
+  h.fire('w:ps-save-state',{detail:{scope:'schedule',state:'failed'}});
+  assert.equal(h.elements.wfRetry.hidden,false);
+  let checked;
+  h.W.__schedWriteCurrent=e=>{checked=e;throw Error('mirror changed');};
+  h.elements.wfRetry.onclick();
+  assert.equal(checked,entry);assert.equal(h.W.saves,0);assert.equal(h.elements.wfSaveStatus.dataset.state,'changed');
+});

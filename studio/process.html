@@ -4413,6 +4413,7 @@ window.wksFillPick=function(di){
   wksFillRender(false);
 };
 function wksFillRender(keep,focus){
+  if(keep)wksFillFlushText();
   var di=__fillDi, day=week[di]; if(!day)return;
   var b=dayBoard(day), tr=_fillTr()||{};
   var sheet=document.getElementById('sheet'); if(!sheet)return;
@@ -4549,7 +4550,7 @@ function wksFillRender(keep,focus){
     var pl=String((tr&&tr.place)||''), used=[]; try{ used=wksUsedPlaces(); }catch(_){}
     h+='<div class="wf-sec" id="wfSec-place"><div class="pksub sm">장소'+(pl?(' <span class="cnt">'+wkbdEsc(pl)+'</span>'):'')+'</div>'
       +'<div class="freerow"><input id="wfPlace" type="text" maxlength="40" value="'+wkbdEsc(pl)+'" placeholder="훈련 장소 — 예: 보조구장 A"'
-      +' onchange="wksFillPlace(this.value)" onkeydown="if(event.key===&quot;Enter&quot;&amp;&amp;!event.isComposing&amp;&amp;event.keyCode!==229){event.preventDefault();this.blur()}"></div>'
+      +' onchange="wksFillFlushText()" onkeydown="if(event.key===&quot;Enter&quot;&amp;&amp;!event.isComposing&amp;&amp;event.keyCode!==229){event.preventDefault();this.blur()}"></div>'
       +(used.length?('<div class="fmtpick">'+used.map(function(p,pi){
           return '<button class="fp'+(p===pl?' on':'')+'" onclick="wksFillPlacePick('+pi+')">'+wkbdEsc(p)+'</button>'; }).join('')+'</div>'):'')
       +'</div>';
@@ -4667,12 +4668,13 @@ function wksFillRender(keep,focus){
      새 자리를 만들지 않는다 — 세션마다 있던 `tr.note`(옛 세션 편집기에서만 적을 수 있었다)를 여기서 적는다.
      목록·하루 PDF 는 원래 이 글을 찍었고, 이제 주간 보드 PDF 의 메모 줄도 찍는다. 저장은 칸을 벗어날 때 + 치는 동안(schedule-fill-autosave.js). */
   h+='<div class="wf-sec" id="wfSec-memo"><div class="pksub sm">메모</div>'
-    +'<textarea id="wfNote" class="wf-note" rows="3" maxlength="500" placeholder="준비물 · 주의할 점 · 코치 메모" onchange="wksFillNote(this.value)">'+wkbdEsc(String((tr&&tr.note)||''))+'</textarea></div>';
+    +'<textarea id="wfNote" class="wf-note" rows="3" maxlength="500" placeholder="준비물 · 주의할 점 · 코치 메모" onchange="wksFillFlushText()">'+wkbdEsc(String((tr&&tr.note)||''))+'</textarea></div>';
 
   h+='<div class="actionbar" style="padding:12px 0 0"><button class="btn solid" style="flex:1" onclick="closeSheet()">완료</button></div>';
 
   }   /* 2.390 — OFF 갈래 닫기 */
   sheet.innerHTML=h;
+  if(window.__psFillAutosave)__psFillAutosave.bind(tr);
   var sc=document.getElementById('scrim'); if(sc)sc.classList.add('show');
   if(keep){ sheet.scrollTop=sc0; }
   else if(focus){ try{ var t=document.getElementById('wfSec-'+focus);
@@ -4713,6 +4715,8 @@ window.wksFillNote=function(v){
 /* 닫기 전에 칸에 남은 글을 담는다(Esc·완료 — change 가 안 올 수 있는 길) */
 function wksFillFlushText(){
   try{
+    if(!__sheetCovering())return;
+    if(window.__psFillAutosave)return __psFillAutosave.flushText();
     var p=document.getElementById('wfPlace'), n=document.getElementById('wfNote'); if(!p&&!n)return;
     if(__fillNoSes)return; var tr=_fillTr(); if(!tr)return;
     if(p&&wksPlaceClean(p.value)!==String(tr.place||''))wksFillPlace(p.value);

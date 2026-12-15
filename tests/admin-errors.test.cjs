@@ -19,3 +19,9 @@ for(const msg of ['legacy and IndexedDB values differ','auxiliary storage versio
 for(const code of ['sync_local_changed','sync_workspace_changed'])test(code+' is explained as a protection stop',()=>{const c=fixture().c;assert.match(c.errHuman(code,'sync_failed','','').cause,/보호 동작/);assert.doesNotMatch(c.errResolution(code,'sync_failed','',''),/인터넷|공간.*확보/);});
 for(const code of ['sync_server_rejected','sync_confirm_missing','match_not_ready','sync_conflict'])test('known logged condition has a concrete explanation: '+code,()=>{const c=fixture().c;assert.doesNotMatch(c.errHuman(code,'sync_failed','','').cause,/분류를 추가|설명이 없는/);assert.doesNotMatch(c.errResolution(code,'sync_failed','',''),/재분류/);});
 test('IDP shape failures use the event name when error_code contains counters',()=>{const c=fixture().c;assert.match(c.errHuman('n4of4:idp-private-merge-shape','idp_docs_missing','','').name,/성장 기록/);assert.match(c.errResolution('n4of4','idp_docs_missing','',''),/병합 기준/);});
+test('returning to a cached period cancels an in-flight fetch for another range',async()=>{
+ const h=fixture(3);await h.c.loadErrors(true);
+ h.nodes.errDays.value='30';let finish;h.c.adminRequest=()=>new Promise(r=>{finish=r;});
+ const slow=h.c.loadErrors(true);h.nodes.errDays.value='7';await h.c.loadErrors();
+ finish([]);await slow;assert.equal(h.c.ERR.days,7);assert.equal(h.c.ERR.rows.length,3);assert.equal(h.c.ERR_BUSY,false);
+});

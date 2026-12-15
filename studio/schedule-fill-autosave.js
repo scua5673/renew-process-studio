@@ -15,6 +15,69 @@
   function mount(W,opts){
     if(!W||!W.document||W.__psFillAutosave)return null;
     var doc=W.document,delay=(opts&&opts.delay)||DELAY,timer=0,commits=0;
+    // The sheet stays mounted after dismissal. Only its own, modified inputs
+    // can update the session it was opened for, including during an IME edit.
+    function field(id){return doc.getElementById&&doc.getElementById(id);}
+    function active(){
+      var note=field('wfNote'),ctx=note&&note.__fillContext;
+      if(!ctx||!W.__sheetCovering()||ctx.owner===null||ctx.owner!==W.__schedSaveOwner()||
+         ctx.session!==W._fillTr()||W.schedEditBlocked())return null;
+      return ctx;
+    }
+    function bind(session){
+      if(timer){W.clearTimeout(timer);timer=0;}
+      var note=field('wfNote'),place=field('wfPlace');
+      if(!note||!place)return;
+      var ctx=note.__fillContext={session:session,owner:W.__schedSaveOwner(),note:note.value,place:place.value};
+      ctx.status=doc.createElement('div');ctx.status.id='wfSaveStatus';ctx.status.setAttribute('role','status');
+      ctx.retry=doc.createElement('button');ctx.retry.id='wfRetry';ctx.retry.type='button';ctx.retry.className='btn';
+      ctx.retry.textContent='저장 다시 시도';ctx.retry.hidden=true;ctx.retry.onclick=retry;
+      var row=doc.createElement('div');row.className='wf-receipt';row.append(ctx.status,ctx.retry);
+      var header=doc.querySelector('#sheet .wf-bar');
+      if(header)header.appendChild(row);else note.after(row);
+      if(W.__schedWritePending||W.__saveQueued||W.__schedWriteError)refresh(ctx);
+    }
+    function refresh(ctx){
+      var pending=W.__saveQueued||W.__schedTidying;
+      var state=W.__schedWriteError?'failed':W.__schedWritePending?'saving':W.PSSaveState&&W.PSSaveState.get('schedule');
+      paint(ctx,pending?'saving':state||'idle');
+    }
+    function paint(ctx,state){
+      if(!ctx)return;
+      var text={editing:'입력 중…',saving:'기기에 저장 중…',saved:'기기에 저장됨',failed:'저장 실패 · 창을 닫기 전에 다시 시도하세요.',
+        changed:'일정이나 작업 공간이 바뀌었습니다. 입력한 내용을 복사해 두세요.'}[state]||'';
+      if(ctx.status.textContent!==text)ctx.status.textContent=text;
+      ctx.status.dataset.state=state;
+      ctx.failure=state==='failed'?W.__schedWriteEntry:null;
+      ctx.retry.hidden=state!=='failed';
+    }
+    function flushText(){
+      if(timer){W.clearTimeout(timer);timer=0;}
+      var n=field('wfNote'),p=field('wfPlace');
+      if(!n||!p)return;
+      var ctx=active();
+      if(!ctx){paint(n.__fillContext,'changed');return;}
+      var edited=ctx.note!==n.value||ctx.place!==p.value;
+      if(ctx.place!==p.value){W.wksFillPlace(p.value);ctx.place=p.value;}
+      if(ctx.note!==n.value){W.wksFillNote(n.value);ctx.note=n.value;}
+      if(edited||ctx.status.dataset.state==='editing')refresh(ctx);
+    }
+    function retry(){
+      var ctx=active();
+      if(!ctx){var n=field('wfNote');paint(n&&n.__fillContext,'changed');return;}
+      if(!W.__schedWriteError||W.__schedTidying||W.__saveQueued||timer)return;
+      // Revalidate the exact failure, including the on-device mirror and
+      // workspace epoch. Never replay its raw payload over a newer write.
+      try{W.__schedWriteCurrent(ctx.failure);}
+      catch(_){paint(ctx,'changed');return;}
+      paint(ctx,'saving');
+      W.saveNow();
+    }
+    W.addEventListener('ps-save-state',function(e){
+      if(!e.detail||e.detail.scope!=='schedule'||timer)return;
+      var ctx=active();
+      if(ctx)refresh(ctx);
+    });
     function commit(){
       if(timer){W.clearTimeout(timer);timer=0;}
       try{if(typeof W.wksFillFlushText==='function'){W.wksFillFlushText();commits++;}}catch(_){}
@@ -22,7 +85,7 @@
     function arm(){if(timer)W.clearTimeout(timer);timer=W.setTimeout(function(){timer=0;commit();},delay);}
     /* 화면이 사라지는 길 — 칸의 글을 담고, 미뤄 둔 저장(save 는 마이크로태스크)을 그 자리에서 쓴다 */
     function leave(){commit();try{if(typeof W.saveFlush==='function')W.saveFlush();}catch(_){}}
-    function onType(e){if(watched(e&&e.target))arm();}
+    function onType(e){if(watched(e&&e.target)){arm();var n=field('wfNote');paint(n&&n.__fillContext,'editing');}}
     doc.addEventListener('input',onType,true);
     doc.addEventListener('compositionend',onType,true);
     W.addEventListener('pagehide',leave);
@@ -33,7 +96,7 @@
     });
     var orig=W.psHasPending;
     if(typeof orig==='function')W.psHasPending=function(){return !!timer||orig.apply(this,arguments);};
-    W.__psFillAutosave={commit:commit,pending:function(){return !!timer;},commits:function(){return commits;},delay:delay};
+    W.__psFillAutosave={bind:bind,flushText:flushText,commit:commit,pending:function(){return !!timer;},commits:function(){return commits;},delay:delay};
     return W.__psFillAutosave;
   }
   return {DELAY:DELAY,FIELDS:FIELDS,watched:watched,mount:mount};
