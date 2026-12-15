@@ -263,6 +263,7 @@ html.ps-page-scout:has(#pwDrawer[open]){overflow:hidden}
 .pw-quickadd[hidden]{display:none}
 .pw-qa{display:grid;grid-template-columns:20px 76px minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) auto;gap:var(--sp-2);align-items:center;padding:var(--sp-2) var(--sp-3);border:1px dashed var(--c-line-2);border-radius:var(--r-2);background:var(--c-surface-2)}
 .pw-qa-plus{color:var(--c-muted);font-weight:700;text-align:center}
+.pw-sqa{grid-template-columns:20px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto}
 .pw-workspace .pw-qa input,.pw-workspace .pw-qa select{width:100%;min-width:0;height:38px;font:inherit;font-size:var(--t-4);padding:0 var(--sp-3);border:1px solid var(--c-line);border-radius:var(--r-1);background:var(--c-surface);color:var(--c-ink)}
 .pw-workspace .pw-qa input[name=num]{text-align:center;padding:0 var(--sp-2)}
 .pw-workspace .pw-qa input:focus{border-color:var(--c-act);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--c-act) 16%,transparent)}
@@ -306,6 +307,8 @@ html.ps-page-scout body #pwImport[open]{display:flex}
   .pw-qa{grid-template-columns:64px minmax(0,1fr) auto;padding:var(--sp-1) var(--sp-2)}
   .pw-table thead th:first-child{padding-block:0}
   .pw-qa-plus,.pw-workspace .pw-qa select{display:none}
+  .pw-sqa{grid-template-columns:minmax(0,1fr) auto}
+  .pw-workspace .pw-sqa input[name=club]{display:none}
   .pw-fresh-tag{display:none}
   .pw-comparebar .pw-button{flex:1 1 auto}
   #pwImport .pw-detailbody,.pwi-foot{padding-inline:var(--sp-4)}
