@@ -4216,11 +4216,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.446"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.447"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.446"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
-<script src="train-coedit.js"></script><script src="board-color-input.js?v=3.446"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.447"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="train-coedit.js"></script><script src="board-color-input.js?v=3.447"></script>
 
 <script>
 "use strict";
@@ -7606,16 +7606,16 @@ function _addEquipImage(file){if(!file)return;const rd=new FileReader();
       renderBench();if(typeof toast==="function")toast("내 장비에 저장됨");};
     img.onerror=function(){if(typeof toast==="function")toast("이미지를 읽지 못했습니다");};img.src=rd.result;};
   rd.onerror=function(){if(typeof toast==="function")toast("파일을 읽지 못했습니다");};rd.readAsDataURL(file);}
-/* 3.320 — 훈련 편집기에서 장비를 놓을 때도 선수 불러오기와 같은 크기로(사용자 «장비도 마찬가지»). 이미 크면 그대로 · 이 판에만 · 3.338 [5] → [1](사용자 «4단계 줄여서») → 3.381 [3] */
+/* 3.447 — 장비 배치는 선수·공의 크기를 바꾸지 않는다. _editorTokBoost는 선수 불러오기에만 적용한다. */
 /* 3.381 — 선수 불러오기 크기 [3](사용자 «2단계만 키워줘» · «보드에서도 훈련만들기와 같은 크기로» → «화면에서 같아 보이게»). 작전판의 세 불러오기(applySquadToBoard ·
-   PSBoardScoutImport.apply · 저장 팀)와 편집기 장비 놓기가 이 함수 하나. 이미 크면 그대로 · 이 판에만 · 판 위 자리에 입힐 땐 부르지 않는다(2.975).
+   PSBoardScoutImport.apply · 저장 팀)가 이 함수 하나. 이미 크면 그대로 · 이 판에만 · 판 위 자리에 입힐 땐 부르지 않는다(2.975).
    3.382 — 편집기의 화면용 ×0.68 을 걷어(사용자 «출력될때와 훈련만들기 보드에서 토큰 크기가 다르게 보여» → «화면 크기로») 편집기 · 작전판 · 인쇄가 한 크기:
    불러오기는 어디서나 [3]×0.68(3.381 에 화면에서 보이던 크기). */
 var LOAD_TOK_STEP=3,LOAD_TOK_K=0.68;
 function _editorTokBoost(){var L=tokScaleLevels(),t=Math.round(L[LOAD_TOK_STEP]*LOAD_TOK_K*100)/100;if((state.tokenScale||L[0])<t-0.001)state.tokenScale=t;}
 function dropToken(cat,val,u,color,extra){
   pushUndo();
-  if(cat==="equip"){const _ec=color||((typeof equipColor!=="undefined"&&equipColor&&EQUIP_COL_DEF[val])?equipColor:null);state.equipment.push({id:uid++,team:val,x:u.x,y:u.y,color:_ec,src:(extra&&extra.src)||null});if(document.body.classList.contains("editing"))_editorTokBoost();}
+  if(cat==="equip"){const _ec=color||((typeof equipColor!=="undefined"&&equipColor&&EQUIP_COL_DEF[val])?equipColor:null);state.equipment.push({id:uid++,team:val,x:u.x,y:u.y,color:_ec,src:(extra&&extra.src)||null});}
   else if(cat==="coach")state.players.push({id:uid++,team:val,coach:true,x:u.x,y:u.y});
   else if(extra&&extra.gk){state.players.push({id:uid++,team:cat,num:"1",pos:"GK",x:u.x,y:u.y,color:null});}   /* 1.997 — GK 토큰 */
   else {const isAuto=!!(extra&&extra.auto),isPos=isPosLabel()&&!isAuto,_rc=roleColor(val);state.players.push({id:uid++,team:cat,num:isPos?"":val,pos:isPos?val:"",x:u.x,y:u.y,color:_rc||null});}
@@ -12750,6 +12750,15 @@ function fsxHeadcount(d){try{
   if(!gk&&!fd)return "";
   return '<span class="fsx-hc">필드 '+fd+'명'+(gk?(' · GK '+gk+'명'):'')+'</span>';
 }catch(_){return "";}}
+/* 3.447 — PDF는 고정 두 칸 대신 각 훈련에서 작성한 양식 항목을 출력한다. */
+function fsxPrintSections(d,compact){
+  return sectionsOf(d).map(function(sec){
+    var k=sec[0],label=sec[1],v=String(k==="method"?_legacyMethodText(d):(d[k]||"")).trim();if(!v)return "";
+    var coach=k==="coaching",lines=v.split(/\n+/).map(function(x){return coach?x.trim().replace(/^[-·•]\s*/,""):x.trim();}).filter(Boolean);
+    if(compact)return '<div class="fsx-ml'+(coach?' coach':'')+'"><b>'+esc(k==="method"?'방법':coach?'☞ 코칭':label)+'</b><span>'+esc(lines.join(" · "))+'</span></div>';
+    return '<div class="fsx-sec'+(coach?' coach':'')+'"><h5>'+esc((coach?'☞ ':'')+label)+'</h5>'+(coach?'<ul>'+lines.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>':lines.map(function(x){return '<p>'+esc(x)+'</p>';}).join(""))+'</div>';
+  }).join("");
+}
 function buildFieldSheetDoc(sess,opts){opts=opts||{}; sess=sess||session;
   const _ink=s=>opts.ink?inkifySVG(s||""):(s||"");
   /* 3.381 — 고른 훈련만 찍을 땐(sess.nums) 번호가 파일 순서 그대로. 빈 칸은 번호 없이(빠진 훈련 번호와 겹치지 않게) */
@@ -12759,11 +12768,7 @@ function buildFieldSheetDoc(sess,opts){opts=opts||{}; sess=sess||session;
   const load=drills.reduce((s,d)=>s+drillTotalMin(d)*(+d.rpe||0),0);
   const avgRpe=total?Math.round(load/total):0;
   let t=0;const starts=drills.map(d=>{const s=t;t+=drillTotalMin(d);return s;});
-  const card=(d,i)=>{const f=focusOf(d.focus);
-    const how=[d.setup,d.func].map(s=>(s||"").trim()).filter(Boolean).join(" · ");
-    const co=(d.coaching||"").trim();
-    const ov=(d.overview||d.note||"").trim();
-    const l1=how||ov;
+  const card=(d,i)=>{const f=focusOf(d.focus),memo=fsxPrintSections(d,true);
     const _scn=(opts.allScenes!==false&&d.scenes&&d.scenes.length)?drillScenesAll(d).slice(0,4):null;
     const dia=(_scn&&_scn.length>1)
       ?'<div class="fsx-dia multi" style="grid-template-columns:1fr 1fr'+(_scn.length>2?';grid-template-rows:1fr 1fr':'')+'">'
@@ -12773,10 +12778,7 @@ function buildFieldSheetDoc(sess,opts){opts=opts||{}; sess=sess||session;
     return `<div class="fsx-card">
       <div class="fsx-ct"><div class="fsx-no">${noOf(i)}</div><span class="fsx-dot" style="background:${f.c}"></span><div class="fsx-nm">${esc(d.name||("훈련 "+noOf(i)))}</div><span class="fsx-tag">${f.label}</span><div class="fsx-min">${minTxt}</div>${fsxHeadcount(d)}<!-- 1.731 — 희미한 누적 경과(+N′) 제거(사용자 요청) --></div>
       ${dia}
-      ${(l1||co)?('<div class="fsx-memo">'
-        +(l1?('<div class="fsx-ml"><b>방법</b><span>'+esc(l1.replace(/\s*\n+\s*/g," · "))+'</span></div>'):'')
-        +(co?('<div class="fsx-ml coach"><b>☞ 코칭</b><span>'+esc(co.split(/\n+/).map(function(x){return x.trim().replace(/^[-·•]\s*/,"");}).filter(Boolean).join(" · "))+'</span></div>'):'')
-        +'</div>'):''}
+      ${memo?('<div class="fsx-memo">'+memo+'</div>'):''}
     </div>`;};   /* 2.714 — 운동장은 전폭(2.713 오른쪽 글 칸 되돌림), 밑에 방법·코칭 두 줄(각 2줄까지). 둘 다 없으면 줄 자체가 없다 */
   const blank=(i)=>`<div class="fsx-card empty">
     <div class="fsx-ct"><div class="fsx-no">${bNo(i)}</div><div class="fsx-nm">${bNm(i)}</div><div class="fsx-min">비어 있음</div></div>
@@ -12804,12 +12806,10 @@ function buildFieldSheetDoc(sess,opts){opts=opts||{}; sess=sess||session;
   /* ══ 2.900 · 한 장에 몇 개(4·3·2·1) ══ 4개는 위 2.556~2.714 규칙 그대로. 3개부터는 글을 자르지 않고 다 쓴다
      (사용자 "3개부터는 훈련방법이나 코칭 포인트도 전부 잘 보이게"). 남는 칸은 4개와 같이 빈 양식으로 채운다. */
   const per=[4,3,2,1].indexOf(+opts.perPage)>=0?+opts.perPage:4;
-  const methodOf=d=>String(_legacyMethodText(d)||"").trim();
-  const txtFull=d=>{const f=focusOf(d.focus),m=methodOf(d),co=(d.coaching||"").split(/\n+/).map(x=>x.trim().replace(/^[-·•]\s*/,"")).filter(Boolean);
+  const txtFull=d=>{const f=focusOf(d.focus);
     const minTxt=(+d.minutes||0)+"분"+((+d.sets>1)?("×"+(+d.sets)):"");
     return '<div class="fsx-txt"><div class="fsx-facts"><span>국면 <b>'+esc(f.label)+'</b></span><span>시간 <b>'+esc(minTxt)+'</b></span>'+((+d.rpe)?('<span>RPE <b>'+(+d.rpe)+'</b></span>'):'')+'</div>'
-      +(m?('<div class="fsx-sec"><h5>훈련 방법</h5>'+m.split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join("")+'</div>'):'')
-      +(co.length?('<div class="fsx-sec coach"><h5>☞ 코칭 포인트</h5><ul>'+co.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>'):'')
+      +fsxPrintSections(d,false)
       +((per===1)?'<div class="fsx-sec"><h5>메모</h5></div><div class="fsx-rule"></div><div class="fsx-rule"></div><div class="fsx-rule"></div>':'')
       +'</div>';};
   const diaOf=(d,big)=>'<div class="fsx-dia">'+_ink((printThumb({snap:d.snap,thumb:d.thumb})||"").replace("xMidYMid slice","xMidYMid meet"))+'</div>';
