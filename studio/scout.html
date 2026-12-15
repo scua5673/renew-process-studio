@@ -21305,7 +21305,7 @@ document.addEventListener('beforeinput',function(e){if(!editingPlayer||!e.target
     _mqSaving=true;if(el("mqAdd"))el("mqAdd").disabled=true;
     try{
       if(_mqRegistered){await scoutStore.ready(true);scStore().check();if(_mqRegistered.owner!==scStore().state.owner)throw new Error('팀이 바뀌었습니다. 등록한 후보를 확인해 주세요.');}
-      else{scStore().check();var doc=PSScoutStore.copy(scStore().state.doc),pid=uid("candidate");
+      else{await PSPlayerBulk.checked(scStore());var doc=PSScoutStore.copy(scStore().state.doc),pid=uid("candidate");
         PSScoutStore.importLegacy(doc,{players:[{id:pid,nameKr:nm,club:club,pos:_mqPosSel.slice(),oneliner:(el("mqMemo").value||"").trim().slice(0,80)}]},[pid],false);
         if(!scoutStore.set(TKEY,doc))return;_mqRegistered={id:'db:'+pid,owner:scStore().state.owner};await scoutStore.ready();scStore().check();
       }
@@ -21316,7 +21316,7 @@ document.addEventListener('beforeinput',function(e){if(!editingPlayer||!e.target
   var _mqFab=el("mqFab"),_mqBox=el("scMobileQuick");
   var _mqFocusRevision=0;
   if(_mqBox)_mqBox.addEventListener("focusin",function(){_mqFocusRevision++;});
-  function mqOpen(){ try{scStore().check();}catch(e){scWarn(e);return;} if(!_mqBox)return; try{ mqRenderPos(); }catch(_){} var focusRevision=_mqFocusRevision;_mqBox.classList.add("on"); setTimeout(function(){ try{ var a=document.activeElement; /* 2.939 — 시트가 열린 뒤 사용자가 메모·소속 칸으로 옮기면 지연된 기본 포커스가 덮지 않는다. WebKit 에서는 activeElement 갱신이 늦을 수 있어 focusin 도 함께 기록한다. */ if(_mqFocusRevision!==focusRevision||a&&a!==document.body&&_mqBox.contains(a))return; el("mqName").focus(); }catch(_){} },60); }
+  function mqOpen(){ try{scStore().check();}catch(e){if(!/^scout_(not_ready|locked)$/.test(e.psCode)){scWarn(e);return;}} if(!_mqBox)return; try{ mqRenderPos(); }catch(_){} var focusRevision=_mqFocusRevision;_mqBox.classList.add("on"); setTimeout(function(){ try{ var a=document.activeElement; /* 2.939 — 시트가 열린 뒤 사용자가 메모·소속 칸으로 옮기면 지연된 기본 포커스가 덮지 않는다. WebKit 에서는 activeElement 갱신이 늦을 수 있어 focusin 도 함께 기록한다. */ if(_mqFocusRevision!==focusRevision||a&&a!==document.body&&_mqBox.contains(a))return; el("mqName").focus(); }catch(_){} },60); }
   function mqCloseFn(){ if(_mqBox)_mqBox.classList.remove("on"); }
   if(_mqFab)_mqFab.addEventListener("click",mqOpen);window.scOpenQuick=mqOpen;
   var _mqC=el("mqClose"); if(_mqC)_mqC.addEventListener("click",mqCloseFn);

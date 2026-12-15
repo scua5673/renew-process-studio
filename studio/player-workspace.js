@@ -131,9 +131,11 @@
     phoneView.addEventListener('change',phoneSummary);
     function opts(values,current){return values.map(function(x){return '<option value="'+esc(x[0])+'"'+(x[0]===current?' selected':'')+'>'+esc(x[1])+'</option>';}).join('');}
     function create(kind,parent,before){var host=doc.createElement('section');host.id=kind==='team'?'pwTeam':'pwScout';host.className='pw-workspace';host.setAttribute('aria-label',kind==='team'?'선수단 작업 공간':'스카우팅 작업 공간');parent.insertBefore(host,before||null);
-      host.innerHTML='<div class="pw-top"></div><div class="pw-toolbar"></div><div class="pw-result" aria-live="polite"></div>'+(kind==='team'?'<div class="pw-quickadd" hidden></div>':'')+'<div class="pw-content"></div><div class="pw-comparebar" hidden></div>';
+      host.innerHTML='<div class="pw-top"></div><div class="pw-toolbar"></div><div class="pw-result" aria-live="polite"></div>'+'<div class="pw-quickadd" hidden></div>'+'<div class="pw-content"></div><div class="pw-comparebar" hidden></div>';
+      if(kind==='scout')host.addEventListener('submit',function(e){var f=e.target.closest('[data-pw-sqa]');if(!f)return;e.preventDefault();scoutQuickAdd(f);});
       if(kind==='team'){host.addEventListener('submit',function(e){var f=e.target.closest('[data-pw-qa]');if(!f)return;e.preventDefault();quickAdd(f);});
-        host.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)&&e.target.closest&&e.target.closest('[data-pw-qa]'))e.preventDefault();});}   /* 한글 조합을 끝내는 Enter 는 넣기가 아니다 */
+        host.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)&&e.target.closest&&e.target.closest('[data-pw-qa]'))e.preventDefault();});}
+      else host.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)&&e.target.closest&&e.target.closest('[data-pw-sqa]'))e.preventDefault();});   /* 한글 조합을 끝내는 Enter 는 넣기가 아니다 */
       host.addEventListener('input',function(e){if(e.target.dataset.pwSearch!==undefined){states[kind].q=e.target.value;states[kind].depthLimit=6;paintContent(kind);}});
       host.addEventListener('change',function(e){var k=e.target.dataset.pwFilter;if(k){states[kind][k]=e.target.value;states[kind].depthLimit=6;states[kind].depthStage='';paintContent(kind);}if(e.target.dataset.pwSelectall!==undefined){states[kind].selected=e.target.checked?visible(kind).map(function(r){return r.id;}):[];paintContent(kind);var all=host.querySelector('[data-pw-selectall]');if(all)all.focus({preventScroll:true});}
         if(e.target.dataset.pwScsel!==undefined){var mv=states.scout.moveSel||[],mid=e.target.dataset.pwScsel;states.scout.moveSel=toggle(mv,mid);paintContent('scout');var again=Array.from(host.querySelectorAll('[data-pw-scsel]')).find(function(x){return x.dataset.pwScsel===mid;});if(again)again.focus({preventScroll:true});return;}
@@ -377,7 +379,7 @@
       var bar=host.querySelector('.pw-comparebar');bar.hidden=!s.selected.length;
       if(kind==='team')setHTML(bar,selectionBar(s));
       else setHTML(bar,'<span><b>'+s.selected.length+'명 선택</b> · '+s.selected.map(function(id){var r=models[kind].find(function(r){return r.id===id;});return esc(r.name);}).join(', ')+'</span>'+button('선택 해제','data-pw-action="clear"')+button('선수 비교','data-pw-action="compare"'+(s.selected.length<2?' disabled':''),'pw-primary')+(SEASON&&scoutVisible()&&groupAllowed(true)?button('시즌 옮기기','data-pw-action="scMove"'):''));
-      if(kind==='team')paintQuick();
+      if(kind==='team')paintQuick();else paintScoutQuick();
       liftUndo();
       if(focusedPlayer&&doc.activeElement!==active){var next=Array.from(content.querySelectorAll('[data-pw-open]')).find(function(b){return b.dataset.pwOpen===focusedPlayer.id&&b.dataset.pwAtpos===focusedPlayer.pos&&b.className===focusedPlayer.cls;});if(next)next.focus({preventScroll:true});}
     }
@@ -428,6 +430,20 @@
       var keep=f?{pos:f.elements.pos.value,grp:f.elements.grp.value}:{pos:'',grp:quickGroup()};
       box.innerHTML='<form class="pw-qa" data-pw-qa autocomplete="off" aria-label="새 선수 바로 넣기"><span class="pw-qa-plus" aria-hidden="true">＋</span><input name="num" inputmode="numeric" maxlength="3" placeholder="번호" aria-label="새 선수 등번호"><input name="name" maxlength="20" placeholder="이름 치고 Enter" aria-label="새 선수 이름"><select name="pos" aria-label="새 선수 포지션"><option value="">포지션</option>'+source().positions.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join('')+'</select><select name="grp" aria-label="새 선수 조">'+groups.map(function(g){return '<option value="'+esc(g.v)+'">'+esc(g.lb)+'</option>';}).join('')+'</select>'+'<button type="submit" class="pw-button pw-primary">넣기</button></form>';
       f=box.querySelector('form');f._sig=sig;f.elements.pos.value=keep.pos;f.elements.grp.value=groups.some(function(g){return g.v===keep.grp;})?keep.grp:'';
+    }
+    /* 3.449 — 스카우팅도 표 위에서 바로 등록(제보 20431978 «선수단 추가처럼 빠르게»): 이름 · 포지션 · 소속 → Enter.
+       등록은 PSPlayerBulk.quickScout(«＋ 여러 명»과 같은 저장 길 · 확인 중이면 쥐었다가). 지금 시즌 · 편집 화면 아님 · 스카우팅을 보는 사람만. */
+    function paintScoutQuick(){var host=el('pwScout'),box=host&&host.querySelector('.pw-quickadd');if(!box)return;var s=states.scout;
+      var on=(!s.scope||s.scope==='cur')&&s.view!=='edit'&&scoutVisible()&&!!(win.PSPlayerBulk&&win.PSPlayerBulk.quickScout);box.hidden=!on;if(!on)return;
+      var f=box.querySelector('form'),sig=JSON.stringify(source().positions.map(function(p){return [p.id,p.name];}));
+      if(f&&(f._sig===sig||f.contains(doc.activeElement)||f.elements.name.value))return;
+      var keep=f?f.elements.pos.value:'',club=f?f.elements.club.value:'';
+      box.innerHTML='<form class="pw-qa pw-sqa" data-pw-sqa autocomplete="off" aria-label="새 후보 바로 등록"><span class="pw-qa-plus" aria-hidden="true">＋</span><input name="name" maxlength="20" placeholder="후보 이름 치고 Enter" aria-label="새 후보 이름"><select name="pos" aria-label="새 후보 포지션"><option value="">포지션</option>'+source().positions.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>';}).join('')+'</select><input name="club" maxlength="30" placeholder="소속 팀" aria-label="새 후보 소속 팀">'+'<button type="submit" class="pw-button pw-primary">등록</button></form>';
+      f=box.querySelector('form');f._sig=sig;f.elements.pos.value=keep;f.elements.club.value=club;
+    }
+    function scoutQuickAdd(f){var name=String(f.elements.name.value||'').trim();if(!name){f.elements.name.focus();return;}
+      if(win.PSPlayerBulk.quickScout({name:name,posId:f.elements.pos.value||'',club:f.elements.club.value||''}))f.elements.name.value='';else f.elements.name.select();
+      f.elements.name.focus({preventScroll:true});   /* 포지션 · 소속은 남긴다 — 같은 팀 선수를 이어 넣는다 */
     }
     function markFresh(ids){states.team.fresh=ids.concat((states.team.fresh||[]).filter(function(id){return ids.indexOf(id)<0;})).slice(0,12);}
     function quickAdd(f){if(!groupAllowed())return;var name=String(f.elements.name.value||'').trim().slice(0,20),num=String(f.elements.num.value||'').replace(/\D/g,'').slice(0,3);

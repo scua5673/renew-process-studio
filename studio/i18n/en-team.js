@@ -105,3 +105,13 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "이미 선수단에 있는 선수입니다":"This player is already on the squad",
 "선수단에 넣었습니다 · 스카우팅 후보는 그대로 남습니다":"Added to the squad · the scouting candidate stays as is"
 });
+/* 3.449 — 스카우팅 표 위 한 줄 등록 */
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),k;for(k in D)(E[k]||(E[k]={})).en=D[k];})(window,{
+"새 후보 바로 등록":"Quick-add a candidate",
+"후보 이름 치고 Enter":"Type a name, press Enter",
+"새 후보 이름":"New candidate name",
+"새 후보 포지션":"New candidate position",
+"소속 팀":"Club",
+"새 후보 소속 팀":"New candidate club",
+"후보 자료 확인 중 · 끝나면 등록합니다":"Checking candidate data · will register when done"
+});

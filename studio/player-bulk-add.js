@@ -188,7 +188,7 @@
       }
       return Promise.resolve().then(again);
     }
-    function commitScout(p){
+    function commitScout(p,label){
       var cli=win.scStore(),copyDoc=win.PSScoutStore.copy(cli.state.doc),ids=[],legacy=[],owner=cli.state.owner,posById={};
       positions().forEach(function(x){posById[x.id]=x.abbr;});
       p.add.forEach(function(a){var pid=mkId('candidate');ids.push(pid);legacy.push({id:pid,nameKr:a.name,num:a.num,club:a.club,grade:a.grade,pos:a.posId&&posById[a.posId]?[posById[a.posId]]:[]});});
@@ -200,10 +200,20 @@
         var placed=0;p.add.forEach(function(a,i){if(!a.posId)return;try{var t=win.scMakePlacement('db:'+ids[i],a.posId);source().players.push(t);placed++;}catch(_){}});
         if(placed)win.save();
         try{win.renderScoutCands();}catch(_){}try{win.renderScoutBoard();}catch(_){}
-        toast(p.add.length+'명 등록됨'+(placed?' · '+placed+'명 배치':''));
+        toast((label||p.add.length+'명')+' 등록됨'+(placed?' · '+(label?'':placed+'명 ')+'배치':''));
       }).catch(function(e){try{win.scWarn(e);}catch(_){toast(e&&e.message||'후보를 저장하지 못했어요');}try{win.renderScoutCands();}catch(_){}});
     }
-    win.PSPlayerBulk.open=open;
+    /* 3.449 — 제보 20431978 «스카우팅에서 선수등록이 안돼요 · 선수단 추가처럼 빠르게»: 스카우팅 표 위 한 줄 등록(player-workspace.js)이 부른다.
+       후보 문서가 «확인 중»이면 버리지 않고 쥐었다가(3.420 whenReady) 풀리면 «＋ 여러 명»과 같은 길(commitScout)로 넣는다. a:{name,club,posId} */
+    function quickScout(a){
+      var name=norm(a&&a.name).slice(0,20);if(!name)return false;
+      var p=plan([{name:name,posId:a.posId||'',club:norm(a.club).slice(0,30)}],ctxFor('scout'));
+      if(!p.add.length){toast(name+' — 이미 후보에 있습니다');return false;}
+      win.PSScoutStore.whenReady({key:'pw-quick:'+name,check:function(){win.scStore().check();},kick:function(){if(g('scPrepare'))win.scPrepare();},
+        run:function(){commitScout(p,name);},wait:function(){toast('후보 자료 확인 중 · 끝나면 등록합니다');},fail:function(){toast(name+' — 등록하지 못했습니다 · 잠시 뒤 다시 넣어 주세요');}});
+      return true;
+    }
+    win.PSPlayerBulk.open=open;win.PSPlayerBulk.quickScout=quickScout;win.PSPlayerBulk.checked=checked;
   }
   return {MAX:MAX,parsePaste:parsePaste,plan:plan,mount:mount};
 });
