@@ -442,7 +442,10 @@
       f=box.querySelector('form');f._sig=sig;f.elements.pos.value=keep;f.elements.club.value=club;
     }
     function scoutQuickAdd(f){var name=String(f.elements.name.value||'').trim();if(!name){f.elements.name.focus();return;}
-      if(win.PSPlayerBulk.quickScout({name:name,posId:f.elements.pos.value||'',club:f.elements.club.value||''}))f.elements.name.value='';else f.elements.name.select();
+      var row={name:name,posId:f.elements.pos.value||'',club:f.elements.club.value||''};
+      if(win.PSPlayerBulk.quickScout(row,function(){
+        if(f.isConnected&&!f.elements.name.value&&f.elements.pos.value===row.posId&&f.elements.club.value===row.club)f.elements.name.value=name;
+      }))f.elements.name.value='';else f.elements.name.select();
       f.elements.name.focus({preventScroll:true});   /* 포지션 · 소속은 남긴다 — 같은 팀 선수를 이어 넣는다 */
     }
     function markFresh(ids){states.team.fresh=ids.concat((states.team.fresh||[]).filter(function(id){return ids.indexOf(id)<0;})).slice(0,12);}
