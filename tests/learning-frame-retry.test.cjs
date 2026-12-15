@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const html=fs.readFileSync(require.resolve('../studio/app.html'),'utf8');
 function fnSrc(name){const start=html.indexOf('function '+name+'(');assert.ok(start>=0,name);let depth=0,i=html.indexOf('{',start);for(;i<html.length;i++){if(html[i]==='{')depth++;else if(html[i]==='}'&&!--depth)break;}return html.slice(start,i+1);}
-const ctx=vm.createContext({});vm.runInContext(fnSrc('psBlankFrameStalled')+'\n'+fnSrc('ensureAppFrame'),ctx);
+const ctx=vm.createContext({});vm.runInContext(fnSrc('psFrameUnavailable')+'\n'+fnSrc('psOnScreenLoad')+'\n'+fnSrc('psBlankFrameStalled')+'\n'+fnSrc('ensureAppFrame'),ctx);
 function frame(url,at=1000,src='scout.html'){return {getAttribute:()=>src,__psLoadAt:at,contentWindow:{location:{href:url}}};}
 test('cancelled preloads can retry after the grace period without reloading a real document',()=>{
  assert.equal(ctx.psBlankFrameStalled(frame('about:blank'),9000),false);

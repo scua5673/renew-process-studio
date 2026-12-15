@@ -130,6 +130,11 @@ try{
   await bf.evaluate(()=>{const v=document.getElementById('vPssSkip')||[...document.querySelectorAll('button')].find(b=>/^(나중에|담지 않기|취소)$/.test((b.textContent||'').trim())&&b.offsetParent);if(v)v.click();});
   await shot('4-draw');
   step='offline-reopen';
+  // 선택 파일 하나만 없는 기기. 팀 탭은 다시 열되 이미 연 작전판을 다시 띄우면 안 된다.
+  assert.equal(await page.evaluate(async()=>{
+    const cache=await caches.open('process-'+window.PS_BUILD);
+    return cache.delete('/studio/scout.html',{ignoreSearch:true});
+  }),true);
   await page.close({runBeforeUnload:false});
   page=await open();bf=await board(page);
   await bf.waitForFunction(n=>state.drawings.length===n+1,n0,{timeout:20000}).catch(()=>{});
@@ -145,6 +150,11 @@ try{
   assert.match(c.text,/작전판 · 보관함 · 개인 노트는 지금도 쓸 수 있어요/,'④ 덮개에 쓸 수 있는 화면 안내 한 줄');
   assert.equal((c.text.match(/작전판 · 보관함/g)||[]).length,1,'안내 한 줄은 한 번만');
 
+  const team=page.frameLocator('#fScout');
+  await team.locator('html[data-ps-frame-unavailable]').waitFor({state:'attached'});
+  assert.equal(await page.locator('#fScout').evaluate(f=>f.__psReady),false);
+  assert.equal(await team.locator('#fBoard').count(),0,'앱을 중첩해서 열지 않는다');
+
   step='back-online';
   /* 기기의 «다시 연결됨» 신호는 모든 화면(프레임)에 온다 — 작전판은 그 신호에 맞춰 못 올린 저장을 다시 보낸다(board.html boardPrivateRetry).
      시험이 그 신호를 직접 보낸다: 느린 실행기에서는 크로미움의 setOffline 흉내가 인터넷 없이 연 창에 걸리지 않아
@@ -159,6 +169,16 @@ try{
   const onServer=await (async()=>{for(let i=0;i<60;i++){for(const r of fx.db.values())if(String(r.v).includes(pts))return true;await new Promise(r=>setTimeout(r,500));}return false;})();
   if(!onServer)console.error('[offline-board-3428] 서버 쓰기',JSON.stringify(fx.calls.filter(c=>c.m!=='GET').slice(-8).map(c=>c.m+' '+c.p+' '+(c.q||'').slice(0,60))));
   assert.ok(onServer,'⑤ 인터넷 없이 저장한 그림은 연결되면 서버에 올라간다');
+  step='retry-team';
+  await nav(page,'보드','board');
+  await nav(page,'팀 운영','scout');
+  assert.equal(await page.locator('body.ps-frame-wait').count(),0,'다시 들어온 화면에서 로딩 표시가 재시도 링크를 가리지 않는다');
+  await team.getByRole('link',{name:'다시 시도'}).click();
+  await page.waitForFunction(()=>{
+    const f=document.querySelector('#fScout');
+    return f.__psReady&&f.contentDocument.getElementById('ps-team-shell-style')&&typeof f.contentWindow.setView==='function';
+  });
+  assert.ok(await bf.evaluate(drawn=>state.drawings.some(d=>JSON.stringify(d.pts||d)===drawn),drawn),'기존 작전판은 그대로');
   await shot('6-online');
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({engine,passed:true,wiped,saved,kept:kept.length,onServer}));

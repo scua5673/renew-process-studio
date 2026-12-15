@@ -1,7 +1,7 @@
 /* PROCESS STUDIO 서비스워커 — HTML 은 캐시 우선, 판(CACHE)이 바뀌어야 사용자가 새 판을 받는다(docs/OPERATIONS.md).
    CACHE 의 판 번호는 studio/app.html 의 window.PS_BUILD 와 같아야 한다(tests/syntax). 판마다 바뀐 점은 studio/release-notes.js 와
    커밋 기록에 적는다 — 3.038 까지 이 파일 머리에 쌓이던 1,600줄의 변경 기록은 걷었다(피드백 TD-7). */
-const CACHE = 'process-3.447'; // 3.446 팀 지우기 — 작전판에서 한 팀 선수만 · 보관함 «팀 등록»에서 저장한 팀 통째로(제보 f7a119d2)
+const CACHE = 'process-3.448';
 
 // 하나라도 빠지면 앱의 기본 실행이 깨질 수 있는 파일.
 const CORE = [
@@ -250,8 +250,19 @@ async function requestRelease(event) {
   // A newly opened iframe has no clientId yet. Its shell already supplies PS_BUILD.
   if (!release && request.mode === 'navigate') release = htmlRelease(url);
   if (!release) release = CACHE;
-  if (event.resultingClientId) await bindClient(event.resultingClientId, release);
+  if (event.resultingClientId) {
+    try { await bindClient(event.resultingClientId, release); }
+    catch (error) {
+      // 용량이 차도 이미 설치된 파일은 읽을 수 있다. 새 문서의 기본값은 현재 판이다.
+      // 옛 판은 연결 기록 없이는 하위 스크립트가 현재 판과 섞이므로 열지 않는다.
+      if (!error || error.name !== 'QuotaExceededError') throw error;
+      if (release !== CACHE) return null;
+    }
+  }
   return release;
+}
+function updateRequired() {
+  return new Response('새 버전이 준비되었습니다. 작업을 저장한 뒤 앱을 다시 열어 주세요.', { status: 409, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }
 async function cacheFirst(request, release = CACHE) {
   const cache = await caches.open(release);
@@ -264,7 +275,7 @@ async function cacheFirst(request, release = CACHE) {
   // Old optional files may never have downloaded. Do not inject current code
   // into an old document; its existing safe-reload flow can finish the update.
   if (release !== CACHE && (request.mode === 'navigate' || /\.(?:html|js)$/i.test(url.pathname))) {   // 2.897 — css 는 막지 않는다: 409 글자를 받으면 옛 화면이 디자인 없이 떴다(작전판 내보내기 메뉴 펼침)
-    return new Response('새 버전이 준비되었습니다. 작업을 저장한 뒤 앱을 다시 열어 주세요.', { status: 409, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    return updateRequired();
   }
 
   const res = await fetch(request);
@@ -295,6 +306,23 @@ function isVersionedStatic(url) {
     || /\.(?:css|js|woff2?|png|jpe?g|webp|svg|ico)(?:$|\?)/i.test(url.pathname);
 }
 
+// 빠진 화면 자리에 앱 셸을 넣으면 그 안에서 다시 앱과 동기화가 시작된다.
+// 같은 주소(판 번호 · 보기 포함)를 이 프레임 안에서만 다시 요청한다.
+function unavailableFrame() {
+  return new Response(`<!doctype html><html lang="ko" data-ps-frame-unavailable>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>화면을 열 수 없어요</title>
+    <style>
+      :root{color-scheme:light dark;font:1rem/1.6 system-ui,sans-serif}
+      body{margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;word-break:keep-all}
+      main{padding:1rem}h1{font-size:1.15rem}a{display:inline-block;padding:.65rem 1.4rem;border:1px solid;border-radius:.6rem;color:inherit;text-decoration:none}
+    </style>
+    <main><h1>이 화면을 열 수 없어요</h1><p>인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p>
+    <a href="">다시 시도</a></main></html>`, {
+    status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   // 2.949 — 옛 판 탭 관찰은 모든 요청(다른 출처·POST 포함)에서 1분에 한 번. 응답에는 손대지 않는다.
   if (STUCK_RELOAD_ON) { try { event.waitUntil(stuckCheck().catch(() => 0)); } catch (_) {} }
@@ -311,11 +339,16 @@ self.addEventListener('fetch', (event) => {
   if (isHTML || isVersionedStatic(url)) {
     // 실행 화면과 버전 정적 파일은 서버 왕복 없이 즉시 연다.
     event.respondWith((async () => {
+      const frame = request.mode === 'navigate' && request.destination === 'iframe';
+      const release = await requestRelease(event);
+      if (!release) return updateRequired();
       try {
-        return await cacheFirst(request, await requestRelease(event));
+        const res = await cacheFirst(request, release);
+        return frame && res.status >= 500 ? unavailableFrame() : res;
       } catch (error) {
-        if (request.mode === 'navigate') {
-          const cache = await caches.open(await requestRelease(event));
+        if (frame) return unavailableFrame();
+        if (request.mode === 'navigate' && request.destination === 'document') {
+          const cache = await caches.open(release);
           const shell = await cache.match('/studio/app.html');
           if (shell) return shell;
         }
