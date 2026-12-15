@@ -113,6 +113,9 @@
       P + ' #toolSeg>.ps-df-div{flex:0 0 1px;width:1px;height:26px;margin:0 6px;background:rgba(20,22,26,.09)}',
       '@media(max-width:900px){'+P+' #cmd-tool-row{gap:0!important}'+P+' #toolSeg{gap:0!important}'+P+' #cmd-tool-row .cmd-cluster+.cmd-cluster,'+P+' #ps-df-toggles{margin-left:0!important;padding-left:2px!important;border-left:0!important}'+P+' #toolSeg>.ps-df-div{display:none!important}'+P+' #toolSeg>button,'+P+' #cmd-tool-row .cmd-cluster>button.btn,'+P+' #ps-df-toggles>button{width:40px!important;min-width:40px!important;max-width:40px!important;flex-basis:40px!important}}',
       P + ' #cmd-tool-row #toolSeg>button.ps-df-panel[aria-pressed="true"],' + P + ' #cmd-tool-row #ps-df-toggles>button.btn[aria-pressed="true"]{background:rgba(20,33,61,.13)!important;color:#14213D!important;box-shadow:inset 0 0 0 1.5px rgba(20,33,61,.35)!important}',
+      // The touch dock is 56px tall. Keep the canvas and pen gesture handlers untouched.
+      '@media (any-pointer:coarse){'+ P + ' #toolSeg>button,' + P + ' #cmd-tool-row .cmd-cluster>button.btn,' + P + ' #ps-df-toggles>button,' + P + ' #cmd-tool-end #viewBtn,' + P + ' #lineStyleBtn{min-height:44px!important;max-height:44px!important;touch-action:manipulation}}',
+      '@media (any-pointer:coarse) and (min-width:901px){' + P + ' #toolSeg>button,' + P + ' #cmd-tool-row .cmd-cluster>button.btn,' + P + ' #ps-df-toggles>button,' + P + ' #viewBtn,' + P + ' #lineStyleBtn{min-width:44px!important;max-width:44px!important;flex-basis:44px!important}' + P + ' #cmd-tool-end .cmd-board-settings-wrap{width:44px!important}}',
       // ③ 도구 옵션 띠
       '#ps-df-opts{position:fixed;z-index:400;display:none;align-items:center;gap:6px;padding:8px;border-radius:18px;' + glass.replace(/!important/g, '') + 'font-family:inherit}',
       '#ps-df-opts.on{display:flex}',

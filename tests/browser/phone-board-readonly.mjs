@@ -63,6 +63,16 @@ try{for(const size of ['phone','ipad','desktop']){
   await page.evaluate(()=>document.querySelector('#appSeg [data-app="design"]:not([data-train])').click());
   const name='4-3-3 — 공격 형태와 수비 블록';
   await f.waitForFunction(n=>[...document.querySelectorAll('#drillFiles .vcard')].some(c=>c.textContent.includes(n)),name);
+  // On first use the sample library is created locally before it is sent to
+  // the fixture. Finish that write before opening the viewer. Keep comparing
+  // every field of every server row, including timestamps, during playback.
+  const samples=await f.evaluate(async()=>(await boardStore.get('cs_drill_lib_v1')||[])
+    .map(item=>item.libId).filter(id=>/^Vpx/.test(id)).sort());
+  assert.ok(samples.length>0,'first-use library was seeded');
+  const uploaded=()=>[...fx.lib.values()].map(row=>row.lib_id).filter(id=>/^Vpx/.test(id)).sort();
+  const deadline=Date.now()+30000;
+  while(uploaded().length<samples.length&&Date.now()<deadline)await page.waitForTimeout(100);
+  assert.deepEqual(uploaded(),samples,'all first-use samples reached the fixture before playback');
   await f.evaluate(n=>{const c=[...document.querySelectorAll('#drillFiles .vcard')].find(c=>c.textContent.includes(n));[...c.querySelectorAll('button')].find(b=>b.textContent.trim()==='편집').click();},name);
   await f.waitForFunction(()=>window.__vaultReadOnly===true&&document.body.classList.contains('vcreating')&&anim.frames.length>1);
   const original=await f.evaluate(()=>JSON.stringify(__vvItem));
