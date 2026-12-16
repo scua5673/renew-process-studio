@@ -37,6 +37,14 @@ async function openSchedule(page){
 }
 const pictures=frame=>frame.evaluate(()=>{dayIdx=1;renderDay();const a=document.querySelectorAll('#dayView .dthumb svg circle').length;dayIdx=2;renderDay();const b=document.querySelectorAll('#dayView .dthumb svg ellipse').length;dayIdx=1;renderDay();return {circle:a,ellipse:b};});
 const device=page=>page.evaluate(async KEY=>({ls:localStorage.getItem(KEY),idb:(await storage.get(KEY))?.value??null}),KEY);
+// localStorage is updated immediately and the IDB mirror finishes asynchronously.
+async function settledDevice(page){
+  await page.waitForFunction(async KEY=>{
+    const ls=localStorage.getItem(KEY), idb=(await storage.get(KEY))?.value??null;
+    return ls!==null&&idb===ls;
+  },KEY,{timeout:10000});
+  return device(page);
+}
 const cells=raw=>Object.values(JSON.parse(raw).weeks).flatMap(days=>days.flatMap(d=>(d.board&&d.board.trainData)||[]));
 const marks=frame=>frame.evaluate(()=>({circle:document.querySelectorAll('svg circle').length,ellipse:document.querySelectorAll('svg ellipse').length}));
 try{
@@ -46,7 +54,7 @@ try{
   const diag=async()=>({ls:(await device(page)).ls.slice(0,400),svgs:await frame.evaluate(()=>({svg:document.querySelectorAll('svg').length,circle:document.querySelectorAll('svg circle').length,dthumb:document.querySelectorAll('.dthumb').length,mem:(weeksMap[0]&&weeksMap[0][1]&&weeksMap[0][1].board&&weeksMap[0][1].board.trainData||[]).map(t=>({len:(t.thumb||'').length,ref:t.thumbRef})),week:document.querySelector('#weekView')?.innerHTML.slice(0,600)})),blob:await page.evaluate(async h=>!!(await storage.get('ps_blob:'+h)),H),calls:fx.calls.filter(x=>x.p==='/rest/v1/ps_blob').length});
   /* 하루 보기 토글은 오늘로 맞춘다 — 화요일을 다시 그려 본다 */
   await frame.waitForFunction(()=>{dayIdx=1;renderDay();return document.querySelectorAll('#dayView .dthumb svg circle').length>=1;},null,{timeout:20000,polling:500}).catch(async e=>{console.error('DIAG',JSON.stringify(await diag()));throw e;});
-  let dev=await device(page);
+  let dev=await settledDevice(page);
   assert.ok(dev.ls.includes('"thumbRef":"'+H+'"'),'기기 거울은 서버 참조 그대로');assert.ok(!dev.ls.includes('<rect'),'기기 거울에 그림이 없다');assert.equal(dev.idb,dev.ls);
   assert.equal(await page.evaluate(async h=>(await storage.get('ps_blob:'+h))?.value,H),segment(SERVER),'그림은 IDB 캐시에');
   proof.stages.push({stage:'server-ref',marks:await marks(frame),lsLength:dev.ls.length});
@@ -56,7 +64,7 @@ try{
     syncViews();saveFlush();await (window.__schedWriteWork||Promise.resolve());
   },LOCAL);
   assert.deepEqual(await pictures(frame),{circle:1,ellipse:1},'새 그림도 하루 보기에 바로');
-  dev=await device(page);
+  dev=await settledDevice(page);
   const mine=cells(dev.ls).find(c=>c.thumbRef&&c.thumbRef!==H);
   assert.ok(mine&&/^[0-9a-f]{24}$/.test(mine.thumbRef),'새 그림은 참조로 저장된다 '+JSON.stringify(mine));assert.equal(mine.thumb,'');
   assert.ok(!dev.ls.includes('<ellipse'),'기기 거울에 새 그림이 들어가지 않는다');assert.equal(dev.idb,dev.ls);
@@ -75,7 +83,7 @@ try{
   await frame.waitForFunction(()=>{dayIdx=1;renderDay();return document.querySelectorAll('#dayView .dthumb svg circle').length>=1;},null,{timeout:20000,polling:500});
   assert.deepEqual(await pictures(frame),{circle:1,ellipse:1},'두 그림 모두 캐시에서 돌아온다');
   assert.equal(pulls(),before,'캐시에 있는 그림은 다시 받지 않는다');
-  dev=await device(page);assert.ok(!dev.ls.includes('<rect'));
+  dev=await settledDevice(page);assert.ok(!dev.ls.includes('<rect'));
   proof.stages.push({stage:'reload',marks:await marks(frame)});
   /* ④ 그림을 품은 옛 기기 사본 → 회차가 참조만 남긴 서버 원문으로 */
   const hydrated=dev.ls.split('"thumb":"","thumbRef":"'+H+'"').join('"thumb":'+JSON.stringify(SERVER)).split('"thumb":"","thumbRef":"'+mine.thumbRef+'"').join('"thumb":'+JSON.stringify(LOCAL));
@@ -83,7 +91,7 @@ try{
   await page.evaluate(async ({KEY,raw})=>{localStorage.setItem(KEY,raw);await storage.set(KEY,raw);},{KEY,raw:hydrated});
   let rounds=[];
   for(let i=0;i<20&&(await device(page)).ls.includes('<rect');i++){rounds.push(await page.evaluate(()=>PSSync.syncNow('fixture-diet'))); await page.waitForTimeout(500);}
-  dev=await device(page);
+  dev=await settledDevice(page);
   assert.ok(!dev.ls.includes('<rect'),'옛 사본의 그림이 빠졌다 '+JSON.stringify(rounds));assert.equal(dev.idb,dev.ls);
   assert.ok(dev.ls.includes('"thumbRef":"'+H+'"'),'서버 그림의 참조는 같은 SHA-256 으로 돌아온다');
   /* 옛 사본에 품긴 기기 그림(djb 참조였던 것)은 sync 의 SHA-256 으로 다시 떼어 한 번 올라간다 — 내용 주소라 어느 참조든 같은 그림 */

@@ -4216,11 +4216,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.452"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.453"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.452"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
-<script src="train-coedit.js"></script><script src="board-color-input.js?v=3.452"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.453"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="train-coedit.js"></script><script src="board-color-input.js?v=3.453"></script>
 
 <script>
 "use strict";
@@ -4890,7 +4890,8 @@ function applyView(){
   }
   /* 드릴 편집일 때만 작업공간 확장 대신 운동장을 영역에 꽉 차게.
      하프코트도 전체처럼 여백을 잔디 작업영역으로 확장 — 회전(세로·오른쪽)해도 좌우 밴드가 어색하지 않게 */
-  if(document.body.classList.contains("editing")){fx=bx;fy=by;fw=bw;fh=bh;}
+  // 부분 운동장은 편집 중에도 좌우 여백을 좌표와 드래그 범위에 포함한다.
+  if(a==="full"&&document.body.classList.contains("editing")){fx=bx;fy=by;fw=bw;fh=bh;}
   /* 하단 도크 예약분도 잔디 작업영역으로 쓰되 위·아래에 절반씩 나눈다.
      아래쪽으로만 늘리면 축구 라인·선수·그림 전체가 카드 위로 치우쳐 보인다. */
   var _vbExt=false;
@@ -7542,7 +7543,27 @@ function renderSquadGrpRow(){
     try{ toast((g||"전체 선수")+" "+n+"명 배치"); }catch(_){}
     try{ boardSaveLive(); }catch(_){} }; });
 }
-function addPlayers(team,count){count=Math.max(1,count|0);pushUndo();const mir=isRightTeam(team);const isPos=isPosLabel();const cols=5,gap=46,rowGap=50;const startN=state.players.filter(p=>p.team===team).length;/* 3.294 — 토큰이 이미 있는 칸은 건너뛴다(같은 쪽 팀 · 같은 팀을 한 번 더 놓아도 겹치지 않게). 아래로 일곱 줄, 그다음은 가운데 위로 */const busy=(x,y)=>state.players.some(p=>Math.abs(p.x-x)<20&&Math.abs(p.y-y)<20);for(let i=0,k=0;i<count;k++){const col=k%cols,r=Math.floor(k/cols),row=r<7?r:6-r;const bx=mir?(CX+58+col*gap):(CX-58-col*gap);const by=CY-(rowGap*0.5)+row*rowGap;if(k<130&&busy(bx,by))continue;state.players.push({id:uid++,team,num:isPos?"":(startN+i+1),pos:"",x:bx,y:by});i++;}var _tf=Math.min(0.4,defaultTokenScale());if((state.tokenScale||1)<_tf)state.tokenScale=_tf;renderTokens();if(typeof toast==="function")toast(count+"명 추가됨");}
+function addPlayers(team,count){
+  count=Math.max(1,count|0);pushUndo();
+  const mir=isRightTeam(team),isPos=isPosLabel(),cols=5,gap=46,rowGap=50;
+  const startN=state.players.filter(p=>p.team===team).length;
+  const partial=pitchViewKey()!=="full"&&(state.pitchN||1)===1;
+  const span=partial?pitchViewSpan(pitchViewKey()):W;
+  const left=partial&&pvWorldRight()?W-span:0;
+  const busy=(x,y)=>state.players.some(p=>Math.abs(p.x-x)<20&&Math.abs(p.y-y)<20);
+  for(let i=0,k=0;i<count;k++){
+    const col=k%cols,r=Math.floor(k/cols),row=r<7?r:6-r;
+    let bx=mir?(CX+58+col*gap):(CX-58-col*gap);
+    let by=CY-rowGap*0.5+row*rowGap;
+    if(partial){
+      const slot=k%130,slotCol=slot%10,slotRow=Math.floor(slot/10);
+      bx=left+span*((mir?9-slotCol:slotCol)+0.5)/10;
+      by=T+PH*(slotRow+0.5)/13;
+    }
+    if(k<130&&busy(bx,by))continue;
+    state.players.push({id:uid++,team,num:isPos?"":(startN+i+1),pos:"",x:bx,y:by});i++;
+  }
+  var _tf=Math.min(0.4,defaultTokenScale());if((state.tokenScale||1)<_tf)state.tokenScale=_tf;renderTokens();if(typeof toast==="function")toast(count+"명 추가됨");}
 try{window.addPlayers=addPlayers;window.__benchCat=function(){return benchCat;};}catch(_){}
 /* 1.527 — 도구 막대의 팀 색 칩을 운동장으로 끌어다 놓으면 그 자리에 선수 하나가 생긴다.
    addPlayers 는 격자로 여러 명을 놓는 함수라 '떨어뜨린 좌표'에 한 명을 놓을 길이 없었다.
