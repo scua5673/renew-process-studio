@@ -111,6 +111,7 @@ try{
   await page.mouse.down();
   await page.mouse.move(x+34,y-27,{steps:4});
   await page.waitForFunction(previous=>document.querySelector('#tokenDistanceGuides text')?.textContent!==previous,before[0]);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const during=await distances();
   assert.notEqual(during[0],before[0],'distance updates before releasing the token');
   assert.equal(during[1],before[1],'the other pair stays in place');
