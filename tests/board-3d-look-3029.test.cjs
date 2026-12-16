@@ -46,8 +46,8 @@ test('3.029 analysis graphics live on the board (snapshot), under the drawings, 
   assert.match(board,/pitchN:state\.pitchN\|\|1,analysis:anNorm\(state\.analysis\),/,'captured');
   assert.match(board,/state\.press=\(s\.press&&s\.press\.on\)\?\{\.\.\.s\.press\}:null;\n  state\.analysis=anNorm\(s\.analysis\);/,'restored');
   assert.match(board,/pitchN:1,analysis:null,tool:"move",/,'default off');
-  assert.match(board,/const ANALYSIS_KEYS=\["hull","gap","off","vor","press"\];/);
-  assert.match(board,/<div class="menurow" id="analysisRow"><span class="menulbl">분석 그래픽<\/span><div class="seg ps-multi" id="analysisSeg"[^>]*><button type="button" data-an="hull"[^>]*>팀 형태<\/button><button type="button" data-an="gap"[^>]*>라인 간격<\/button><button type="button" data-an="off"[^>]*>오프사이드<\/button><button type="button" data-an="vor"[^>]*>공간 점유<\/button><button type="button" data-an="press"[^>]*>압박 거리<\/button><\/div><\/div>/,'five toggles, several at once');
+  assert.match(board,/const ANALYSIS_KEYS=\["hull","gap","off","vor","press","distance"\];/);
+  assert.match(board,/<div class="menurow" id="analysisRow"><span class="menulbl">분석 그래픽<\/span><div class="seg ps-multi" id="analysisSeg"[^>]*><button type="button" data-an="hull"[^>]*>팀 형태<\/button><button type="button" data-an="gap"[^>]*>라인 간격<\/button><button type="button" data-an="off"[^>]*>오프사이드<\/button><button type="button" data-an="vor"[^>]*>공간 점유<\/button><button type="button" data-an="press"[^>]*>압박 거리<\/button><button type="button" data-an="distance"[^>]*>토큰 간 거리<\/button><\/div><\/div>/,'independent analysis toggles');
   assert.match(board,/closest\("#analysisSeg button\[data-an\]"\); if\(!b\)return; e\.stopPropagation\(\); var k=b\.getAttribute\("data-an"\); setAnalysis\(k,!anOn\(k\)\);/);
   assert.doesNotMatch(board,/<span class="menulbl">분석<\/span>/,'the row label is unique (the player «표시» row must stay the first «표시»)');
   /* the geometry helpers, run for real */
