@@ -6,7 +6,7 @@ const CACHE = 'process-3.451';
 // 하나라도 빠지면 앱의 기본 실행이 깨질 수 있는 파일.
 const CORE = [
   '/studio/match-home.js', '/studio/training-intensity.js', '/studio/week-intensity.js', '/studio/schedule-meeting.js', '/studio/weather-request.js', '/studio/idp-profile-name.js', '/studio/popover-dismiss.js', '/studio/oauth-gate.js', '/studio/data-lock-guard.js', '/studio/account-hygiene.js',
-  '/studio/board-phone-view.js',
+  '/studio/board-phone-view.js', '/studio/board-measurements.js',
   '/studio/mobile-navigation.js', '/studio/mobile-navigation.css',
   '/studio/phone-consistency.css',
   '/studio/team-mobile.css', '/studio/team-mobile.js',

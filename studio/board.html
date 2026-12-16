@@ -3490,7 +3490,7 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
           <!-- 3.029 — 3D 분위기 · 팀 브랜딩(기기 설정, 3D 를 켰을 때만) -->
           <div class="menurow ps-tilt-row" id="tiltBrandRow"><span class="menulbl">팀 브랜딩</span><div class="seg" id="tiltBrandSeg" role="group" aria-label="3D 팀 브랜딩"><button type="button" data-brand="0" class="on" aria-pressed="true">끄기</button><button type="button" data-brand="1" aria-pressed="false" title="광고판에 팀 이름 · 관중석에 팀 색">팀 색</button></div></div>
           <!-- 3.029 — 분석 그래픽(보드에 저장 · 평면·3D 모두 · 여러 개 켤 수 있다) -->
-          <div class="menurow" id="analysisRow"><span class="menulbl">분석 그래픽</span><div class="seg ps-multi" id="analysisSeg" role="group" aria-label="분석 그래픽"><button type="button" data-an="hull" aria-pressed="false" title="팀 형태 — 필드 선수 외곽선 · 폭 · 길이">팀 형태</button><button type="button" data-an="gap" aria-pressed="false" title="라인 간격 — 수비·미드·공격 사이 m">라인 간격</button><button type="button" data-an="off" aria-pressed="false" title="오프사이드 라인 — 제 골문에서 둘째 선수">오프사이드</button><button type="button" data-an="vor" aria-pressed="false" title="공간 점유 — 선수마다 차지한 땅">공간 점유</button><button type="button" data-an="press" aria-pressed="false" title="압박 거리 — 공에서 가장 가까운 선수">압박 거리</button></div></div>
+          <div class="menurow" id="analysisRow"><span class="menulbl">분석 그래픽</span><div class="seg ps-multi" id="analysisSeg" role="group" aria-label="분석 그래픽"><button type="button" data-an="hull" aria-pressed="false" title="팀 형태 — 필드 선수 외곽선 · 폭 · 길이">팀 형태</button><button type="button" data-an="gap" aria-pressed="false" title="라인 간격 — 수비·미드·공격 사이 m">라인 간격</button><button type="button" data-an="off" aria-pressed="false" title="오프사이드 라인 — 제 골문에서 둘째 선수">오프사이드</button><button type="button" data-an="vor" aria-pressed="false" title="공간 점유 — 선수마다 차지한 땅">공간 점유</button><button type="button" data-an="press" aria-pressed="false" title="압박 거리 — 공에서 가장 가까운 선수">압박 거리</button><button type="button" data-an="distance" aria-pressed="false" title="토큰을 둘 이상 선택하고 하나를 끌면 사이 거리가 바로 바뀝니다">토큰 간 거리</button></div></div>
           <!-- 2.377 — 원근 뷰 설정 줄 제거(사용자 "원근뷰는 보드 설정에서도 지우고").
                엔진(__setTilt · __tiltFit · __tiltStands · tiltGoalsSync)과 CSS 는 **지우지 않는다** —
                2.370~2.375 에서 맞춰 둔 계산이 남아 있어야 다시 켤 때 처음부터 하지 않는다.
@@ -5404,7 +5404,10 @@ function enableDrag(g,p,removable,kind){
       _mvAlt=!!e.altKey&&kind!=="ball"; _mvP0={x:p.x,y:p.y}; _mvAxis=null;
       /* Keep the grab offset in pitch coordinates, including perspective views. */
       try{ var _g0=toUnit(e); _mvGrab=(_g0&&isFinite(_g0.x)&&isFinite(_g0.y))?{x:p.x-_g0.x,y:p.y-_g0.y}:null; }catch(_){ _mvGrab=null; }
-      if(multiSel.length>=2&&multiSel.indexOf(p)>=0){
+      // 거리 표시 중에는 잡은 토큰만 옮긴다. Shift 이동과 Alt 복제는 묶음에 적용한다.
+      const inGroup=multiSel.length>=2&&multiSel.includes(p);
+      const measureMove=inGroup&&anOn("distance")&&!e.shiftKey&&!e.altKey&&selectedDistanceTokens().length>=2;
+      if(inGroup&&!measureMove){
         grp=multiSel.map(o=>{var _di=state.drawings.indexOf(o);if(_di>=0)return{o:o,draw:true,locked:!!(o&&o.locked),pts0:(o.pts||[]).map(q=>({x:q.x,y:q.y})),g:PSBoardText.node(o)};return{o:o,x0:o.x,y0:o.y,locked:!!(o&&o.locked),g:tokenLayer.querySelector('[data-id="'+o.id+'"]')};});
         gu0=toUnit(e);grpUndo=false; grpStart=grp.slice();
       }else{grp=null;grpStart=null;}
@@ -5490,7 +5493,7 @@ function enableDrag(g,p,removable,kind){
         selectItem(kind,p);return;}
       g._t=now;
       if(m==="move"&&state.tool==="move"){
-        if((e.shiftKey||e.metaKey||e.ctrlKey)&&(kind==="player"||kind==="equip"))toggleMulti(p);
+        if((e.shiftKey||e.metaKey||e.ctrlKey)&&(kind==="player"||kind==="equip"||(kind==="ball"&&anOn("distance"))))toggleMulti(p);
         else if(!openOverlapLayerPicker(e.clientX,e.clientY,p)){ selectItem(kind,p); if(e.pointerType==="mouse")selPanelHintOnce(); }
       }}};   // 이동 도구 단일 탭 → 선택 / Shift·⌘·Ctrl+탭 → 다중
   g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
@@ -5502,6 +5505,13 @@ function openTokenInfo(kind,p){ try{ var inMulti=multiSel.length>=2&&multiSel.in
 function selPanelHintOnce(){ try{ if(selPanelOpen||localStorage.getItem("ps_selpanel_rc_v1"))return; if(window.__selHintShown)return; window.__selHintShown=1; toast("선수 정보·색·사진은 오른쪽 클릭"); }catch(_){} }
 function selectItem(type,ref){sel={type,ref};multiSel=[];_setSelRings();renderDrawings();updateDelUI();updateAlignBar();renderMultiGuides();try{buildSetPieceLayer();}catch(_){}try{positionSelCtl();}catch(_){}}
 function typeOfItem(o){if(state.players.indexOf(o)>=0)return"player";if(state.equipment.indexOf(o)>=0)return"equip";if(state.drawings.indexOf(o)>=0)return"drawing";if(o&&state.ball&&o===state.ball)return"ball";return null;}   /* 2.683 — 공 */
+function selectedDistanceTokens(){
+  return multiSel.filter(o=>{
+    if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.y))return false;
+    const kind=typeOfItem(o);
+    return kind==="player"||kind==="equip"||kind==="ball";
+  });
+}
 function selectedItemsOfType(kind){
   if(sel&&sel.type===kind&&sel.ref)return[sel.ref];
   if(!sel&&typeof multiSel!=="undefined"&&multiSel.length)return multiSel.filter(function(o){return typeOfItem(o)===kind;});
@@ -5534,12 +5544,12 @@ function sameSelectedValue(items,key){
    선수가 움직이면(renderTokens) 다시 계산 — 22명 · 보로노이 22칸이라 한 프레임에 충분히 싸다. 여러 개를 함께 켤 수 있다(보드 설정 › 분석).
    팀의 골문 쪽: 골키퍼(등번호 1 · GK)가 있으면 그쪽, 없으면 팀 평균 x 에 가까운 골문. 라인(수비–미드–공격)은 포지션(posGroup)이 충분하면 그걸로,
    없으면 깊이 순서에서 가장 벌어진 두 틈으로 셋으로 나눈다. 글자는 세로 보기에서 바로 서게 돌린다(세트피스 글자와 같은 규칙). */
-const ANALYSIS_KEYS=["hull","gap","off","vor","press"];
+const ANALYSIS_KEYS=["hull","gap","off","vor","press","distance"];
 function anNorm(a){ if(!a||typeof a!=="object")return null; var o={},any=false; ANALYSIS_KEYS.forEach(function(k){ if(a[k]){o[k]=true;any=true;} }); return any?o:null; }
 function anOn(k){ return !!(state.analysis&&state.analysis[k]); }
-function anActive(){ return !!state.analysis&&ANALYSIS_KEYS.some(anOn); }
+function anActive(){ return !!state.analysis&&ANALYSIS_KEYS.some(k=>k!=="distance"&&anOn(k)); }
 function setAnalysis(k,on){ if(ANALYSIS_KEYS.indexOf(k)<0)return; var a=Object.assign({},state.analysis||{}); if(on)a[k]=true; else delete a[k]; state.analysis=anNorm(a);
-  try{renderAnalysis();}catch(_){} try{boardSaveLive();}catch(_){} }
+  try{renderAnalysis();if(k==="distance"&&!on)window.psRenderMeasurements?.();}catch(_){} try{boardSaveLive();}catch(_){} }
 window.__setAnalysis=setAnalysis; window.__analysisOn=anOn;
 function syncAnalysisUI(){ document.querySelectorAll("#analysisSeg button[data-an]").forEach(function(b){ var on=anOn(b.getAttribute("data-an")); b.classList.toggle("on",on); b.setAttribute("aria-pressed",on?"true":"false"); }); }
 document.addEventListener("click",function(e){ var b=e.target&&e.target.closest&&e.target.closest("#analysisSeg button[data-an]"); if(!b)return; e.stopPropagation(); var k=b.getAttribute("data-an"); setAnalysis(k,!anOn(k)); },true);
@@ -5562,6 +5572,7 @@ function _anLight(hex){ try{ var h=String(hex).replace("#",""); if(h.length===3)
   return "rgb("+Math.round(r+(255-r)*k)+","+Math.round(g+(255-g)*k)+","+Math.round(b+(255-b)*k)+")"; }catch(_){ return "#fff"; } }
 function renderAnalysis(){
   try{syncAnalysisUI();}catch(_){}
+  if(anOn("distance"))window.psRenderMeasurements?.();
   if(!analysisLayer)return; while(analysisLayer.firstChild)analysisLayer.removeChild(analysisLayer.firstChild);
   if(!anActive())return;
   var q=PR(),ps=_anPlayers(); if(!ps.length)return;
@@ -5708,9 +5719,8 @@ function snapDrag(p,kind,u){
   if(Math.abs(CY-u.y)<=CTH){sy=CY;gy=CY;ty=null;cenY=true;}
   return {x:sx,y:sy,gx:gx,gy:gy};}   /* 2.469 — 붙은 선 좌표도 돌려준다(안내선용). 기존 호출부는 x·y만 써 안전 */
 function renderMultiGuides(){
-  const ml=document.getElementById("measureLayer");
-  if(ml)ml.innerHTML="";   // 다중 선택 시 선수 간 거리(m) 표시 제거
   try{ if(multiSel.length>=2)positionAlignBar(); }catch(_){}   // 끌기·정렬 후에도 바가 선택을 따라간다
+  window.psRenderMeasurements?.();
 }
 function removeDrawing(d){pushUndo();state.drawings=state.drawings.filter(x=>x!==d);
   if(sel&&sel.ref===d)sel=null;renderDrawings();updateDelUI();try{autoSaveAnimFrame();}catch(_){}toast("제거됨");}   /* 2.975 — 지운 것을 지금 장면에 바로 */
@@ -7808,7 +7818,7 @@ function _boardThumbSVGRaw(){
   /* 2.559 — "#ps-pitchimg" 도 뺀다: 올린 운동장 **사진**이 원본 크기 data URI 째로 루트 svg 밑에 있어(renderPitchImg)
      클론마다 통째로 실렸다. 감사 실측: 사진 있는 판의 썸네일이 장면·카드·PDF 페이지(×3)마다 사진 한 장씩 —
      «실질적 OOM 방아쇠». 2.519 가 잔디 텍스처에 한 것과 같은 처리다. 원본 작전판은 그대로다. */
-  ["#drawCatch","#pathLayer","#onionLayer","#guideLayer","#snapGuideLayer","#rotHandle","#multiGuideLayer","#lassoRect","#ps-pitchimg"].forEach(function(q){try{var n=c.querySelector(q);if(n)n.remove();}catch(_){}});
+  ["#drawCatch","#pathLayer","#onionLayer","#guideLayer","#snapGuideLayer","#rotHandle","#multiGuideLayer","#lassoRect","#tokenDistanceGuides","#ps-pitchimg"].forEach(function(q){try{var n=c.querySelector(q);if(n)n.remove();}catch(_){}});
   try{[].forEach.call(c.querySelectorAll(".mp-handle,.resize-handle,.selection-handle"),function(n){n.remove();});}catch(_){}
   c.removeAttribute("style");
   c.setAttribute("width","100%");c.setAttribute("height","100%");
@@ -9066,7 +9076,7 @@ function _boardImageXMLRaw(vbFix){
   if(window.PSBoardDepth&&!t3x)PSBoardDepth.flattenAll(clone);
   clone.querySelectorAll('.ps-selring,.tok-hit,.tok-lock,.draw-handle').forEach(n=>n.remove());
   /* 내보내기에는 결과물만 포함 — 애니메이션 편집용 점선 경로·어니언스킨·선택/정렬 핸들은 제외 */
-  ["#drawCatch","#pathLayer","#onionLayer","#guideLayer","#snapGuideLayer","#rotHandle","#multiGuideLayer","#lassoRect"].forEach(function(q){
+  ["#drawCatch","#pathLayer","#onionLayer","#guideLayer","#snapGuideLayer","#rotHandle","#multiGuideLayer","#lassoRect","#tokenDistanceGuides"].forEach(function(q){
     try{var n=clone.querySelector(q);if(n)n.remove();}catch(_){}
   });
   try{[].forEach.call(clone.querySelectorAll(".mp-handle,.resize-handle,.selection-handle"),function(n){n.remove();});}catch(_){}
@@ -22919,71 +22929,7 @@ html.ps-page-board body:not(.ps-dock) .sel-ctl.sel-ctl:not(#_):not(#__):not(#___
 html.ps-page-board body:not(.ps-dock) .sel-ctl > #colorCtl:not(#_):not(#__):not(#___){grid-column:1/-1!important}
 html.ps-page-board body:not(.ps-dock) .sel-ctl > #dupSelBtn:not(#_):not(#__):not(#___):not(#____):not(#_____),html.ps-page-board body:not(.ps-dock) .sel-ctl > #frontSelBtn:not(#_):not(#__):not(#___):not(#____):not(#_____){grid-column:auto!important;padding:0 2px!important;gap:3px!important;min-width:0!important;white-space:nowrap!important}
 </style>
-<script>
-/* 2.609 — 선택한 토큰·장비 사이 거리(m) 표시(사용자 "토큰끼리의 간격, 장비들끼리의 간격 … 몇 미터인지 1.1, 1.2 이런 식으로").
-   ① 둘 이상 골라 두면(shift·⌘ 탭, 올가미) 선택 안에서 서로 가장 가까운 짝끼리 점선 + «1.2m» 알약 — 함께 끌어도 따라간다(renderMultiGuides 를 감쌈).
-   ② 하나만 끌 때는 가장 가까운 다른 토큰·장비까지의 거리를 끌리는 동안만(25m 안).
-   거리는 중심↔중심, 1m=10단위(MPP), 소수 1자리. 세로 피치는 world 가 ±90° 돌아 있어 알약을 토큰처럼 되돌린다. 기능 코드는 손대지 않음. */
-(function(){
-  if(typeof renderMultiGuides!=="function")return;
-  var _orig=renderMultiGuides;
-  function layer(){ if(typeof world==="undefined"||!world)return null; var ml=document.getElementById("measureLayer"); if(!ml||ml.parentNode!==world){ if(ml&&ml.parentNode)ml.parentNode.removeChild(ml); ml=el("g",{id:"measureLayer"}); ml.style.pointerEvents="none"; world.appendChild(ml); } else if(world.lastChild!==ml){ var lab=document.getElementById("measLabel"); if(!(lab&&world.lastChild===lab))world.appendChild(ml); } return ml; }
-  function rad(o){ var r=24; try{ var m=/scale\(([\d.]+)/.exec(tokenTransform(o)); if(m)r=22*parseFloat(m[1]); }catch(_){} return r; }
-  function upright(){ return (state.orientation==="v")?(state.spFlip?-90:90):0; }
-  function fmt(u){ var m=u/mppNow(); return (m>=100?Math.round(m):(Math.round(m*10)/10).toFixed(1))+"m"; }
-  function edge(ml,a,b,strong){
-    var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy); if(L<1)return;
-    var ra=rad(a),rb=rad(b),ux=dx/L,uy=dy/L;
-    if(L>ra+rb+6){ ml.appendChild(el("line",{x1:a.x+ux*ra,y1:a.y+uy*ra,x2:b.x-ux*rb,y2:b.y-uy*rb,stroke:"rgba(255,255,255,.85)","stroke-width":2.2,"stroke-dasharray":"7 6","stroke-linecap":"round"})); }
-    /* 알약은 선 위에 얹지 않고 선의 수직 방향으로 비켜 둔다 — 가까운 짝(1~3m)은 알약이 토큰을 덮었다(실측 10.5m 에서 92단위 알약이 두 토큰에 닿음) */
-    var t=fmt(L),fs=strong?22:20,w=t.length*fs*0.58+20,h=fs+8,nx=-uy,ny=ux; if(ny>0){nx=-nx;ny=-ny;}
-    var off=Math.max(ra,rb)*0.35+h/2+8,mx=(a.x+b.x)/2+nx*off,my=(a.y+b.y)/2+ny*off;
-    var g=el("g",{transform:"translate("+mx+","+my+") rotate("+upright()+")"});
-    g.appendChild(el("rect",{x:-w/2,y:-h/2,width:w,height:h,rx:h/2,fill:"rgba(18,22,30,.92)",stroke:"rgba(255,255,255,.35)","stroke-width":1.2}));
-    var tx=el("text",{x:0,y:0.5,"text-anchor":"middle","dominant-baseline":"central",fill:"#fff","font-size":fs,"font-weight":"800","font-family":"Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif","font-variant-numeric":"tabular-nums"}); tx.textContent=t; g.appendChild(tx); ml.appendChild(g);
-  }
-  /* 2.611 — 장비에만(사용자 "일단 장비에만 적용해보자, 훈련 그리드 만들 때만"): 선수 토큰은 거리를 안 잰다.
-     장비 둘 → 짝 거리. 셋 이상 → 바깥 테두리(점선 사각형) + «가로 × 세로 m» 알약 하나(일렬이면 길이 하나). 선수가 섞여 있어도 장비만 센다. */
-  function pts(){ return (typeof multiSel!=="undefined"?multiSel:[]).filter(function(o){return o&&typeof o.x==="number"&&typeof o.y==="number"&&typeOfItem(o)==="equip";}); }
-  function pill(ml,x,y,t,fs){
-    var w=t.length*fs*0.58+20,h=fs+8,g=el("g",{transform:"translate("+x+","+y+") rotate("+upright()+")"});
-    g.appendChild(el("rect",{x:-w/2,y:-h/2,width:w,height:h,rx:h/2,fill:"rgba(18,22,30,.92)",stroke:"rgba(255,255,255,.35)","stroke-width":1.2}));
-    var tx=el("text",{x:0,y:0.5,"text-anchor":"middle","dominant-baseline":"central",fill:"#fff","font-size":fs,"font-weight":"800","font-family":"Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif","font-variant-numeric":"tabular-nums"}); tx.textContent=t; g.appendChild(tx); ml.appendChild(g);
-  }
-  function grid(ml,P){
-    var x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-    P.forEach(function(o){ if(o.x<x0)x0=o.x; if(o.x>x1)x1=o.x; if(o.y<y0)y0=o.y; if(o.y>y1)y1=o.y; });
-    var w=x1-x0,h=y1-y0,vert=(state.orientation==="v"),sw=vert?h:w,sh=vert?w:h;   /* 화면 기준 가로·세로 */
-    var m=function(u){ return (Math.round(u/mppNow()*10)/10).toFixed(1); };
-    var t=(Math.min(w,h)<1.5*mppNow())?fmt(Math.max(w,h)):(m(sw)+" × "+m(sh)+"m");
-    if(w>2&&h>2) ml.appendChild(el("rect",{x:x0,y:y0,width:w,height:h,fill:"none",stroke:"rgba(255,255,255,.85)","stroke-width":2.2,"stroke-dasharray":"7 6","stroke-linejoin":"round"}));
-    else ml.appendChild(el("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:"rgba(255,255,255,.85)","stroke-width":2.2,"stroke-dasharray":"7 6","stroke-linecap":"round"}));
-    /* 알약은 위쪽 변 가운데 위(세로 피치는 world 가 돌아 있어 x 가 화면 세로 — 왼쪽 변 바깥) */
-    var r=Math.max.apply(null,P.map(rad));
-    if(vert) pill(ml,x0-r-22,(y0+y1)/2,t,22); else pill(ml,(x0+x1)/2,y0-r-22,t,22);
-  }
-  renderMultiGuides=function(){
-    try{_orig.apply(this,arguments);}catch(_){}
-    try{ var ml=layer(); if(!ml)return; ml.innerHTML=""; var P=pts(); if(P.length<2)return;
-      if(P.length===2){ edge(ml,P[0],P[1],true); return; }
-      grid(ml,P);
-    }catch(_){}
-  };
-  try{window.renderMultiGuides=renderMultiGuides;}catch(_){}
-  var _dragOn=false;
-  /* 2.610 — 하나를 끌 때마다 거리가 떠서 정신없다(사용자) → 단일 끌기 거리는 기본 꺼짐. 거리는 «둘 이상 골랐을 때»만.
-     끌기 거리를 원하면 localStorage cs_dist_drag_v1=1 (토글 UI 는 사용자 결정 뒤). */
-  function dragDistOn(){ try{ return localStorage.getItem("cs_dist_drag_v1")==="1"; }catch(_){ return false; } }
-  window.psMeasDrag=function(p){
-    if(!dragDistOn())return;
-    if(!p||typeof p.x!=="number"||typeOfItem(p)!=="equip")return; if(typeof multiSel!=="undefined"&&multiSel.length>=2)return;
-    var ml=layer(); if(!ml)return; _dragOn=true; ml.innerHTML="";
-    var best=null,bd=25*mppNow(); (state.equipment||[]).forEach(function(o){ if(o===p||!o||typeof o.x!=="number")return; var d=Math.hypot(o.x-p.x,o.y-p.y); if(d<bd){bd=d;best=o;} });
-    if(best)edge(ml,p,best,true);
-  };
-  window.psMeasDragEnd=function(){ if(!_dragOn)return; _dragOn=false; try{ renderMultiGuides(); }catch(_){} };
-})();
-</script>
+<script src="board-measurements.js"></script>
 <script>
 /* 2.607 — 아래 띠 자리 예약(psSelBarLayout 이 #boardStage 에 padding-bottom !important 인라인으로 넣는 52px)과 .sel-ctl 인라인 top/bottom 을
    데스크톱에서 되돌린다. psSelBarLayout 은 IIFE 안의 이름이라 감쌀 수 없어, 인라인 style 변화를 지켜보고 되돌린다. */
