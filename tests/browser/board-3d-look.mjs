@@ -62,13 +62,81 @@ try{
   assert.equal(an.hulls,2);assert.equal(an.off,2);assert.equal(an.press,2);assert.equal(an.vor,22,'a cell per player');assert.equal(an.gapBars,4,'two gaps per team');
   assert.equal(an.labels.filter(t=>/^폭 \d+(\.\d)?m · 길이 \d+(\.\d)?m$/.test(t)).length,2,'shape labels '+JSON.stringify(an.labels));
   assert.equal(an.labels.filter(t=>t==='오프사이드 라인').length,2);assert.equal(an.labels.filter(t=>/^\d+(\.\d)?m$/.test(t)).length,6,'4 gap + 2 press distances');
-  assert.equal(an.pressed,'truetruetruetruetrue','the settings chips show every toggle on');
+  assert.equal(an.pressed,'truetruetruetruetruefalse','the existing toggles are independent of token distance');
   assert.deepEqual(an.snap,{hull:true,gap:true,off:true,vor:true,press:true},'saved with the board');
   assert.ok(an.exported,'in the exported picture');assert.ok(an.order.l<an.order.a&&an.order.a<an.order.d,'above the lines, below the drawings '+JSON.stringify(an.order));
   assert.ok(an.offMoved,'moving a defender moves the offside line');
   assert.equal(an.vorOff,0);assert.deepEqual(an.snap2,{hull:true,gap:true,off:true,press:true});
   assert.equal(an.empty,0,'all off → nothing drawn');assert.equal(an.snap3,null,'and nothing saved');
-  assert.equal(an.restored,4,'a snapshot restores its toggles');assert.equal(an.restoredPressed,'truefalsetruefalsefalse');
+  assert.equal(an.restored,4,'a snapshot restores its toggles');assert.equal(an.restoredPressed,'truefalsetruefalsefalsefalse');
+
+  await page.evaluate(()=>{
+    __setTilt(false);
+    state.players.find(p=>p.id==='h4').x=240;
+    renderTokens();
+  });
+  const distance=page.getByRole('button',{name:'토큰 간 거리',exact:true});
+  const guides=page.locator('#tokenDistanceGuides');
+  async function openDistanceSettings(){
+    await page.locator('#bpBoardSettings').click();
+    await page.getByRole('tab',{name:'선수 표시',exact:true}).click();
+  }
+  await openDistanceSettings();
+  assert.equal(await distance.getAttribute('aria-pressed'),'false');
+  await distance.click();
+  assert.equal(await distance.getAttribute('aria-pressed'),'true');
+  assert.equal(await guides.count(),0,'an empty selection shows no distances');
+  await page.locator('#cmd-board-settings-close').click();
+  const center=id=>page.locator(`#tokenLayer [data-id="${id}"]`).evaluate(token=>{
+    const point=new DOMPoint().matrixTransform(token.getScreenCTM());
+    return {x:point.x,y:point.y};
+  });
+  const select=async(id,add=false)=>{
+    const {x,y}=await center(id);
+    if(add)await page.keyboard.down('Shift');
+    await page.mouse.click(x,y);
+    if(add)await page.keyboard.up('Shift');
+  };
+  await select('h5');
+  await select('h2',true);
+  await select('h4',true);
+  const distances=()=>guides.locator('text').allTextContents();
+  const before=await distances();
+  assert.deepEqual(before,['14.1m','14.0m'],'the three defenders form two neighboring pairs');
+  assert.equal(await guides.locator('line').count(),2);
+  assert.equal(await page.evaluate(()=>boardImageXML().xml.includes('tokenDistanceGuides')),false);
+
+  const {x,y}=await center('h2');
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x+34,y-27,{steps:4});
+  await page.waitForFunction(previous=>document.querySelector('#tokenDistanceGuides text')?.textContent!==previous,before[0]);
+  const during=await distances();
+  assert.notEqual(during[0],before[0],'distance updates before releasing the token');
+  assert.equal(during[1],before[1],'the other pair stays in place');
+  await page.mouse.up();
+  assert.deepEqual(await distances(),during,'the measurement remains after release');
+
+  await openDistanceSettings();
+  await distance.click();
+  assert.equal(await distance.getAttribute('aria-pressed'),'false');
+  assert.equal(await guides.count(),0,'turning the setting off clears the distances');
+  await page.locator('#cmd-board-settings-close').click();
+  const groupBefore=await center('h5');
+  const handle=await center('h2');
+  await page.mouse.move(handle.x,handle.y);
+  await page.mouse.down();
+  await page.mouse.move(handle.x+24,handle.y,{steps:3});
+  await page.mouse.up();
+  assert.ok((await center('h5')).x>groupBefore.x+10,'with distance off, dragging still moves the selection together');
+
+  await openDistanceSettings();
+  await distance.click();
+  await page.locator('#cmd-board-settings-close').click();
+  await page.evaluate(()=>loadSnap(captureSnap()));
+  assert.equal(await page.locator('#analysisSeg [data-an="distance"]').getAttribute('aria-pressed'),'true','the setting is restored with the board');
+  assert.equal(await guides.count(),0,'the selection is cleared on reopen');
+  await page.evaluate(()=>window.__setAnalysis('distance',false));
 
   // ② 3.346 — 기대를 일부러 고침(사용자 «아예 전부 쓰지 말자»): 3D 에 조명이 없다 — 조명 기둥 · 지붕 조명등 · 바깥 어둠 · 화면 위 빛 층 · 드리운 그림자 · 분위기 줄 모두 없음, 저장된 낮 · 해질녘은 한 모습으로 읽힌다
   const night=await page.evaluate(async()=>{
