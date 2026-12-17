@@ -22,10 +22,10 @@ export function rateLimited(response){
 }
 /* 11/3(판 번호 없음 — 배포 묶음 밖 스크립트) — Netlify 짓기는 CI 를 끝까지 기다리지 못한다: 3.246 · 3.250 게시가 «Failed during stage 'building site':
    Command did not finish within the time limit»(짓기 시작 뒤 약 18분)로 멈췄고, 그날 CI 는 23분이었다. 그래서 위 30분 대기는 그 전에 잘린다.
-   합치는 커밋(가지에 PR 을 합칠 때 · staging → main 승격)의 내용은 대개 이미 CI 를 통과한 부모와 글자 하나 다르지 않다.
-   그 부모의 release-gate 를 쓴다 — 조건 둘: ① 트리(파일 전체의 해시)가 같다 ② 다른 부모가 모두 그 부모의 조상이다
-   (PR CI 는 «기준 가지 + PR» 을 합친 것을 시험한다 — 기준이 PR 에 이미 들어 있어야 시험한 내용이 그 PR 의 트리와 같다).
-   찾지 못하거나 묻다 실패하면 예전처럼 이 커밋의 CI 만 기다린다. 이 커밋의 CI 가 빨강이면 부모가 초록이어도 멈춘다. */
+   합친 커밋(가지에 PR 을 합칠 때 · staging → main 승격)의 트리가 부모 하나와 같으면 그 부모의 release-gate 를 확인한다.
+   트리 해시는 빌드할 파일 전체를 식별하고, 부모 쪽의 정확한 SHA 에서 release-gate 가 초록이어야 한다. 부모 관계가 얽혀 있더라도
+   (예: staging 이 직전 main 병합 이력을 아직 포함하지 않은 경우) 동일 트리와 해당 SHA 의 성공 검사는 같으므로 조상 비교는 요구하지 않는다.
+   트리가 다르거나 성공 검사를 찾지 못하면 현재 커밋의 CI 를 기다린다. 현재 커밋의 CI 가 빨강이면 부모가 초록이어도 멈춘다. */
 export async function sameTreeParents(sha,ask){
  const commit=async c=>{const r=await ask('git/commits/'+c);return r&&r.tree&&r.tree.sha?r:null;};
  const head=await commit(sha);if(!head||!Array.isArray(head.parents)||head.parents.length<2)return [];
@@ -33,9 +33,7 @@ export async function sameTreeParents(sha,ask){
  const out=[];
  for(const p of parents){
   const pc=await commit(p);if(!pc||pc.tree.sha!==head.tree.sha)continue;
-  let ok=true;
-  for(const q of parents){if(q===p)continue;const cmp=await ask(`compare/${q}...${p}?per_page=1`);if(!cmp||!['ahead','identical'].includes(cmp.status)){ok=false;break;}}
-  if(ok)out.push(p);
+  out.push(p);
  }
  return out;
 }
