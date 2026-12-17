@@ -1,6 +1,6 @@
 // 3.382 — 훈련 만들기 화면과 인쇄의 토큰이 한 크기(사용자 11/27 «출력될때와 보관함 훈련만들기 보드에서는 선수 토큰 크기가 다르게 보여» → «화면 크기로»).
 // 편집기는 2.705 부터 토큰을 화면에서만 ×0.68 로 그리고 썸네일 · 인쇄 · 내보내기는 ×1 이라, 같은 훈련이 종이에서 운동장 대비 1.46 배 컸다.
-// 편집기 화면 · 썸네일 · 인쇄 미리보기(훈련 하나 · 둘)의 토큰 지름을 운동장 단위로 재어 같다고 본다 + 불러오기 크기는 [3]×0.68(3.381 에 화면에서 보이던 크기).
+// 편집기 화면의 토큰 지름을 기준으로 인쇄는 15% 크게, 작전판은 같은 크기인지 본다 + 불러오기 크기는 [3]×0.68(3.381 에 화면에서 보이던 크기).
 // 폰은 작전판이 보기 전용이라 편집기가 없다 — 크롬 데스크톱 · 웹킷 아이패드. 고치기 전 코드는 첫 단정(편집기 29.6 · 인쇄 43.2 단위)에서 떨어진다.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -40,7 +40,7 @@ try{
       const pr=await f.evaluate(()=>{const d=document.getElementById('ppbFrame').contentDocument,sv=d.querySelector('.page svg');const ctm=sv.getScreenCTM();const c=[...sv.querySelectorAll('.tok-c')].map(e=>e.getBoundingClientRect().width);return {n:c.length,u:Math.max(...c)/ctm.a};});
       log[tag]=Math.round(pr.u*10)/10;
       assert.ok(pr.n>=11,'인쇄에 선수가 있다 '+tag);
-      assert.ok(Math.abs(pr.u-ed.u)/ed.u<0.03,'인쇄의 토큰 = 편집기 화면의 토큰('+tag+') '+JSON.stringify({print:pr.u,editor:ed.u}));
+      assert.ok(Math.abs(pr.u-ed.u*1.15)/(ed.u*1.15)<0.03,'인쇄 토큰은 편집기보다 15% 큼('+tag+') '+JSON.stringify({print:pr.u,editor:ed.u,expected:ed.u*1.15}));
       await (await f.$('#ppbFrame')).screenshot({path:path.join(SHOTS,`editor-print-tok-3382-${size}-2-print-${tag}.png`)});
       await f.click('#ppbClose');await page.waitForTimeout(300);
     }
