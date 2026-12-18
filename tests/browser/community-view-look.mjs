@@ -36,7 +36,7 @@ try{
   await page.waitForTimeout(400);
   c=await (await page.waitForSelector('#fComm')).contentFrame();
   await c.waitForSelector('#prSeg');
-  await c.click('#prTabCoach');
+  await c.click('#prTabField');
   await c.waitForSelector('#grid .card');
   const open=async()=>{
     if(await c.evaluate(()=>getComputedStyle(document.getElementById('commPreview')).display!=='none')){

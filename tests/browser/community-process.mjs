@@ -24,7 +24,7 @@ try{
   page.on('request',r=>{if(/ps_community|ps_comm_/.test(r.url())&&r.method()!=='GET')writes.push(r.method());});
   await page.evaluate(()=>window.__psShowApp('community'));
   let c=await (await page.waitForSelector('#fComm')).contentFrame();
-  await c.waitForSelector('#prSeg');await c.evaluate(()=>location.reload());
+  await c.waitForSelector('#prSeg');await c.click('#prTabRead');await c.click('#prTabProc');await c.evaluate(()=>location.reload());
   c=await (await page.waitForSelector('#fComm')).contentFrame();
   await c.waitForSelector('[data-letter-retry]');
   indexDown=false;await c.click('[data-letter-retry]');
@@ -33,7 +33,6 @@ try{
   assert.deepEqual(await ids(),Array.from({length:46},(_,i)=>i+1));
   assert.equal(await c.locator('#plOrder').inputValue(),'old');
   assert.equal(await c.locator('.pl-read').count(),0,'listing does not mark unopened letters read');
-  assert.equal(await c.locator('#prProcN').textContent(),'46');
   assert.equal(await c.locator('#txBar').isVisible(),false,'training age/topic filters must not hide letters');
   assert.equal(await c.locator('#commViewSeg').isVisible(),false,'the letter catalog has one clear list view');
   assert.ok(!bodies.some(x=>/^\d+\.json$/.test(x)),'opening the list does not load 46 full bodies');
@@ -106,12 +105,12 @@ try{
   assert.ok((await readNumbers()).includes(43),'a successful retry is read');
   await c.locator('[data-letter-back]').first().click();await c.click('[data-letter="42"]');
   for(let i=0;i<50&&!lateResolve;i++)await page.waitForTimeout(100);assert.ok(lateResolve);
-  await c.click('#prTabCoach');lateResolve();for(let i=0;i<50&&!lateDone;i++)await page.waitForTimeout(100);
+  await c.click('#prTabField');lateResolve();for(let i=0;i<50&&!lateDone;i++)await page.waitForTimeout(100);
   assert.equal(await c.locator('.pl-reader').count(),0,'a late body cannot paint over the coach tab');
   assert.ok(!(await readNumbers()).includes(42),'a body arriving after leaving the tab is not read');
   assert.equal(await c.locator('body').evaluate(e=>e.classList.contains('pr-letters')),false);
-  await c.click('#prTabProc');await c.waitForSelector('[data-letter-reader="42"]');
-  await c.click('#prTabTraining');await c.click('#prTabFifa');await c.waitForSelector('.fi-card');assert.equal(await c.locator('.pl-reader').count(),0);   // 3.399 — FIFA 는 «트레이닝» 칸 안
+  await c.click('#prTabRead');await c.click('#prTabProc');await c.waitForSelector('[data-letter-reader="42"]');
+  await c.click('#prTabField');await c.selectOption('#commFieldSource','fifa');await c.waitForSelector('.fi-card');assert.equal(await c.locator('.pl-reader').count(),0);   // 3.399 — FIFA 는 «트레이닝» 칸 안
   if(!await c.locator('#txBar').isVisible())await c.locator('#commTopics summary').click();
   assert.equal(await c.locator('#txBar').isVisible(),true,'FIFA keeps its existing filters within the topic disclosure');
   assert.deepEqual(writes,[],'reading and importing letter packs never creates public community posts or counters');

@@ -13,6 +13,7 @@ try{
  await page.waitForFunction(()=>typeof window.__psShowApp==='function');
  await page.evaluate(()=>window.__psShowApp('community'));
  const c=await (await page.waitForSelector('#fComm',{state:'attached'})).contentFrame();
+ await c.click('#prTabRead');await c.click('#prTabProc');
  await c.waitForSelector('[data-letter="46"]',{timeout:45000});
  assert.equal(await c.locator('.pl-row').count(),46,'the complete letter catalog includes the first issue without training');
  await c.locator('[data-letter="46"]').click();
@@ -95,6 +96,7 @@ try{
  await ph.page.waitForFunction(()=>typeof window.__psShowApp==='function');
  await ph.page.evaluate(()=>window.__psShowApp('community'));
  const pc=await (await ph.page.waitForSelector('#fComm',{state:'attached'})).contentFrame();
+ await pc.click('#prTabRead');await pc.click('#prTabProc');
  await pc.waitForSelector('[data-letter="41"]',{timeout:45000});
  await pc.locator('[data-letter="41"]').click();
  await pc.locator('[data-letter-play="41"][data-training="0"]').click();

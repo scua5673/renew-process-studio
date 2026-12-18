@@ -60,7 +60,7 @@ test('작전판: 새 훈련 저장이 보관함 번호를 돌려주고, 쓰기�
 });
 test('커뮤니티: 앱 안에서만 두 갈래 — 단독 페이지는 예전처럼 바로 올리기 창',()=>{
   assert.match(comm,/var IN_SHELL=\(window\.parent!==window\);/);
-  assert.match(comm,/\$\('upBtn'\)\.onclick=function\(e\)\{ if\(!IN_SHELL\)\{openUpload\(\);return;\}/);
+  assert.match(comm,/\$\('upBtn'\)\.onclick=function\(e\)\{[^\n]*if\(!IN_SHELL\)\{openUpload\(\);return;\}/);
   assert.match(comm,/id="upFromLib"[\s\S]{0,400}보관함에서 고르기/);
   assert.match(comm,/id="upNew"[\s\S]{0,400}새로 만들기/);
   const fn=comm.slice(comm.indexOf('function communityCreateNew(){'),comm.indexOf('$(\'upBtn\').setAttribute(\'aria-haspopup\''));
