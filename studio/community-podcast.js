@@ -28,7 +28,10 @@
           <strong id="podcastEpisode${number}">${title}</strong>
         </summary>
         <div class="podcast-player">
-          <audio controls preload="none" aria-labelledby="podcastEpisode${number}" src="${url}.m4a"></audio>
+          <div class="podcast-controls">
+            <button class="podcast-play" type="button" aria-controls="podcastAudio${number}">재생</button>
+            <audio id="podcastAudio${number}" controls preload="none" aria-labelledby="podcastEpisode${number}" src="${url}.m4a"></audio>
+          </div>
           <p class="podcast-error" role="status" hidden>오디오를 불러오지 못했어요. 잠시 후 다시 시도하거나 공식 페이지에서 들어보세요.</p>
           <div class="podcast-actions">
             <button type="button" data-podcast-share="${number}">회차 공유</button>
@@ -95,6 +98,20 @@
       players = cards.map(card => card.querySelector('audio'));
       cards.forEach((card, i) => {
         const audio = players[i];
+        const play = card.querySelector('.podcast-play');
+        const error = card.querySelector('.podcast-error');
+        play.addEventListener('click', async () => {
+          if (!audio.paused) {
+            audio.pause();
+            return;
+          }
+          if (audio.error) audio.load();
+          try {
+            await audio.play();
+          } catch (failure) {
+            if (failure.name !== 'AbortError') error.hidden = false;
+          }
+        });
         card.addEventListener('toggle', () => {
           if (!card.open) {
             audio.pause();
@@ -103,10 +120,14 @@
           cards.forEach(other => { if (other !== card) other.open = false; });
         });
         audio.addEventListener('play', () => {
+          play.textContent = '일시정지';
           players.forEach(other => { if (other !== audio) other.pause(); });
         });
-        const error = card.querySelector('.podcast-error');
-        audio.addEventListener('error', () => { error.hidden = false; });
+        audio.addEventListener('pause', () => { play.textContent = '재생'; });
+        audio.addEventListener('error', () => {
+          error.hidden = false;
+          play.textContent = '재생';
+        });
         audio.addEventListener('playing', () => { error.hidden = true; });
       });
       const selected = cards.find(card => Number(card.dataset.episode) === requested) || cards[0];

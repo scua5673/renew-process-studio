@@ -44,6 +44,8 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "축구 전술과 코칭을 다루는 오디오 시리즈":"An audio series about football tactics and coaching",
   "전체 공유":"Share series",
   "회차 공유":"Share episode",
+  "재생":"Play",
+  "일시정지":"Pause",
   "공식 페이지 ↗":"Official page ↗",
   "글로 읽기 ↗":"Read the article ↗",
   "팟캐스트 공유 링크":"Podcast share link",

@@ -59,19 +59,11 @@ try {
   }
 
   const episode = community.locator('[data-episode="7"]');
-  const audio = episode.locator('audio');
-  // Start the real audio element through a trusted user gesture, including WebKit.
-  await episode.evaluate(card => {
-    const button = document.createElement('button');
-    button.id = 'playForTest';
-    button.textContent = 'Play';
-    button.onclick = () => card.querySelector('audio').play();
-    card.querySelector('.podcast-player').append(button);
-  });
-  await episode.locator('#playForTest').click();
+  await episode.getByRole('button', { name: '재생', exact: true }).click();
   const frame = await (await page.waitForSelector('#fComm')).contentFrame();
   await frame.waitForFunction(() => document.querySelector('[data-episode="7"] audio').currentTime > 0);
   assert.ok(requests.includes('/podcast/john-wooden-coaching.m4a'));
+  await episode.getByRole('button', { name: '일시정지', exact: true }).waitFor();
 
   const next = community.locator('[data-episode="2"]');
   await next.locator('summary').click();
