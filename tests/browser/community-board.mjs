@@ -60,12 +60,20 @@ try{
   await page.evaluate(()=>window.__psShowApp('community'));
   const c=await (await page.waitForSelector('#fComm')).contentFrame();
   await c.waitForSelector('#prSeg');
+  const sessionAs=uid=>page.evaluate(uid=>{
+    const sync=window.PSSync;
+    window.__communityFixtureSession ||= sync.session.bind(sync);
+    sync.session=uid?()=>({...window.__communityFixtureSession(),uid}):window.__communityFixtureSession;
+  },uid);
+  const openUpload=(libId,uid=ELM)=>sessionAs(uid).then(()=>page.evaluate(libId=>{
+    document.getElementById('fComm').contentWindow.postMessage({type:'openUpload',libId},location.origin);
+  },libId));
   const viewerVisible=async()=>{try{await c.waitForSelector('#cvMask.on');}catch(error){await shot('failure');console.error(JSON.stringify(await c.evaluate(()=>({viewer:document.getElementById('cvMask').className,src:document.getElementById('cvFrame').src,preview:getComputedStyle(document.getElementById('commPreview')).display,grid:document.getElementById('grid').innerText.slice(0,600)}))));throw error;}};
   await c.click('#prTabElm');
   await c.waitForFunction(()=>/아직 올라온 전술노트가 없어요/.test(document.getElementById('grid').textContent));
 
   // 1) 엘미하 칸에서 연 올리기 — 종류 고르기는 «작전판»부터, 줄마다 종류 · 페이지 수. 보관함 미리보기 «커뮤니티에 올리기»처럼 항목을 고른 채 연다
-  await c.evaluate(()=>window.postMessage({type:'openUpload',libId:'Vboard3038'},'*'));
+  await openUpload('Vboard3038');
   await c.waitForSelector('#upGo');
   const sheet=()=>c.evaluate(()=>({kind:[...document.querySelectorAll('#upKind button')].map(b=>b.textContent+(b.getAttribute('aria-pressed')==='true'?'*':'')),
     rows:[...document.querySelectorAll('#upPick .pk')].map(r=>[r.querySelector('.pn').textContent,r.querySelector('.pk-k').textContent,(r.querySelector('.pm')||{}).textContent||'',r.classList.contains('on')]),
@@ -87,14 +95,18 @@ try{
   await c.click('#upGo');
   for(let i=0;i<80&&!posted;i++)await page.waitForTimeout(100);
   assert.ok(posted,'올렸다');
+  assert.equal(posted.owner,ELM);
+  await c.waitForSelector('#mask:not(.on)',{state:'attached'});
+  await sessionAs(null);
 
-  // 2) 올라간 글 — 페이지 셋 전부 · 대표 판과 장면은 첫 페이지의 것 · 이름 · 사진 · 페이지 그림 · 보관함 연결은 빠진다
+  // 2) 올라간 글 — 페이지 셋 전부 · 대표는 첫 페이지 · 엘미하 이름 보존 · 사진과 보관함 연결 제거
   const it=posted.item,json=JSON.stringify(posted);
   assert.equal(it.type,'board');
   assert.deepEqual(it.pages.map(p=>[p.name,p.snap.players.map(q=>q.num).join(','),((p.anim||{}).frames||[]).length,p.thumb,'vlink' in p]),
     [['공격 형태','7,3',3,'',false],['','9',0,'',false],['수비 블록','10,4,',3,'',false]]);
   assert.deepEqual([it.snap.players.map(q=>q.num).join(','),it.frames.length,it.frames.map(f=>f.snap.players[0].x)],['7,3',3,[300,420,540]],'대표 장면은 페이지 1 의 것(전에는 페이지 3)');
-  for(const bad of ['김가상','data:image','QUFB','R0lGODlh'])assert.equal(json.includes(bad),false,'올라간 글에 «'+bad+'» 가 없다');
+  assert.equal(it.snap.players[0].name,'김가상','엘미하의 작전판은 선수 이름을 유지한다');
+  for(const bad of ['data:image','QUFB','R0lGODlh'])assert.equal(json.includes(bad),false,'올라간 글에 «'+bad+'» 가 없다');
   assert.deepEqual(it.pages[0].anim.frames.map(f=>['img' in f.snap.players[0],'imgBg' in f.snap.players[0],f.snap.players[0].num]),Array(3).fill([false,false,'7']),'3.041 — 얼굴 사진 토큰은 장면마다 번호 토큰으로');
   assert.equal(it.pages[2].snap.players[2].team,'blue','사진 토큰은 보통 토큰으로');
   assert.equal(it.overview,'가상 설명 — 페이지마다 움직임');
@@ -146,7 +158,7 @@ try{
 
   // 5) 3.041 — 옛 한도(500KB)를 넘는 작전판도 올라간다(한도 5MB)
   const first=posted.id;
-  await c.evaluate(()=>window.postMessage({type:'openUpload',libId:'Vbig3041'},'*'));
+  await openUpload('Vbig3041');
   await c.waitForSelector('#upGo');
   await c.waitForFunction(()=>!!document.querySelector('#upPick .pk.on[data-lib="Vbig3041"]'));
   await c.click('#upGo');
@@ -155,11 +167,11 @@ try{
   assert.notEqual(posted.id,first,'큰 작전판도 올렸다');
   assert.ok(bigBytes>500000&&bigBytes<5*1024*1024,'옛 한도 500KB 는 넘고 새 한도 5MB 안 '+bigBytes);
   assert.deepEqual([posted.item.pages.length,posted.item.pages.map(p=>p.anim.frames.length).join(',')],[6,'40,40,40,40,40,40']);
-  await c.waitForFunction(()=>/커뮤니티에 올라갔어요/.test(document.getElementById('toast').textContent));
+  await c.waitForSelector('#mask:not(.on)',{state:'attached'});
 
-  // 6) 3.042 — 미팅 자료: 슬라이드 전부가 올라가고(이름 · 사진 정리) · 뷰어에서 슬라이드를 골라 본다
+  // 6) 미팅 자료: 엘미하 이름과 각 슬라이드를 보존하고 사진을 제거한다.
   const second=posted.id;
-  await c.evaluate(()=>window.postMessage({type:'openUpload',libId:'Vmeet3042'},'*'));
+  await openUpload('Vmeet3042');
   await c.waitForSelector('#upGo');
   await c.waitForFunction(()=>!!document.querySelector('#upPick .pk.on[data-lib="Vmeet3042"]'));
   s=await sheet();
@@ -169,7 +181,10 @@ try{
   assert.notEqual(posted.id,second,'미팅 자료를 올렸다');
   const mt=posted.item,mjson=JSON.stringify(posted);
   assert.deepEqual([mt.type,mt.slides.map(x=>[x.title,x.points.join('/'),x.thumb,(x.frames||[]).length]),mt.snap.players[0].num],['meeting',[['빌드업 원칙','넓게 선다/3인 연계','',0],['','','',3]],'5']);
-  for(const bad of ['김가상','QUFB'])assert.equal(mjson.includes(bad),false,'올라간 미팅 자료에 «'+bad+'» 가 없다');
+  assert.equal(mt.snap.players[0].name,'김가상','엘미하의 미팅 자료는 선수 이름을 유지한다');
+  assert.equal(mjson.includes('QUFB'),false,'사진은 빠진다');
+  await c.waitForSelector('#mask:not(.on)',{state:'attached'});
+  await sessionAs(null);
   await c.waitForFunction(()=>document.querySelectorAll('#grid .card').length===1&&/가상 미팅/.test(document.querySelector('#grid .card').textContent),null,{timeout:15000});
   if(await c.evaluate(()=>getComputedStyle(document.getElementById('commPreview')).display!=='none')){ await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn'); await c.click('#cpOpen'); }
   else await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
@@ -195,9 +210,9 @@ try{
   await c.click('#cvClose');
 
   // 7) 3.076 — 코치 자료 칸의 올리기: 커뮤니티 고르개와 같은 주제 · 연령, 고른 훈련의 성격 · 판 위 선수 수로 미리 채움
-  await c.click('#prTabCoach');
+  await c.click('#prTabField');
   const third=posted.id;
-  await c.evaluate(()=>window.postMessage({type:'openUpload',libId:'Vtrain3038'},'*'));
+  await openUpload('Vtrain3038',null);
   await c.waitForSelector('#upGo');
   await c.waitForFunction(()=>!!document.querySelector('#upPick .pk.on[data-lib="Vtrain3038"]'));
   const uf=await c.evaluate(()=>({topics:[...document.querySelectorAll('#upCats button')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')),

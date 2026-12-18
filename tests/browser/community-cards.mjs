@@ -30,6 +30,7 @@ try{
     await context.route('https://www.fifatrainingcentre.com/**',r=>r.fulfill({contentType:'text/html',body:'<p>Test source destination</p>'}));
     await page.evaluate(()=>window.__psShowApp('community'));
     const c=await(await page.waitForSelector('#fComm')).contentFrame();
+    await c.click('#prTabRead');await c.click('#prTabProc');
     await c.waitForSelector('.pl-row');
     const shot=async name=>{await c.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(out,`${mode.width}-${mode.dark?'dark':'light'}-${name}.png`)});};
     const scrollCard=async selector=>c.evaluate(selector=>{
@@ -61,20 +62,20 @@ try{
       return geometry;
     };
     const letter=await fit('.pl-row');await shot('letters');
-    await c.locator('#prTabCoach').click();await c.waitForSelector('.cc-coach');
+    await c.locator('#prTabField').click();await c.waitForSelector('.cc-coach');
     const coachCard=await fit('.cc-coach');
     const cue=c.locator('.cc-coach .open-cue').first();
     assert.ok((await cue.boundingBox()).height>=44,'coach action is tappable');
     assert.equal(await c.locator('.cc-coach .foot .who').textContent(),'@테스트 코치');
     await shot('coach');await cardShot('.cc-coach','coach');await cue.click();await c.waitForSelector('#cvMask.on');
     await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
-    await c.locator('#prTabTraining').click();await c.waitForSelector('.pt-purpose');
+    await c.selectOption('#commFieldSource','training');await c.waitForSelector('.pt-purpose');
     await c.locator('.pt-purpose').first().click();await c.waitForSelector('.pt-training');
     const drill=await fit('.pt-training');
     assert.ok((await c.locator('.pt-training-foot').first().textContent()).includes(T.catalog.posts[0].min+'–'+T.catalog.posts[0].max+'명')||T.catalog.posts[0].min===T.catalog.posts[0].max,'real catalog player range');
     await shot('training');await cardShot('.pt-training','training');await c.locator('.pt-training').first().click();await c.waitForSelector('#cvMask.on');
     await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
-    await c.locator('#prTabFifa').click();await c.waitForSelector('.fi-anim .fi-play');
+    await c.selectOption('#commFieldSource','fifa');await c.waitForSelector('.fi-anim .fi-play');
     const fifa=await fit('.fi-anim');await shot('fifa-play');await cardShot('.fi-anim','fifa-play');
     const play=c.locator('.fi-anim .fi-play').first(),source=c.locator('.fi-anim .fi-go').first();
     assert.ok((await play.boundingBox()).height>=44&&(await source.boundingBox()).height>=44,'FIFA actions are tappable');
