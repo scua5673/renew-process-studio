@@ -404,24 +404,14 @@
         if (visible && !ui) mount();
         updateMini();
       },
-      openEpisode(number, action) {
+      playEpisode(number) {
         if (!ui) return;
         const episode = episodes.find(item => item.number === number);
         if (!episode) return;
         selectEpisode(episode);
-        if (action === 'article') {
-          showReader();
-          return;
-        }
         showList();
-        if (action === 'share') {
-          ui.share.hidden = false;
-          ui.shareToggle.setAttribute('aria-expanded', 'true');
-          ui.share.querySelector('[data-podcast-share="episode"]').focus({ preventScroll: true });
-        } else if (action === 'play') {
-          if (players.get(episode).paused) togglePlayback(episode);
-          ui.play.focus({ preventScroll: true });
-        }
+        if (players.get(episode).paused) togglePlayback(episode);
+        ui.play.focus({ preventScroll: true });
       }
     };
   }

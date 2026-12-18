@@ -16,6 +16,7 @@
   }
 
   function route(view) {
+    if (view === 'read') return 'podcast';
     return Object.hasOwn(groups, view) ? view : 'field';
   }
 
@@ -32,34 +33,14 @@
     const tabs = [...doc.querySelectorAll('[data-pr-tab]')];
     const secondary = [...doc.querySelectorAll('[data-pr-group]')];
     const fieldKinds = doc.getElementById('commFieldKinds');
+    const articleKinds = doc.getElementById('commArticleKinds');
     const overview = doc.getElementById('commOverview');
     const list = doc.querySelector('.comm-shell');
     const search = doc.getElementById('commSearch');
     const share = doc.getElementById('upBtn');
 
     overview.innerHTML = `
-      <div data-overview="read" hidden>
-        <section class="comm-feature" aria-labelledby="commFeatureTitle">
-          <h2 id="commFeatureTitle">압박을 넘는 빌드업</h2>
-          <p>세 번째 선수는 언제 패스 길을 만들어 줄까?</p>
-          <div class="comm-section-actions">
-            <button type="button" class="ps-btn-primary" data-feature="letter">레터 읽기</button>
-            <button type="button" class="ps-btn-secondary" data-feature="play">팟캐스트 듣기</button>
-            <button type="button" class="ps-btn-secondary" data-feature="training">관련 훈련 →</button>
-          </div>
-        </section>
-        <section class="comm-section-card" aria-labelledby="commEpisodeTitle">
-          <div>
-            <h2 id="commEpisodeTitle">파브레가스의 빌드업</h2>
-            <p>팟캐스트 1화 · 21:35</p>
-          </div>
-          <div class="comm-section-actions">
-            <button type="button" class="ps-btn-secondary" data-feature="article">글로 읽기</button>
-            <button type="button" class="ps-btn-secondary" data-feature="share">팟캐스트 공유</button>
-          </div>
-        </section>
-      </div>
-      <div class="comm-join" data-overview="join" hidden>
+      <div class="comm-join">
         <section class="comm-section-card" aria-labelledby="commManagerTitle">
           <div><h2 id="commManagerTitle">내가 감독이라면</h2><p>경기 전에 내 팀의 미팅을 만들어 공유합니다.</p></div>
           <button type="button" class="ps-btn-secondary" data-feature="manager">경기 둘러보기 →</button>
@@ -73,7 +54,7 @@
     function setView(view, ownsNotes) {
       const activeGroup = group(view);
       const selectedView = view === 'coach' ? 'field' : view;
-      const isOverview = view === 'read' || view === 'join';
+      const isOverview = view === 'join';
       doc.body.classList.toggle('pr-overview', isOverview);
       for (const tab of tabs) {
         const selected = primary.contains(tab) ? tab.dataset.prTab === activeGroup : tab.dataset.prTab === selectedView;
@@ -84,9 +65,9 @@
       share.lastChild.textContent = view === 'elmiha' ? '전술노트 올리기' : '자료 공유하기';
       search.hidden = isOverview || view === 'podcast';
       overview.hidden = !isOverview;
-      for (const panel of overview.children) panel.hidden = panel.dataset.overview !== view;
       list.hidden = isOverview || view === 'podcast';
       fieldKinds.hidden = selectedView !== 'field';
+      articleKinds.hidden = view !== 'proc';
     }
 
     function handleTab(event) {
@@ -97,7 +78,7 @@
     secondary.forEach(panel => panel.addEventListener('click', handleTab));
     overview.addEventListener('click', event => {
       const button = event.target.closest('[data-feature]');
-      if (button) options.feature(button.dataset.feature, button);
+      if (button) options.navigate(button.dataset.feature);
     });
     return { setView };
   }

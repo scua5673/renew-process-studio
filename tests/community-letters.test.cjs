@@ -1,5 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const L=require('../studio/community-letters.js');
+const A=require('../studio/community-articles.js');
 const dir=path.join(__dirname,'../studio/letters');
 const read=n=>JSON.parse(fs.readFileSync(path.join(dir,String(n).padStart(2,'0')+'.json'),'utf8'));
 const index=L.indexRead(JSON.parse(fs.readFileSync(path.join(dir,'index.json'),'utf8')));
@@ -71,4 +72,16 @@ test('reading markup preserves simple emphasis while refusing executable markup 
 test('the index rejects malformed rows and duplicate issue numbers',()=>{
   assert.throws(()=>L.indexRead({}));
   assert.deepEqual(L.indexRead({issues:[null,{number:'3',title:'x'},index[0],index[0],{number:-1,title:'x'}]}),[index[0]]);
+});
+
+test('curated article summaries point to existing letter passages and standalone entries retain a source',()=>{
+  const data=JSON.parse(fs.readFileSync(path.join(dir,'../articles/index.json'),'utf8'));
+  const entries=A.readCatalog(data);
+  assert.equal(entries.length,data.articles.length);
+  for(const entry of entries.filter(article=>article.letter)){
+    const part=read(entry.letter.issue).pieces.find(piece=>piece.id===entry.letter.piece);
+    assert.ok(part?.title&&part.source&&L.href(part.src_url),entry.id);
+  }
+  const translation={id:'translated-source',kind:'translation',title:'번역 글',summary:'소개',source:'원 매체',sourceUrl:'https://example.com/source',paragraphs:['본문']};
+  assert.deepEqual(A.readCatalog({articles:[translation,{...translation},{...translation,id:'missing-source',sourceUrl:''}]}),[translation]);
 });

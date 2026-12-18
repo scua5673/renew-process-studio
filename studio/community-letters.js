@@ -12,6 +12,9 @@
   function href(v){try{var u=new URL(v);return /^https?:$/.test(u.protocol)?u.href:'';}catch(_){return '';}}
   function link(url,label){var u=href(url);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+' ↗</a>':'';}
   function paras(rows){return array(rows).map(function(s){return '<p>'+rich(s)+'</p>';}).join('');}
+  function podcastAction(number){
+    return Number.isInteger(number)&&number>0?'<button type="button" class="ps-btn-secondary pl-related-podcast" data-article-podcast="'+number+'">관련 팟캐스트 듣기</button>':'';
+  }
   var READ_PREFIX='ps_comm_letters_read_v1:';
   function readHistory(options){
     var memory=Object.create(null);
@@ -61,7 +64,7 @@
   function article(d,options){
     var q=d.quote||{},publicPage=options&&options.publicPage,back=publicPage?'<a class="pl-back" href="/studio/letter/">← 레터 전체 목록</a>':'<button type="button" class="pl-back" data-letter-back>← 레터 전체 목록</button>',social=options&&options.social?options.social.panel(d.number):'';
     return '<div class="pl-reader" data-letter-reader="'+d.number+'"><div class="pl-reader-bar">'+back+'<span>'+nn(d.number)+'호</span></div>'
-      +'<header class="pl-title"><span class="pl-kicker">PROCESS LETTER · '+nn(d.number)+'호</span><h1 tabindex="-1">'+esc(d.title)+'</h1><p>'+rich(d.sub)+'</p>'+social+'</header>'
+      +'<header class="pl-title"><span class="pl-kicker">PROCESS LETTER · '+nn(d.number)+'호</span><h1 tabindex="-1">'+esc(d.title)+'</h1><p>'+rich(d.sub)+'</p>'+podcastAction(options&&options.relatedEpisode)+social+'</header>'
       +'<nav class="pl-toc" aria-label="레터 목차">'+array(d.pieces).map(function(p,i){return '<button type="button" data-letter-jump="pl-piece-'+i+'">'+esc(p.pillar_ko)+'</button>';}).join('')+(d.training?'<button type="button" data-letter-jump="pl-training">관련 훈련</button>':'')+'</nav>'
       +'<div class="pl-body"><section class="pl-intro">'+paras(d.intro)+'</section>'+array(d.pieces).map(piece).join('')
       +(q.ko||q.en?'<section class="pl-section pl-quote"><h2>마음에 남는 한 문장</h2><blockquote>'+paras([q.ko,q.en].filter(Boolean))+'<footer>'+esc(q.who)+'</footer></blockquote>'+link(q.src_url,[q.src_author,q.src_label].filter(Boolean).join(' · ')||'출처')+'</section>':'')
@@ -112,7 +115,7 @@
         cache[n]=d;
         if(ticket!==seq||selected!==n||!active())return;
         if(who!==history.owner()){paint(true);return;}
-        host.innerHTML=article(d,{social:win.PSLetterSocial});if(social)social.mount(host,d);if(count)count.textContent='레터 '+n+'호 · 글 '+d.pieces.length+'편'+(d.training?' · 관련 훈련 '+d.training.exercises.length+'개':'');
+        host.innerHTML=article(d,{social:win.PSLetterSocial,relatedEpisode:options.relatedEpisode&&options.relatedEpisode(n)});if(social)social.mount(host,d);if(count)count.textContent='레터 '+n+'호 · 글 '+d.pieces.length+'편'+(d.training?' · 관련 훈련 '+d.training.exercises.length+'개':'');
         history.mark(n,who);
         if(deep&&deep.has('training')){var k=Number(deep.get('training'));deep=null;if(Number.isInteger(k)&&k>=0){var play=host.querySelector('[data-training="'+k+'"]');if(play)options.openTraining(n,k,play);}}
         if(focusFor===n){focusFor=0;host.scrollIntoView({block:'start'});host.querySelector('.pl-title h1').focus({preventScroll:true});}
@@ -129,10 +132,11 @@
       else if(b.hasAttribute('data-letter-retry')){if(selected)read(selected,true);else load();}
       else if(b.hasAttribute('data-letter-clear')){var q=doc.getElementById('commSearch');q.value='';q.dispatchEvent(new win.Event('input',{bubbles:true}));q.focus();}
       else if(b.hasAttribute('data-letter-play'))options.openTraining(+b.dataset.letterPlay,+b.dataset.training,b);
+      else if(b.hasAttribute('data-article-podcast')&&options.openPodcast)options.openPodcast(+b.dataset.articlePodcast);
     });
     win.addEventListener('storage',function(e){if(e.key===null||e.key===READ_PREFIX+history.owner()||e.key==='ps_sync_session')refresh();});
     win.addEventListener('focus',refresh);
     return {render:function(q){q=String(q||'');var changed=q!==query;query=q;if(changed){if(social)social.stop();selected=null;focusFor=0;seq++;}paint(changed);},open:function(n){listY=win.scrollY;return read(n,true);},refresh:refresh,count:function(){return list?list.length:null;},isReading:function(n){return active()&&selected===n;}};
   }
-  return {create:create,indexRead:indexRead,select:select,article:article,rich:rich,href:href,readHistory:readHistory};
+  return {create:create,indexRead:indexRead,select:select,article:article,esc:esc,rich:rich,href:href,readHistory:readHistory,podcastAction:podcastAction};
 });

@@ -9,9 +9,10 @@ test('saved community views stay available under the five sections',()=>{
   assert.equal(sections.initial('',null),'field');
   assert.equal(sections.initial('','unknown'),'field');
   assert.equal(sections.initial('','column'),'files');
+  assert.equal(sections.initial('','read'),'podcast','the old reading overview opens the new podcast tab');
   const routes={field:'field',coach:'field',training:'field',fifa:'field',read:'read',proc:'read',podcast:'read',elmiha:'elmiha',files:'files',join:'join',manager:'join',profiles:'join'};
   for(const [route,group] of Object.entries(routes)){
-    assert.equal(sections.initial('',route),route);
+    if(route!=='read')assert.equal(sections.initial('',route),route);
     assert.equal(sections.group(route),group);
   }
 });

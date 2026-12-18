@@ -81,7 +81,7 @@ test('chips show «전체» plus every topic that has trainings, and picking one
 
 test('the community page gives FIFA a direct field-resources button that reads the local catalog',()=>{
   assert.match(comm,/<script src="community-fifa\.js"><\/script>/);
-  assert.match(comm,/<nav id="commFieldSource" aria-label="자료 출처">[^]*?data-pr-tab="fifa"[^>]*>FIFA 훈련<\/button>/);
+  assert.match(comm,/<nav id="commFieldSource"[^>]*aria-label="자료 출처">[^]*?data-pr-tab="fifa"[^>]*>FIFA 훈련<\/button>/);
   assert.match(comm,/<link rel="stylesheet" href="community-fifa\.css">/);
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaRender\(\);return;\}/,'render');
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaChips\(\);return;\}/,'주제 칩');

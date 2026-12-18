@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openApp, startFixture } from '../fixtures/team-app.mjs';
 
 // A minute of silent PCM for playback and screen changes without network.
@@ -35,34 +36,21 @@ try {
     requests.push(new URL(route.request().url()).pathname);
     return route.fulfill({ contentType: 'audio/wav', body: pcm });
   });
+  await context.route('**/studio/articles/index.json', async route => {
+    const catalog = JSON.parse(readFileSync(new URL('../../studio/articles/index.json', import.meta.url), 'utf8'));
+    catalog.articles.push({ id: 'translated-example', kind: 'translation', title: '번역 검증 글', summary: '한글 소개',
+      source: '검증 매체', sourceUrl: 'https://example.com/original', paragraphs: ['공개된 번역 본문'] });
+    await route.fulfill({ json: catalog });
+  });
 
   await page.locator('#appSeg button[data-app="community"]').click();
   const community = page.frameLocator('#fComm');
   if (mobile) await community.locator('#commFiltBtn').waitFor();
   await community.locator('#prTabRead').click();
-  const cover = community.locator('.comm-feature');
-  await cover.getByRole('heading', { name: '압박을 넘는 빌드업', exact: true }).waitFor();
-  const appearance = await cover.evaluate(card => {
-    const style = getComputedStyle(card);
-    const title = getComputedStyle(card.querySelector('h2'));
-    const primary = getComputedStyle(card.querySelector('.ps-btn-primary'));
-    return {
-      dark: document.body.classList.contains('fmdark'),
-      background: style.backgroundColor,
-      gradient: style.backgroundImage,
-      title: title.color,
-      primaryBackground: primary.backgroundColor,
-      primaryText: primary.color
-    };
-  });
-  assert.equal(appearance.dark, dark);
-  assert.notEqual(appearance.background, 'rgba(0, 0, 0, 0)', 'the cover has an opaque fallback behind its light text');
-  assert.match(appearance.gradient, /linear-gradient/, 'the featured cover has its own gradient');
-  assert.equal(appearance.primaryBackground, appearance.title, 'the primary button uses the light cover foreground');
-  assert.notEqual(appearance.primaryText, appearance.primaryBackground);
-  assert.equal(await community.locator('#commFiltBtn').isVisible(), false, 'the overview has no list filters');
   const tab = community.locator('#prTabPodcast');
-  await tab.click();
+  const articlesTab = community.locator('#prTabProc');
+  assert.deepEqual(await community.locator('#commReadSource button').allTextContents(), ['팟캐스트', '아티클']);
+  assert.equal(await community.locator('#commFiltBtn').isVisible(), false, 'the podcast has no member list filters');
   await community.locator('#commPodcast').waitFor();
   assert.equal(await tab.getAttribute('aria-pressed'), 'true');
   assert.equal(await community.locator('.podcast-episode').count(), 7);
@@ -88,6 +76,11 @@ try {
     assert.equal(layout.docWidth, layout.viewport);
     assert.deepEqual(layout.labels, ['현장 자료', '읽고 듣기', '전술노트', '자료실', '참여']);
     assert.equal(layout.tabRows, 1);
+    const sources = await community.locator('#commReadSource button').evaluateAll(buttons => buttons.map(button => {
+      const rect = button.getBoundingClientRect();
+      return { height: rect.height, top: rect.top, right: rect.right, viewport: innerWidth };
+    }));
+    assert.ok(sources.every(source => source.height >= 44 && source.right <= source.viewport && source.top === sources[0].top));
   }
 
   const activeAudio = community.locator('[data-audio-episode="7"]');
@@ -124,6 +117,12 @@ try {
     }, currentTime);
   }
 
+  await articlesTab.click();
+  await community.locator('.pl-row').first().waitFor();
+  assert.equal(await feature.isVisible(), false);
+  assert.deepEqual(await community.locator('#commArticleKinds button').allTextContents(), ['레터', '해외 번역', '자료 요약']);
+  await mini.waitFor();
+  await assertAdvancing();
   await community.locator('#prTabFiles').click();
   await mini.waitFor();
   await assertAdvancing();
@@ -174,29 +173,37 @@ try {
   await manualLink.waitFor();
   assert.equal(await manualLink.inputValue(), fx.base + '/studio/app.html?podcast=all');
 
-  await community.locator('#prTabRead').click();
-  await community.locator('#commOverview [data-feature="article"]').click();
-  await reader.getByRole('heading', { name: /세스크 파브레가스/ }).waitFor();
-  await community.locator('[data-podcast-read-close]').click();
-  await community.locator('#prTabRead').click();
-  await community.locator('#commOverview [data-feature="share"]').click();
-  await community.getByRole('button', { name: '회차 공유', exact: true }).click();
-  await manualLink.waitFor();
-  assert.equal(await manualLink.inputValue(), fx.base + '/studio/app.html?podcast=1');
-  await community.locator('#prTabRead').click();
-  await community.locator('#commOverview [data-feature="play"]').click();
+  await articlesTab.click();
+  await community.getByRole('button', { name: '해외 번역', exact: true }).click();
+  await community.locator('[data-resource="translated-example"]').click();
+  await community.getByRole('heading', { name: '번역 검증 글', exact: true }).waitFor();
+  assert.match(await community.locator('.pl-body').textContent(), /공개된 번역 본문/);
+  assert.equal(await community.getByRole('link', { name: '원문 보기 ↗', exact: true }).getAttribute('href'), 'https://example.com/original');
+  await community.getByRole('button', { name: '자료 요약', exact: true }).click();
+  const summary = community.locator('[data-resource="scanning-before-receiving"]');
+  await summary.waitFor();
+  await community.locator('#commSearch').fill('Innovation Hub');
+  assert.equal(await community.locator('[data-resource]').count(), 1, 'article search includes the publisher');
+  await summary.click();
+  await community.getByRole('heading', { name: '받기 전에 몇 번을 보는가', exact: true }).waitFor();
+  assert.match(await community.getByRole('link', { name: '원문 보기 ↗', exact: true }).getAttribute('href'), /^https:\/\/barcainnovationhub\.fcbarcelona\.com\//);
+  await community.locator('#commSearch').fill('');
+  await community.getByRole('button', { name: '레터', exact: true }).click();
+  await community.locator('[data-letter="2"]').click();
+  await community.locator('[data-letter-reader="2"]').waitFor();
+  await community.locator('[data-letter-jump="pl-training"]').click();
+  await community.locator('[data-letter-play="2"]').first().click();
+  await community.locator('#cvMask.on').waitFor();
+  await community.locator('#cvClose').click();
+  await community.locator('#cvMask.on').waitFor({ state: 'hidden' });
+  await community.getByRole('button', { name: '관련 팟캐스트 듣기', exact: true }).click();
   const sharedFrame = await (await page.waitForSelector('#fComm')).contentFrame();
   await sharedFrame.waitForFunction(() => {
     const audio = document.querySelector('[data-audio-episode="1"]');
     return !audio.paused && audio.currentTime > 0;
   });
-  await community.locator('#prTabRead').click();
-  await mini.waitFor();
-  await community.locator('#commOverview [data-feature="letter"]').click();
-  await community.locator('[data-letter-reader="2"]').waitFor();
-  await community.locator('#prTabRead').click();
-  await community.locator('#commOverview [data-feature="training"]').click();
-  await community.locator('#cvMask.on').waitFor();
+  await feature.getByRole('button', { name: '글로 읽기', exact: true }).click();
+  await reader.getByRole('heading', { name: /세스크 파브레가스/ }).waitFor();
   await mini.waitFor();
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
   console.log('Podcast reader, continued playback, mini player, responsive tabs and guest share links passed.');
