@@ -131,11 +131,37 @@ try{
  const mountedRetry=await team.evaluate(async()=>{const before=(await parent.storage.get('sq:vp01'))?.value;const result=await psFlushPendingReady();return {result,failed:teamSaves.hasFailed('sq:vp01'),raw:(await parent.storage.get('sq:vp01'))?.value,before,pending:rosterOutbox().pending()};});
  assert.equal(mountedRetry.result,true);assert.equal(mountedRetry.failed,false);assert.equal(mountedRetry.raw,queued.otherRaw);assert.equal(mountedRetry.pending,false);proof.mountedRetry={...mountedRetry,rawHash:hash(mountedRetry.raw)};save('resolved.json',{original,choice,mountedRetry});
  await dialog.getByRole('button',{name:'닫기',exact:true}).click();
- await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.PSSync?.dataUnlocked()&&window.PSItems?.active());
- await page.evaluate(()=>{window.__itemsWriteReadyCalls=[];const native=PSItems.writeReady;PSItems.writeReady=function(players,opts){__itemsWriteReadyCalls.push({players:JSON.parse(JSON.stringify(players)),intent:opts?.intent??null});return native.apply(this,arguments);};});
+ // A boot pull can legitimately reload the shell while the splash is still up.
+ // Observe every new document and retain the real calls across navigations.
+ await context.addInitScript(()=>{
+  if(window!==top)return;
+  window.addEventListener('DOMContentLoaded',()=>{
+   const native=PSItems.writeReady,key='fixture-roster-writes';
+   if(typeof native!=='function')throw Error('PSItems.writeReady unavailable');
+   const trace=JSON.parse(sessionStorage.getItem(key)||'{"boots":0,"calls":[]}');
+   trace.boots++;sessionStorage.setItem(key,JSON.stringify(trace));
+   PSItems.writeReady=function(players,opts){
+    trace.calls.push({players:JSON.parse(JSON.stringify(players)),intent:opts?.intent??null});
+    sessionStorage.setItem(key,JSON.stringify(trace));
+    return native.apply(this,arguments);
+   };
+   window.__itemsWriteObserver=PSItems.writeReady;
+  },{once:true,capture:true});
+ });
+ for(let n=0;n<2;n++){
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.PSSync?.dataUnlocked()&&window.PSItems?.active()&&!document.body.classList.contains('ps-booting')&&window.__itemsWriteObserver===PSItems.writeReady);
+ }
  await openTeam();
  const resumed=await team.evaluate(()=>({resumed:rosterResumeRows(true),pending:rosterOutbox().pending()}));assert.equal(resumed.resumed,false);assert.equal(resumed.pending,false);
- const reloadFlush=await page.evaluate(async()=>{await PSItems.flush();return {state:PSSync.state(),pending:PSSync.pending().count,calls:__itemsWriteReadyCalls};});assert.ok(reloadFlush.calls.every(c=>!c.players.some(p=>p.id==='vp01'&&p.memo==='SYNTHETIC QUEUED A')),'settled durable A must never replay through mounted scout resume');
+ const reloadFlush=await page.evaluate(async()=>{
+  await PSItems.flush();
+  if(window.__itemsWriteObserver!==PSItems.writeReady)throw Error('write observer lost');
+  const {boots,calls}=JSON.parse(sessionStorage.getItem('fixture-roster-writes'));
+  return {state:PSSync.state(),pending:PSSync.pending().count,boots,calls};
+ });
+ assert.ok(reloadFlush.boots>=2,'write observation survives repeated boot');
+ assert.ok(reloadFlush.calls.every(c=>!c.players.some(p=>p.id==='vp01'&&p.memo==='SYNTHETIC QUEUED A')),'settled durable A must never replay through mounted scout resume');
  const chosenUpload=await syncWhenIdle('synthetic-resolved-current-device');proof.reload={resumed,flush:reloadFlush,chosenUpload};save('reload-current-device.json',proof.reload);
  await poll(async()=>fx.db.get(WT+'|'+KEY)?.v===queued.otherRaw,'chosen B actual server ACK');
  // A direct storage CAS deliberately emits no ps_items_rev. Observe the actual
