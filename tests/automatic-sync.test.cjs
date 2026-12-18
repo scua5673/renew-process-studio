@@ -77,6 +77,60 @@ test('a same-field conflict keeps server content after durably archiving both ex
   const saved = await h.archiveBodies(); assert.equal(saved.length, 1); assert.equal(saved[0].localRaw, local); assert.equal(saved[0].remoteRaw, remote);
 });
 
+test('the production journal can release 620 roster holds without rereading the whole archive for each hold', async () => {
+  const h = harness(), ctx = h.c.autosaveContext();
+  const journal = h.c.autosaveJournal(ctx.wid), J = h.c.PSAutoSaveJournal;
+  const key = 'sq:p1', roster = 'scout_tool_v1', n = 620;
+  if (!h.c.KEYS.includes(roster)) h.c.KEYS.push(roster);
+  const current = raw({id: 'p1', num: '7'});
+  const comparison = raw({v: 1, kind: 'items-stale-device-comparison', provenance: 'device-idb', values: {p1: current}});
+  h.idb.set(key, current);
+  h.c.storage.setIfValues = async (k, before, after, checks, guard) => {
+    guard();
+    if ((h.idb.get(k) ?? null) !== before || Object.keys(checks).some(k => (h.idb.get(k) ?? null) !== checks[k])) return false;
+    h.idb.set(k, after); return true;
+  };
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const original = raw({v: 1, kind: 'items-stale-device', owner: ctx, sequence: i + 1, at: i, ids: ['p1'], expected: {p1: current}, authored: {p1: raw({id: 'p1', num: String(i)})}, written: []});
+    rows.push(await journal.archive(ctx, roster, original, comparison, 0, 'items-stale-device'));
+  }
+  const originals = new Map([...h.idb].filter(([k]) => k.includes(':archive:')));
+  const read = h.c.storage.get;
+  let reads = 0;
+  h.c.storage.get = function(k) {
+    if (k.includes(':archive:') && ++reads > n * 9) throw Error('journal reread the archive for each hold');
+    return read.apply(this, arguments);
+  };
+  const api = require('../studio/sync-items-stale.js').create({
+    context: () => ctx, permission: () => 'admin', journal: () => journal,
+    storage: h.c.storage, hash: h.c.hash, createJournal: J.create, journalPrefix: J.PREFIX,
+  });
+  assert.equal(await api.load(), n);
+  for (const row of rows) {
+    const value = await journal.read(ctx, row.id);
+    const choice = await api.prepare(row, value, () => true);
+    assert.equal((await api.resolve(row, value, choice, () => true)).resolved, true);
+  }
+  assert.equal(api.count(), 0);
+  assert.equal(h.idb.get(key), current);
+  for (const [k, body] of originals) assert.equal(h.idb.get(k), body);
+  assert.equal([...h.idb.keys()].filter(k => k.includes(':archive:')).length, n * 2);
+});
+
+test('the journal index withholds unreadable archive bodies and reports missing records separately', async () => {
+  const h = harness(), ctx = h.c.autosaveContext();
+  const journal = h.c.autosaveJournal(ctx.wid), roster = 'scout_tool_v1';
+  if (!h.c.KEYS.includes(roster)) h.c.KEYS.push(roster);
+  const row = await journal.archive(ctx, roster, '{}', '{}', 0, 'fixture');
+  assert.equal((await journal.read(ctx, row.id)).metadata.k, roster);
+  h.c.autosaveCanRead = () => false;
+  assert.equal(await journal.read(ctx, row.id, true), false);
+  await assert.rejects(journal.read(ctx, row.id), {psStage: 'autosave_read'});
+  h.idb.delete([...h.idb.keys()].find(k => k.endsWith(row.id)));
+  assert.equal(await journal.read(ctx, row.id, true), null);
+});
+
 test('27 stale deleted-player rows drain over three nine-key rounds without reviving any server player or dropping archives', async () => {
   const h = harness({items: true}); h.c.KEYS.length = 0;
   const live = Array.from({length: 44}, (_, i) => ({id: 'live-' + i, name: '선수 ' + i, grp: i < 26 ? 'A' : 'B'}));
