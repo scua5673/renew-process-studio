@@ -13,6 +13,7 @@ try{
  await page.waitForFunction(()=>typeof window.__psShowApp==='function');
  await page.evaluate(()=>window.__psShowApp('community'));
  const c=await (await page.waitForSelector('#fComm',{state:'attached'})).contentFrame();
+ await c.click('#prTabRead');await c.click('#prTabProc');
  await c.waitForSelector('[data-letter="46"]',{timeout:45000});
  assert.equal(await c.locator('.pl-row').count(),46,'the complete letter catalog includes the first issue without training');
  await c.locator('[data-letter="46"]').click();

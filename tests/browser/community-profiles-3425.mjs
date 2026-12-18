@@ -55,14 +55,14 @@ try{
     assert.ok(b.font.every(f=>[12,14,16,20,28].includes(f)),label+' 글자 크기 '+b.font);return b;};
 
   // 1) 칸 · 목록 — 숨긴 줄 · 기한 지난 줄은 없다. 카드엔 사진이 없고 글은 글자로만
-  await c.click('#prTabProfiles');
+  await c.click('#prTabJoin');await c.click('#prTabProfiles');
   await c.waitForSelector('.pp-card',{timeout:15000}).catch(dbg);
   let s=await c.evaluate(()=>({tabs:[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab),pressed:document.getElementById('prTabProfiles').getAttribute('aria-pressed'),sub:document.getElementById('prSub').textContent,
     ph:document.getElementById('commSearch').placeholder,count:document.getElementById('commCount').textContent,imgs:document.querySelectorAll('.pp-card img').length,strip:document.querySelector('.pp-strip-t span').textContent,
     up:!!document.querySelector('.pp-strip [data-pp-up]'),fab:getComputedStyle(document.getElementById('upBtn')).display,xss:window.__xss,
     tops:[...new Set([...document.querySelectorAll('#prSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)))].length,
     clip:[...document.querySelectorAll('#prSeg button')].filter(b=>(g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())>b.clientWidth+1).map(b=>b.textContent)}));
-  assert.deepEqual(s.tabs,['coach','proc','podcast','training','elmiha','manager','files','profiles']);
+  assert.deepEqual(s.tabs,['field','read','elmiha','files','join']);
   assert.deepEqual(await names(),['가1<img src=x onerror="window.__xss=1">','가상 코치2','가상 선수3']);
   assert.deepEqual([s.pressed,s.sub,s.ph,s.count,s.imgs,s.up,s.fab,s.xss],['true','팀을 찾는 선수 · 자리를 찾는 코치','이름·포지션·소속 검색','프로필 3개 · 이번 주 새로 1',0,true,'none',undefined]);
   /* 3.440 «새로»(올린 지 7일) · 경력 한 줄 — 목록 요청은 body 를 통째로 받지 않고 경력 · 자격 별칭만 */
@@ -70,12 +70,12 @@ try{
   assert.deepEqual(nk.nw,['가1<img src=x onerror="window.__xss=1">']);assert.equal(nk.car.length,1);assert.match(nk.car[0],/^지도 경력 \d+년( \d+개월)? · 팀 2곳 · AFC B$/);assert.equal(nk.b,3,'경력 글은 글자로만');
   assert.ok(selects.some(x=>/jc:body->coachJobs/.test(x)&&!/(^|,)body(,|$)/.test(x)),'목록은 별칭만 '+selects.join(' | '));
   assert.match(s.strip,/프로필을 만들고 커뮤니티에 올려 보세요/);
-  assert.equal(s.tops,size==='phonec'?2:1,'넓은 화면 한 줄 · 휴대폰 두 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');
+  assert.equal(s.tops,1,'다섯 탭은 한 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');
   await fits('목록');await shot('list');
   if(size==='phonec'){await page.setViewportSize({width:320,height:700});await page.waitForTimeout(250);
     const n=await c.evaluate(()=>({tops:[...new Set([...document.querySelectorAll('#prSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)))].length,vw:innerWidth,docW:document.documentElement.scrollWidth,
       clip:[...document.querySelectorAll('#prSeg button')].filter(b=>(g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())>b.clientWidth+1).map(b=>b.textContent)}));
-    assert.deepEqual([n.tops,n.clip],[2,[]],'320 폭 두 줄 · 잘림 없음');assert.ok(n.docW<=n.vw+1,'320 폭 넘침 없음 '+n.docW);
+    assert.deepEqual([n.tops,n.clip],[1,[]],'320 폭 한 줄 · 잘림 없음');assert.ok(n.docW<=n.vw+1,'320 폭 넘침 없음 '+n.docW);
     await page.setViewportSize({width:375,height:812});await page.waitForTimeout(250);}
 
   // 2) 거르기: 종류 · 지역 · 출생 연도 · 찾기
@@ -175,13 +175,13 @@ try{
   assert.deepEqual(writes.filter(x=>x.m==='DELETE').map(x=>x.own),[A]);assert.deepEqual(await names(),['가1<img src=x onerror="window.__xss=1">','가상 코치2','가상 선수3']);
 
   // 8) 다른 칸과 안 섞인다 · 서버 표가 없으면 준비 중(만들기는 열린다)
-  await c.click('#prTabCoach');
+  await c.click('#prTabField');
   s=await c.evaluate(()=>({on:document.body.classList.contains('pr-profiles'),cards:document.querySelectorAll('#grid .pp-card,#grid .pp-strip').length,fab:getComputedStyle(document.getElementById('upBtn')).display}));
   assert.deepEqual([s.on,s.cards],[false,0]);assert.notEqual(s.fab,'none');
   missing=true;await page.reload();await page.waitForFunction(()=>window.PSSync&&PSSync.dataUnlocked()&&!document.body.classList.contains('ps-booting'),null,{timeout:60000});
   await page.evaluate(()=>window.__psShowApp('community'));
   const c2=await (await page.waitForSelector('#fComm')).contentFrame();
-  await c2.waitForSelector('#prSeg');await c2.click('#prTabProfiles');
+  await c2.waitForSelector('#prSeg');await c2.click('#prTabJoin');await c2.click('#prTabProfiles');
   await c2.waitForSelector('.pp-status [data-pp-edit]',{timeout:15000});
   assert.match(await c2.locator('.pp-status').innerText(),/준비하고 있습니다/);
 

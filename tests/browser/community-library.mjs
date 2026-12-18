@@ -14,6 +14,7 @@ try{
     await page.setViewportSize({width:mode.width,height:mode.height});
     await page.locator('#appSeg button[data-app="community"]').click();
     const c=await (await page.waitForSelector('#fComm',{state:'attached'})).contentFrame();
+    await c.click('#prTabRead');await c.click('#prTabProc');
     await c.waitForSelector('.pl-row');
     assert.equal(await c.locator('.pl-row').count(),index.issues.length,'every prepared letter is shown');
     const geometry=await c.evaluate(()=>{
@@ -23,10 +24,10 @@ try{
     });
     assert.equal(geometry.doc,geometry.vw,'no horizontal document overflow');
     assert.ok(geometry.tabs.left>=0&&geometry.tabs.right<=geometry.vw+1,'source tabs fit');
-    assert.ok(geometry.search.bottom<=geometry.tabs.top,'search precedes the six sources');
-    assert.equal(geometry.sourceButtons.length,8);
+    assert.ok(geometry.search.top>=geometry.tabs.bottom,'search follows the five tabs');
+    assert.equal(geometry.sourceButtons.length,5);
     for(const button of geometry.sourceButtons)assert.ok(button.left>=0&&button.right<=geometry.vw&&button.hit>=43.9&&button.height>=44&&!button.overflow,'every source remains readable and tappable: '+JSON.stringify(button));
-    assert.equal(new Set(geometry.sourceButtons.map(b=>b.top)).size,mode.width<=540?2:1,'all source tabs fit in one desktop row or two phone rows');
+    assert.equal(new Set(geometry.sourceButtons.map(b=>b.top)).size,1,'all five tabs fit in one row');
     assert.ok(geometry.card.width>=260,'letter cards retain enough width for natural titles');
     assert.equal(geometry.columns,mode.width<=767?1:geometry.vw<=1100?2:3,'letters form responsive cards');
     if(mode.size==='phone')assert.equal(geometry.font,'16px','phone input does not trigger Safari zoom');
@@ -49,19 +50,19 @@ try{
     assert.equal(await c.locator('[data-letter="1"] .pl-read').count(),0);
     assert.equal(await c.evaluate(()=>document.documentElement.scrollWidth),geometry.vw,'read badges fit at every size');
     await page.screenshot({path:path.join(out,`read-${mode.size}-${mode.width}-${mode.dark?'dark':'light'}.png`)});
-    await c.locator('#prTabCoach').click();
+    await c.locator('#prTabField').click();
     await c.locator('#upBtn').click();
     await c.waitForSelector('#upMenu:not([hidden])');
     const menu=await c.locator('#upMenu').evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,vw:innerWidth,vh:innerHeight};});
     assert.ok(menu.left>=0&&menu.right<=menu.vw&&menu.top>=0&&menu.bottom<=menu.vh,'sharing menu stays inside the viewport: '+JSON.stringify({mode,menu}));
     await c.locator('#upBtn').click();
     if(mode.size==='phone'){
-      await c.locator('#prTabTraining').click();await c.locator('#prTabFifa').click();await c.locator('.fi-card').first().waitFor();   // 3.399 — FIFA 는 «트레이닝» 칸 안
+      await c.selectOption('#commFieldSource','training');await c.selectOption('#commFieldSource','fifa');await c.locator('.fi-card').first().waitFor();   // 3.399 — FIFA 는 «트레이닝» 칸 안
       assert.equal(await c.locator('#commTopics').evaluate(e=>e.open),false,'phone topic filters start collapsed');
       await c.locator('#commTopics summary').click();
       assert.equal(await c.locator('#txBar').isVisible(),true,'topic filters remain available');
       await c.locator('#commTopics summary').click();
-      await c.locator('#prTabCoach').click();
+      await c.locator('#prTabField').click();
       await c.locator('#commFiltBtn').click();await c.locator('#commFiltSheet:not([hidden])').waitFor();
       await c.locator('#commFiltSheet .ps-fsheet-x').click();
       await page.setViewportSize({width:1100,height:mode.height});

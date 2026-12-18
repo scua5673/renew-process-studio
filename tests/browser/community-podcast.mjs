@@ -37,6 +37,8 @@ try {
 
   await page.locator('#appSeg button[data-app="community"]').click();
   const community = page.frameLocator('#fComm');
+  await community.locator('#prTabRead').click();
+  await community.getByRole('heading', { name: '압박을 넘는 빌드업', exact: true }).waitFor();
   const tab = community.locator('#prTabPodcast');
   await tab.click();
   await community.locator('#commPodcast').waitFor();
@@ -55,13 +57,15 @@ try {
 
   for (const width of mobile ? [320, 375] : [768, 1280]) {
     await page.setViewportSize({ width, height: 820 });
-    const layout = await tab.evaluate(item => ({
+    const layout = await community.locator('#prSeg').evaluate(item => ({
       docWidth: document.documentElement.scrollWidth,
       viewport: innerWidth,
-      tabRows: new Set([...item.parentElement.children].map(el => el.offsetTop)).size
+      labels: [...item.children].map(el => el.textContent),
+      tabRows: new Set([...item.children].map(el => el.offsetTop)).size
     }));
     assert.equal(layout.docWidth, layout.viewport);
-    assert.equal(layout.tabRows, width <= 540 ? 2 : 1);
+    assert.deepEqual(layout.labels, ['현장 자료', '읽고 듣기', '전술노트', '자료실', '참여']);
+    assert.equal(layout.tabRows, 1);
   }
 
   const activeAudio = community.locator('[data-audio-episode="7"]');
@@ -98,7 +102,7 @@ try {
     }, currentTime);
   }
 
-  await community.locator('#prTabProc').click();
+  await community.locator('#prTabFiles').click();
   await mini.waitFor();
   await assertAdvancing();
   await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
@@ -147,6 +151,31 @@ try {
   const manualLink = community.locator('.podcast-share .podcast-share-link');
   await manualLink.waitFor();
   assert.equal(await manualLink.inputValue(), fx.base + '/studio/app.html?podcast=all');
+
+  await community.locator('#prTabRead').click();
+  await community.locator('#commOverview [data-feature="article"]').click();
+  await reader.getByRole('heading', { name: /세스크 파브레가스/ }).waitFor();
+  await community.locator('[data-podcast-read-close]').click();
+  await community.locator('#prTabRead').click();
+  await community.locator('#commOverview [data-feature="share"]').click();
+  await community.getByRole('button', { name: '회차 공유', exact: true }).click();
+  await manualLink.waitFor();
+  assert.equal(await manualLink.inputValue(), fx.base + '/studio/app.html?podcast=1');
+  await community.locator('#prTabRead').click();
+  await community.locator('#commOverview [data-feature="play"]').click();
+  const sharedFrame = await (await page.waitForSelector('#fComm')).contentFrame();
+  await sharedFrame.waitForFunction(() => {
+    const audio = document.querySelector('[data-audio-episode="1"]');
+    return !audio.paused && audio.currentTime > 0;
+  });
+  await community.locator('#prTabRead').click();
+  await mini.waitFor();
+  await community.locator('#commOverview [data-feature="letter"]').click();
+  await community.locator('[data-letter-reader="2"]').waitFor();
+  await community.locator('#prTabRead').click();
+  await community.locator('#commOverview [data-feature="training"]').click();
+  await community.locator('#cvMask.on').waitFor();
+  await mini.waitFor();
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
   console.log('Podcast reader, continued playback, mini player, responsive tabs and guest share links passed.');
 } finally {

@@ -65,7 +65,7 @@ try{
   await c.evaluate(()=>{document.querySelector('#grid .pp').__mark=1;});
   await c.locator('#prTabFiles').click();
   await c.waitForFunction(()=>document.querySelector('#prTabFiles[aria-pressed="true"]')&&!document.querySelector('#grid .pp-strip'));
-  await c.locator('#prTabProfiles').click();
+  await c.locator('#prTabJoin').click();await c.locator('#prTabProfiles').click();
   await listed(c);
   assert.equal(await c.evaluate(()=>!!document.querySelector('#grid .pp').__mark),false,'다른 칸에 다녀오면 새로 그린다');
   assert.ok(await c.locator('#grid .pp-strip [data-pp-edit]').isVisible(),'돌아온 목록에 «만들기 · 고치기»');

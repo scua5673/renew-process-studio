@@ -35,7 +35,7 @@ try{
   await page.waitForTimeout(400);
   c=await (await page.waitForSelector('#fComm')).contentFrame();
   await c.waitForSelector('#prSeg');
-  await c.click('#prTabCoach');   // 3.019 — 처음 여는 칸은 «프로세스»(community-process 가 본다). 이 시험은 코치 자료에서 시작한다
+  await c.click('#prTabField');await c.selectOption('#commFieldSource','coach');   // 3.019 — 처음 여는 칸은 «프로세스»(community-process 가 본다). 이 시험은 코치 자료에서 시작한다
   await c.waitForSelector('#grid .card');
   const until=async(fn,what)=>{ for(let i=0;i<100;i++){ if(await fn())return; await page.waitForTimeout(100); } throw new Error('기다림 초과: '+what); };
   const state=()=>c.evaluate(()=>({elm:document.body.classList.contains('pr-elm'),pressed:[...document.querySelectorAll('#prSeg button')].map(b=>b.getAttribute('aria-pressed')),label:[...document.querySelectorAll('#prSeg button')].map(b=>b.textContent),
@@ -48,20 +48,20 @@ try{
   // 1) 코치 자료. 엘미하 칸은 화면이 보이면 미리 받는다 — 서버가 안 되면 조용하다(코치 자료 화면은 그대로)
   await until(()=>asked.length>=1,'엘미하 칸 미리 받기');
   let s=await state();
-  assert.deepEqual([s.elm,s.pressed,s.label[0],s.label[3],s.hero,s.titles],[false,['true','false','false','false','false','false','false'],'코치자료1','전술노트',false,['가상 코치 글']]);   // 프로세스 칸의 개수는 앱에 실린 사본 몫
-  assert.equal(await c.locator('#prTabCoach').getAttribute('aria-label'),'코치 자료','short visible label retains the full accessible name');
+  assert.deepEqual([s.elm,s.pressed,s.label[0],s.label[2],s.hero,s.titles],[false,['true','false','false','false','false'],'현장 자료','전술노트',false,['가상 코치 글']]);   // 프로세스 칸의 개수는 앱에 실린 사본 몫
+  assert.equal(await c.locator('#commFieldSource').inputValue(),'coach');
   assert.ok(coachAsked.length>0,'코치 자료를 서버에서 받았다');
   assert.ok(coachAsked.every(o=>o==='neq.'+ELM),'코치 목록 요청에서 계정을 제외한다');
   await page.screenshot({path:path.join(SHOTS,`community-separated-${engine}-${size}-coach.png`)});
   // 옛 판의 섞인 캐시를 읽어도 코치 자료의 카드 · 개수 · 검색에 전술노트가 들어오지 않는다.
   const requested=coachAsked.length;
   await c.evaluate(rows=>sessionStorage.setItem('ps_comm_feed_cache_v1',JSON.stringify({at:Date.now(),sort:'new',posts:rows})),[POST,COACH]);
-  await c.click('#prTabProc');
-  await c.click('#prTabCoach');
+  await c.click('#prTabRead');await c.click('#prTabProc');
+  await c.click('#prTabField');await c.selectOption('#commFieldSource','coach');
   await until(async()=>(await state()).titles.join()==='가상 코치 글','옛 캐시에서도 전술노트 제외');
   assert.equal(coachAsked.length,requested,'캐시 경로를 확인한다');
   s=await state();
-  assert.equal(s.label[0],'코치자료1');
+  assert.equal(s.label[0],'현장 자료');
   await c.fill('#commSearch','하프스페이스');
   await until(async()=>(await state()).titles.length===0,'코치 자료 검색에도 전술노트 없음');
   await c.fill('#commSearch','');
@@ -75,7 +75,7 @@ try{
   await c.click('#prTabElm');
   await c.waitForSelector('#elRetry');
   s=await state();
-  assert.deepEqual([s.elm,s.pressed,s.sub,s.ph,s.hero,s.titles,s.count],[true,['false','false','false','true','false','false','false'],'엘미하가 만든 전술 애니메이션','제목·내용 검색',true,[],'']);
+  assert.deepEqual([s.elm,s.pressed,s.sub,s.ph,s.hero,s.titles,s.count],[true,['false','false','true','false','false'],'엘미하가 만든 전술 애니메이션','제목·내용 검색',true,[],'']);
   assert.match(s.grid,/엘미하의 전술노트를 불러오지 못했어요/);
   const yt=await c.evaluate(()=>{const a=document.getElementById('elYt'),r=a.getBoundingClientRect();return {href:a.href,target:a.target,rel:a.rel,text:a.textContent,l:Math.round(r.left),r:Math.round(r.right),h:Math.round(r.height)};});
   assert.deepEqual([yt.href,yt.target,yt.rel,yt.text],['https://www.youtube.com/@ELMIHA_TacticalNote','_blank','noopener noreferrer','유튜브 채널']);
@@ -86,9 +86,12 @@ try{
   await c.click('#elRetry');
   await c.waitForSelector('#grid .card');
   s=await state();
-  assert.deepEqual([s.titles,s.count,s.label[3]],[['가상 전술노트 — 하프스페이스 침투'],'전술노트 1개','전술노트1']);
+  assert.deepEqual([s.titles,s.count,s.label[2]],[['가상 전술노트 — 하프스페이스 침투'],'전술노트 1개','전술노트']);
   assert.equal(asked.every(o=>o==='eq.'+ELM),true,'계정 번호로 묻는다 '+JSON.stringify(asked));
   assert.equal(s.fab,'none','다른 코치에게는 이 칸에 «올리기»가 없다(올리면 코치 자료로 간다)');
+  await c.evaluate(()=>document.getElementById('upFromLib').click());
+  assert.equal(await c.locator('#mask').isVisible(),false,'다른 코치는 올리기 흐름도 열 수 없다');
+  assert.match(await c.locator('#toast').textContent(),/엘미하 계정만/);
   assert.equal(await c.locator('#commSearch').isVisible(),true,'전술노트 검색을 사용할 수 있다');
   if(size==='phone'){
     await c.click('#commFiltBtn');
@@ -128,9 +131,9 @@ try{
   assert.deepEqual(writes,['POST rpc/ps_comm_view','POST rpc/ps_comm_copied'],'열 때 조회 한 번 · 담을 때 담김 한 번 — 글은 쓰지 않는다');
 
   // 5) 코치 자료로 돌아가면 지금 화면 그대로
-  await c.click('#prTabCoach');
+  await c.click('#prTabField');await c.selectOption('#commFieldSource','coach');
   s=await state();
-  assert.deepEqual([s.elm,s.pressed,s.hero,s.titles,s.pickers],[false,['true','false','false','false','false','false','false'],false,['가상 코치 글'],[true]]);
+  assert.deepEqual([s.elm,s.pressed,s.hero,s.titles,s.pickers],[false,['true','false','false','false','false'],false,['가상 코치 글'],[true]]);
   assert.notEqual(s.fab,'none');
 
   const errs=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));

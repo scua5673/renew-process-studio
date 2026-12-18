@@ -195,7 +195,7 @@ try{
   await c.click('#cvClose');
 
   // 7) 3.076 — 코치 자료 칸의 올리기: 커뮤니티 고르개와 같은 주제 · 연령, 고른 훈련의 성격 · 판 위 선수 수로 미리 채움
-  await c.click('#prTabCoach');
+  await c.click('#prTabField');
   const third=posted.id;
   await c.evaluate(()=>window.postMessage({type:'openUpload',libId:'Vtrain3038'},'*'));
   await c.waitForSelector('#upGo');

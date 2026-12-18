@@ -112,3 +112,37 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "{}화 일시정지":"Pause episode {}",
   "{} {}화 · {}":"{} episode {} · {}"
 });
+
+(function(w,D){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={});for(var k in D)(E[k]||(E[k]={})).en=D[k];})(window,{
+  "커뮤니티 메뉴":"Community navigation",
+  "현장 자료":"Coaching resources",
+  "읽고 듣기":"Read & listen",
+  "참여":"Participate",
+  "현장 자료 유형":"Resource type",
+  "자료 출처":"Resource source",
+  "출처 전체":"All sources",
+  "코치 공유":"Shared by coaches",
+  "읽고 듣기 모아보기":"Browse articles and podcasts",
+  "레터 전체":"All letters",
+  "팟캐스트 전체":"All episodes",
+  "참여 메뉴":"Participation menu",
+  "선수·코치 찾기":"Find players & coaches",
+  "팀을 찾는 선수와 자리를 찾는 코치의 프로필":"Profiles of players and coaches seeking a team",
+  "경기 둘러보기 →":"Browse matches →",
+  "프로필 둘러보기 →":"Browse profiles →",
+  "경기 전에 내 팀의 미팅을 만들어 공유합니다.":"Create and share your team's pre-match meeting.",
+  "압박을 넘는 빌드업":"Building Up through Pressure",
+  "세 번째 선수는 언제 패스 길을 만들어 줄까?":"When does the third player open a passing lane?",
+  "세 번째 사람으로 압박을 넘긴다":"Break the press with the third player",
+  "압박 속에서 패스하기":"Passing under pressure",
+  "프로세스 · 훈련 · 빌드업":"Process · Drill · Build-up",
+  "원문 보기 ↗":"View original ↗",
+  "관련 훈련 →":"Related drill →",
+  "파브레가스의 빌드업":"Fàbregas on Build-up",
+  "팟캐스트 1화 · 21:35":"Podcast episode 1 · 21:35",
+  "팟캐스트 듣기":"Play podcast",
+  "전술노트 올리기":"Publish a tactical note",
+  "엘미하 계정만 전술노트를 올릴 수 있어요":"Only the Elmiha account can publish tactical notes",
+  "훈련·작전판·경기 분석 검색":"Search drills, boards, and match analysis",
+  "훈련과 경기 준비에 내려받아 쓰는 양식":"Download templates for training and match preparation"
+});

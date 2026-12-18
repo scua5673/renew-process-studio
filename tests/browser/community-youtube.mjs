@@ -114,7 +114,7 @@ try{
   const item={libId:'youtube-fixture',type:'train',name:'가상 영상 연결',focus:'tech',minutes:10,thumb,snap:{players:[],equipment:[],drawings:[],ball:{x:500,y:300},pitchSpec:'fifa'}};
   await bf.evaluate(async item=>{stampCreator(item);await libWrite([item]);},item);
   await c.evaluate(owner=>{const original=parent.PSSync.session.bind(parent.PSSync);parent.PSSync.session=()=>({...original(),uid:owner});},owner);
-  await c.click('#prTabCoach');await c.click('#prTabElm');
+  await c.click('#prTabField');await c.click('#prTabElm');
   await c.evaluate(()=>window.postMessage({type:'openUpload',libId:'youtube-fixture'},location.origin));
   await c.waitForSelector('#upYoutube');console.log('upload opened');
   await c.fill('#upYoutube','https://evil.test/watch?v=c5qzlz7t8hI');await c.click('#upGo');
