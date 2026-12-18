@@ -1,4 +1,4 @@
-/* PROCESS FOOTBALL 팟캐스트. 오디오는 공식 사이트에서 스트리밍한다. */
+/* PROCESS FOOTBALL 팟캐스트. 글은 공식 회차 본문이며 오디오는 공식 사이트에서 스트리밍한다. */
 (function (root) {
   'use strict';
 
@@ -19,6 +19,19 @@
       <input class="podcast-share-link" aria-label="팟캐스트 공유 링크" readonly hidden>`;
   }
 
+
+  function readerMarkup(number, url) {
+    return `<article class="podcast-reader" id="podcastReader${number}" aria-labelledby="podcastReadTitle${number}" hidden>
+      <h3 id="podcastReadTitle${number}">회차 글</h3>
+      <div class="podcast-read-status" role="status"></div>
+      <div class="podcast-read-body" lang="ko" translate="no"></div>
+      <footer class="podcast-actions">
+        <button type="button" data-podcast-read-close>글 닫기</button>
+        <a href="${url}/" target="_blank" rel="noopener noreferrer">공식 글 보기 ↗</a>
+      </footer>
+    </article>`;
+  }
+
   function episodeCard([number, slug, title, topic, duration]) {
     const url = new URL(slug, source).href;
     return `
@@ -35,9 +48,10 @@
           <p class="podcast-error" role="status" hidden>오디오를 불러오지 못했어요. 잠시 후 다시 시도하거나 공식 페이지에서 들어보세요.</p>
           <div class="podcast-actions">
             <button type="button" data-podcast-share="${number}">회차 공유</button>
-            <a href="${url}/" target="_blank" rel="noopener noreferrer">글로 읽기 ↗</a>
+            <button type="button" data-podcast-read aria-controls="podcastReader${number}" aria-expanded="false">글로 읽기</button>
           </div>
           ${shareFeedback()}
+          ${readerMarkup(number, url)}
         </div>
       </details>`;
   }
@@ -45,6 +59,109 @@
   function create(host) {
     let players = [];
     let mounted = false;
+    let readings;
+    let activeCard;
+    let mini;
+    const shellFrame = root.frameElement?.id === 'fComm' ? root.frameElement : null;
+    const shell = shellFrame ? root.parent : root;
+
+    function readCatalog() {
+      if (!readings) {
+        readings = root.fetch('podcast/readings.json').then(response => {
+          if (!response.ok) throw new Error('Podcast readings unavailable');
+          return response.json();
+        }).catch(error => {
+          readings = null;
+          throw error;
+        });
+      }
+      return readings;
+    }
+
+    async function toggleReader(card, slug, open) {
+      const reader = card.querySelector('.podcast-reader');
+      const trigger = card.querySelector('[data-podcast-read]');
+      reader.hidden = !open;
+      trigger.setAttribute('aria-expanded', String(open));
+      trigger.textContent = open ? '글 닫기' : '글로 읽기';
+      if (!open || reader.dataset.ready) return;
+      const status = reader.querySelector('.podcast-read-status');
+      status.textContent = '글을 불러오는 중이에요.';
+      try {
+        const article = (await readCatalog())[slug];
+        reader.querySelector('h3').textContent = article.title;
+        // Packaged, checked-in article markup from the official site.
+        reader.querySelector('.podcast-read-body').innerHTML =
+          article.body + `<div class="podcast-attribution">${article.attribution}</div>`;
+        reader.dataset.ready = 'true';
+        status.textContent = '';
+      } catch (_) {
+        status.textContent = '글을 불러오지 못했어요. 공식 글을 열거나 다시 시도해 주세요.';
+      }
+    }
+
+    async function togglePlayback(card) {
+      const audio = card.querySelector('audio');
+      if (!audio.paused) {
+        audio.pause();
+        return;
+      }
+      if (audio.error) audio.load();
+      try {
+        await audio.play();
+      } catch (failure) {
+        if (failure.name !== 'AbortError') card.querySelector('.podcast-error').hidden = false;
+      }
+    }
+
+    function updateMini() {
+      if (!activeCard) {
+        if (mini) mini.hidden = true;
+        return;
+      }
+      if (!mini) {
+        const doc = shell.document;
+        mini = doc.createElement('aside');
+        mini.className = 'podcast-mini';
+        mini.setAttribute('aria-label', '팟캐스트 미니 플레이어');
+        mini.innerHTML = `<button class="podcast-mini-title" type="button" data-mini-open></button>
+          <button class="podcast-play" type="button" data-mini-play>일시정지</button>
+          <button class="podcast-mini-close" type="button" aria-label="재생 종료" data-mini-close>×</button>`;
+        (shellFrame?.parentElement || doc.body).append(mini);
+        mini.addEventListener('click', event => {
+          if (!activeCard) return;
+          if (event.target.closest('[data-mini-play]')) {
+            togglePlayback(activeCard);
+          } else if (event.target.closest('[data-mini-close]')) {
+            const audio = activeCard.querySelector('audio');
+            activeCard = null;
+            audio.pause();
+            updateMini();
+          } else if (event.target.closest('[data-mini-open]')) {
+            if (shellFrame) shell.__psShowApp('community');
+            root.document.getElementById('prTabPodcast').click();
+            activeCard.open = true;
+            activeCard.querySelector('summary').focus({ preventScroll: true });
+            activeCard.scrollIntoView({ block: 'start' });
+            updateMini();
+          }
+        });
+        if (shellFrame) {
+          const observer = new shell.MutationObserver(updateMini);
+          observer.observe(doc.body, { attributes: true, attributeFilter: ['data-ps-app'] });
+          root.addEventListener('pagehide', event => {
+            if (event.persisted) return;
+            observer.disconnect();
+            mini.remove();
+          });
+        }
+      }
+      const detailsVisible = !host.hidden && activeCard.open &&
+        (!shellFrame || shell.document.body.dataset.psApp === 'community');
+      mini.hidden = detailsVisible;
+      mini.querySelector('[data-mini-open]').textContent = activeCard.querySelector('summary strong').textContent;
+      mini.querySelector('[data-mini-play]').textContent = activeCard.querySelector('audio').paused ? '재생' : '일시정지';
+    }
 
     async function share(button) {
       const value = button.dataset.podcastShare;
@@ -98,37 +215,40 @@
       players = cards.map(card => card.querySelector('audio'));
       cards.forEach((card, i) => {
         const audio = players[i];
+        const slug = episodes[i][1];
         const play = card.querySelector('.podcast-play');
         const error = card.querySelector('.podcast-error');
-        play.addEventListener('click', async () => {
-          if (!audio.paused) {
-            audio.pause();
-            return;
-          }
-          if (audio.error) audio.load();
-          try {
-            await audio.play();
-          } catch (failure) {
-            if (failure.name !== 'AbortError') error.hidden = false;
-          }
+        play.addEventListener('click', () => togglePlayback(card));
+        const read = card.querySelector('[data-podcast-read]');
+        read.addEventListener('click', () => toggleReader(card, slug, read.getAttribute('aria-expanded') !== 'true'));
+        card.querySelector('[data-podcast-read-close]').addEventListener('click', () => {
+          toggleReader(card, slug, false);
+          read.focus();
         });
         card.addEventListener('toggle', () => {
-          if (!card.open) {
-            audio.pause();
-            return;
-          }
-          cards.forEach(other => { if (other !== card) other.open = false; });
+          if (card.open) cards.forEach(other => { if (other !== card) other.open = false; });
+          updateMini();
         });
         audio.addEventListener('play', () => {
+          activeCard = card;
           play.textContent = '일시정지';
           players.forEach(other => { if (other !== audio) other.pause(); });
+          updateMini();
         });
-        audio.addEventListener('pause', () => { play.textContent = '재생'; });
+        audio.addEventListener('pause', () => {
+          play.textContent = '재생';
+          updateMini();
+        });
         audio.addEventListener('error', () => {
           error.hidden = false;
           play.textContent = '재생';
+          updateMini();
         });
         audio.addEventListener('playing', () => { error.hidden = true; });
+        audio.addEventListener('ended', () => {
+          if (activeCard === card) activeCard = null;
+          updateMini();
+        });
       });
       const selected = cards.find(card => Number(card.dataset.episode) === requested) || cards[0];
       selected.open = true;
@@ -148,7 +268,7 @@
       setVisible(visible) {
         host.hidden = !visible;
         if (visible && !mounted) mount();
-        if (!visible) players.forEach(audio => audio.pause());
+        updateMini();
       }
     };
   }

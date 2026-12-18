@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { openApp, startFixture } from '../fixtures/team-app.mjs';
 
-// Ten seconds of silent PCM so the browser exercises a real media element without network.
-const pcm = Buffer.alloc(44 + 16000 * 10);
+// A minute of silent PCM for playback and screen changes without network.
+const pcm = Buffer.alloc(44 + 16000 * 60);
 pcm.write('RIFF', 0);
 pcm.writeUInt32LE(pcm.length - 8, 4);
 pcm.write('WAVEfmt ', 8);
@@ -65,10 +65,51 @@ try {
   assert.ok(requests.includes('/podcast/john-wooden-coaching.m4a'));
   await episode.getByRole('button', { name: '일시정지', exact: true }).waitFor();
 
+  await episode.getByRole('button', { name: '글로 읽기', exact: true }).click();
+  const reader = episode.locator('.podcast-reader');
+  await reader.getByRole('heading', { name: '첫 훈련에서 양말과 신발끈을 점검한 이유' }).waitFor();
+  assert.ok(await reader.locator('.podcast-read-body p').count() > 6, 'the full episode article is in the app');
+  assert.equal(await reader.getByRole('link', { name: '공식 글 보기 ↗' }).getAttribute('href'),
+    'https://processfootball.com/podcast/john-wooden-coaching/');
+  assert.equal(await episode.locator('audio').evaluate(audio => audio.paused), false);
+  await episode.locator('[data-podcast-read-close]').click();
+  assert.equal(await reader.isVisible(), false);
+
+  const activeAudio = episode.locator('audio');
+  async function assertAdvancing() {
+    const currentTime = await activeAudio.evaluate(audio => audio.currentTime);
+    await frame.waitForFunction(time => {
+      const audio = document.querySelector('[data-episode="7"] audio');
+      return !audio.paused && audio.currentTime > time + 0.1;
+    }, currentTime);
+  }
+
+  await community.locator('#prTabProc').click();
+  const mini = page.locator('.podcast-mini');
+  await mini.waitFor();
+  await assertAdvancing();
+  await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
+  await page.locator('body[data-ps-app="board"]').waitFor();
+  await mini.waitFor();
+  await assertAdvancing();
+  await mini.getByRole('button', { name: '일시정지', exact: true }).click();
+  await frame.waitForFunction(() => document.querySelector('[data-episode="7"] audio').paused);
+  await mini.getByRole('button', { name: '재생', exact: true }).click();
+  await assertAdvancing();
+  await mini.getByRole('button', { name: /존 우든/ }).click();
+  await episode.getByRole('button', { name: '일시정지', exact: true }).waitFor();
+  assert.equal(await mini.isVisible(), false);
+
   const next = community.locator('[data-episode="2"]');
   await next.locator('summary').click();
   assert.equal(await episode.getAttribute('open'), null);
-  await frame.waitForFunction(() => document.querySelector('[data-episode="7"] audio').paused);
+  await assertAdvancing();
+  await next.getByRole('button', { name: '재생', exact: true }).click();
+  await frame.waitForFunction(() => {
+    const current = document.querySelector('[data-episode="2"] audio');
+    const previous = document.querySelector('[data-episode="7"] audio');
+    return previous.paused && !current.paused && current.currentTime > 0;
+  });
   await next.locator('[data-podcast-share="2"]').click();
   const shared = await tab.evaluate(() => window.lastCopiedLink);
   assert.equal(shared, fx.base + '/studio/app.html?podcast=2');
@@ -89,7 +130,7 @@ try {
   await manualLink.waitFor();
   assert.equal(await manualLink.inputValue(), fx.base + '/studio/app.html?podcast=all');
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
-  console.log('Podcast playback, responsive tabs, guest share link and copy fallback passed.');
+  console.log('Podcast reader, continued playback, mini player, responsive tabs and guest share links passed.');
 } finally {
   await Promise.all(Object.values(browsers).map(browser => browser.close()));
   await fx.close();

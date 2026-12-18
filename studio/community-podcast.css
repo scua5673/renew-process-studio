@@ -61,7 +61,7 @@ body.pr-podcast #wrap#wrap#wrap #commFiltBtn { display: none; }
   color: var(--c-muted);
   font-size: var(--t-3);
 }
-.podcast-episode strong {
+.podcast-episode summary strong {
   grid-column: 1;
   font-size: var(--t-5);
   word-break: keep-all;
@@ -76,6 +76,7 @@ body.pr-podcast #wrap#wrap#wrap #commFiltBtn { display: none; }
 }
 .podcast-controls audio { display: block; flex: 1 1 auto; min-width: 0; width: 100%; }
 .podcast-play,
+.podcast-mini button,
 .podcast-actions button,
 .podcast-actions a {
   display: inline-flex;
@@ -91,7 +92,8 @@ body.pr-podcast #wrap#wrap#wrap #commFiltBtn { display: none; }
   text-decoration: none;
   cursor: pointer;
 }
-.podcast-play {
+.podcast-play,
+.podcast-mini .podcast-play {
   flex: 0 0 auto;
   border-color: var(--c-act);
   background: var(--c-act);
@@ -112,3 +114,51 @@ body.pr-podcast #wrap#wrap#wrap #commFiltBtn { display: none; }
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.podcast-reader {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--c-line);
+}
+
+.podcast-reader h3 { font-size: var(--t-7); line-height: 1.4; margin: 0 0 var(--sp-3); }
+.podcast-read-body { font-size: var(--t-6); line-height: 1.75; overflow-wrap: break-word; }
+.podcast-read-body h4 { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--t-6); }
+.podcast-read-body p { margin: 0 0 var(--sp-3); }
+.podcast-read-body a { color: var(--c-act); text-underline-offset: .15em; }
+.podcast-read-body blockquote {
+  margin: var(--sp-4) 0;
+  padding-inline-start: var(--sp-4);
+  border-inline-start: 3px solid var(--c-line-2);
+}
+.podcast-attribution, .podcast-read-status { color: var(--c-muted); font-size: var(--t-3); }
+.podcast-read-status:not(:empty) { margin-bottom: var(--sp-3); }
+
+.podcast-mini:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  position: fixed;
+  inset-inline-end: var(--sp-2);
+  inset-block-end: calc(var(--sp-2) + env(safe-area-inset-bottom));
+  z-index: 10;
+  width: min(26rem, calc(100% - 2 * var(--sp-2)));
+  padding: var(--sp-2);
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  box-shadow: var(--dv2-sh-pop, 0 4px 18px rgb(0 0 0 / 14%));
+}
+.frames > .podcast-mini { position: absolute; inset-block-end: var(--sp-2); }
+.podcast-mini button.podcast-mini-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  border-color: transparent;
+}
+.podcast-mini button.podcast-mini-close { flex: 0 0 auto; min-width: 44px; justify-content: center; font-size: var(--t-7); }
