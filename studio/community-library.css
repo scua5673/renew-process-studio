@@ -261,6 +261,7 @@ html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:minmax(0,1fr)!impo
 #wrap#wrap#wrap :is(.comm-shell,#commSearch,#upBtn,#commOverview,.comm-section-tools,.comm-kind,.comm-section-nav,.comm-field-picks,.comm-field-picks button,.comm-field-picks a,#commOverview [data-overview])[hidden] {
   display:none!important;
 }
+body.pr-overview #wrap#wrap#wrap #commFiltBtn {display:none;}
 .comm-section-tools,.comm-section-actions,.comm-kind,.comm-section-nav {
   display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);
 }
@@ -279,15 +280,22 @@ html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:minmax(0,1fr)!impo
 
 #commOverview {max-width:40rem;margin-inline:auto;}
 .comm-feature {
-  display:grid;gap:var(--sp-2);padding:var(--sp-4);border-radius:var(--r-3);
-  background:linear-gradient(135deg,var(--ps-navy),rgb(41 63 101));color:white;
+  --comm-cover-start:var(--c-act);
+  --comm-cover-end:rgb(41 63 101);
+  display:grid;gap:var(--sp-2);padding:var(--sp-4);border-radius:var(--r-card);
+  background-color:var(--comm-cover-start);
+  background-image:linear-gradient(135deg,var(--comm-cover-start),var(--comm-cover-end));
+  color:white;
 }
-body.fmdark .comm-feature {background:linear-gradient(135deg,rgb(32 54 88),rgb(49 74 116));}
+body.fmdark .comm-feature {
+  --comm-cover-start:rgb(32 54 88);
+  --comm-cover-end:rgb(49 74 116);
+}
 .comm-feature h2,.comm-section-card h2,.comm-section-card p,.comm-feature p {margin:0;}
 .comm-feature h2 {color:inherit;font-size:var(--t-7);}
-.comm-feature p {color:color-mix(in srgb, white 83%, rgb(41 63 101));}
-.comm-feature .ps-btn-primary {background:white;color:var(--ps-navy);border-color:transparent;}
-.comm-feature .ps-btn-secondary {color:white;background:transparent;border-color:currentColor;}
+.comm-feature p {color:rgb(255 255 255 / .86);}
+#wrap #commOverview .comm-feature .ps-btn-primary {background:white;color:var(--comm-cover-start);border-color:transparent;}
+#wrap #commOverview .comm-feature .ps-btn-secondary {color:white;background:transparent;border-color:currentColor;}
 .comm-section-card {
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);
   margin-top:var(--sp-2);padding:var(--sp-3) var(--sp-4);border:1px solid var(--c-line);border-radius:var(--r-3);background:var(--c-surface);
