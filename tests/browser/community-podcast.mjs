@@ -17,10 +17,11 @@ pcm.write('data', 36);
 pcm.writeUInt32LE(pcm.length - 44, 40);
 
 const mobile = process.env.PS_BROWSER_ENGINE === 'webkit';
+const dark = process.env.PS_COMMUNITY_READ_DARK === '1';
 const fx = await startFixture(), browsers = {};
 try {
   const { page, context, logs } = await openApp(fx, mobile ? 'phone' : 'desktop', {
-    guest: true, csp: true, browsers, phoneStart: true,
+    guest: true, csp: true, browsers, phoneStart: true, dark,
     init: { fn: () => {
       Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
       Object.defineProperty(navigator, 'clipboard', {
@@ -37,8 +38,29 @@ try {
 
   await page.locator('#appSeg button[data-app="community"]').click();
   const community = page.frameLocator('#fComm');
+  if (mobile) await community.locator('#commFiltBtn').waitFor();
   await community.locator('#prTabRead').click();
-  await community.getByRole('heading', { name: '압박을 넘는 빌드업', exact: true }).waitFor();
+  const cover = community.locator('.comm-feature');
+  await cover.getByRole('heading', { name: '압박을 넘는 빌드업', exact: true }).waitFor();
+  const appearance = await cover.evaluate(card => {
+    const style = getComputedStyle(card);
+    const title = getComputedStyle(card.querySelector('h2'));
+    const primary = getComputedStyle(card.querySelector('.ps-btn-primary'));
+    return {
+      dark: document.body.classList.contains('fmdark'),
+      background: style.backgroundColor,
+      gradient: style.backgroundImage,
+      title: title.color,
+      primaryBackground: primary.backgroundColor,
+      primaryText: primary.color
+    };
+  });
+  assert.equal(appearance.dark, dark);
+  assert.notEqual(appearance.background, 'rgba(0, 0, 0, 0)', 'the cover has an opaque fallback behind its light text');
+  assert.match(appearance.gradient, /linear-gradient/, 'the featured cover has its own gradient');
+  assert.equal(appearance.primaryBackground, appearance.title, 'the primary button uses the light cover foreground');
+  assert.notEqual(appearance.primaryText, appearance.primaryBackground);
+  assert.equal(await community.locator('#commFiltBtn').isVisible(), false, 'the overview has no list filters');
   const tab = community.locator('#prTabPodcast');
   await tab.click();
   await community.locator('#commPodcast').waitFor();

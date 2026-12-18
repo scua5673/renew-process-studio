@@ -78,6 +78,7 @@
     function setView(view, ownsNotes) {
       const activeGroup = group(view);
       const isOverview = view === 'read' || view === 'join';
+      doc.body.classList.toggle('pr-overview', isOverview);
       for (const tab of tabs) {
         const selected = primary.contains(tab) ? tab.dataset.prTab === activeGroup : tab.dataset.prTab === view;
         tab.setAttribute('aria-pressed', String(selected));
