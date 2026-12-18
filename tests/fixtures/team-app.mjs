@@ -17,10 +17,12 @@ export const SHOTS=path.join(OUT,'shots');fs.mkdirSync(SHOTS,{recursive:true});
 const appHtml=fs.readFileSync(path.join(root,'studio/app.html'),'utf8');
 export const build=appHtml.match(/window\.PS_BUILD='([^']+)'/)[1];
 export const A='11111111-1111-4111-8111-111111111111';
+export const COACH='22222222-2222-4222-8222-222222222222';
 export const WT='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',WP='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const teams=[{id:WT,kind:'team',name:'가상 테스트 FC',role:'owner',owner_id:A},{id:WP,kind:'personal',name:'가상 개인 공간',role:'owner',owner_id:A}];
 /* 3.272 — startFixture({teamRole:'member',teamName}) : 로그인한 A 가 팀 주인이 아닌 팀원(선수 · 코치)인 팀. 역할은 cs_perms_v1 이 정한다 */
 const teamsFor=o=>teams.map(t=>t.id===WT&&o&&(o.teamRole||o.teamName)?{...t,role:o.teamRole||t.role,name:o.teamName||t.name,owner_id:o.teamRole&&o.teamRole!=='owner'?'99999999-9999-4999-8999-999999999999':t.owner_id}:t);
+const coachTeams=o=>teamsFor(o).filter(t=>t.id===WT).map(t=>({...t,role:'member'}));
 
 const POS=['GK','CB','LCB','RCB','LB','RB','DM','CM','AM','LW','RW','CF'];
 function players(){
@@ -56,14 +58,15 @@ export async function startFixture(opts={}){
   async function api(req){
     const url=new URL(req.url),headers={'Content-Type':'application/json','Access-Control-Allow-Origin':base,'Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS','Access-Control-Allow-Headers':req.headers['access-control-request-headers']||'authorization, apikey, content-type, prefer, x-client-info','Vary':'Origin, Access-Control-Request-Headers'};
     if(req.method==='OPTIONS')return {status:204,headers,body:''};
-    const auth=req.headers.authorization,uid=auth==='Bearer fixture-access-A'?A:null;
+    const auth=req.headers.authorization,uid=auth==='Bearer fixture-access-A'?A:
+      opts.secondCoach&&auth==='Bearer fixture-access-coach'?COACH:null;
     if(!uid&&req.method==='GET'&&url.pathname==='/rest/v1/ps_community')return {status:200,headers,body:'[]'};
     if(!uid&&url.pathname==='/rest/v1/ps_err'){calls.push({step,m:req.method,p:url.pathname,body:JSON.stringify(req.body).slice(0,300)});return {status:201,headers,body:''};}
     if(!uid){calls.push({step,m:req.method,p:url.pathname,unauth:1});return {status:401,headers,body:'{}'};}
     calls.push({step,t:Date.now(),m:req.method,p:url.pathname,q:url.search.slice(0,200),...(url.pathname==='/rest/v1/ps_events'?{body:req.body}:{})});   /* 3.036 — 이벤트 행은 본문도(boot_after_crash 시험) */
     let body=[];
-    if(url.pathname==='/auth/v1/user')body={id:uid,email:'a@example.invalid'};
-    else if(url.pathname.endsWith('/ps_bootstrap'))body=teamsFor(opts);
+    if(url.pathname==='/auth/v1/user')body={id:uid,email:uid===COACH?'coach@example.invalid':'a@example.invalid'};
+    else if(url.pathname.endsWith('/ps_bootstrap'))body=uid===COACH?coachTeams(opts):teamsFor(opts);
     else if(url.pathname.endsWith('/ps_members_of_v2')||url.pathname.endsWith('/ps_members_of'))body=opts.members||[{user_id:uid,name:'가상 코치',email:'a@example.invalid',role:'owner'}];   /* 3.272 — members: 팀원 목록을 시험이 정한다(이름 · 이메일 탐침) */
     else if(url.pathname.endsWith('/ps_key_scope'))body='team';
     else if(url.pathname==='/rest/v1/ps_kv'){
@@ -125,7 +128,7 @@ export const SIZES={
   desktop:{engine:'chromium',ctx:{viewport:{width:1280,height:800},deviceScaleFactor:1}}
 };
 
-export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false,tilt3d=false,csp=false,phoneStart=false,guest=false,init=null,learning=false,openChooser=false,oneWindow=false}={}){
+export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false,tilt3d=false,csp=false,phoneStart=false,guest=false,init=null,learning=false,secondCoach=false,openChooser=false,oneWindow=false}={}){
   /* 3.276 — 한 기기 한 창(studio/one-window.js)은 시험에서 기본으로 끈다(되돌리기 스위치 localStorage ps_one_window='0' — 운영 기본은 켬, tests/one-window-3276 가 지킨다).
      같은 문맥에 앱 창을 둘 띄우는 시험이 많아(먼저 연 창이 안내 화면으로 물러난다) 켠 채 보는 시험만 oneWindow:true(tests/browser/one-window-3276).
      PS_ONE_WINDOW=1 이면 어느 시험이든 켠 채로 돈다(로그인 · 로그아웃 · 새 판 적용이 창 잠금과 함께 도는지 손으로 볼 때). */
@@ -145,19 +148,21 @@ export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false
   const browser=browsers[S.engine]||(browsers[S.engine]=await pw[S.engine].launch({headless:true,...(S.engine==='chromium'?{executablePath:process.env.PS_CHROME_PATH||pw.chromium.executablePath()}:{})}));
   const context=await browser.newContext({...S.ctx,serviceWorkers:'block',timezoneId:'Asia/Seoul',locale:'ko-KR',colorScheme:dark?'dark':'light'});
   const base=fx.base;
-  await context.addInitScript(({A,WT,teams,base,dark,examples,tilt3d,guest,oneWindow,openChooser})=>{
+  const uid=secondCoach?COACH:A;
+  await context.addInitScript(({A,WT,teams,base,dark,examples,tilt3d,guest,oneWindow,openChooser,secondCoach})=>{
     if(location.origin!==base||window.top!==window)return;
     if(!oneWindow){try{localStorage.setItem('ps_one_window','0');}catch(_){}}   /* 문서마다 — 로그아웃 · 계정 전환이 저장소를 비워도 꺼진 채로 */
     if(!openChooser){try{localStorage.setItem('ps_open_chooser_v1','0');}catch(_){}}   /* 3.297 — 앱을 열 때 «불러오기» 창(board-open-chooser.js)도 시험에선 기본으로 끈다 — 보는 시험만 openChooser:true */
     if(localStorage.getItem('wt_seeded'))return;localStorage.setItem('wt_seeded','1');
     if(guest){if(dark)localStorage.setItem('cs_theme','dark');if(tilt3d!==null)localStorage.setItem('ps_board_tilt3d',tilt3d?'1':'0');return;}
-    localStorage.setItem('ps_sync_session',JSON.stringify({uid:A,at:'fixture-access-A',rt:'fixture-refresh-A',exp:Date.now()+36000000,email:'a@example.invalid'}));
+    const who=secondCoach?'coach':'A';
+    localStorage.setItem('ps_sync_session',JSON.stringify({uid:A,at:'fixture-access-'+who,rt:'fixture-refresh-'+who,exp:Date.now()+36000000,email:who.toLowerCase()+'@example.invalid'}));
     localStorage.setItem('ps_active_ws',WT);localStorage.setItem('ps_cache_owner_v1',JSON.stringify({uid:A,wid:WT}));
     localStorage.setItem('ps_ws_list',JSON.stringify(teams));
     if(dark)localStorage.setItem('cs_theme','dark');
     if(tilt3d!==null)localStorage.setItem('ps_board_tilt3d',tilt3d?'1':'0');   /* 3.027 — 앱은 처음 들어온 기기를 3D 로 연다. 시험은 평면이 기본(null = 처음 들어온 기기 그대로) */
     if(!examples)localStorage.setItem('ps_vault_px_v1',JSON.stringify({[A+'|'+WT]:1}));   /* 3.001 — 보관함 «프로세스» 예시를 이미 받은 사용자(이 판 전과 같은 보관함). 예시 넣기를 보는 시험만 examples:true */
-  },{A,WT,teams:teamsFor(fx_opts),base,dark,examples,tilt3d,guest,oneWindow,openChooser});
+  },{A:uid,WT,teams:secondCoach?coachTeams(fx_opts):teamsFor(fx_opts),base,dark,examples,tilt3d,guest,oneWindow,openChooser,secondCoach});
   if(init)await context.addInitScript(init.fn,init.arg);
   await context.routeWebSocket('**/*',s=>s.close());
   const blocked=[];
@@ -181,7 +186,7 @@ export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false
   const navAborts=trackNavigationAborts(page,logs);   /* 2.912 — 이동이 끊은 fetch 의 WebKit 흔적은 'pageerror-navabort' 로 */
   page.on('dialog',d=>{logs.push({step:tag(),type:'dialog',text:d.type()+': '+d.message().slice(0,300)});(d.type()==='beforeunload'?d.accept():d.dismiss()).catch(()=>{});});
   await page.goto(base+'/studio/app.html',{waitUntil:'domcontentloaded'});
-  if(guest)await guestReady(page);else await ready(page);
+  if(guest)await guestReady(page);else await ready(page,uid);
   /* 3.077 — 폰은 로그인한 팀 공간이면 팀운영 › 오늘로 열린다(app.html psPhoneStart). 대부분의 시험은 작전판 + 앱 하단 바에서 시작하므로
      사용자가 가는 길(팀 더보기 › 앱 › 보드)로 돌아온다. 폰 첫 화면 자체를 보는 시험만 phoneStart:true. */
   if(!phoneStart&&sizeName==='phone'){
@@ -196,8 +201,8 @@ export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false
   return {browser,context,page,logs,blocked};
 }
 
-export async function ready(page){
-  await page.waitForFunction(({WT,A})=>window.PSSync&&PSSync.dataUnlocked()&&PSSync.activeWs()===WT&&PSSync.session()?.uid===A,{WT,A},{timeout:45000});
+export async function ready(page,uid=A){
+  await page.waitForFunction(({WT,A})=>window.PSSync&&PSSync.dataUnlocked()&&PSSync.activeWs()===WT&&PSSync.session()?.uid===A,{WT,A:uid},{timeout:45000});
   await page.waitForFunction(()=>document.body&&!document.body.classList.contains('ps-booting'),null,{timeout:45000}).catch(()=>{});
   await page.waitForFunction(()=>window.PSSync&&PSSync.state().kind==='ok'&&!PSSync.pending().count,null,{timeout:30000}).catch(()=>{});
   await page.waitForTimeout(1500);

@@ -149,10 +149,14 @@
       else ask('「'+leaf+'」 훈련을 코치도 고치게 할까요?\n\n편집 권한이 있는 코치가 이 폴더 훈련을 고칩니다. 삭제 · 이름 · 폴더 옮기기는 만든 사람이 합니다.',function(){setMeta(full,'coEdit',true);if(done)done();try{W.toast('코치도 고치기 켬 ✎');}catch(e){S.fail=e;}});
     });
   }
-  /* 저장(closeEditor 의 libTurn 안): pre(d) 는 applyToCard 앞의 기기 사본을 쥐고, 돌려준 함수가 뒤에서 합치고 도장을 찍는다 */
-  function pre(d){
+  // The editor closes before its libTurn can start. Pin this opening's base
+  // now, but read the other coach's latest edits only inside the write queue.
+  function capture(id){return S.base&&S.base.id===id?S.base:null;}
+  function pre(d,opening){
     var W=S.W;if(!W||!obj(d)||!isTrain(d))return null;
-    var b=S.base&&S.base.id===d.libId?S.base:null;
+    var b=arguments.length===1?capture(d.libId):opening;
+    if(b&&b.id!==d.libId)throw Error('training_item_changed');
+    if(!b&&team(W)&&coOn(meta(W),d.folder))throw Error('training_base_missing');
     var theirs=b?clone(d.trainings||[]):null,moved=!!(b&&sig(theirs)!==sig(b.trs));
     var by=b&&d._editBy&&String(d._editBy)!==me(W)?(d._editByName||'팀원'):(b?'팀원':'');
     return function(x){
@@ -165,8 +169,9 @@
           if(r.theirs.length)setTimeout(function(){try{W.toast(by+'의 수정 '+r.theirs.length+'곳을 합쳐 저장했습니다'+(r.both?' · 같은 블록은 두 판 모두':''));}catch(e){S.fail=e;}},900);
         }else stampTids(x.trainings);
         if(team(W)){var u=me(W);if(u){x._editBy=u;var nm='';try{nm=W.psDisplayName()||'';}catch(e){S.fail=e;}if(nm)x._editByName=nm;else delete x._editByName;x._editAt=Date.now();}}
-      }catch(e){S.fail=e;}
-      S.base=null;hideBand();
+      }catch(e){S.fail=e;throw e;}
+      // An earlier queued save must never clear a newly opened editor.
+      if(S.base===b){S.base=null;hideBand();}
     };
   }
   /* 편집기 띠 — 연 뒤에 다른 코치가 고쳤을 때 */
@@ -188,9 +193,9 @@
     if(!S.base||!W.document.body.classList.contains('editing')){hideBand();if(!S.opening&&!W.document.body.classList.contains('editing'))S.base=null;return;}
     var rev=null;try{rev=W.localStorage.getItem('cs_lib_rev');}catch(e){S.fail=e;}
     if(rev===S.rev)return;S.rev=rev;
-    var id=S.base.id;
+    var opening=S.base,id=opening.id;
     Promise.resolve(W.libGet()).then(function(lib){
-      if(!S.base||S.base.id!==id)return;
+      if(S.base!==opening)return;
       var d=(lib||[]).find(function(x){return x&&x.libId===id;});if(!d)return;
       if(sig(d.trainings||[])===sig(S.base.trs))return;
       var u=me(W);if(d._editBy&&String(d._editBy)===u)return;
@@ -225,5 +230,5 @@
     return true;
   }
   return {coOn:coOn,switchable:switchable,plan:plan,merge:merge,changed:changed,stampTids:stampTids,ago:ago,sig:sig,
-    ok:ok,tag:tag,last:last,menu:menu,pre:pre,watch:watch,mountBoard:mountBoard,state:S};
+    ok:ok,tag:tag,last:last,menu:menu,capture:capture,pre:pre,watch:watch,mountBoard:mountBoard,state:S};
 });

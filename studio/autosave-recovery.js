@@ -5,6 +5,12 @@
   var CSS='.psar{width:min(760px,calc(100vw - 28px));max-height:85dvh;padding:0;border:1px solid var(--line,#ddd);border-radius:16px;background:var(--surface,#fff);color:var(--txt,#16191f);font:14px/1.6 Pretendard,system-ui,sans-serif;box-sizing:border-box}.psar::backdrop{background:#0006}.psar *{box-sizing:border-box}.psar-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px 20px;background:var(--surface,#fff);border-bottom:1px solid var(--line,#ddd)}.psar h2{font-size:18px;margin:0}.psar-body{padding:18px 20px}.psar p{margin:0 0 12px;overflow-wrap:anywhere}.psar button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bar2,#f4f5f7);padding:7px 11px;min-height:40px}.psar button:focus-visible,.psar textarea:focus-visible{outline:2px solid var(--blue,var(--ps-navy,#14213D));outline-offset:2px}.psar button:disabled{opacity:.5;cursor:default}.psar-list{display:flex;flex-direction:column;gap:8px}.psar-list button{text-align:left;white-space:normal;overflow-wrap:anywhere}.psar small{display:block;font-size:12px;color:var(--dim,#626976)}.psar-raw{display:block;width:100%;min-height:130px;resize:vertical;font:12px/1.6 Pretendard,ui-monospace,SFMono-Regular,Consolas,monospace;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bar2,#f4f5f7);color:inherit;white-space:pre;overflow:auto}.psar label{display:block;font-weight:700;margin:16px 0 6px}.psar-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.psar-detail{margin-top:20px;padding-top:16px;border-top:1px solid var(--line,#ddd)}.psar-status{color:var(--dim,#626976);font-size:12px}@media(max-width:600px){.psar-head,.psar-body{padding:14px}.psar button{min-height:44px}.psar-raw{font-size:16px}}';
   function reason(value){return value==='items-stale-device'?'선수 입력과 기기 사본 확인':value==='reviewed-local'||value==='reviewed-server'?'직접 선택하기 전의 원문':value==='conflict'||value==='concurrent-edit'?'동시에 바뀐 내용':'자동으로 합치지 못한 내용';}
   function validRow(row){return !!row&&typeof row.id==='string'&&!!row.id&&typeof row.k==='string'&&!!row.k&&typeof row.at==='number'&&Number.isFinite(row.at)&&row.at>=0;}
+  function actionable(row){return row.reason==='items-stale-device'&&row.itemsReview==='held';}
+  function description(row){
+    if(row.reason!=='items-stale-device'||actionable(row))return reason(row.reason);
+    if(row.itemsReview==='resolved')return '보류 해제됨 · 원문 보관';
+    return row.itemsReview==='readonly'?'선수 입력 · 읽기 전용':'선수 입력 · 보류 상태 확인 필요';
+  }
   function exact(row,value){var m=value&&value.metadata;return validRow(m)&&['id','k','at','cupd','reason','localHash','remoteHash'].every(function(k){return m[k]===row[k];})&&typeof value.localRaw==='string'&&typeof value.remoteRaw==='string';}
   function artifact(row,value){
     if(!exact(row,value))throw new Error('autosave_original_mismatch');
@@ -16,6 +22,24 @@
     var o=options||{},w=o.window||root,d=w&&w.document;
     if(!w||!d||typeof o.context!=='function'||typeof o.list!=='function'||typeof o.read!=='function')throw new Error('autosave_recovery_configuration_required');
     var dialog=null,body=null,status=null,detail=null,scope=null,generation=0,readTicket=0,timer=null,closed=true,destroyed=false,selected=null,originals=null,urls=[];
+    var refreshHolds=null,working=false;
+    function resolved(row){
+      row.itemsReview='resolved';
+      if(refreshHolds)refreshHolds(row);
+    }
+    function syncReleased(){
+      var gen=generation,ticket=readTicket;
+      function pending(){
+        if(!current(gen)||ticket!==readTicket)return;
+        var hint=node('span','팀 동기화는 아직 확인되지 않았습니다. 연결과 저장 상태를 확인해 주세요.');
+        status.appendChild(node('br'));status.appendChild(hint);
+      }
+      Promise.resolve().then(function(){
+        if(current(gen))return w.PSSync.syncNow('items-resolved');
+      }).then(function(result){
+        if(result&&(result.error||result.offline||result.noauth||result.skip))pending();
+      },pending);
+    }
     function context(){try{var c=o.context();return typeof c==='string'&&c?c:null;}catch(_){return null;}}
     function node(tag,text,className){var n=d.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;}
     function current(gen){if(closed||destroyed||gen!==generation)return false;if(!scope||context()!==scope){close();return false;}return true;}
@@ -25,12 +49,12 @@
       events.forEach(function(name){w.removeEventListener(name,check);});
       urls.forEach(function(url){try{w.URL.revokeObjectURL(url);}catch(_){}});urls=[];
       if(dialog){dialog.querySelectorAll('textarea').forEach(function(area){area.value='';});try{if(dialog.open)dialog.close();}catch(_){}dialog.replaceChildren();dialog.remove();}
-      dialog=null;body=null;detail=null;status=null;
+      dialog=null;body=null;detail=null;status=null;refreshHolds=null;working=false;
     }
     function check(e){if(e&&((e.type==='ps-auth-state'&&e.detail&&e.detail.unlocked===false)||e.type==='pagehide')){close();return;}current(generation);}
     var events=['ps-auth-state','ps-sync-state','storage','focus','pageshow','pagehide'];
     function message(text,gen){if(current(gen)&&status)status.textContent=text;}
-    function named(row){try{return typeof o.label==='function'?String(o.label(row.k)):row.k;}catch(_){return '보관된 자료';}}
+    function named(row){if(row.reason==='items-stale-device')return '선수단';try{return typeof o.label==='function'?String(o.label(row.k)):row.k;}catch(_){return '보관된 자료';}}
     function selectedCurrent(gen,ticket){return current(gen)&&ticket===readTicket&&!!selected&&!!originals;}
     function download(gen,ticket){
       if(!selectedCurrent(gen,ticket))return;
@@ -55,24 +79,25 @@
         if(!selectedCurrent(gen,ticket)||begin.disabled)return;begin.disabled=true;message('현재 기기 사본을 확인하는 중…',gen);
         Promise.resolve().then(function(){if(!selectedCurrent(gen,ticket))throw new Error('selection_changed');return o.prepareItemsReview(row,value,function(){return selectedCurrent(gen,ticket);});}).then(function(prepared){
           if(!selectedCurrent(gen,ticket))return;
-          if(prepared&&prepared.resolved){message('이 입력은 이미 보류를 해제했습니다. 보관된 원문은 그대로 남아 있습니다.',gen);return;}
+          if(prepared&&prepared.resolved){resolved(row);begin.remove();message('이 입력은 이미 보류를 해제했습니다. 보관된 원문은 그대로 남아 있습니다.',gen);return;}
           if(!prepared||typeof prepared.currentRaw!=='string')throw new Error('items_review_invalid');
           var review=node('section',undefined,'psar-detail'),label=node('label','지금 유지할 기기 사본'),area=node('textarea',undefined,'psar-raw');area.readOnly=true;area.setAttribute('aria-label','지금 유지할 기기 사본');area.value=prepared.currentRaw;label.appendChild(area);review.appendChild(label);
           review.appendChild(node('p','위의 현재 기기 사본을 유지합니다. 이전 입력을 자동으로 합치거나 덮어쓰지 않습니다. 이전 입력과 비교 사본은 계속 보관되며, 이 입력의 보류만 해제합니다.'));
           var controls=node('div',undefined,'psar-actions'),confirm=node('button','현재 기기 사본 유지 · 이 보류 해제'),cancel=node('button','취소');confirm.type=cancel.type='button';confirm.setAttribute('data-psar-action','resolve-items');controls.appendChild(confirm);controls.appendChild(cancel);review.appendChild(controls);detail.appendChild(review);message('',gen);
           cancel.addEventListener('click',function(){if(!selectedCurrent(gen,ticket))return;review.remove();begin.disabled=false;message('보류를 유지했습니다.',gen);});
           confirm.addEventListener('click',function(){
-            if(!selectedCurrent(gen,ticket)||confirm.disabled)return;confirm.disabled=cancel.disabled=true;message('선택한 사본이 그대로인지 확인하는 중…',gen);
+            if(!selectedCurrent(gen,ticket)||confirm.disabled||working)return;working=true;refreshHolds();confirm.disabled=cancel.disabled=true;message('선택한 사본이 그대로인지 확인하는 중…',gen);
             Promise.resolve().then(function(){if(!selectedCurrent(gen,ticket))throw new Error('selection_changed');return o.resolveItemsReview(row,value,prepared,function(){return selectedCurrent(gen,ticket);});}).then(function(result){
               if(!result||result.resolved!==true)throw new Error('items_review_unconfirmed');
-              if(!selectedCurrent(gen,ticket))return;review.remove();message('현재 기기 사본을 유지하고 이 입력의 보류를 해제했습니다. 보관된 원문은 그대로 남아 있습니다.',gen);
-            }).catch(function(){if(!selectedCurrent(gen,ticket))return;review.remove();begin.disabled=false;message('사본이나 권한이 바뀌었거나 해제 완료를 확인하지 못했습니다. 현재 사본과 보류 상태를 다시 확인해 주세요.',gen);});
+              if(!selectedCurrent(gen,ticket))return;working=false;resolved(row);review.remove();begin.remove();message('현재 기기 사본을 유지하고 이 입력의 보류를 해제했습니다. 보관된 원문은 그대로 남아 있습니다.',gen);
+              syncReleased();
+            }).catch(function(){if(!selectedCurrent(gen,ticket))return;working=false;refreshHolds();review.remove();begin.disabled=false;message('사본이나 권한이 바뀌었거나 해제 완료를 확인하지 못했습니다. 현재 사본과 보류 상태를 다시 확인해 주세요.',gen);});
           });
         }).catch(function(){if(selectedCurrent(gen,ticket)){begin.disabled=false;message('현재 사본을 확인하지 못했습니다. 같은 계정과 팀에서 다시 확인해 주세요. 보류는 유지됩니다.',gen);}});
       });
     }
     function read(row,gen){
-      if(!current(gen))return Promise.resolve();var ticket=++readTicket;selected=null;originals=null;detail.replaceChildren();message('선택한 원문을 읽는 중…',gen);
+      if(!current(gen)||working)return Promise.resolve();var ticket=++readTicket;selected=null;originals=null;detail.replaceChildren();message('선택한 원문을 읽는 중…',gen);
       return Promise.resolve().then(function(){if(!current(gen)||ticket!==readTicket)return null;return o.read(row);}).then(function(value){
         if(!current(gen)||ticket!==readTicket)return;
         if(!exact(row,value))throw new Error('autosave_original_mismatch');
@@ -81,7 +106,7 @@
         detail.appendChild(node('p',deviceComparison?'보관된 입력과 당시 기기의 비교 사본입니다. 서버 확인본이나 자동 복원 파일이 아니며, 지금 자료를 바꾸지 않습니다.':'보관 당시의 원문입니다. 지금 사용 중인 자료는 바뀌지 않습니다.','psar-status'));
         [[deviceComparison?'보관된 선수 입력':'이 기기의 변경 원문',value.localRaw],[deviceComparison?'당시 기기의 다른 사본':'당시 서버 원문',value.remoteRaw]].forEach(function(pair){var label=node('label',pair[0]),area=node('textarea',undefined,'psar-raw');area.readOnly=true;area.setAttribute('aria-label',pair[0]);area.value=pair[1];label.appendChild(area);detail.appendChild(label);});
         var actions=node('div',undefined,'psar-actions'),copyButton=node('button','두 원문 복사'),downloadButton=node('button','백업 파일 저장');copyButton.type=downloadButton.type='button';copyButton.setAttribute('data-psar-action','copy');downloadButton.setAttribute('data-psar-action','download');
-        copyButton.addEventListener('click',function(){copy(gen,ticket);});downloadButton.addEventListener('click',function(){download(gen,ticket);});actions.appendChild(copyButton);actions.appendChild(downloadButton);detail.appendChild(actions);if(deviceComparison)reviewItems(row,value,actions,gen,ticket);message('',gen);
+        copyButton.addEventListener('click',function(){copy(gen,ticket);});downloadButton.addEventListener('click',function(){download(gen,ticket);});actions.appendChild(copyButton);actions.appendChild(downloadButton);detail.appendChild(actions);if(actionable(row))reviewItems(row,value,actions,gen,ticket);message('',gen);
       }).catch(function(){if(current(gen)&&ticket===readTicket){selected=null;originals=null;detail.replaceChildren();message('원문을 읽지 못했습니다. 보관 목록에서 다시 선택해 주세요.',gen);}});
     }
     function open(){
@@ -102,36 +127,60 @@
         /* 3.281 — 선수 입력 보류를 한 번에(운영 기록: 한 기기가 8일 동안 보류를 풀지 않아 팀 변경 819건이 올라가지 못했고 가용인원 체크가 되돌아갔다 —
            항목마다 원문을 열어 세 번 누르는 길은 코치가 쓰지 않았다). 사람이 누를 때만, 항목마다 원래 확인 길(prepare → resolve)을 그대로 지난다:
            지금 기기 사본을 유지하고 그 입력의 보류만 푼다. 하나라도 확인이 어긋나면 그 항목은 보류로 남는다. 원문은 지우지 않는다. */
-        var held=rows.filter(function(row){return row.reason==='items-stale-device';});
+        var held=rows.filter(actionable),labels=new Map();
+        function label(row){return new Date(row.at).toLocaleString('ko-KR')+' · '+description(row);}
         if(held.length&&typeof o.prepareItemsReview==='function'&&typeof o.resolveItemsReview==='function'){
-          var box=node('div',undefined,'psar-actions'),all=node('button','선수 입력 보류 '+held.length+'건 모두 해제 · 지금 기기 내용 유지');all.type='button';all.setAttribute('data-psar-action','resolve-all-items');box.appendChild(all);
-          body.insertBefore(node('p','선수 입력 보류가 남아 있으면 그 선수의 변경(가용인원 체크 포함)이 팀에 올라가지 않아요. 아래 단추는 지금 이 기기에 보이는 내용을 그대로 유지하고 보류만 풉니다. 보관된 이전 입력은 지워지지 않아요.'),list);body.insertBefore(box,list);
+          var help=node('p','보류된 선수는 다른 코치가 바꾼 번호가 보이지 않을 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 남깁니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.');
+          var box=node('div',undefined,'psar-actions'),all=node('button');all.type='button';all.setAttribute('data-psar-action','resolve-all-items');box.appendChild(all);
+          body.insertBefore(help,list);body.insertBefore(box,list);
+          refreshHolds=function(row){
+            if(row&&labels.has(row))labels.get(row).textContent=label(row);
+            list.inert=working;all.disabled=working;
+            if(working)return;
+            held=held.filter(actionable);
+            if(!held.length){box.remove();help.remove();return;}
+            all.textContent='선수 입력 보류 '+held.length+'건 모두 해제 · 지금 기기 내용 유지';
+          };
+          refreshHolds();
           all.addEventListener('click',function(){
-            if(!current(gen)||all.disabled)return;all.disabled=true;var ticket=++readTicket;selected=null;originals=null;detail.replaceChildren();
+            if(!current(gen)||all.disabled||working||!held.length)return;working=true;refreshHolds();var ticket=++readTicket;selected=null;originals=null;detail.replaceChildren();
             function live(){return current(gen)&&ticket===readTicket;}
-            var done=0,left=0;
+            var done=0,left=0,total=held.length;
             held.reduce(function(chain,row,i){return chain.then(function(){
-              if(!live())return;message('보류 해제 중… '+(i+1)+' / '+held.length,gen);
-              return Promise.resolve(o.read(row)).then(function(value){
+              if(!live())return;message('보류 해제 중… '+(i+1)+' / '+total,gen);
+              return Promise.resolve().then(function(){if(live())return o.read(row);}).then(function(value){
                 if(!live())return;if(!exact(row,value))throw new Error('autosave_original_mismatch');
                 return Promise.resolve(o.prepareItemsReview(row,value,live)).then(function(prepared){
-                  if(!live())return;if(prepared&&prepared.resolved){done++;return;}
+                  if(!live())return;if(prepared&&prepared.resolved){resolved(row);done++;return;}
                   if(!prepared||typeof prepared.currentRaw!=='string')throw new Error('items_review_invalid');
-                  return Promise.resolve(o.resolveItemsReview(row,value,prepared,live)).then(function(result){if(!result||result.resolved!==true)throw new Error('items_review_unconfirmed');done++;});
+                  return Promise.resolve(o.resolveItemsReview(row,value,prepared,live)).then(function(result){if(!live())return;if(!result||result.resolved!==true)throw new Error('items_review_unconfirmed');resolved(row);done++;});
                 });
               }).catch(function(){left++;});
             });},Promise.resolve()).then(function(){
-              if(!live())return;all.disabled=left>0?false:true;
-              message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 잠시 뒤 다시 눌러 주세요.'):('보류 '+done+'건을 모두 해제했습니다. 이제 변경이 팀에 올라갑니다. 보관된 원문은 그대로 남아 있습니다.'),gen);
+              if(!live())return;working=false;refreshHolds();
+              message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 잠시 뒤 다시 눌러 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
               try{if(typeof o.afterItemsResolved==='function')o.afterItemsResolved(done,left);}catch(_){}
-              try{if(done&&w.PSSync&&typeof w.PSSync.syncNow==='function')w.PSSync.syncNow('items-resolved');}catch(_){}   /* 풀린 변경을 바로 올린다 */
+              if(done)syncReleased();
             });
           });
         }
-        rows.forEach(function(row){var button=node('button');button.type='button';button.setAttribute('data-psar-id',row.id);button.appendChild(node('strong',named(row)));button.appendChild(node('small',new Date(row.at).toLocaleString('ko-KR')+' · '+reason(row.reason)));button.addEventListener('click',function(){read(row,gen);});list.appendChild(button);});
+        // Put pending work before historical originals. Open the details
+        // next to the chosen entry even when hundreds of originals remain.
+        rows.sort(function(a,b){return Number(actionable(b))-Number(actionable(a));});
+        rows.forEach(function(row){
+          var button=node('button'),info=node('small',label(row));labels.set(row,info);
+          button.type='button';button.setAttribute('data-psar-id',row.id);button.appendChild(node('strong',named(row)));button.appendChild(info);
+          button.addEventListener('click',function(){
+            if(working||!current(gen))return;
+            button.after(detail);
+            read(row,gen).then(function(){
+              if(current(gen)&&selected===row)detail.scrollIntoView({block:'nearest'});
+            });
+          });list.appendChild(button);
+        });
       }).catch(function(){message('보관 목록을 읽지 못했습니다. 창을 닫고 다시 열어 주세요.',gen);});
     }
     return {open:open,close:close,destroy:function(){close();destroyed=true;}};
   }
-  return {create:create,artifact:artifact};
+  return {create:create,artifact:artifact,actionable:actionable};
 });

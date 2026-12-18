@@ -121,12 +121,16 @@ try{
   for(const r of two)assert.equal((await archives()).find(x=>x.key===r.key)?.raw,r.raw);
   // 6) 사람이 «현재 기기 사본 유지»를 고르면(보관마다 한 번) 예전처럼 풀린다 — 영수증 settle · 묶음 비움 · 저장 확인 통과 · 동기화 «저장됨»
   await page.evaluate(()=>PSAutosaveRecovery.open());const dialog=page.locator('#psAutosaveRecoveryDialog');
-  for(const r of two){
+  const bulk=dialog.locator('[data-psar-action="resolve-all-items"]');
+  for(const [i,r] of two.entries()){
+    assert.ok((await bulk.innerText()).includes((two.length-i)+'건 모두 해제'));
     await dialog.locator('[data-psar-id="'+r.doc.id+'"]').click();await dialog.locator('[data-psar-action="prepare-items"]').click();
     await dialog.locator('[data-psar-action="resolve-items"]').waitFor();await dialog.locator('[data-psar-action="resolve-items"]').click();
     await dialog.getByText('현재 기기 사본을 유지하고 이 입력의 보류를 해제했습니다. 보관된 원문은 그대로 남아 있습니다.',{exact:true}).waitFor();
     await dialog.getByRole('button',{name:'닫기',exact:true}).click();await page.evaluate(()=>PSAutosaveRecovery.open());
   }
+  assert.equal(await bulk.count(),0,'no more holds after both individual choices');
+  assert.equal(await dialog.locator('[data-psar-id]').count(),2,'both originals remain available');
   await dialog.getByRole('button',{name:'닫기',exact:true}).click();
   const resolved=await settled();proof.steps.push({step:'resolved',...resolved});save('resolved.json',resolved);
   assert.equal(resolved.failed,false);assert.equal(resolved.pending,false);assert.equal(resolved.outbox,false,'고른 뒤 영수증은 settle 되어 묶음이 빈다');assert.deepEqual(resolved.flush,{ok:true});assert.equal(resolved.row,queued.otherRaw);
