@@ -33,3 +33,46 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 for(k in D)if(!E[k])E[k]={en:D[k]};
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);})}]);})(k,0);
 })(window,{"새로":"New","수상 · 대회":"Awards · competitions"},{"프로필 {}개 · 이번 주 새로 {}":"{} profiles · {} new this week"});
+
+/* Community podcast */
+(function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
+for(k in D)(E[k]||(E[k]={})).en=D[k];
+for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
+})(window,{
+  "팟캐스트":"Podcast",
+  "프로세스 팟캐스트":"PROCESS Podcast",
+  "축구 전술과 코칭을 다루는 오디오 시리즈":"An audio series about football tactics and coaching",
+  "전체 공유":"Share series",
+  "회차 공유":"Share episode",
+  "공식 페이지 ↗":"Official page ↗",
+  "글로 읽기 ↗":"Read the article ↗",
+  "팟캐스트 공유 링크":"Podcast share link",
+  "공유 링크를 복사했어요.":"Link copied.",
+  "아래 링크를 복사해서 공유하세요.":"Copy the link below to share.",
+  "오디오를 불러오지 못했어요. 잠시 후 다시 시도하거나 공식 페이지에서 들어보세요.":"Audio couldn't load. Try again shortly or listen on the official site.",
+  "Google NotebookLM으로 제작한 AI 오디오입니다.":"AI audio produced with Google NotebookLM.",
+  "존 우든 · 부드러움보다 강한 것은 없다":"John Wooden · Nothing Is Stronger Than Gentleness",
+  "코칭과 리더십":"Coaching and leadership",
+  "23분 18초":"23m 18s",
+  "우나이 에메리 · 세비야는 결승에서 어떻게 흐름을 바꿨나":"Unai Emery · How Sevilla Turned the Final Around",
+  "경기 중 전술 조정":"In-game tactical adjustments",
+  "11분":"11m",
+  "토마스 프랑크 · 브렌트퍼드는 어떻게 팀을 키웠나":"Thomas Frank · How Brentford Built a Team",
+  "구단 운영과 선수 성장":"Club management and player development",
+  "15분 54초":"15m 54s",
+  "차비 · 바르셀로나의 두 시대":"Xavi · Two Eras at Barcelona",
+  "팀 문화와 지도 방식":"Team culture and coaching methods",
+  "15분 21초":"15m 21s",
+  "엔초 마레스카 · 풀백은 왜 중앙으로 들어갈까":"Enzo Maresca · Why Fullbacks Move Inside",
+  "인버티드 풀백":"Inverted fullbacks",
+  "13분 18초":"13m 18s",
+  "티아고 알칸타라 · 세 감독, 세 가지 미드필더 역할":"Thiago Alcântara · Three Coaches, Three Midfield Roles",
+  "미드필더의 역할":"Midfield roles",
+  "16분 12초":"16m 12s",
+  "파브레가스의 빌드업, 압박을 끌어들여 전진하는 법":"Fàbregas on Building Up by Inviting Pressure",
+  "빌드업":"Build-up",
+  "21분 35초":"21m 35s"
+},{
+  "{}화 · {} · {}":"Episode {} · {} · {}",
+  "{} {}화 · {}":"{} episode {} · {}"
+});

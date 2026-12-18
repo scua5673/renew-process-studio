@@ -62,7 +62,7 @@ try{
     up:!!document.querySelector('.pp-strip [data-pp-up]'),fab:getComputedStyle(document.getElementById('upBtn')).display,xss:window.__xss,
     tops:[...new Set([...document.querySelectorAll('#prSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)))].length,
     clip:[...document.querySelectorAll('#prSeg button')].filter(b=>(g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())>b.clientWidth+1).map(b=>b.textContent)}));
-  assert.deepEqual(s.tabs,['coach','proc','training','elmiha','manager','files','profiles']);
+  assert.deepEqual(s.tabs,['coach','proc','podcast','training','elmiha','manager','files','profiles']);
   assert.deepEqual(await names(),['가1<img src=x onerror="window.__xss=1">','가상 코치2','가상 선수3']);
   assert.deepEqual([s.pressed,s.sub,s.ph,s.count,s.imgs,s.up,s.fab,s.xss],['true','팀을 찾는 선수 · 자리를 찾는 코치','이름·포지션·소속 검색','프로필 3개 · 이번 주 새로 1',0,true,'none',undefined]);
   /* 3.440 «새로»(올린 지 7일) · 경력 한 줄 — 목록 요청은 body 를 통째로 받지 않고 경력 · 자격 별칭만 */
@@ -70,12 +70,12 @@ try{
   assert.deepEqual(nk.nw,['가1<img src=x onerror="window.__xss=1">']);assert.equal(nk.car.length,1);assert.match(nk.car[0],/^지도 경력 \d+년( \d+개월)? · 팀 2곳 · AFC B$/);assert.equal(nk.b,3,'경력 글은 글자로만');
   assert.ok(selects.some(x=>/jc:body->coachJobs/.test(x)&&!/(^|,)body(,|$)/.test(x)),'목록은 별칭만 '+selects.join(' | '));
   assert.match(s.strip,/프로필을 만들고 커뮤니티에 올려 보세요/);
-  assert.equal(s.tops,1,'칸 일곱 — 한 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');
+  assert.equal(s.tops,size==='phonec'?2:1,'넓은 화면 한 줄 · 휴대폰 두 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');
   await fits('목록');await shot('list');
   if(size==='phonec'){await page.setViewportSize({width:320,height:700});await page.waitForTimeout(250);
     const n=await c.evaluate(()=>({tops:[...new Set([...document.querySelectorAll('#prSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)))].length,vw:innerWidth,docW:document.documentElement.scrollWidth,
       clip:[...document.querySelectorAll('#prSeg button')].filter(b=>(g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())>b.clientWidth+1).map(b=>b.textContent)}));
-    assert.deepEqual([n.tops,n.clip],[1,[]],'320 폭도 한 줄 · 잘림 없음');assert.ok(n.docW<=n.vw+1,'320 폭 넘침 없음 '+n.docW);
+    assert.deepEqual([n.tops,n.clip],[2,[]],'320 폭 두 줄 · 잘림 없음');assert.ok(n.docW<=n.vw+1,'320 폭 넘침 없음 '+n.docW);
     await page.setViewportSize({width:375,height:812});await page.waitForTimeout(250);}
 
   // 2) 거르기: 종류 · 지역 · 출생 연도 · 찾기

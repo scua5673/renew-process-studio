@@ -36,7 +36,7 @@
 <script src="storage-keys.js"></script>
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
-<script src="autosave-status.js?v=3.456"></script>
+<script src="autosave-status.js?v=3.457"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -534,7 +534,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.456';</script>
+<script>window.PS_BUILD='3.457';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -2035,7 +2035,7 @@ window.psFailAlert=function(lead,e,stage){
     <iframe id="fIdp" title="IDP" style="display:none"></iframe>
     <iframe id="fNote" title="개인 노트" style="display:none"></iframe>
     <iframe id="fScouting" title="스카우팅" style="display:none"></iframe>
-<iframe id="fComm" title="커뮤니티" style="display:none"></iframe>
+<iframe id="fComm" title="커뮤니티" allow="web-share" style="display:none"></iframe>
     <iframe id="fAnalysis" title="팀 · 선수 등록" style="display:none" allowfullscreen allow="fullscreen"></iframe>
     <iframe id="fPlaybook" title="플레이북" style="display:none"></iframe><iframe id="fProfile" title="프로필" style="display:none"></iframe><!-- 2.576 -->
     <!-- 옛 코치 교재 프레임은 구버전 복귀 호환을 위해 남기되 더는 메뉴에서 열지 않는다.
@@ -2178,6 +2178,8 @@ window.psFailAlert=function(lead,e,stage){
        저장한다. 백업 코드에 폐쇄를 노출해 두 IIFE가 다른 전역 변수를
        복제해 관리하지 않게 한다. */
     window.__psTeamSection=function(){return currentTeamKey||'';};
+    var podcastEntry=new URLSearchParams(location.search).get('podcast')||'';
+    if(!/^(all|[1-9]\d{0,3})$/.test(podcastEntry))podcastEntry='';
     var bootFinished=false;
     window.__psBoardBootReady=false;window.__psShellBootReady=false;
     function finishBoot(force){
@@ -2324,7 +2326,7 @@ window.psFailAlert=function(lead,e,stage){
         note:[fNote,'note.html?v='+PS_BUILD],
         memo:[fNote,'note.html?v='+PS_BUILD],
         scouting:[fScouting,'scouting.html?v='+PS_BUILD],
-        community:[fComm,'community.html?v='+PS_BUILD]
+        community:[fComm,'community.html?v='+PS_BUILD+(podcastEntry?'&podcast='+podcastEntry:'')]
         ,analysis:[fAnalysis,'analysis.html?v='+PS_BUILD]
         ,playbook:[fPlaybook,'playbook.html?v='+PS_BUILD],profile:[fProfile,'profile.html?v='+PS_BUILD]   /* 2.576 — 플레이북(읽기 전용) */
         ,learning:[fLearning,'learning.html?v='+PS_BUILD]   /* 2.219 — 학습은 독립 앱(learning.html). IDP 안의 옛 학습 층은 그대로 두되 셸에서는 더 안 연다 */
@@ -3105,7 +3107,8 @@ window.psFailAlert=function(lead,e,stage){
        랜딩의 "내 IDP 시작하기" 딥링크(?mode=player)만 그 방문에 한해 IDP로 이동. */
     (function(){ try{
       var q=null; try{ q=new URLSearchParams(location.search).get('mode'); }catch(_){}
-      if(q==='player'){ showApp('idp'); }
+      if(podcastEntry){ showApp('community'); }
+      else if(q==='player'){ showApp('idp'); }
       else if(psPhoneStart())return;
       else pingApp('board');   /* 시작 화면(작전판)은 showApp을 거치지 않으므로 여기서 방문 핑 */
     }catch(_){} })();
@@ -7948,18 +7951,18 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="sync-sched-blob.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.456"></script>
-<script src="autosave-merge.js?v=3.456"></script>
-<script src="autosave-runtime.js?v=3.456"></script>
-<script src="autosave-recovery.js?v=3.456"></script>
+<script src="autosave-journal.js?v=3.457"></script>
+<script src="autosave-merge.js?v=3.457"></script>
+<script src="autosave-runtime.js?v=3.457"></script>
+<script src="autosave-recovery.js?v=3.457"></script>
 <script src="roster-outbox.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.456"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.457"></script>
 <script src="team-files.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.456">
+<link rel="stylesheet" href="support.css?v=3.457">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">
 <script src="support-image.js?v=20261023"></script>
@@ -8199,7 +8202,8 @@ if(window.PSReleaseNotes)PSReleaseNotes.mount({window:window,host:document.getEl
     if(player&&!only){
       only=true;
       var b=document.querySelector('#appSeg button[data-app="idp"]');
-      if(b) b.click();
+      var listeningLink=window.location&&new URLSearchParams(window.location.search).has('podcast')&&document.body.dataset.psApp==='community';
+      if(b&&!listeningLink) b.click();
     }else if(!player){ only=false; }
     return player;
   }

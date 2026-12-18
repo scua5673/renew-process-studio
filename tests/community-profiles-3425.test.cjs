@@ -76,7 +76,7 @@ test('내 프로필 띠 · 올리기 창',()=>{
 test('배선: 일곱째 칸 · 연락처 칸은 읽지 않는다 · 서버 권한 · 관리자 신고함',()=>{
   const comm=read('studio/community.html'),mod=read('studio/community-profiles.js'),sql=read('migrations/20261210_comm_profiles.sql'),sw=read('sw.js');
   assert.match(comm,/id="prTabFiles"[^>]*>자료실<\/button><button type="button" id="prTabProfiles" data-pr-tab="profiles" aria-pressed="false">프로필<\/button><\/div>/);
-  assert.match(comm,/if\(tabF==='profiles'\)\{profilesRender\(\);return;\}/);assert.match(comm,/t==='files'\|\|t==='profiles'\)\?t:'proc'/,'기억한 칸으로 연다');
+  assert.match(comm,/if\(tabF==='profiles'\)\{profilesRender\(\);return;\}/);assert.match(comm,/t==='files'\|\|t==='profiles'\|\|t==='podcast'\)\?t:'proc'/,'기억한 칸으로 연다');
   assert.match(sw,/'\/studio\/community-profiles\.js'/);
   assert.doesNotMatch(mod,/select=[^'"]*contact(?!_)|LIST_COLS='[^']*\bcontact,/,'목록 · 한 장 요청에 contact 칸 없음');
   assert.match(mod,/rpc\/ps_comm_profile_contact/);assert.match(mod,/pub_id:'pf:'\+id/);assert.doesNotMatch(mod,/secret|service_role/i);
