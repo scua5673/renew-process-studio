@@ -38,6 +38,12 @@
     const list = doc.querySelector('.comm-shell');
     const search = doc.getElementById('commSearch');
     const share = doc.getElementById('upBtn');
+    const header = doc.getElementById('commHeader');
+    const fitScrollPadding = () => {
+      doc.documentElement.style.setProperty('--comm-scroll-padding', `${header.offsetHeight}px`);
+    };
+    fitScrollPadding();
+    if (doc.defaultView.ResizeObserver) new doc.defaultView.ResizeObserver(fitScrollPadding).observe(header);
 
     overview.innerHTML = `
       <div class="comm-join">

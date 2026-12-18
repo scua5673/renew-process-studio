@@ -100,6 +100,11 @@ try {
   assert.ok(await reader.locator('.podcast-read-body p').count() > 6, 'the full episode article is in the app');
   assert.equal(await reader.getByRole('link', { name: '공식 글 보기 ↗' }).getAttribute('href'),
     'https://processfootball.com/podcast/john-wooden-coaching/');
+  await frame.evaluate(() => window.scrollTo(0, 320));
+  await frame.waitForFunction(() => window.scrollY > 100);
+  assert.ok(Math.abs(await community.locator('#commHeader').evaluate(header => header.getBoundingClientRect().top)) < 1,
+    'the community header stays pinned in episode articles');
+  await frame.evaluate(() => window.scrollTo(0, 0));
   assert.equal(await activeAudio.evaluate(audio => audio.paused), false);
   await mini.waitFor();
   const progress = mini.getByRole('progressbar', { name: '팟캐스트 재생 진행률' });
