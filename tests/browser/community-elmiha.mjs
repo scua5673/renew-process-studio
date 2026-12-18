@@ -35,7 +35,7 @@ try{
   await page.waitForTimeout(400);
   c=await (await page.waitForSelector('#fComm')).contentFrame();
   await c.waitForSelector('#prSeg');
-  await c.click('#prTabField');await c.selectOption('#commFieldSource','coach');   // 3.019 — 처음 여는 칸은 «프로세스»(community-process 가 본다). 이 시험은 코치 자료에서 시작한다
+  await c.click('#prTabField');
   await c.waitForSelector('#grid .card');
   const until=async(fn,what)=>{ for(let i=0;i<100;i++){ if(await fn())return; await page.waitForTimeout(100); } throw new Error('기다림 초과: '+what); };
   const state=()=>c.evaluate(()=>({elm:document.body.classList.contains('pr-elm'),pressed:[...document.querySelectorAll('#prSeg button')].map(b=>b.getAttribute('aria-pressed')),label:[...document.querySelectorAll('#prSeg button')].map(b=>b.textContent),
@@ -49,7 +49,7 @@ try{
   await until(()=>asked.length>=1,'엘미하 칸 미리 받기');
   let s=await state();
   assert.deepEqual([s.elm,s.pressed,s.label[0],s.label[2],s.hero,s.titles],[false,['true','false','false','false','false'],'현장 자료','전술노트',false,['가상 코치 글']]);   // 프로세스 칸의 개수는 앱에 실린 사본 몫
-  assert.equal(await c.locator('#commFieldSource').inputValue(),'coach');
+  assert.equal(await c.locator('#prTabMember').getAttribute('aria-pressed'),'true');
   assert.ok(coachAsked.length>0,'코치 자료를 서버에서 받았다');
   assert.ok(coachAsked.every(o=>o==='neq.'+ELM),'코치 목록 요청에서 계정을 제외한다');
   await page.screenshot({path:path.join(SHOTS,`community-separated-${engine}-${size}-coach.png`)});
@@ -57,7 +57,7 @@ try{
   const requested=coachAsked.length;
   await c.evaluate(rows=>sessionStorage.setItem('ps_comm_feed_cache_v1',JSON.stringify({at:Date.now(),sort:'new',posts:rows})),[POST,COACH]);
   await c.click('#prTabRead');await c.click('#prTabProc');
-  await c.click('#prTabField');await c.selectOption('#commFieldSource','coach');
+  await c.click('#prTabField');
   await until(async()=>(await state()).titles.join()==='가상 코치 글','옛 캐시에서도 전술노트 제외');
   assert.equal(coachAsked.length,requested,'캐시 경로를 확인한다');
   s=await state();
@@ -131,7 +131,7 @@ try{
   assert.deepEqual(writes,['POST rpc/ps_comm_view','POST rpc/ps_comm_copied'],'열 때 조회 한 번 · 담을 때 담김 한 번 — 글은 쓰지 않는다');
 
   // 5) 코치 자료로 돌아가면 지금 화면 그대로
-  await c.click('#prTabField');await c.selectOption('#commFieldSource','coach');
+  await c.click('#prTabField');
   s=await state();
   assert.deepEqual([s.elm,s.pressed,s.hero,s.titles,s.pickers],[false,['true','false','false','false','false'],false,['가상 코치 글'],[true]]);
   assert.notEqual(s.fab,'none');

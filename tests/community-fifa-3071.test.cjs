@@ -79,9 +79,9 @@ test('chips show «전체» plus every topic that has trainings, and picking one
   chips[0].onclick(); assert.equal(picked,'all');
 });
 
-test('the community page wires a fourth «FIFA» tab that reads the module and never calls the server',()=>{
+test('the community page gives FIFA a direct field-resources button that reads the local catalog',()=>{
   assert.match(comm,/<script src="community-fifa\.js"><\/script>/);
-  assert.match(comm,/<select id="commFieldSource" aria-label="자료 출처">[\s\S]*<option value="fifa">FIFA<\/option>/);
+  assert.match(comm,/<nav id="commFieldSource" aria-label="자료 출처">[^]*?data-pr-tab="fifa"[^>]*>FIFA 훈련<\/button>/);
   assert.match(comm,/<link rel="stylesheet" href="community-fifa\.css">/);
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaRender\(\);return;\}/,'render');
   assert.match(comm,/if\(tabF==='fifa'\)\{fifaChips\(\);return;\}/,'주제 칩');

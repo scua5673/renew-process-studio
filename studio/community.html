@@ -371,21 +371,20 @@
       <button type="button" id="prTabFiles" data-pr-tab="files" aria-pressed="false">자료실</button>
       <button type="button" id="prTabJoin" data-pr-tab="join" aria-pressed="false">참여</button>
     </nav>
-    <span class="sub" id="prSub">작전판·훈련·경기 분석 탐색</span>
-  </div>
-  <div id="prSrc" class="comm-section-tools" data-pr-group="field">
-    <div id="commFieldKinds" class="comm-kind" role="group" aria-label="현장 자료 유형">
-      <button type="button" class="on" data-type-nav="all" aria-pressed="true">전체</button>
-      <button type="button" data-type-nav="training" aria-pressed="false">훈련</button>
-      <button type="button" data-type-nav="board" aria-pressed="false">작전판</button>
-      <button type="button" data-type-nav="match" aria-pressed="false">경기 분석</button>
+    <div id="prSrc" class="comm-section-tools" data-pr-group="field">
+      <nav id="commFieldSource" aria-label="자료 출처">
+        <button type="button" id="prTabMember" data-pr-tab="field" aria-pressed="true">회원 자료</button>
+        <button type="button" id="prTabTraining" data-pr-tab="training" aria-pressed="false">프로세스 훈련</button>
+        <button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA 훈련</button>
+      </nav>
+      <div id="commFieldKinds" class="comm-kind" role="group" aria-label="현장 자료 유형">
+        <button type="button" class="on" data-type-nav="all" aria-pressed="true">전체</button>
+        <button type="button" data-type-nav="training" aria-pressed="false">회원 훈련</button>
+        <button type="button" data-type-nav="board" aria-pressed="false">작전판</button>
+        <button type="button" data-type-nav="match" aria-pressed="false">경기 분석</button>
+      </div>
     </div>
-    <select id="commFieldSource" aria-label="자료 출처">
-      <option value="field">출처 전체</option>
-      <option value="coach">코치 공유</option>
-      <option value="training">프로세스</option>
-      <option value="fifa">FIFA</option>
-    </select>
+    <span class="sub" id="prSub">작전판·훈련·경기 분석 탐색</span>
   </div>
   <section id="commOverview" hidden></section>
   <nav class="comm-section-nav" data-pr-group="read" aria-label="읽고 듣기 모아보기" hidden>
@@ -447,10 +446,6 @@
         <a class="el-yt" id="elYt" href="https://www.youtube.com/@ELMIHA_TacticalNote" target="_blank" rel="noopener noreferrer" aria-label="엘미하의 전술노트 유튜브 채널 — 새 탭에서 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>유튜브 채널</a>
       </div>
       <details class="cl-topics" id="commTopics" open><summary>주제·대상 필터</summary><div class="tx-bar" id="txBar" hidden></div></details>
-      <div id="commFieldPicks" class="comm-field-picks" hidden>
-        <button type="button" data-feature="training"><span><b>세 번째 사람으로 압박을 넘긴다</b><small>프로세스 · 훈련 · 빌드업</small></span><strong>작전판 보기</strong></button>
-        <a target="_blank" rel="noopener noreferrer"><span><b>압박 속에서 패스하기</b><small>FIFA · 훈련</small></span><strong>원문 보기 ↗</strong></a>
-      </div>
       <div class="comm-count" id="commCount"></div>
       <div class="grid" id="grid"></div>
     </main>
@@ -786,16 +781,13 @@ function render(){ cmStage('cmR'+String(tabF||'').slice(0,4));
   if(tabF==='fifa'){fifaRender();return;}
   var elmTab=(tabF==='elmiha');   /* 3.018 — 엘미하 칸은 코치 자료와 같은 카드·고르개·미리보기·뷰어를 쓴다. 목록만 엘미하 계정의 글 */
   var grid=$('grid');grid.innerHTML='';
-  var tax=TX&&TX.state();
-  var allTraining=!catSel.length&&!ageF&&!plF&&(!tax||(!tax.topic&&!tax.sub&&!tax.age&&tax.any));
-  var picks=sections.renderPicks(tabF,searchF,allTraining&&(typeF==='all'||typeF==='training'),fieldFifa);
   if(elmTab){ elmOwnerMark(); if(!elm.ready||!elm.list.length){elmWait(grid);renderPreview(null);return;} }
   else if(tableMissing){
     grid.innerHTML='<div class="empty"><b>커뮤니티 준비 중이에요</b>곧 코치들의 훈련이 여기 모입니다.</div>';renderPreview(null);return;
   }
   if(!elmTab&&!posts.length){
-    if(!picks)grid.innerHTML='<div class="empty"><b>아직 올라온 훈련이 없어요</b>첫 번째로 훈련을 공유해 보세요</div>';
-    $('commCount').textContent=picks?'자료 '+picks+'개':'';
+    grid.innerHTML='<div class="empty"><b>아직 올라온 훈련이 없어요</b>첫 번째로 훈련을 공유해 보세요</div>';
+    $('commCount').textContent='';
     renderPreview(null);return;
   }
   var list=(elmTab?elmSort(elm.list,sort):posts).filter(function(p){
@@ -817,9 +809,9 @@ function render(){ cmStage('cmR'+String(tabF||'').slice(0,4));
     return true;
   });
   txDraw(elmTab?null:posts.map(txC));
-  var cc=$('commCount');if(cc)cc.textContent=(elmTab?'전술노트 ':'자료 ')+(list.length+picks)+'개';
+  var cc=$('commCount');if(cc)cc.textContent=(elmTab?'전술노트 ':'자료 ')+list.length+'개';
   if(!list.length){
-    if(!picks)grid.innerHTML='<div class="empty"><b>조건에 맞는 자료가 없어요</b>검색어나 탐색 조건을 바꿔보세요.</div>';renderPreview(null);return;
+    grid.innerHTML='<div class="empty"><b>조건에 맞는 자료가 없어요</b>검색어나 탐색 조건을 바꿔보세요.</div>';renderPreview(null);return;
   }
   var me=sess();
   list.forEach(function(p){
@@ -2143,7 +2135,6 @@ function procSave(p){
   try{ location.href='app.html'+hash; }catch(_){}
 }
 var podcastTab=PSCommunityPodcast.create($('commPodcast'));
-var fieldFifa=PSCommFifa.list().find(function(entry){return entry.url===PSCommFifa.BASE+PSCommunitySections.fifaPath;});
 var sections=PSCommunitySections.mount({document:document,navigate:procSetTab,feature:openCommunityFeature});
 function openCommunityFeature(action,button){
   if(action==='manager'||action==='profiles'){procSetTab(action);return;}
