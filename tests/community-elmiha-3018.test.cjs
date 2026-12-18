@@ -45,13 +45,13 @@ test('sorting by views, likes or saves keeps the newest first among equals; the 
 });
 
 test('the head has the elmiha tab (3.071 — FIFA comes after it) and the elmiha tab carries the YouTube channel link',()=>{
-  assert.match(comm,/<button type="button" id="prTabElm" data-pr-tab="elmiha" aria-pressed="false">전술노트<span id="prElmN"><\/span><\/button><button type="button" id="prTabManager"/);
+  assert.match(comm,/<button type="button" id="prTabElm" data-pr-tab="elmiha" aria-pressed="false">전술노트<\/button>/);
   const hero=cut(comm,'<div class="el-hero" id="elHero" hidden>','<div class="comm-count" id="commCount">');
   assert.match(hero,/<b>엘미하의 전술노트<\/b>/);
   assert.match(hero,/<a class="el-yt" id="elYt" href="https:\/\/www\.youtube\.com\/@ELMIHA_TacticalNote" target="_blank" rel="noopener noreferrer"/,'새 창 · 이 앱의 창을 넘기지 않는다');
-  assert.match(comm,/\[\['prTabCoach','coach'\],\['prTabProc','proc'\],\['prTabTraining','training'\],\['prSrcProc','training'\],\['prTabElm','elmiha'\],\['prTabFifa','fifa'\],\['prTabManager','manager'\],\['prTabFiles','files'\],\['prTabProfiles','profiles'\]\]/);
+  assert.equal(require('../studio/community-sections.js').group('elmiha'),'elmiha');
   assert.match(comm,/var hero=\$\('elHero'\); if\(hero\)hero\.hidden=\(t!=='elmiha'\);/);
-  assert.match(comm,/html body \.top \.pr-seg:not\(#_\):not\(#__\)\{order:9;flex:1 0 100%;display:flex;overflow-x:auto;white-space:nowrap\}/,'폰에서는 칸 넷(3.071 — FIFA)이 한 줄');
+  assert.match(fs.readFileSync(path.join(__dirname,'../studio/community-library.css'),'utf8'),/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
 });
 
 test('opening, playing and putting in the vault go the coach-post way — the viewer finds an elmiha post even outside the coach feed',()=>{
@@ -61,8 +61,8 @@ test('opening, playing and putting in the vault go the coach-post way — the vi
   assert.equal(/method:'(POST|PATCH|DELETE)'/.test(body),false,'엘미하 칸은 읽기만 한다(올리기 · 고치기 · 지우기는 코치 자료의 길)');
   assert.match(comm,/if\(force\)\{try\{sessionStorage\.removeItem\(FEED_CK\)\}catch\(_\)\{\}\n    elmStale\(\);\}/,'올린 · 고친 · 지운 뒤 엘미하 칸도 새로 받는다');
   assert.match(comm,/if\(seq!==elmSeq\)return;   \/\* 그사이 새로 받기 시작했다/,'늦게 온 옛 답은 버린다');
-  assert.match(comm,/if\(tabF==='coach'\)grid\.innerHTML='<div class="empty loading"><b>커뮤니티를 불러오는 중…/,'코치 자료를 받는 동안 엘미하 칸을 덮지 않는다');
-  assert.match(comm,/if\(tabF!=='coach'\)return;   \/\* 2\.999/);
+  assert.match(comm,/if\(isCoachFeed\(\)\)grid\.innerHTML='<div class="empty loading"><b>커뮤니티를 불러오는 중…/,'코치 자료를 받는 동안 엘미하 칸을 덮지 않는다');
+  assert.match(comm,/if\(!isCoachFeed\(\)\)return;/);
 });
 
 test('upload stays where it means something — on the elmiha tab only for the elmiha account',()=>{

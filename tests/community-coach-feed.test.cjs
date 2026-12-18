@@ -26,7 +26,8 @@ async function load({sort='new',cache=false,fallback=false}={}){
       return {ok:true,status:200,json:async()=>ctx.rows};
     }
   });
-  vm.runInContext(readers+feed,ctx);
+  const scope=src.split('\n').find(line=>line.startsWith('function isCoachFeed()'));
+  vm.runInContext(scope+readers+feed,ctx);
   ctx.rows=[{id:'elm',owner:ctx.ELM_UID,owner_name:'바뀐 이름'},
     {id:'coach',owner:'another-account',owner_name:'엘미하'},
     {id:training.catalog.posts[0].id,owner:training.catalog.owner,owner_name:'프로세스'}];
@@ -57,6 +58,6 @@ test('the compatibility retry keeps the same account exclusion',async()=>{
   const {ctx,requests}=await load({sort:'likes',fallback:true});
   assert.equal(requests.length,2);
   for(const req of requests)assert.equal(req.searchParams.get('owner'),'neq.'+ctx.ELM_UID);
-  assert.equal(requests[1].searchParams.get('select'),'id,owner');
+  assert.equal(requests[1].searchParams.get('select'),'id,owner,item_type:item->>type');
   assert.deepEqual(plain(ctx.posts),[ctx.rows[1]]);
 });

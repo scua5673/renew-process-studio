@@ -9,7 +9,8 @@ try{
  for(const mode of process.env.PS_COMM_DETAIL_MODE?modes.filter(m=>m.size===process.env.PS_COMM_DETAIL_MODE):modes){
   const {page,context,logs}=await openApp(fx,mode.size,{browsers,dark:mode.dark});await page.setViewportSize({width:mode.width,height:mode.height});
   await page.evaluate(()=>window.__psShowApp('community'));
-  const c=await(await page.waitForSelector('#fComm',{state:'attached'})).contentFrame();await c.waitForSelector('.pl-row');
+  const c=await(await page.waitForSelector('#fComm',{state:'attached'})).contentFrame();
+  await c.click('#prTabRead');await c.click('#prTabProc');await c.waitForSelector('.pl-row');
   await page.screenshot({path:path.join(out,mode.size+'-'+mode.width+'-library.png')});
   // This viewer test needs a training-bearing letter, independent of the catalog order.
   await c.locator('[data-letter="46"]').click();
@@ -29,7 +30,9 @@ try{
   assert.equal(await c.locator('#cd-tab-description').getAttribute('aria-selected'),'true','new training starts at description');
   await c.locator('#cdCopy').click();const b=await(await page.waitForSelector('#fBoard',{state:'attached'})).contentFrame();await b.waitForSelector('#lpOv');await b.locator('#lpCancel').click();
   await page.evaluate(()=>window.__psShowApp('community'));await card.click();await c.waitForSelector('#cvMask.on');
-  await c.locator('#cvClose').click();assert.equal(await c.locator('#cvMask').getAttribute('aria-hidden'),'true');assert.equal(await c.locator('#wrap').getAttribute('inert'),null,'library controls restored');
+  await c.frameLocator('#cvFrame').locator('body.comm-viewing').waitFor();
+  await c.locator('#cvClose').click();await c.locator('#cvMask[aria-hidden="true"]').waitFor({state:'attached'});
+  assert.equal(await c.locator('#wrap').getAttribute('inert'),null,'library controls restored');
   const errors=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));assert.deepEqual(errors,[],'no runtime errors');report.push({...mode,geometry,player});await context.close();
  }
  fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:true,modes:report.map(r=>r.size+' '+r.width)}));

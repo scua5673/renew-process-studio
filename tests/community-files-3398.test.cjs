@@ -30,7 +30,7 @@ test('목록 · 글은 값을 글자로만 넣는다',()=>{
     intro:['<script>x</script>'],parts:['<u>p</u>'],howto:['<a>h</a>'],shots:[['files/s.jpg','<c>'],['https://example.invalid/s.jpg','바깥']],cover:'javascript:x'};
   const list=F.listHTML([evil],'',Date.parse('2026-12-04T00:00:00+09:00')),post=F.postHTML(evil);
   for(const h of [list,post]){assert.ok(!/<img src=x|<script>|<b>k|<u>p|<a>h|<s>|<c>/.test(h));assert.ok(!h.includes('example.invalid')&&!h.includes('javascript:'));}
-  assert.ok(list.includes('data-file-open="e&quot;x"')&&list.includes('NEW')&&list.includes('PPT · 2KB')&&list.includes('2026.12.03'));
+  assert.ok(list.includes('data-file-open="e&quot;x"')&&list.includes('NEW')&&list.includes('PPT · 3장 · 2KB')&&list.includes('미리보기'));
   assert.ok(post.includes('download="a&quot;b.pptx"')&&post.includes('PPT · 3장 · 2KB'));
   assert.equal((post.match(/class="pf-down"/g)||[]).length,2,'내려받기는 위 · 아래 둘');
   assert.equal((post.match(/<figure>/g)||[]).length,1,'바깥 주소 그림은 그리지 않는다');
@@ -64,7 +64,7 @@ test('배선 — 칸 · 스크립트 · sw · 배포 묶음',async()=>{
   assert.ok(html.includes("if(tabF==='files'){filesRender();return;}")&&html.includes("else if(t==='files')filesRender();")&&html.includes("if(t!=='files'&&filesTab)filesTab.leave();"));
   assert.ok(read('sw.js').includes("'/studio/community-files.js'"));
   assert.ok(!read('sw.js').includes('.pptx'),'큰 파일은 미리 받지 않는다');
-  assert.ok(/#prSeg\{\s*display:flex;order:2/.test(read('studio/community-library.css')),'칸 줄은 flex — 이름 사이 간격이 고르다(3.399)');
+  assert.ok(/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/.test(read('studio/community-library.css')),'5개 탭의 폭이 같다');
   const {isRuntimeFile}=await import('../scripts/package-site.mjs');
   for(const f of F.LIST)assert.equal(isRuntimeFile('studio/'+f.file),true);
   const src=read('studio/community-files.js');

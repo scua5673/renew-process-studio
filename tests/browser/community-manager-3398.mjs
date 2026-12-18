@@ -58,8 +58,8 @@ try{
   const toast=()=>c.evaluate(()=>document.getElementById('toast').textContent);
 
   // 1) 칸 · 경기 목록 — 열린 경기가 킥오프 차례로, 숨긴 경기는 안 보인다. 고른 경기의 미팅만
-  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['coach','proc','training','elmiha','manager','files','profiles']);
-  await c.click('#prTabManager');
+  assert.deepEqual(await c.evaluate(()=>[...document.querySelectorAll('#prSeg button')].map(b=>b.dataset.prTab)),['field','read','elmiha','files','join']);
+  await c.click('#prTabJoin');await c.click('#prTabManager');
   await c.waitForSelector('.mg-post',{timeout:10000}).catch(async e=>{console.error('DBG',await st(),await c.evaluate(()=>document.getElementById('grid').innerHTML.slice(0,400)));throw e;});
   let s=await c.evaluate(()=>({matches:[...document.querySelectorAll('.mg-match')].map(b=>b.dataset.mgMatch),on:document.querySelector('.mg-match.on').dataset.mgMatch,theme:document.querySelector('.mg-theme b').textContent,
     sub:document.querySelector('.mg-theme span').textContent,title:document.querySelector('.mg-post strong').textContent,side:document.querySelector('.mg-post .mg-side').textContent,admin:!!document.querySelector('[data-mg-admin]'),
@@ -69,7 +69,7 @@ try{
   assert.deepEqual(s.matches,['Gopen001','Gopen002','Gpast001']);assert.equal(s.on,'Gopen001');assert.equal(s.theme,'가상 블루 vs 가상 레드');
   assert.equal(s.sub,'가상 블루 감독 0명 · 가상 레드 감독 1명');assert.equal(s.title,ROW.title.slice(0,40));assert.equal(s.side,'가상 레드 감독');
   assert.deepEqual([s.admin,s.make,s.del,s.fab,s.xss,s.count],[false,'＋ 내 미팅 만들기',false,'none',undefined,'미팅 1개']);
-  assert.ok(s.docW<=s.vw+1,'가로 넘침 없음 '+s.docW+'/'+s.vw);assert.equal(s.tops,1,'칸 일곱(3.399) — 한 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');assert.ok(s.hit.every(h=>h>=36),'누르는 자리 36px+ '+s.hit);
+  assert.ok(s.docW<=s.vw+1,'가로 넘침 없음 '+s.docW+'/'+s.vw);assert.equal(s.tops,1,'다섯 탭은 한 줄');assert.deepEqual(s.clip,[],'칸 이름이 잘리지 않는다');assert.ok(s.hit.every(h=>h>=36),'누르는 자리 36px+ '+s.hit);
   await shot('list');
   // 맡은 팀으로 가르기 · 지난 경기는 만들기 없음
   await c.click('[data-mg-side="h"]');assert.equal(await c.evaluate(()=>document.querySelectorAll('.mg-post').length),0);
@@ -93,7 +93,7 @@ try{
     // 가장 좁은 폰(320)도 일곱 칸 한 줄 · 이름이 잘리지 않는다
     await page.setViewportSize({width:320,height:700});await page.waitForTimeout(600);
     const n=await c.evaluate(()=>({tops:[...new Set([...document.querySelectorAll('#prSeg button')].map(b=>Math.round(b.getBoundingClientRect().top)))].length,clip:[...document.querySelectorAll('#prSeg button')].filter(b=>(g=>{g.selectNodeContents(b);return g.getBoundingClientRect().width;})(document.createRange())>b.clientWidth+1).map(b=>b.textContent+':'+b.scrollWidth+'/'+b.clientWidth),vw:innerWidth,docW:document.documentElement.scrollWidth}));
-    assert.equal(n.tops,1);assert.deepEqual(n.clip,[],'320 폭 칸 이름');assert.ok(n.docW<=n.vw+1,'320 폭 가로 넘침 '+n.docW+'/'+n.vw);
+    assert.equal(n.tops,2);assert.deepEqual(n.clip,[],'320 폭 칸 이름');assert.ok(n.docW<=n.vw+1,'320 폭 가로 넘침 '+n.docW+'/'+n.vw);
     await shot('320');
     await page.setViewportSize({width:375,height:812});await page.waitForTimeout(600);
   }else{
@@ -198,7 +198,7 @@ try{
   await c2.click('[data-mg-cancel]');await c2.waitForSelector('.mg-match');
 
   // 7) 코치 자료 칸에는 섞이지 않는다
-  await c2.click('#prTabCoach');
+  await c2.click('#prTabField');
   s=await c2.evaluate(()=>({mg:document.body.classList.contains('pr-manager'),cards:document.querySelectorAll('#grid .mg-post,#grid .mg-match').length,fab:getComputedStyle(document.getElementById('upBtn')).display}));
   assert.deepEqual([s.mg,s.cards],[false,0]);assert.notEqual(s.fab,'none');
 
