@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {startFixture,openApp,WT,OUT,SIZES} from '../fixtures/team-app.mjs';
+import {startFixture,openApp,A,COACH,WT,OUT,SIZES} from '../fixtures/team-app.mjs';
 
 // 3.444 — 선수 입력 보류가 «받는 쪽»까지 통째로 막던 것(제보 babc20db: 한 코치 맥의 보류 1건 때문에 다른 코치가 바꾼 선수 번호가 열하루 동안 그 기기에 안 보였다).
 // 보관된 행은 items-stale-held 와 같은 방법으로 만든다(실제 PSItems · IDB CAS · 기기 묶음). 그 뒤 서버에서 «다른 코치»가 다른 선수(vp02)의 번호를,
@@ -10,7 +10,12 @@ import {startFixture,openApp,WT,OUT,SIZES} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium';
 SIZES.itemsReceive={...SIZES.desktop,engine};
 const KEY='sq:vp01',OTHER='sq:vp02';
-const fx=await startFixture(),browsers={};
+const fx=await startFixture({secondCoach:true,members:[
+  {user_id:A,name:'가상 임원',email:'a@example.invalid',role:'owner'},
+  {user_id:COACH,name:'가상 코치',email:'coach@example.invalid',role:'member'}
+]}),browsers={};
+const permissions=fx.db.get(WT+'|cs_perms_v1'),perms=JSON.parse(permissions.v);
+perms.members[COACH]={role:'staff'};permissions.v=JSON.stringify(perms);
 const save=(name,value)=>fs.writeFileSync(path.join(OUT,name),JSON.stringify(value,null,2)+'\n');
 let page,context,team,logs=[];const proof={engine,synthetic:true,steps:[]};
 async function poll(read,label,timeout=35000){
@@ -85,6 +90,50 @@ try{
   proof.steps.push({step:'reload',screen:re});assert.notEqual(re.vp01.num,'88','새로고침 뒤에도 보류된 선수는 서버 값으로 바뀌지 않는다');
   assert.equal((await archives()).length,1);
   await page.screenshot({path:path.join(OUT,engine+'-items-stale-receive.png'),animations:'disabled'});
+  // A restart replays a single outbox containing both the held row and an independent edit.
+  // The old row must never turn an unrelated player's number into another review.
+  const mixed=await team.evaluate(()=>{
+    const box=rosterOutbox(),base=rosterSnapshot(data.players),players=rosterSnapshot(base);
+    players.find(p=>p.id==='vp03').num='93';
+    box.stage({players,basePlayers:base,changedIds:['vp03'],deletedIds:[]});
+    const ids=box.read().rows.map(r=>r.id).sort();
+    data.players=box.overlay(data.players);
+    return {ids,resumed:rosterResumeRows(true)};
+  });
+  assert.deepEqual(mixed,{ids:['vp01','vp03'],resumed:true});
+  const writeStage=await team.evaluate(()=>teamSaves.ready(false).then(()=>'ready',e=>e.psStage||'failed'));
+  for(let i=0;i<3;i++)await page.evaluate(()=>PSSync.syncNow('mixed-roster-replay'));
+  const remaining=await team.evaluate(()=>rosterOutbox().read().rows.map(r=>r.id));
+  const received=JSON.parse(fx.db.get(WT+'|sq:vp03').v).num;
+  proof.steps.push({step:'mixed-replay',writeStage,remaining,received,archives:(await archives()).length});
+  assert.equal(received,'93','an independent edit must reach the team even during a held replay');
+  assert.equal(writeStage,'ready');
+  assert.deepEqual(remaining,['vp01'],'only the original held sources stay pending');
+  assert.deepEqual(await archives(),kept,'no new hold for the other player and no change to the original');
+  assert.equal(JSON.parse(fx.db.get(WT+'|'+KEY).v).num,'88');
+  assert.equal(JSON.parse(fx.db.get(WT+'|'+OTHER).v).num,'77');
+  assert.equal((await screen()).vp01.memo,'SYNTHETIC QUEUED A');
+  // Read from an independent, read-only staff account with no device cache.
+  const peer=await openApp(fx,'itemsReceive',{browsers,secondCoach:true});
+  assert.deepEqual(await peer.page.evaluate(()=>[PSSync.session().uid,PSPerms.role(),PSPerms.canEdit('team')]),[COACH,'staff',false]);
+  await peer.page.locator('[data-team-hub="1"]:visible').click();
+  await peer.page.locator('[data-team-key="players"][data-tn-grp="squad"]:visible').click();
+  const roster=await (await peer.page.waitForSelector('#fScout')).contentFrame();
+  await roster.waitForFunction(()=>typeof scoutBootPending!=='undefined'&&!scoutBootPending);
+  await roster.getByRole('button',{name:'명단',exact:true}).click();
+  const numbers=roster.locator('#pwTeam .pw-table .pw-avatar:visible');
+  await numbers.filter({hasText:/^93$/}).waitFor({timeout:15000});
+  const visible=await roster.evaluate(()=>['vp01','vp02','vp03'].map(id=>{
+    const player=data.players.find(p=>p.id===id);
+    const field=Array.from(document.querySelectorAll('#pwTeam .pw-table .pw-person')).find(el=>el.getClientRects().length&&el.querySelector('strong')?.textContent===player.name);
+    return {num:field.querySelector('.pw-avatar').innerText.trim(),memo:player.memo||''};
+  }));
+  proof.steps.push({step:'other-coach',visible});
+  assert.deepEqual(visible,[{num:'88',memo:''},{num:'77',memo:''},{num:'93',memo:''}]);
+  await numbers.filter({hasText:/^93$/}).scrollIntoViewIfNeeded();
+  await peer.page.screenshot({path:path.join(OUT,engine+'-other-coach.png'),animations:'disabled'});
+  assert.deepEqual(peer.logs.filter(x=>x.type==='pageerror'),[]);
+  assert.deepEqual(await archives(),kept);
   assert.deepEqual(logs.filter(x=>x.type==='pageerror'),[]);
   proof.passed=true;save('results.json',proof);console.log(JSON.stringify({passed:true,engine,output:OUT}));
 }catch(error){

@@ -18,6 +18,28 @@
      sync.js 는 예산이 없어(PSItems 에 못 붙임) 모듈이 접근자를 낸다. 인스턴스가 아직 없으면 «모른다» = 거짓(fail-closed). */
   function latestHeld(r){try{return !!latest&&latest.held(r)===true;}catch(_){return false;}}
   function latestArchived(j){try{return !!latest&&latest.archived(j)===true;}catch(_){return false;}}
+  // Replaying a device outbox can combine a held player's sources with new edits.
+  // Never pass the whole receipt to settle/ack when only a subset was handled.
+  function splitReceipt(receipt){
+    if(!receipt||!Array.isArray(receipt.rows)||receipt.rows.length<2)return null;
+    var free=[],held=[],changed=[],review=latest?latest.reviewKeys():{};
+    function part(rows){
+      var keys=new Set();
+      rows.forEach(function(row){row.sources.forEach(function(s){keys.add(s.key);});});
+      return Object.assign({},receipt,{rows:rows,keys:Array.from(keys)});
+    }
+    for(var row of receipt.rows){
+      if(!row||!Array.isArray(row.sources)||!row.sources.length)return null;
+      if(!latest||review['sq:'+row.id]||latest.fenced('sq:'+row.id)){
+        if(latestHeld({rows:[row]}))held.push(row);
+        else changed.push(part([row]));
+      }else free.push(row);
+    }
+    // Unchanged holds are tracked together without writing or acknowledging them.
+    if(held.length)changed.push(part(held));
+    if(free.length)changed.unshift(part(free));
+    return changed.length>1?changed:null;
+  }
   // A completed round may confirm an unchanged row after the iframe's one-shot
   // boot read. Notify its existing guarded renderer; never apply or write here.
   function watchProjection(w,scope,notify){
@@ -26,7 +48,10 @@
     var parent=w.parent,timer=null,closed=false,suspended=false,last=null;
     function current(){
       try{var api=parent&&parent.PSSync,state=api&&api.state(),owner=scope();
-        return !closed&&!suspended&&api&&api.dataUnlocked()===true&&state&&state.kind==='ok'&&text(owner)?{owner:owner,at:state.at}:null;
+        if(closed||suspended||!api||api.dataUnlocked()!==true||!state||!text(owner))return null;
+        if(state.kind==='ok')return {owner:owner,at:state.at};
+        if(state.kind==='ask'&&Number.isFinite(state.itemsProjectionAt))return {owner:owner,at:state.itemsProjectionAt};
+        return null;
       }catch(_){return null;}
     }
     function pulse(){
@@ -59,12 +84,37 @@
     function outboxFor(){return d.outbox?d.outbox():root&&root.PSRosterOutbox&&root.PSRosterOutbox.create({storage:root.localStorage,owner:function(){var c=context();return c?{uid:c.uid,wid:c.wid}:null;}});}
     function guard(c){if(!same(c,context()))throw issue('items_stale_owner');}
     function ready(){var c=context();return !!c&&same(c,loaded)&&d.permission()===loadedPermission;}
+    function reviewKeys(){return typeof d.reviewKeys==='function'?d.reviewKeys():{};}
     function active(){return records.filter(function(r){return !resolved.has(r.id);});}
     function capturing(){var c=context();return c?(captures.get(JSON.stringify(c))||0):0;}
     /* 3.444 — q: «받은 행을 화면에 올려도 되나»를 묻는 쪽(itemsReadAll). 보관이 다 읽혔고 보관 중인 작업이 없으면 보류는 그 선수들만 막는다(mark) —
        예전엔 보류가 한 건이라도 있으면 다른 코치가 바꾼 모든 선수가 이 기기 화면에 올라오지 않았다(제보 babc20db · 열하루). 모르는 동안(안 읽힘 · 보관 중)은 예전처럼 전부 막는다. */
     function count(q){if(q&&ready()&&!capturing())return 0;return context()?Math.max(capturing(),ready()?active().length:1):0;}
     function mark(m){if(ready()&&!capturing())active().forEach(function(r){r.payload.ids.forEach(function(k){m['sq:'+k]=1;});});return m;}
+    // A key seen in IndexedDB but unreadable is not evidence of a missing player.
+    // Keep its current screen entry and exclude it from automatic row creation.
+    function project(pairs,observed,meta,result){
+      for(var pair of pairs){
+        var key=pair[0],pid=key.slice(3),v=pair[1],row=null;
+        try{if(typeof v==='string')row=JSON.parse(v);}catch(_){row=null;}
+        if(!id(pid)||!row||typeof row!=='object'||Array.isArray(row)||row.type==='target'||(!row._del&&!String(row.name||'').trim())||
+           (row.id!=null&&String(row.id)!==pid)){
+          result.held[key]=1;continue;
+        }
+        var verified=Object.prototype.hasOwnProperty.call(observed,key)&&
+          meta.c[key]===observed[key]&&meta.h[key]===d.hash(v);
+        if(row._del){
+          if(verified&&Number.isFinite(+row._del)&&+row._del>0)result.tombs[pid]=+row._del;
+          else result.held[key]=1;
+        }else{
+          if(!row.id)row.id=pid;
+          result.players.push(row);result.n++;
+          if(verified)result.confirmed[key]=1;
+        }
+        result.rows++;
+      }
+      return result;
+    }
     function fenced(k){
       if(!count())return false;
       if(CARRIERS.indexOf(k)>=0)return true;
@@ -255,7 +305,23 @@
       var out=Object.assign({},s,{n:Math.max(+s.n||0,n),review:(+s.review||0)+(ready()?n:0)});
       if(s.kind==='bad')return out;
       if(capturing()){out.kind='busy';out.text='선수 입력 원문 보관 중';return out;}
-      out.kind=ready()?'ask':'wait';out.reason='items_stale_review';out.text=ready()?'선수 입력 확인이 필요해요 · '+n+'건':'보관된 선수 입력 확인 중';return out;
+      out.kind=ready()?'ask':'wait';out.reason='items_stale_review';out.itemsHeld=ready()?n:0;out.text=ready()?'선수 입력 확인이 필요해요 · '+n+'건':'보관된 선수 입력 확인 중';return out;
+    }
+    // Only the active workspace's verified journal can identify live holds.
+    // Keep the archive accessible for export even if resolution cannot be verified.
+    async function reviews(rows){
+      var c=context(),permission=d.permission();
+      if(!c||!rows.some(function(r){return r.reason===REASON;}))return rows;
+      var known=new Set();
+      try{await load();if(ready())records.forEach(function(r){known.add(r.id);});}
+      catch(_){known.clear();}
+      guard(c);if(d.permission()!==permission)throw issue('items_stale_owner');
+      return rows.map(function(row){
+        if(row.reason!==REASON)return row;
+        var status='unknown';
+        if(row.wid===c.wid&&known.has(row.id))status=resolved.has(row.id)?'resolved':permission==null?'readonly':'held';
+        return Object.assign({},row,{itemsReview:status});
+      });
     }
     function selection(current){if(typeof current!=='function'||current()!==true)throw issue('items_stale_changed');}
     function chosen(row,value){
@@ -303,8 +369,8 @@
       await load();current();if(!resolved.has(p.id))throw issue('items_stale_archive');
       return {resolved:true};
     }
-    var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,fenced:fenced,hold:hold,keys:keys,state:state,prepare:prepare,resolve:resolve};
+    var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
     latest=api;return api;
   }
-  return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,held:latestHeld,archived:latestArchived};
+  return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,held:latestHeld,archived:latestArchived,splitReceipt:splitReceipt};
 });

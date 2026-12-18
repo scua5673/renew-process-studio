@@ -182,3 +182,39 @@ test('actual merge rejects a duplicated task identity across dates',()=>{
   local.weeks[0][3].reviewActions=[task({observation:'copied'})];
   assert.throws(()=>c.mergeCoachWeeks(JSON.stringify(base),JSON.stringify(local),JSON.stringify(server)),error=>error.psScheduleReviewActions===true);
 });
+
+test('simultaneous session reorder and a different note edit are merged by slot, never array position',()=>{
+  const c=mergeHarness();c.PSScheduleRecovery=require('../studio/schedule-recovery.js');
+  const base=doc(),sessions=[{slot:'A',time:'12:00',note:'A'},{slot:'B',time:'14:00',note:'B'}];
+  base.weeks[0][2].trainings=sessions;
+  for(const localFirst of [true,false]){
+    const local=copy(base),remote=copy(base);local.editedAt=localFirst?199:201;remote.editedAt=200;
+    local.weeks[0][2].trainings[0].note='A2';
+    remote.weeks[0][2].trainings=[sessions[1],{...sessions[0],time:'17:00'}];
+    const merged=JSON.parse(c.mergeCoachWeeks(...[base,local,remote].map(JSON.stringify)));
+    assert.deepEqual(merged.weeks[-1][2].trainings,[sessions[1],{slot:'A',time:'17:00',note:'A2'}]);
+  }
+});
+test('session delete vs edit, duplicate identifiers and incomplete training slots keep both sources in review',()=>{
+  const c=mergeHarness();c.PSScheduleRecovery=require('../studio/schedule-recovery.js');
+  const base=doc(),a={slot:'A',note:'first'},b={slot:'B',note:'second'};
+  base.weeks[0][2].trainings=[a,b];
+  for(const rows of [[b],[a,a],[b,{note:'missing'}],[{slot:'',note:'empty'},b]]){
+    const local=copy(base),remote=copy(base);local.weeks[0][2].trainings[0].note='local input';
+    remote.weeks[0][2].trainings=rows;
+    const originals=[base,local,remote].map(JSON.stringify);
+    assert.equal(c.mergeCoachWeeks(...originals),null);
+    assert.deepEqual([base,local,remote].map(JSON.stringify),originals);
+  }
+});
+test('different sessions created at the same new slot cannot be silently combined',()=>{
+  const c=mergeHarness();c.PSScheduleRecovery=require('../studio/schedule-recovery.js');
+  const base=doc();base.weeks[0][2].trainings=[];
+  const local=copy(base),remote=copy(base);
+  local.weeks[0][2].trainings=[{slot:'오후',note:'local',time:'15:00'}];
+  remote.weeks[0][2].trainings=[{slot:'오후',note:'remote',time:'17:00'}];
+  assert.equal(c.mergeCoachWeeks(...[base,local,remote].map(JSON.stringify)),null);
+  remote.weeks[0][2].trainings[0].slot='저녁';
+  const result=JSON.parse(c.mergeCoachWeeks(...[base,local,remote].map(JSON.stringify)));
+  assert.deepEqual(result.weeks[-1][2].trainings,[...local.weeks[0][2].trainings,...remote.weeks[0][2].trainings]);
+});

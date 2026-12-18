@@ -6639,8 +6639,8 @@ function itemsApply(reason){
     if(notReady())return false;
     if(owner!==teamSaveOwner()||draft!==JSON.stringify(data)||raw!==localStorage.getItem(KEY)||deleted!==localStorage.getItem(PDKEY))return false;
     if(!r||!r.rows||r.pending)return false;
-    var doc=(data.players||[]), byId={},held=r.held||{},confirmed=r.confirmed||{}; r.players.forEach(function(p){ if(p&&p.id)byId[p.id]=p; });
-    var seen={}, out=[], absorb=[];
+    var doc=(data.players||[]), byId=Object.create(null),held=r.held||{},confirmed=r.confirmed||{}; r.players.forEach(function(p){ if(p&&p.id)byId[p.id]=p; });
+    var seen=Object.create(null), out=[], absorb=[];
     var stamp=parseFloat((data._items&&data._items.build)||"0")||0, oldDoc=!(stamp>=2.73);
     doc.forEach(function(p){
       if(!p||!p.id||isTargetPl(p)){ out.push(p); return; }
@@ -7139,6 +7139,13 @@ function rosterSaveRows(players,options,receipt){
   try{
     if(!PI||PI.patchVersion!==1||!PI.writeReady||!PI.flush)throw new Error("선수 저장 기능을 업데이트해야 합니다. 변경사항은 보관됩니다. 앱을 새로고침해 주세요.");
     if(receipt){
+      var scope=rosterOutboxOwner();
+      if(!scope||!receipt.owner||scope.uid!==receipt.owner.uid||scope.wid!==receipt.owner.wid)throw new Error("계정이나 팀이 바뀌어 이전 저장을 재시도하지 않습니다");
+      var M=rosterStaleModule(),parts=M&&M.splitReceipt&&M.splitReceipt(receipt);
+      if(parts){
+        parts.forEach(function(part){if(!rosterSaveRows([],{},part))accepted=false;});
+        return accepted;
+      }
       players=receipt.rows.filter(function(r){return !r.deleted;}).map(function(r){return r.player;});
       ids=receipt.rows.filter(function(r){return !r.deleted;}).map(function(r){return r.id;});
       deleted=receipt.rows.filter(function(r){return r.deleted;}).map(function(r){return r.id;});

@@ -492,6 +492,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "되돌리지 못했습니다":"Couldn't revert",
 "되돌리지 못했습니다. 자료는 그대로 두었습니다.":"Couldn't roll back. Your data was left as it is.",
 "되돌리지 못했어요":"Couldn't roll back",
+"저장 상태와 해당 날짜의 일정을 확인해 주세요. 복구할 입력은 그대로 남아 있습니다.":"Check the save status and the schedule for that date. Your recovery entry is still available.",
 "되돌릴 변경이 없습니다":"No change to undo",
 "되돌릴 자료가 없습니다":"Nothing to restore",
 "되돌릴 최근 변경이 없습니다.":"No recent change to undo.",
@@ -908,6 +909,11 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "선수 입력 원문 보관 중":"Keeping the player's original entry",
 "선수 입력 원문을 보관했습니다. 저장 진단에서 확인해 주세요.":"The player's original entry was kept. Please review it in the save diagnostics.",
 "선수 입력과 기기 사본 확인":"Review the player's entry and the device copy",
+"보류 해제됨 · 원문 보관":"Hold released · originals kept",
+"선수 입력 · 읽기 전용":"Player entry · read only",
+"선수 입력 · 보류 상태 확인 필요":"Player entry · hold status unverified",
+"팀 동기화는 아직 확인되지 않았습니다. 연결과 저장 상태를 확인해 주세요.":"Team sync is unconfirmed. Check your connection and save status.",
+"보류된 선수는 다른 코치가 바꾼 번호가 보이지 않을 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 남깁니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.":"For players on hold, number changes made by other coaches may not appear. Releasing a hold keeps the current device copy and archives the earlier input. Check the save status for team sync.",
 "선수 자료의 기기 저장을 읽지 못했습니다":"Couldn't read the device save of player data",
 "선수 자료의 기기 저장을 확인할 수 없습니다":"Couldn't confirm the device save of player data",
 "선수 자료의 새 편집을 다시 확인해야 합니다":"A new edit to player data needs re-checking",
@@ -2316,6 +2322,6 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "선수 입력 보류 {}건 모두 해제 · 지금 기기 내용 유지": "Release all {} player holds · keep this device's data",
 "보류 해제 중… {} / {}": "Releasing holds… {} / {}",
 "보류 {}건을 해제했고 {}건은 확인하지 못해 남겨 두었습니다. 잠시 뒤 다시 눌러 주세요.": "Released {} holds; {} could not be confirmed and were left on hold. Try again in a moment.",
-"보류 {}건을 모두 해제했습니다. 이제 변경이 팀에 올라갑니다. 보관된 원문은 그대로 남아 있습니다.": "All {} holds released. Changes will now be sent to the team. The originals that were set aside are kept.",
-"선수 입력 {}건이 확인을 기다려요 — 가용인원 · 선수 변경이 팀에 올라가지 않아요": "{} player entries are waiting for review — availability and player changes are not reaching the team"
+"선택한 보류 {}건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.": "Released all {} selected holds. Originals kept. Check the save status for team sync.",
+"선수 입력 {}건이 확인을 기다려요. 해당 선수의 번호와 가용인원이 다른 코치 화면과 다를 수 있어요.": "{} player entries need review. Their numbers and availability may differ on other coaches’ screens."
 },{});
