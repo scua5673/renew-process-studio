@@ -115,7 +115,7 @@ try{
   await bf.evaluate(async item=>{stampCreator(item);await libWrite([item]);},item);
   await c.evaluate(owner=>{const original=parent.PSSync.session.bind(parent.PSSync);parent.PSSync.session=()=>({...original(),uid:owner});},owner);
   await c.click('#prTabField');await c.click('#prTabElm');
-  await c.evaluate(()=>window.postMessage({type:'openUpload',libId:'youtube-fixture'},location.origin));
+  await page.evaluate(()=>document.getElementById('fComm').contentWindow.postMessage({type:'openUpload',libId:'youtube-fixture'},location.origin));
   await c.waitForSelector('#upYoutube');console.log('upload opened');
   await c.fill('#upYoutube','https://evil.test/watch?v=c5qzlz7t8hI');await c.click('#upGo');
   assert.equal(mutations.length,0);assert.equal(await c.locator('#upYoutube').getAttribute('aria-invalid'),'true');
