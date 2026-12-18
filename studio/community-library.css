@@ -2,7 +2,13 @@
    Replaces the historical community layout layers. Shared typography and theme
    tokens still come from ui-grammar.css; other app screens keep their styles. */
 html.ps-page-community #wrap#wrap#wrap{
-  max-width:1280px;margin:0 auto;padding:var(--sp-6) var(--sp-6) 64px;
+  --comm-header-pad:var(--sp-6);
+  max-width:1280px;margin:0 auto;padding:0 var(--sp-6) 64px;
+}
+html.ps-page-community{scroll-padding-block-start:var(--comm-scroll-padding,0px)}
+#wrap#wrap#wrap #commHeader{
+  position:sticky;top:0;z-index:21;padding-top:var(--comm-header-pad);margin-bottom:var(--sp-2);
+  background:var(--c-bg);border-bottom:1px solid var(--c-line);
 }
 #wrap#wrap#wrap .cl-heading{
   display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);margin:0 0 var(--sp-5);
@@ -33,7 +39,7 @@ html.ps-page-community #wrap#wrap#wrap{
   border:0;border-bottom:1px solid var(--c-line);border-radius:0;
 }
 #wrap#wrap#wrap #prSeg{
-  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));order:2;flex:1 0 100%;align-items:stretch;gap:0;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:0;
   padding:0;background:transparent;border:0;border-radius:0;min-width:0;overflow:visible;
 }
 #wrap#wrap#wrap #prSeg button{
@@ -163,13 +169,12 @@ html body.pr-proc #wrap#wrap#wrap #grid{
 html body #upMenu{color:var(--c-ink)}
 html body #upMenu .umt b{font-weight:600}
 @media(max-width:1100px){
-  html.ps-page-community #wrap#wrap#wrap{padding:28px 24px 56px}
+  html.ps-page-community #wrap#wrap#wrap{--comm-header-pad:28px;padding:0 24px 56px}
   #wrap#wrap#wrap .comm-list.view-cards #grid,html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
   #wrap#wrap#wrap .tx-who{gap:12px}
   #wrap#wrap#wrap .top #prSub{display:none}
 }
 @media(max-width:767px){
-  html.ps-page-community #wrap#wrap#wrap{padding:24px 20px 48px}
   #wrap#wrap#wrap .cl-heading{gap:12px;margin-bottom:20px}
   #wrap#wrap#wrap .cl-heading h1{font-size:var(--t-7)}
   #wrap#wrap#wrap .cl-eyebrow{font-size:var(--t-3);letter-spacing:.06em}
@@ -182,12 +187,11 @@ html body #upMenu .umt b{font-weight:600}
 }
 /* Search and all five source buttons stay visible above the material. */
 @media(max-width:767px){
-  html.ps-page-community #wrap#wrap#wrap{padding:20px 16px 40px}
+  html.ps-page-community #wrap#wrap#wrap{--comm-header-pad:20px;padding:0 16px 40px}
   #wrap#wrap#wrap .cl-heading{display:flex;margin:0 0 var(--sp-4)}
   #wrap#wrap#wrap .cl-heading p{margin-top:6px}
   #wrap#wrap#wrap #upBtn{margin:0;height:44px;min-height:44px;font-size:var(--t-3);gap:var(--sp-1)}
   #wrap#wrap#wrap .top{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-bottom:var(--sp-4)}
-  #wrap#wrap#wrap #prSeg{order:2;display:flex;flex:1 0 100%;gap:0}
   #wrap#wrap#wrap #prSeg button{height:44px;min-height:44px;font-size:var(--t-3);gap:4px}
   #wrap#wrap#wrap #prSeg button span{display:none}
   #wrap#wrap#wrap .top #commSearch{order:0;flex:1 1 0;padding:0 var(--sp-3);font-size:var(--t-6)}
@@ -235,7 +239,6 @@ html body #wrap#wrap#wrap .top{height:auto!important;min-height:0!important;padd
 @media(max-width:1100px){html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}}
 @media(max-width:767px){
 html body #wrap#wrap#wrap .top{row-gap:var(--sp-2)!important}
-html body #wrap#wrap#wrap #prSeg{order:0!important;display:grid!important;flex:1 0 100%}
 html body #wrap#wrap#wrap .top #commSearch{order:2}
 html body #wrap#wrap#wrap .top #commFiltBtn{order:3}
 html body #wrap#wrap#wrap #commSearch{width:0!important;flex:1 1 0!important}
@@ -258,59 +261,43 @@ html body.pr-proc #wrap#wrap#wrap #grid{grid-template-columns:minmax(0,1fr)!impo
 }
 
 /* The five tabs share one row. Source and participation choices belong to their sections. */
-#wrap#wrap#wrap :is(.comm-shell,#commSearch,#upBtn,#commOverview,.comm-section-tools,.comm-kind,.comm-section-nav,#commOverview [data-overview])[hidden] {
+#wrap#wrap#wrap :is(.comm-shell,#commSearch,#upBtn,#commOverview,.comm-section-tools,.comm-kind,.comm-section-nav)[hidden] {
   display:none!important;
 }
-body.pr-overview #wrap#wrap#wrap #commFiltBtn {display:none;}
-.comm-section-actions,.comm-kind,.comm-section-nav {
+body:is(.pr-overview,.pr-podcast) #wrap#wrap#wrap #commFiltBtn {display:none;}
+.comm-kind,.comm-section-nav {
   display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);
 }
-#wrap#wrap#wrap #prSrc {
+#wrap#wrap#wrap .comm-section-tools {
   display:grid;flex:1 0 100%;min-width:0;order:3;gap:var(--sp-1);
 }
-#wrap#wrap#wrap #commFieldSource {
+#wrap#wrap#wrap .comm-source-nav {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   width:min(100%,30rem);gap:var(--sp-1);
 }
-#wrap#wrap#wrap #commFieldSource button,.comm-kind button {
+#wrap#wrap#wrap #commReadSource {grid-template-columns:repeat(2,minmax(0,1fr));}
+#wrap#wrap#wrap .comm-source-nav button,.comm-kind button {
   font:inherit;font-size:var(--t-3);min-height:44px;padding:0 var(--sp-2);border-radius:var(--r-2);
 }
-#wrap#wrap#wrap #commFieldSource button {
+#wrap#wrap#wrap .comm-source-nav button {
   background:var(--c-surface);border:1px solid var(--c-line);color:var(--c-muted);
   line-height:1.35;word-break:keep-all;cursor:pointer;
 }
-#wrap#wrap#wrap #commFieldSource button[aria-pressed="true"] {
+#wrap#wrap#wrap .comm-source-nav button[aria-pressed="true"] {
   background:var(--accent-soft);border-color:var(--c-act);color:var(--c-ink);font-weight:700;
 }
-@media(max-width:767px){#wrap#wrap#wrap #prSrc{order:1;}}
+@media(max-width:767px){#wrap#wrap#wrap .comm-section-tools{order:1;}}
 .comm-kind {gap:var(--sp-1);}
 .comm-kind button {background:none;border:0;color:var(--c-muted);cursor:pointer;}
-.comm-kind button.on {background:var(--c-act-soft);color:var(--c-ink);font-weight:700;}
+.comm-kind button.on {background:var(--accent-soft);color:var(--c-ink);font-weight:700;}
 .comm-section-nav {margin:var(--sp-2) 0;max-width:40rem;margin-inline:auto;}
 .comm-section-nav button[aria-pressed="true"] {font-weight:700;text-decoration:underline;text-underline-offset:0.25em;}
 
 #commOverview {max-width:40rem;margin-inline:auto;}
-.comm-feature {
-  --comm-cover-start:var(--c-act);
-  --comm-cover-end:rgb(41 63 101);
-  display:grid;gap:var(--sp-2);padding:var(--sp-4);border-radius:var(--r-card);
-  background-color:var(--comm-cover-start);
-  background-image:linear-gradient(135deg,var(--comm-cover-start),var(--comm-cover-end));
-  color:white;
-}
-body.fmdark .comm-feature {
-  --comm-cover-start:rgb(32 54 88);
-  --comm-cover-end:rgb(49 74 116);
-}
-.comm-feature h2,.comm-section-card h2,.comm-section-card p,.comm-feature p {margin:0;}
-.comm-feature h2 {color:inherit;font-size:var(--t-7);}
-.comm-feature p {color:rgb(255 255 255 / .86);}
-#wrap #commOverview .comm-feature .ps-btn-primary {background:white;color:var(--comm-cover-start);border-color:transparent;}
-#wrap #commOverview .comm-feature .ps-btn-secondary {color:white;background:transparent;border-color:currentColor;}
+.comm-section-card h2,.comm-section-card p {margin:0;}
 .comm-section-card {
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-3);
   margin-top:var(--sp-2);padding:var(--sp-3) var(--sp-4);border:1px solid var(--c-line);border-radius:var(--r-3);background:var(--c-surface);
 }
 .comm-section-card h2 {font-size:var(--t-5);}
 .comm-section-card p {color:var(--c-muted);font-size:var(--t-3);}
-body.pr-podcast:has(.podcast-reader:not([hidden])) .comm-section-nav {display:none;}

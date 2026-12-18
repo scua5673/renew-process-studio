@@ -1,0 +1,29 @@
+{
+  "articles": [
+    {
+      "id": "pressing-triggers",
+      "kind": "summary",
+      "title": "언제 나가고 언제 참는가",
+      "summary": "팀이 함께 압박을 시작하는 신호와 무리한 압박이 남기는 공간을 살펴봅니다.",
+      "source": "전술 노트 · FIFA Training Centre 외",
+      "letter": { "issue": 2, "piece": "team" },
+      "podcast": 1
+    },
+    {
+      "id": "scanning-before-receiving",
+      "kind": "summary",
+      "title": "받기 전에 몇 번을 보는가",
+      "summary": "공을 받기 전에 주변을 살피는 스캐닝을 어떤 상황에서 익힐 수 있는지 정리했습니다.",
+      "source": "연구 정리 기사 · Barça Innovation Hub",
+      "letter": { "issue": 3, "piece": "team" }
+    },
+    {
+      "id": "questions-and-waiting",
+      "kind": "summary",
+      "title": "질문을 던졌다면 기다린다",
+      "summary": "제한된 훈련 시간의 세션 구성과 지도자가 질문한 뒤 기다리는 방법을 정리했습니다.",
+      "source": "Tsuboi Kentaro 세미나 · COACH UNITED",
+      "letter": { "issue": 1, "piece": "coach" }
+    }
+  ]
+}

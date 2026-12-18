@@ -11,7 +11,7 @@
 <script src="community-youtube.js"></script>
 <script src="community-podcast.js"></script>
 <script src="community-sections.js"></script>
-<script src="letter-social.js"></script><script src="community-letters.js"></script>
+<script src="letter-social.js"></script><script src="community-letters.js"></script><script src="community-articles.js"></script>
 <script src="community-training-catalog.js"></script><script src="community-training.js"></script>
 <link rel="stylesheet" href="community-training.css">
 <script src="community-manager.js"></script><script src="community-files.js"></script><script src="profile-career.js"></script><script src="profile-app.js"></script><script src="community-profiles.js"></script><script src="community-fifa.js"></script><!-- 3.071 — «FIFA» 칸의 목록 · 카드 --><script src="community-tax.js"></script><!-- 3.075 — 공통 분류 -->
@@ -356,14 +356,14 @@
 </head>
 <body>
 <div id="wrap">
-  <section class="cl-heading" aria-labelledby="clTitle">
-    <div class="cl-heading-copy">
-      <h1 id="clTitle">커뮤니티<span>.</span></h1>
-      <p>자료를 찾아, 내 현장으로.</p>
+  <header id="commHeader">
+    <div class="cl-heading">
+      <div class="cl-heading-copy">
+        <h1 id="clTitle">커뮤니티<span>.</span></h1>
+        <p>자료를 찾아, 내 현장으로.</p>
+      </div>
+      <button class="fab" id="upBtn" title="작전판 · 훈련 올리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>자료 공유하기</button>
     </div>
-    <button class="fab" id="upBtn" title="작전판 · 훈련 올리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>자료 공유하기</button>
-  </section>
-  <div class="top">
     <nav class="pr-seg" id="prSeg" aria-label="커뮤니티 메뉴">
       <button type="button" id="prTabField" data-pr-tab="field" aria-pressed="true">현장 자료</button>
       <button type="button" id="prTabRead" data-pr-tab="read" aria-pressed="false">읽고 듣기</button>
@@ -371,8 +371,10 @@
       <button type="button" id="prTabFiles" data-pr-tab="files" aria-pressed="false">자료실</button>
       <button type="button" id="prTabJoin" data-pr-tab="join" aria-pressed="false">참여</button>
     </nav>
+  </header>
+  <div class="top">
     <div id="prSrc" class="comm-section-tools" data-pr-group="field">
-      <nav id="commFieldSource" aria-label="자료 출처">
+      <nav id="commFieldSource" class="comm-source-nav" aria-label="자료 출처">
         <button type="button" id="prTabMember" data-pr-tab="field" aria-pressed="true">회원 자료</button>
         <button type="button" id="prTabTraining" data-pr-tab="training" aria-pressed="false">프로세스 훈련</button>
         <button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA 훈련</button>
@@ -384,13 +386,20 @@
         <button type="button" data-type-nav="match" aria-pressed="false">경기 분석</button>
       </div>
     </div>
+    <div class="comm-section-tools" data-pr-group="read" hidden>
+      <nav id="commReadSource" class="comm-source-nav" aria-label="읽고 듣기 모아보기">
+        <button type="button" id="prTabPodcast" data-pr-tab="podcast" aria-pressed="false">팟캐스트</button>
+        <button type="button" id="prTabProc" data-pr-tab="proc" aria-pressed="false">아티클</button>
+      </nav>
+      <div id="commArticleKinds" class="comm-kind" role="group" aria-label="아티클 유형" hidden>
+        <button type="button" class="on" data-article-kind="letter" aria-pressed="true">레터</button>
+        <button type="button" data-article-kind="translation" aria-pressed="false">해외 번역</button>
+        <button type="button" data-article-kind="summary" aria-pressed="false">자료 요약</button>
+      </div>
+    </div>
     <span class="sub" id="prSub">작전판·훈련·경기 분석 탐색</span>
   </div>
   <section id="commOverview" hidden></section>
-  <nav class="comm-section-nav" data-pr-group="read" aria-label="읽고 듣기 모아보기" hidden>
-    <button type="button" class="ps-btn-text" id="prTabProc" data-pr-tab="proc" aria-pressed="false">레터 전체</button>
-    <button type="button" class="ps-btn-text" id="prTabPodcast" data-pr-tab="podcast" aria-pressed="false">팟캐스트 전체</button>
-  </nav>
   <nav class="comm-section-nav" data-pr-group="join" aria-label="참여 메뉴" hidden>
     <button type="button" class="ps-btn-text" id="prTabManager" data-pr-tab="manager" aria-pressed="false">내가 감독이라면</button>
     <button type="button" class="ps-btn-text" id="prTabProfiles" data-pr-tab="profiles" aria-pressed="false">선수·코치 찾기</button>
@@ -771,7 +780,7 @@ function catBadges(catStr){
   return show;
 }
 function render(){ cmStage('cmR'+String(tabF||'').slice(0,4));
-  if(tabF==='podcast'||tabF==='read'||tabF==='join')return;
+  if(tabF==='podcast'||tabF==='join')return;
   if(tabF==='training'){renderTraining();return;}
   if(processTraining)processTraining.hide();
   if(tabF==='proc'){renderProc();return;}
@@ -2026,10 +2035,26 @@ var filesTab=null;
 var profilesTab=null;
 function profilesRender(){ cpAnimStop(); txDraw(null); if(!profilesTab)profilesTab=PSCommunityProfiles.create({doc:document,fetch:fetch.bind(window),active:function(){return tabF==='profiles';},query:function(){return searchF;},deps:{sess:sess,toast:toast,base:base,hd:hd}}); profilesTab.render(); }
 function filesRender(){ cpAnimStop(); txDraw(null); if(!filesTab)filesTab=PSCommunityFiles.create({doc:document,active:function(){return tabF==='files';}}); filesTab.render(searchF); }
+var articleKind='letter', articleShelf=null;
+var articleKinds=$('commArticleKinds');
+articleKinds.addEventListener('click',function(event){
+  var button=event.target.closest('[data-article-kind]');if(!button||button.dataset.articleKind===articleKind)return;
+  articleKind=button.dataset.articleKind;
+  articleKinds.querySelectorAll('button').forEach(function(item){
+    item.classList.toggle('on',item===button);item.setAttribute('aria-pressed',String(item===button));
+  });
+  if(articleShelf)articleShelf.reset();
+  renderProc();
+});
 function renderProc(){ cmStage('cmRP');
   try{cpAnimStop();}catch(_){}
   txDraw(null);
-  if(!procLetters)procLetters=PSCommunityLetters.create({doc:document,fetch:fetch.bind(window),active:function(){return tabF==='proc';},config:cfg,session:sess,owner:function(){var me=sess();return me&&me.uid;},
+  if(articleKind!=='letter'){
+    if(!articleShelf)articleShelf=PSCommunityArticles.create({doc:document,fetch:fetch.bind(window),active:function(){return tabF==='proc'&&articleKind!=='letter';},openPodcast:openRelatedPodcast});
+    articleShelf.render(articleKind,searchF);return;
+  }
+  if(!procLetters)procLetters=PSCommunityLetters.create({doc:document,fetch:fetch.bind(window),active:function(){return tabF==='proc'&&articleKind==='letter';},config:cfg,session:sess,owner:function(){var me=sess();return me&&me.uid;},
+    relatedEpisode:function(n){return n===2?1:null;},openPodcast:openRelatedPodcast,
     openTraining:function(n,k,button){
       var id='proc-'+String(n).padStart(2,'0');
       button.setAttribute('aria-busy','true');
@@ -2135,22 +2160,10 @@ function procSave(p){
   try{ location.href='app.html'+hash; }catch(_){}
 }
 var podcastTab=PSCommunityPodcast.create($('commPodcast'));
-var sections=PSCommunitySections.mount({document:document,navigate:procSetTab,feature:openCommunityFeature});
-function openCommunityFeature(action,button){
-  if(action==='manager'||action==='profiles'){procSetTab(action);return;}
-  if(action==='letter'){procSetTab('proc');procLetters.open(2);return;}
-  if(action!=='training'){procSetTab('podcast');podcastTab.openEpisode(1,action);return;}
-  procSetTab('field');
-  var sequence=procOpenSeq;
-  var current=function(){return tabF==='field'&&sequence===procOpenSeq;};
-  button.setAttribute('aria-busy','true');
-  (proc.ready?Promise.resolve():procFetch()).then(function(){
-    if(!current())return;
-    var p=procFind('proc-02');
-    if(!p)throw Error('missing training');
-    p.__k=0;procOpen(p,button,function(){return tabF==='field';});
-  }).catch(function(){if(current())toast('훈련을 불러오지 못했어요 — 다시 눌러 주세요');})
-    .finally(function(){button.removeAttribute('aria-busy');});
+var sections=PSCommunitySections.mount({document:document,navigate:procSetTab});
+function openRelatedPodcast(number){
+  procSetTab('podcast');
+  podcastTab.playEpisode(number);
 }
 function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   t=PSCommunitySections.route(t);if(t===tabF&&!boot)return;
@@ -2167,7 +2180,7 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   sections.setView(t,elmIsOwner());
   var sub=$('prSub'); if(sub)sub.textContent=(t==='manager')?'경기마다 한 팀의 감독이 되어 만드는 미팅':(t==='files')?'내려받아 쓰는 양식과 파일':(t==='profiles')?'팀을 찾는 선수 · 자리를 찾는 코치':(t==='elmiha')?'엘미하가 만든 전술 애니메이션':'작전판·훈련·경기 분석 탐색';
   var lb=$('prCatLb'); if(lb)lb.textContent=(t==='proc')?'세션 주제':'훈련 주제';
-  var q=$('commSearch'); if(q)q.placeholder=(t==='manager')?'미팅 제목·아이디 검색':(t==='files')?'자료실 제목 검색':(t==='profiles')?'이름·포지션·소속 검색':(t==='training')?'훈련 이름·목적 검색':(t==='proc')?'레터 호수·제목·훈련 검색':(t==='elmiha')?'제목·내용 검색':(t==='fifa')?'훈련·지도자 이름 검색':'훈련·작전판·경기 분석 검색';
+  var q=$('commSearch'); if(q)q.placeholder=(t==='manager')?'미팅 제목·아이디 검색':(t==='files')?'자료실 제목 검색':(t==='profiles')?'이름·포지션·소속 검색':(t==='training')?'훈련 이름·목적 검색':(t==='proc')?'아티클 검색':(t==='elmiha')?'제목·내용 검색':(t==='fifa')?'훈련·지도자 이름 검색':'훈련·작전판·경기 분석 검색';
   var hero=$('elHero'); if(hero)hero.hidden=(t!=='elmiha');   /* 3.018 */
   try{upMenuClose();}catch(_){}
   try{var fs=$('commFiltSheet'); if(fs)fs.hidden=true;}catch(_){}
@@ -2177,7 +2190,7 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   if(boot){render();return;}
   if(t==='proc'){ if(!proc.ready)procFetch(); else if(Date.now()-proc.at>PROC_TTL)procFetch(true);   /* 오래 열어 둔 탭 — 새 세션이 실렸는지 다시 본다(받는 동안·실패해도 지금 목록은 그대로) */
     renderProc(); }
-  else if(t==='podcast'||t==='read'||t==='join'){ cpAnimStop(); txDraw(null); }
+  else if(t==='podcast'||t==='join'){ cpAnimStop(); txDraw(null); }
   else if(t==='training')renderTraining();
   else if(t==='manager')managerRender();
   else if(t==='files')filesRender();

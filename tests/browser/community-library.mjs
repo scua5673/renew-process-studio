@@ -31,6 +31,20 @@ try{
     assert.ok(geometry.card.width>=260,'letter cards retain enough width for natural titles');
     assert.equal(geometry.columns,mode.width<=767?1:geometry.vw<=1100?2:3,'letters form responsive cards');
     if(mode.size==='phone')assert.equal(geometry.font,'16px','phone input does not trigger Safari zoom');
+    await c.locator('[data-letter="30"]').evaluate(card=>card.scrollIntoView({block:'start'}));
+    await c.waitForFunction(()=>window.scrollY>300);
+    const pinned=await c.evaluate(()=>{
+      const header=document.getElementById('commHeader');
+      const tab=document.getElementById('prTabField');
+      const box=tab.getBoundingClientRect();
+      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+      return {top:header.getBoundingClientRect().top,bottom:header.getBoundingClientRect().bottom,title:document.getElementById('clTitle').getBoundingClientRect().top,
+        target:document.querySelector('[data-letter="30"]').getBoundingClientRect().top,canSwitch:tab.contains(hit),search:document.getElementById('commSearch').getBoundingClientRect().bottom};
+    });
+    assert.ok(Math.abs(pinned.top)<1&&pinned.title>=0&&pinned.canSwitch,'the community title and tabs stay above the scrolled content');
+    assert.ok(pinned.target>=pinned.bottom-1,'jumped-to content clears the header');
+    assert.ok(pinned.search<pinned.top,'the search and submenus leave room for reading');
+    await c.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:path.join(out,`${mode.size}-${mode.width}-${mode.dark?'dark':'light'}.png`)});
     await c.locator('#commSearch').fill('__없는_훈련_검증__');
     await c.waitForSelector('#grid .pl-status');

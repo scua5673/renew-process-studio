@@ -3,7 +3,7 @@ body.pr-podcast #wrap#wrap#wrap #upBtn,
 body.pr-podcast #wrap#wrap#wrap #commSearch,
 body.pr-podcast #wrap#wrap#wrap #commFiltBtn,
 body.pr-podcast #wrap#wrap#wrap .cl-heading-copy p,
-body.pr-podcast #wrap#wrap#wrap:has(.podcast-reader:not([hidden])) :is(.cl-heading, .top) { display: none; }
+body.pr-podcast #wrap#wrap#wrap:has(.podcast-reader:not([hidden])) .top { display: none; }
 
 body.pr-podcast #wrap#wrap#wrap .cl-heading { margin-bottom: var(--sp-2); }
 
