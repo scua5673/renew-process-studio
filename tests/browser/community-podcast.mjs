@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { openApp, startFixture } from '../fixtures/team-app.mjs';
 
 // A minute of silent PCM for playback and screen changes without network.
@@ -35,12 +34,6 @@ try {
   await context.route('https://processfootball.com/podcast/*.m4a', route => {
     requests.push(new URL(route.request().url()).pathname);
     return route.fulfill({ contentType: 'audio/wav', body: pcm });
-  });
-  await context.route('**/studio/articles/index.json', async route => {
-    const catalog = JSON.parse(readFileSync(new URL('../../studio/articles/index.json', import.meta.url), 'utf8'));
-    catalog.articles.push({ id: 'translated-example', kind: 'translation', title: '번역 검증 글', summary: '한글 소개',
-      source: '검증 매체', sourceUrl: 'https://example.com/original', paragraphs: ['공개된 번역 본문'] });
-    await route.fulfill({ json: catalog });
   });
 
   await page.locator('#appSeg button[data-app="community"]').click();
@@ -180,10 +173,11 @@ try {
 
   await articlesTab.click();
   await community.getByRole('button', { name: '해외 번역', exact: true }).click();
-  await community.locator('[data-resource="translated-example"]').click();
-  await community.getByRole('heading', { name: '번역 검증 글', exact: true }).waitFor();
-  assert.match(await community.locator('.pl-body').textContent(), /공개된 번역 본문/);
-  assert.equal(await community.getByRole('link', { name: '원문 보기 ↗', exact: true }).getAttribute('href'), 'https://example.com/original');
+  await community.locator('[data-resource="small-sided-games-pitch-size"]').click();
+  await community.getByRole('heading', { name: '소규모 게임에서 경기장을 언제 좁히고 언제 넓힐까?', exact: true }).waitFor();
+  assert.match(await community.locator('.pl-body').textContent(), /Michael C\. Rumpf/);
+  assert.match(await community.getByRole('link', { name: '원문 보기 ↗', exact: true }).getAttribute('href'), /^https:\/\/www\.frontiersin\.org\/.*10\.3389\/fspor\.2025\.1592536\/full$/);
+  assert.equal(await community.getByRole('link', { name: 'CC BY 4.0 ↗', exact: true }).getAttribute('href'), 'https://creativecommons.org/licenses/by/4.0/');
   await community.getByRole('button', { name: '자료 요약', exact: true }).click();
   const summary = community.locator('[data-resource="scanning-before-receiving"]');
   await summary.waitFor();

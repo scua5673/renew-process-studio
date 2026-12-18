@@ -1,6 +1,22 @@
 {
   "articles": [
     {
+      "id": "small-sided-games-pitch-size",
+      "kind": "translation",
+      "title": "소규모 게임에서 경기장을 언제 좁히고 언제 넓힐까?",
+      "summary": "선수 1인당 면적을 조절해 볼 관여와 고속 주행 가운데 오늘 훈련에서 필요한 장면을 만드는 법.",
+      "source": "Rumpf 외 · Frontiers in Sports and Active Living · 2025",
+      "sourceUrl": "https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2025.1592536/full",
+      "license": { "name": "CC BY 4.0", "url": "https://creativecommons.org/licenses/by/4.0/" },
+      "paragraphs": [
+        "<b>볼을 더 자주 다루게 하고 싶을 때</b><br>선수 1인당 면적이 작은 소규모 게임에서는 볼 터치나 드리블처럼 공을 직접 다루는 행동이 더 자주 나타나는 경향이 있었다. 훈련 경험이 적은 유소년이 경기와 비슷한 상황에서 기술을 쓰고, 좁은 공간에서 다음 행동을 판단하는 연습에 활용할 수 있다.",
+        "<b>더 많이 뛰고 팀 간격을 넓히고 싶을 때</b><br>선수 1인당 면적이 넓어지면 총 이동 거리와 고속 주행이 늘고, 선수들이 느끼는 운동 강도도 높아지는 경향이 있었다. 팀이 차지하는 면적도 커졌다. 코치는 더 긴 움직임을 끌어내고 싶을 때 공간을 넓힐 수 있다. 볼 터치의 빈도가 줄어들 수 있다는 점도 함께 고려한다.",
+        "<b>인원과 규칙도 함께 본다</b><br>선수 1인당 면적이 같더라도 3대3과 8대8은 서로 다른 과제다. 터치 제한, 선수의 연령과 수준, 경기 시간과 휴식도 결과에 영향을 줄 수 있다. 이 문헌 검토는 주로 한 차례 훈련에서 나타난 반응을 다뤘으며, 장기적으로 어떤 효과가 이어지는지는 추가 연구가 필요하다.",
+        "<b>훈련장에서 해보기 · 프로세스 스튜디오</b><br>같은 선수로 4대4를 24×18m와 28×21m에서 한 세트씩 해본다. 각각 선수 1인당 54㎡와 73.5㎡다. 두 세트의 경기 시간과 득점 규칙은 같게 두고, 볼 터치가 여러 선수에게 돌아가는지와 수비 뒤로 뛰는 장면이 얼마나 나오는지 비교한다. 오늘 목표에 맞는 장면이 더 자주 나온 크기를 다음 세트의 출발점으로 잡는다.",
+        "원문 저자는 Michael C. Rumpf, Johannes Jäger, Filipe M. Clemente, Stefan Altmann, Matthias Lochmann이다. 2025년 5월 6일 Frontiers in Sports and Active Living에 발표됐다. 결과와 현장 적용, 연구의 한계에서 일부 대목을 발췌해 한국어로 옮겼다. 4대4 예시는 프로세스 스튜디오에서 덧붙였다."
+      ]
+    },
+    {
       "id": "pressing-triggers",
       "kind": "summary",
       "title": "언제 나가고 언제 참는가",

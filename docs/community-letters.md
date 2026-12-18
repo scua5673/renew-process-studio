@@ -39,4 +39,6 @@ node scripts/publish-letters.mjs --source '/Users/scua/Claude/Projects/프로세
 
 커뮤니티의 아티클은 원고 발행 절차로 갱신되는 레터와 `studio/articles/index.json`의 검토된 글을 보여 준다. 번역은 `translation`, 출처가 있는 요약은 `summary`를 쓴다. 각 항목에 고유한 `id`, `title`, 카드용 `summary`, `source`, 원문 `sourceUrl`, 문단 배열 `paragraphs`를 적는다. 연결할 팟캐스트가 있으면 `podcast`에 회차 번호를 적는다.
 
+원문 이용 허락 링크가 있으면 `license.name`과 `license.url`에 이름과 주소를 적는다. 번역 본문에 원문 저자와 번역·편집 범위를 표시한다.
+
 공개 레터에서 가져오는 요약은 원문 주소와 문단을 복제할 필요 없이 `letter.issue`와 `letter.piece`로 기존 글을 가리킨다. 별도 원고는 스튜디오 배포에서 공개된다.

@@ -113,13 +113,17 @@
         return;
       }
       if (host.querySelector('[data-resource-reader]')) return;
+      const licenseUrl = href(item.license?.url);
+      const licenseName = item.license?.name;
+      const licenseLink = licenseUrl && typeof licenseName === 'string' && licenseName.trim()
+        ? '<a href="' + esc(licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(licenseName) + ' ↗</a>' : '';
       count.textContent = '';
       host.innerHTML = '<article class="pl-reader" data-resource-reader><div class="pl-reader-bar">' + back + '</div>'
         + '<header class="pl-title"><span class="pl-kicker">' + labels[item.kind] + '</span><h1 tabindex="-1">' + esc(item.title) + '</h1>'
         + '<p class="pl-resource-source">' + esc(body.source) + '</p>' + podcastAction(item.podcast) + '</header>'
         + '<div class="pl-body">' + (body.lead ? '<p class="pl-lead">' + rich(body.lead) + '</p>' : '')
         + body.paragraphs.map(text => '<p>' + rich(text) + '</p>').join('')
-        + '<div class="pl-links"><a href="' + esc(href(body.url)) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a></div></div></article>';
+        + '<div class="pl-links"><a href="' + esc(href(body.url)) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>' + licenseLink + '</div></div></article>';
       if (focus) {
         reading.focus = false;
         host.scrollIntoView({ block: 'start' });
