@@ -97,9 +97,11 @@ test('배선: board.html 은 고치기 문만 열고 · 동기화는 주인 그�
   /* 삭제 · 이름 · 공유는 예전 판정 */
   assert.ok(b.includes('if(canEdit)mi("제목 변경"'),'제목 변경은 만든 사람만');
   assert.ok(b.includes('if(psIsTeamWs()&&canEditItem(d))mi(itemShared(d)'),'공유는 만든 사람만');
-  assert.ok(b.includes('var _co=window.PSCoEdit&&PSCoEdit.pre(d);applyToCard(d);_co&&_co(d);await libWrite(lib);'));
+  const save=b.slice(b.indexOf('else if(editorLibId!=null){const lid=editorLibId;'));
+  assert.ok(save.indexOf('PSCoEdit.capture(lid)')>=0&&save.indexOf('PSCoEdit.capture(lid)')<save.indexOf('await libTurn('));
+  assert.ok(save.includes('var _co=window.PSCoEdit&&PSCoEdit.pre(d,coBase);applyToCard(d);_co&&_co(d);await libWrite(lib);'));
   assert.ok(b.includes('PSCoEdit.menu(full,mi,setFolderMeta,fmetaOf,'));
-  assert.ok(b.includes('<script src="train-coedit.js"></script>'));
+  assert.match(b,/<script src="train-coedit\.js\?v=\d+\.\d+"><\/script>/);
   const sy=read('studio/sync.js');
   assert.ok(sy.includes('PSCoEdit.plan(it,s,rec,h,t,now,teamOnly&&priv,libFolderMeta())')&&sy.includes('cr.owner_id=s.owner_id'));
   const a=read('studio/app.html');
@@ -136,4 +138,28 @@ test('여는 중(편집기 표시 전)에 감시가 돌아도 연 때의 판을 
   assert.equal(C.state.opening,0);
   cls.delete('editing');C.watch();
   assert.equal(C.state.base,null,'편집기를 닫으면 지운다');
+});
+
+test('기다리던 훈련 저장은 닫힌 편집기의 기준으로 합치고 새 편집기는 건드리지 않는다',()=>{
+  const before=[blk('a','웜업',10),blk('b','론도',15),blk('c','게임',20)];
+  const other=J(before);other[1].minutes=20;
+  const mine=J(before);mine[2].minutes=25;
+  const previous={...C.state};
+  try{
+    C.state.W={document:{getElementById:()=>null,body:{classList:{contains:()=>false}}},
+      psIsTeamWs:()=>true,psMyUid:()=>'A',psDisplayName:()=>'A',
+      localStorage:{getItem:()=>JSON.stringify({'공유':{shared:true,coEdit:true}})}};
+    C.state.base={id:'one',trs:before,mine:J(before)};
+    const pinned=C.capture('one');assert.equal(C.capture('other'),null);
+    C.watch();assert.equal(C.state.base,null);
+    const next=C.state.base={id:'one',trs:J(other)};
+    const item={libId:'one',folder:'공유',type:'train',_editBy:'B',trainings:other};
+    assert.throws(()=>C.pre(item,null),/training_base_missing/);
+    assert.throws(()=>C.pre({...item,libId:'two'},pinned),/training_item_changed/);
+    const apply=C.pre(item,pinned);
+    item.trainings=mine;apply(item);
+    assert.deepEqual(item.trainings.map(t=>t.minutes),[10,20,25]);
+    assert.equal(item._editBy,'A');assert.equal(item.minutes,55);
+    assert.equal(C.state.base,next);
+  }finally{Object.assign(C.state,previous);}
 });

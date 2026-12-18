@@ -82,8 +82,19 @@ try{
   await f.evaluate(()=>{editorTrainings[2].draft.minutes=25;});
   const p=await f.evaluate(()=>{const e=document.querySelector('#pceBand [data-pce=save]'),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,top=document.elementFromPoint(x,y);return {x,y,ok:top===e||e.contains(top)};});
   assert.ok(p.ok,'«합쳐서 저장»이 가려져 있다');
+  // A previous vault write can still own the queue when the editor closes.
+  // Run the normal watch tick before the queued save gets to read the library.
+  await f.evaluate(()=>{
+    const wait=new Promise(resolve=>{window.__releaseCoEditQueue=resolve;});
+    libTurn(()=>wait);
+  });
   await f.locator('#pceBand [data-pce=save]').click();
   await f.waitForFunction(()=>!document.body.classList.contains('editing'),null,{timeout:20000});
+  await f.evaluate(async()=>{
+    PSCoEdit.watch();
+    window.__releaseCoEditQueue();delete window.__releaseCoEditQueue;
+    await libTurn(()=>{}); // wait for the actual queued libWrite to finish
+  });
   await f.waitForFunction(async()=>{const d=((await libGet())||[]).find(x=>x.libId==='co1');return !!(d&&d._editBy===psMyUid());},null,{timeout:20000,polling:400});
   const loc=await f.evaluate(async()=>{const d=((await libGet())||[]).find(x=>x.libId==='co1');return {min:d.trainings.map(t=>t.minutes),names:d.trainings.map(t=>t.name),tid:d.trainings.every(t=>t.tid),by:d.createdBy,band:!!document.getElementById('pceBand')};});
   assert.deepEqual(loc,{min:[10,20,25],names:['웜업','론도 4대2','게임'],tid:true,by:B,band:false},'블록마다 합쳤다 '+JSON.stringify(loc));
