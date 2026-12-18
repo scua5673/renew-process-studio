@@ -63,6 +63,39 @@ test('an unresolved ungrouped row cannot replace the current roster group or ent
 test('row projection begun for an old account cannot finish after an owner change',async()=>{
   const h=fixture([p('a')]);let release;const gate=new Promise(r=>release=r);h.hooks.idbRead=()=>gate;const pending=h.c.itemsReadAll();await Promise.resolve();h.switch();release();assert.equal(await pending,null);
 });
+test('a device-only tombstone must not remove a live player before a team round confirms deletion',async()=>{
+  const h=fixture([p('a'),p('b')]),key='sq:a',tomb=raw({_del:110});
+  h.idb.set(key,tomb);
+  await h.c.itemsApply('boot');
+  assert.deepEqual(h.main().players.map(p=>p.id),['a','b']);
+  assert.equal(h.saves.length,0);
+  h.server.set(key,{workspace_id:'team-a',k:key,v:tomb,cupd:22});
+  const m=h.c.meta();m.h[key]=h.c.hash(tomb);m.c[key]=22;h.c.setMeta(m);
+  await h.round();
+  assert.deepEqual(h.main().players.map(p=>p.id),['b']);
+});
+for(const damage of ['get-error','wrong-identity','bad-json','wrong-kind'])test('an unreadable row is isolated during roster projection: '+damage,async()=>{
+  const players=Array.from({length:7},(_,i)=>p('p'+i)),h=fixture(players);
+  // An unstamped older roster normally absorbs at most five missing rows. Known but unreadable
+  // records must never be mistaken for absent rows, be healed, or replace another identity.
+  delete h.c.data._items;
+  const original=h.c.storage.get;
+  for(let i=0;i<6;i++){
+    const k='sq:p'+i;
+    if(damage==='get-error')continue;
+    const bad=damage==='bad-json'?'broken':raw(damage==='wrong-kind'?{...p('p'+i),type:'target'}:p('p6','Wrong player'));
+    h.idb.set(k,bad);
+    const m=h.c.meta();m.h[k]=h.c.hash(bad);h.c.setMeta(m);
+  }
+  h.c.storage.get=function(k){if(damage==='get-error'&&/^sq:p[0-5]$/.test(k))return Promise.reject(Error('temporary read failure'));return original.apply(this,arguments);};
+  const good=raw({...p('p6'),num:'41'});
+  h.idb.set('sq:p6',good);const m=h.c.meta();m.h['sq:p6']=h.c.hash(good);h.c.setMeta(m);
+  h.c.itemsObserveServer(Object.fromEntries(h.server));
+  const heal=[];h.c.rosterHealRows=ids=>heal.push(...ids);
+  await h.c.itemsApply('sync');
+  assert.deepEqual(h.main().players,[...players.slice(0,6),JSON.parse(good)]);
+  assert.deepEqual(heal,[]);
+});
 test('a known-deleted live row cannot PATCH its already-confirmed server tombstone',async()=>{
   const h=fixture([p('a')]),key='sq:deleted',mine=raw(p('deleted','Deleted player','')),tomb=raw({_del:20});h.idb.set(key,mine);h.server.set(key,{workspace_id:'team-a',k:key,v:tomb,cupd:10});h.local.set(PD,raw({deleted:20}));
   const m=h.c.meta();m.h[key]=h.c.hash(tomb);m.c[key]=10;h.c.setMeta(m);
@@ -190,4 +223,22 @@ test('a main-only player with a remote row already present is not overwritten by
   vm.runInContext(fn(scout,'rosterHealRows'),h.c);
   await h.c.itemsApply('boot');await new Promise(r=>setTimeout(r,5));await h.round();await h.round();
   assert.equal(h.server.get('sq:orphan').v,raw(remote),'the newer remote row wins — the heal never blindly inserts');
+});
+
+test('a conflicting player with a pending patch cannot block a confirmed update to an independent player',async()=>{
+  const h=fixture([p('a'),p('b')]),c=h.c;
+  h.idb.set('sq:a',raw({...p('a'),memo:'local'}));
+  h.server.set('sq:a',{workspace_id:'team-a',k:'sq:a',v:raw({...p('a'),memo:'other'}),cupd:11});
+  await h.round();
+  assert.ok(c.itemsReviewKeys()['sq:a']);
+  const edit={...p('a'),memo:'pending'};
+  await assert.rejects(c.itemsWriteReady([edit],{basePlayers:[p('a')],changedIds:['a']}),e=>e.psStage==='items_patch_unconfirmed');
+  assert.equal(c.itemsWriteBusy(),true);
+  assert.equal((await c.itemsReadAll()).pending,false);
+  h.server.set('sq:b',{workspace_id:'team-a',k:'sq:b',v:raw({...p('b'),num:'32'}),cupd:12});
+  await h.round();
+  assert.equal(c.data.players.find(x=>x.id==='b').num,'32');
+  assert.equal(JSON.parse(h.idb.get('sq:a')).memo,'local');
+  assert.equal(JSON.parse(h.server.get('sq:a').v).memo,'other');
+  assert.equal(c.itemsWriteBusy(),true);
 });

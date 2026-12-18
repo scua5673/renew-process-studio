@@ -36,7 +36,7 @@
 <script src="storage-keys.js"></script>
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
-<script src="autosave-status.js?v=3.460"></script>
+<script src="autosave-status.js?v=3.461"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -534,7 +534,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.460';</script>
+<script>window.PS_BUILD='3.461';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -2003,18 +2003,28 @@ window.psFailAlert=function(lead,e,stage){
     var FIELD={match:'경기',matchAdd:'추가 경기',trainings:'훈련',board:'보드',aims:'목표',off:'휴식',grp:'조',meeting:'미팅',md:'MD',rest:'휴식',fitness:'체력'};
     function ymdKo(y){ var m=String(y||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m)return y||''; var d=new Date(+m[1],+m[2]-1,+m[3]); return (+m[2])+'/'+(+m[3])+' '+['일','월','화','수','목','금','토'][d.getDay()]; }
     function fieldKo(p){ var mm=String(p||'').match(/^w-?\d+\.\d+\.([^.\[]+)/); var f=mm?mm[1]:''; return FIELD[f]||f||'내용'; }
+    var mergeFailure=null;
     function drawMerge(){
       var S=window.PSSync; if(!S||!S.merge){ mb.style.display='none'; return; }
       var L=[]; try{ L=S.merge.notes(); }catch(_){}
-      if(!L.length){ mb.style.display='none'; return; }
+      if(!L.length){ mergeFailure=null;mb.style.display='none'; return; }
       var n=L[L.length-1]; mb.style.display='flex'; mb.setAttribute('data-id',n.id);
+      mmine.style.display=n.mine==null?'none':'';
+      if(mergeFailure===n.id){mtx.innerHTML='<b>되돌리지 못했어요</b><span>저장 상태와 해당 날짜의 일정을 확인해 주세요. 복구할 입력은 그대로 남아 있습니다.</span>';return;}
+      mergeFailure=null;
       var who=n.by?(n.by+'(다른 기기)'):'다른 기기';
       var E=window.PSSafe.html;   /* 3.271 — 이름(editedBy) · 날짜 · 칸 이름은 다른 팀원의 문서에서 온다 */
       mtx.innerHTML='<b>'+E(who)+'가 '+E(ymdKo(n.ymd))+' «'+E(fieldKo(n.path))+'»를 먼저 바꿔서 그쪽으로 합쳤어요</b><span>내가 고친 값은 24시간 안에 되돌릴 수 있어요'+(L.length>1?(' · 같은 알림 '+L.length):'')+'</span>';
-      mmine.style.display=n.mine==null?'none':'';
     }
-    mmine.addEventListener('click',function(){ var S=window.PSSync, id=mb.getAttribute('data-id'); if(!S||!id)return; mmine.disabled=true; mmine.textContent='되돌리는 중…';
-      S.merge.revert(id).then(function(ok){ mmine.disabled=false; mmine.textContent='내 것으로'; if(!ok){ mtx.innerHTML='<b>되돌리지 못했어요</b><span>그 날짜를 열어 직접 고쳐 주세요</span>'; return; } drawMerge(); }); });
+    mmine.addEventListener('click',function(){
+      var S=window.PSSync,id=mb.getAttribute('data-id');if(!S||!id||mmine.disabled)return;
+      mmine.disabled=true;mmine.textContent='되돌리는 중…';
+      function finish(ok){
+        mmine.disabled=false;mmine.textContent='내 것으로';
+        mergeFailure=ok?null:id;drawMerge();
+      }
+      Promise.resolve().then(function(){return S.merge.revert(id);}).then(finish,function(){finish(false);});
+    });
     mok.addEventListener('click',function(){ var S=window.PSSync, id=mb.getAttribute('data-id'); try{ if(S&&S.merge&&id)S.merge.dismiss(id); }catch(_){} drawMerge(); });
     var draw0=draw; draw=function(){draw0();drawUndo();drawMerge();var empty=document.getElementById('psRecoveryNotesEmpty');if(empty)empty.style.display=ub.style.display==='none'&&mb.style.display==='none'?'':'none';};
     window.addEventListener('ps-sync-state',draw); window.addEventListener('online',draw); window.addEventListener('offline',draw);
@@ -7949,20 +7959,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="sync-roster-copies.js"></script>
 <script src="sync-size.js"></script>
 <script src="sync-sched-blob.js"></script>
+<script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.460"></script>
-<script src="autosave-merge.js?v=3.460"></script>
-<script src="autosave-runtime.js?v=3.460"></script>
-<script src="autosave-recovery.js?v=3.460"></script>
+<script src="autosave-journal.js?v=3.461"></script>
+<script src="autosave-merge.js?v=3.461"></script>
+<script src="autosave-runtime.js?v=3.461"></script>
+<script src="autosave-recovery.js?v=3.461"></script>
 <script src="roster-outbox.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.460"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.461"></script>
 <script src="team-files.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.460">
+<link rel="stylesheet" href="support.css?v=3.461">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">

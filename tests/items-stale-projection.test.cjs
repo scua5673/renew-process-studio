@@ -20,6 +20,16 @@ test('projection watcher: initial and duplicate parent completion coalesce one a
  const h=fixture();Q.watchProjection(h.child,h.scope,h.notify);assert.equal(h.notified.length,0,'initial projection must not run synchronously');h.complete();h.complete();
  assert.equal(h.timers.size,1);h.flush();assert.equal(h.notified.length,1);assert.equal(h.notified[0].scope,h.scope());assert.equal(h.notified[0].state.at,0);assert.deepEqual(h.writes,[]);
 });
+test('a held review can notify only on a verified round and cannot loop on journal reads',()=>{
+  const h=fixture();h.setState({kind:'ask',reason:'items_stale_review'});
+  Q.watchProjection(h.child,h.scope,h.notify);h.complete();h.flush();assert.equal(h.notified.length,0);
+  h.setState({kind:'ask',reason:'items_stale_review',itemsProjectionAt:5});
+  h.complete();h.flush();h.complete();h.flush();assert.equal(h.notified.length,1);
+  h.setState({kind:'ask',itemsProjectionAt:6});h.complete();h.setUnlocked(false);h.flush();
+  assert.equal(h.notified.length,1);
+  h.setUnlocked(true);h.complete();h.flush();assert.equal(h.notified.length,2);
+  assert.deepEqual(h.writes,[]);
+});
 
 test('projection watcher: busy, locked, unloaded, and owner changed after enqueue never notify',()=>{
  for(const mode of ['busy','locked','unloaded','owner-change','lock-after','busy-after','unload-after']){

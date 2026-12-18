@@ -102,6 +102,20 @@ try{
  await team.waitForFunction(()=>!teamSaves.hasPending());
  assert.equal(await team.evaluate(()=>teamSaves.hasFailed('sq:vp01')),false,'보관된 영수증을 다시 올린 것은 실패가 아니다(3.295)');
  assert.equal(await team.evaluate(()=>rosterOutbox().pending()),true,'영수증은 그대로(고른 뒤 settle)');
+ // Historical clients could create many immutable holds for the same sources.
+ // Use PS_ROSTER_STRESS=620 to repeat the full incident locally.
+ const total=Number(process.env.PS_ROSTER_STRESS||4);
+ assert.ok(Number.isSafeInteger(total)&&total>0&&total<=1000);
+ const copies=await page.evaluate(async({doc,key,total})=>{
+  const prefix=key.slice(0,-doc.id.length),out=[];
+  for(let i=1;i<total;i++){
+   const entry=JSON.parse(doc.localRaw),id=crypto.randomUUID();entry.sequence+=i;
+   const localRaw=JSON.stringify(entry),k=prefix+id;
+   const value=JSON.stringify({...doc,id,at:doc.at+i,localRaw,localHash:PSAutoSaveJournal.hash(localRaw)});
+   await storage.set(k,value);out.push({key:k,value});
+  }
+  return out;
+ },{doc:original.doc,key:original.key,total});
  await page.screenshot({path:path.join(OUT,engine+'-stale-job-review.png'),animations:'disabled'});
  /* 3.281 — 한 번에 풀기: 알림 띠 «지금 정리» → «보관된 변경» 창의 «모두 해제». 항목마다 원래 확인 길을 지나고, 지금 기기 사본은 그대로 · 원문도 그대로. */
  const nudge=page.locator('#psStaleNudge');await nudge.waitFor({state:'visible',timeout:20000});
@@ -109,9 +123,34 @@ try{
  await page.screenshot({path:path.join(OUT,engine+'-bulk-1-nudge.png'),animations:'disabled'});
  await nudge.locator('.sn-go').click();
  const dialog=page.locator('#psAutosaveRecoveryDialog');const all=dialog.locator('[data-psar-action="resolve-all-items"]');await all.waitFor();
- assert.match(await all.innerText(),/선수 입력 보류 \d+건 모두 해제/);
+ assert.ok((await all.innerText()).includes('선수 입력 보류 '+total+'건 모두 해제'));
  await page.screenshot({path:path.join(OUT,engine+'-bulk-2-dialog.png'),animations:'disabled'});
- await all.click();await dialog.getByText(/보류 \d+건을 모두 해제했습니다/).waitFor({timeout:30000});
+ // Simulate a single failed receipt write. Reopening must offer exactly that
+ // hold, even though its outbox settlement may already be durable.
+ if(total===4){
+  await page.evaluate(()=>{
+   const write=storage.setIfValues;let remaining=2;
+   storage.setIfValues=function(key,expected,raw){
+    if(typeof raw==='string'&&raw.includes('items-stale-resolved')&&!--remaining){
+     storage.setIfValues=write;return Promise.reject(Error('synthetic receipt write failure'));
+    }
+    return write.apply(this,arguments);
+   };
+  });
+  await all.click();await dialog.getByText('보류 3건을 해제했고 1건은').waitFor({timeout:15000});
+  assert.ok((await all.innerText()).includes('보류 1건 모두 해제'));
+  assert.equal((await archives()).filter(r=>r.doc.reason==='items-stale-resolved').length,3);
+  await dialog.getByRole('button',{name:'닫기',exact:true}).click();
+  await page.evaluate(()=>PSAutosaveRecovery.open());
+  assert.ok((await all.innerText()).includes('보류 1건 모두 해제'));
+ }
+ const started=Date.now();
+ await all.click();await dialog.getByText('보류 '+(total===4?1:total)+'건을 모두 해제했습니다').waitFor({timeout:total>100?180000:30000});
+ const releasedMs=Date.now()-started;
+ assert.equal(await all.count(),0);
+ const after=await archives(),saved=new Map(after.map(r=>[r.key,r.raw]));
+ assert.equal(after.filter(r=>r.doc.reason==='items-stale-resolved').length,total,'exactly one marker per selected hold');
+ for(const record of copies)assert.equal(saved.get(record.key),record.value);
  await page.screenshot({path:path.join(OUT,engine+'-bulk-3-done.png'),animations:'disabled'});
  assert.ok((await archives()).filter(r=>r.doc.reason==='items-stale-resolved').length>=1,'해제 표식이 남는다');
  assert.equal((await archives()).find(r=>r.key===original.key).raw,original.raw,'보관된 원문은 그대로');
@@ -127,8 +166,17 @@ try{
  await poll(()=>page.evaluate(()=>PSSync.state().reason!=='items_stale_review'),'보류 상태가 풀린다');
  await poll(()=>page.evaluate(()=>{const n=document.getElementById('psStaleNudge');return !n||n.hidden;}),'띠가 걷힌다');
  assert.equal(await page.evaluate(async()=>(await storage.get('sq:vp01'))?.value),queued.otherRaw,'끝난 뒤에도 기기 사본 그대로');
+ await page.evaluate(()=>PSAutosaveRecovery.open());
+ const preserved=dialog.locator('[data-psar-id="'+original.doc.id+'"]');
+ await preserved.waitFor();
+ assert.equal(await all.count(),0,'reopening the dialog must never offer already settled records as pending');
+ await preserved.click();
+ await dialog.locator('[data-psar-action="download"]').waitFor();
+ assert.equal(await dialog.locator('[data-psar-action="prepare-items"]').count(),0);
+ assert.equal(await dialog.locator('textarea').first().inputValue(),original.doc.localRaw,'the exact archived input is still readable');
+ await page.screenshot({path:path.join(OUT,engine+'-bulk-4-preserved.png'),animations:'disabled'});
  assert.deepEqual(logs.filter(x=>x.type==='pageerror'),[]);
- console.log(JSON.stringify({passed:true,engine,build,bulk:true}));
+ console.log(JSON.stringify({passed:true,engine,build,bulk:true,total,releasedMs}));
 }catch(error){
  proof.error={name:error.name,message:error.message,stack:error.stack};proof.syntheticServer={current:fx.db.get(WT+'|'+KEY),calls:fx.calls,writes:fx.writes};proof.sourceAfter=source();proof.logs=logs;if(page)proof.failureArchives=await archives().catch(e=>({error:e.message}));
  if(page)proof.failureState=await page.evaluate(async()=>({state:window.PSSync?.state(),pending:window.PSSync?.pending(),raw:(await window.storage?.get('sq:vp01'))?.value,main:localStorage.getItem('scout_tool_v1'),outbox:Object.entries(localStorage).filter(([k])=>k.startsWith('ps_roster_pending')),ui:document.getElementById('psAutosaveRecoveryDialog')?.textContent})).catch(e=>({error:e.message}));

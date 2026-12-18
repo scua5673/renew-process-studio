@@ -1853,6 +1853,7 @@ function deepMerge3(b,l,s,preferLocal,path,conf){
   var lo=l&&typeof l==='object', so=s&&typeof s==='object';
   if(lo&&so&&Array.isArray(l)===Array.isArray(s)){
     if(Array.isArray(l)){
+      if(/^w-?\d+\.[0-6]\.trainings$/.test(path))return window.PSScheduleRecovery.merge(b,l,s,preferLocal,path,conf,deepMerge3);
       var hasId=l.length&&s.length&&l.every(function(x){return x&&typeof x==='object'&&x.id!=null;})&&s.every(function(x){return x&&typeof x==='object'&&x.id!=null;});
       if(hasId){
         var bi={}; (Array.isArray(b)?b:[]).forEach(function(x){ if(x&&x.id!=null)bi[x.id]=x; });
@@ -2059,50 +2060,28 @@ function idpMergeNeedsReview(merged){
     return c&&!/\.(?:updatedAt|updatedBy|tAt|hAt|ts|at|by|tBy|hBy)$/.test(c.path||'');
   }));
 }
-var MERGE_NOTE='ps_merge_note_v1', MERGE_NOTE_TTL=24*3600*1000;
-function mergeNoteList(){ try{ return (JSON.parse(localStorage.getItem(MERGE_NOTE)||'[]')||[]).filter(function(x){ return x&&(Date.now()-(+x.at||0))<MERGE_NOTE_TTL; }); }catch(_){ return []; } }
-function mergeNoteSet(a){ try{ localStorage.setItem(MERGE_NOTE,JSON.stringify(a.slice(-8))); }catch(_){} }
-function mergeNoteDismiss(id){ mergeNoteSet(mergeNoteList().filter(function(x){ return x.id!==id; })); try{ window.dispatchEvent(new CustomEvent('ps-sync-state')); }catch(_){} }
-/* 진 항목(내 것이 밀린 것)만 기억한다 — 되돌리기용 «내 값» 포함(잎이라 작다) */
-function mergeNoteAdd(k,ymd,conf,by){
-  var lost=(conf||[]).filter(function(c){ return c.winner==='s'; }); if(!lost.length)return;
-  var a=mergeNoteList();
-  lost.slice(0,4).forEach(function(c){
-    var mine=JSON.stringify(c.mine===undefined?null:c.mine); if(mine.length>60000)mine=null;
-    a.push({id:'mn'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:k,ymd:ymd,path:c.path,mine:mine,at:Date.now(),by:by||''});
+var MERGE_NOTE='ps_merge_note_v1',recoveryNotes=null;
+function scheduleNotes(){
+  if(!recoveryNotes)recoveryNotes=window.PSScheduleRecovery.create({
+    key:SCHEDULE_KEY,notesKey:MERGE_NOTE,storage:localStorage,context:holdConflictContext,read:holdLocal,
+    writable:function(c){return holdConflictCurrent(c)&&!workspaceSwitchGuardRead()&&scheduleWriteAllowed()&&!scheduleHeld();},
+    commit:function(raw,next,current){
+      var writes=[],guard={expectedIdb:raw};
+      if(!kvWrite(SCHEDULE_KEY,next,writes,raw,guard,current))return false;
+      return Promise.all(writes).then(function(results){
+        return !guard.stale&&results.every(function(r){return !r||!r.stale;})&&localStorage.getItem(SCHEDULE_KEY)===next;
+      });
+    },
+    notify:function(){window.dispatchEvent(new CustomEvent('ps-sync-state'));},
+    report:function(e){syncDiagnostic('schedule-restore',e);},
+    sync:function(){Promise.resolve(syncNow('merge-revert')).catch(function(e){syncDiagnostic('schedule-restore-sync',e);});}
   });
-  mergeNoteSet(a);
-  try{ window.dispatchEvent(new CustomEvent('ps-sync-state')); }catch(_){}
+  return recoveryNotes;
 }
-function pathSet(root,path,val){   /* 'w-3.5.match.opp' 또는 '…trainings[abc].name' 형태의 경로에 값을 놓는다(첫 조각 wK.D 는 weeks[K][D]) */
-  var segs=[]; String(path).replace(/\[([^\]]+)\]|\.?([^.\[\]]+)/g,function(_,id,key){ segs.push(id!=null?{id:id}:key); return ''; });
-  var first=segs.shift(); if(typeof first!=='string'||first.charAt(0)!=='w')return false;
-  var wk=first.slice(1), di=segs.shift(); if(!root.weeks||!root.weeks[wk]||!root.weeks[wk][di])return false;
-  var cur=root.weeks[wk][di];
-  for(var i=0;i<segs.length-1;i++){ var sg=segs[i]; if(typeof sg==='string'){ if(cur[sg]==null||typeof cur[sg]!=='object')cur[sg]={}; cur=cur[sg]; } else { var idx=-1; (Array.isArray(cur)?cur:[]).some(function(x,j){ if(x&&String(x.id)===String(sg.id)){idx=j;return true;} }); if(idx<0)return false; cur=cur[idx]; } }
-  var last=segs[segs.length-1]; if(last===undefined)return false;
-  if(typeof last==='string'){ if(val===undefined)delete cur[last]; else cur[last]=val; return true; }
-  var j2=-1; (Array.isArray(cur)?cur:[]).some(function(x,j){ if(x&&String(x.id)===String(last.id)){j2=j;return true;} }); if(j2<0){ if(val!==undefined&&Array.isArray(cur))cur.push(val); return val!==undefined; } if(val===undefined)cur.splice(j2,1); else cur[j2]=val; return true;
-}
-/* «내 것으로» — 그 잎을 내 값으로 되돌려 다시 올린다(묻지 않는다) */
-function mergeNoteRevert(id){
-  if(!dataUnlocked())return Promise.resolve(false);
-  var n=mergeNoteList().filter(function(x){return x.id===id;})[0]; if(!n||n.mine==null)return Promise.resolve(false);
-  return holdLocal(n.k).then(function(raw){
-    if(raw==null)return false;
-    var doc=null; try{ doc=JSON.parse(raw); }catch(_){ return false; }
-    /* 주 키는 병합 시점의 앵커 기준이라 지금 문서의 앵커와 다를 수 있다 → ymd 로 다시 찾는다 */
-    var m=String(doc.anchorMonday||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m)return false;
-    var am=new Date(+m[1],+m[2]-1,+m[3]), d=String(n.ymd||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!d)return false;
-    var dd=new Date(+d[1],+d[2]-1,+d[3]), off=Math.round((dd-am)/864e5), wk=Math.floor(off/7), di=((off%7)+7)%7;
-    var rest=String(n.path).replace(/^w-?\d+\.\d+/,''); var path='w'+wk+'.'+di+rest;
-    if(!pathSet(doc,path,JSON.parse(n.mine)))return false;
-    doc.editedAt=Date.now();
-    var v=JSON.stringify(doc), writes=[]; try{ var mt=meta(); delete mt.h[n.k]; setMeta(mt); }catch(_){}
-    var ok=kvWrite(n.k,v,writes);
-    return Promise.all(writes).catch(function(){}).then(function(){ if(!ok)return false; mergeNoteDismiss(id); try{ syncNow('merge-revert'); }catch(_){} return true; });
-  });
-}
+function mergeNoteList(){return scheduleNotes().list();}
+function mergeNoteDismiss(id){return scheduleNotes().dismiss(id);}
+function mergeNoteAdd(k,conf,by,merged){return scheduleNotes().add(k,null,conf,by,merged);}
+function mergeNoteRevert(id){return scheduleNotes().revert(id);}
 /* 2.746 — 리뷰 과제는 날짜별 id 배열이다. 구버전의 필드 없음과 빈 배열은
    병합 안에서만 같은 값으로 취급한다. 평소 읽기/저장이나 다른 필드는 건드리지 않는다. */
 function scheduleReviewActionsPrepare(docs){
@@ -2203,12 +2182,13 @@ function mergeCoachWeeks(baseStr,locStr,srvStr){
        오래된 판'으로 오해하지 않는다. */
     var lat=+l.editedAt||0,sat=+s.editedAt||0;
     if(lat||sat){out.editedAt=Math.max(lat,sat);out.editedBy=(sat>lat?s.editedBy:l.editedBy)||out.editedBy||'';}
-    try{ if(conf.length){ var byY={}; conf.forEach(function(c){ (byY[c.ymd]=byY[c.ymd]||[]).push(c); }); Object.keys(byY).forEach(function(y){ mergeNoteAdd(SCHEDULE_KEY,y,byY[y],s.editedBy||''); }); } }catch(_){}
     scheduleReviewActionsFinish(out,reviewActionDays);
     delete out.wk;delete out.dayIdx;
     /* rev·token은 scheduleCommitRaw가 방금 확인한 서버 원문 위에서 한 번만 붙인다. */
     delete out.scheduleRev;delete out.scheduleBaseRev;delete out.scheduleToken;delete out.scheduleBaseToken;
-    return JSON.stringify(out);
+    var merged=JSON.stringify(out);
+    if(conf.length)mergeNoteAdd(SCHEDULE_KEY,conf,s.editedBy||'',merged);
+    return merged;
   }catch(error){if(error&&error.psScheduleReviewActions)throw error;return null}
 }
 function pJSON(s,fb){ try{ var v=JSON.parse(s); return v==null?fb:v; }catch(_){ return fb; } }
@@ -2583,7 +2563,14 @@ function syncState(){
     var c=autosaveContext();state.archivedCount=c&&autosaveArchiveState.owner===c.uid+':'+c.seal?autosaveArchiveState.count:0;
     if(autosaveRunner&&autosaveRunner.busy()&&state.kind!=='off'&&state.kind!=='bad'){state.kind='busy';state.text='저장 중…';}
   }
-  return typeof itemsStaleAPI==='function'?itemsStaleAPI().state(state):state;
+  var status=typeof itemsStaleAPI==='function'?itemsStaleAPI().state(state):state;
+  // A completed team round may have confirmed unrelated players while
+  // reviews are open. This is a render signal only, never a saved status.
+  if(status.kind==='ask'&&typeof rosterSyncMark!=='undefined'&&rosterSyncMark&&!busy&&
+     _itemsObserved&&itemsWriteCurrent(_itemsObserved.owner)&&rosterSyncMark.seal===_itemsObserved.owner.seal&&
+     rosterSyncMark.uid===_itemsObserved.owner.uid&&rosterSyncMark.wid===_itemsObserved.owner.wid)
+    status.itemsProjectionAt=rosterSyncMark.at;
+  return status;
 }
 function classifySyncError(e){
   var msg=String((e&&e.message)||e||'').toLowerCase(),status=+(e&&e.psStatus)||0;
@@ -4900,12 +4887,22 @@ var _itemsStale=null;
 function itemsStaleAPI(){
   if(!_itemsStale){
     if(!window.PSItemsStale)throw syncIssue('sync_storage','items_stale_module','선수 보관 확인 기능을 다시 불러와 주세요');
-    _itemsStale=PSItemsStale.create({context:autosaveContext,journal:autosaveJournal,current:itemsWriteCurrent,permission:itemsPatchPermission,storage:window.storage,hash:hash,notify:function(){window.dispatchEvent(new CustomEvent('ps-sync-state'));}});
+    _itemsStale=PSItemsStale.create({context:autosaveContext,journal:autosaveJournal,current:itemsWriteCurrent,permission:itemsPatchPermission,reviewKeys:function(){return itemsReviewKeys();},storage:window.storage,hash:hash,notify:function(){window.dispatchEvent(new CustomEvent('ps-sync-state'));}});
   }return _itemsStale;
 }
 var _itemsT=null, _itemsPending=null, _itemsWaiters=[], _itemsWriteTail=Promise.resolve(), _itemsFailedJob=null;
 var _itemsWritingN=0,_itemsActiveJobs=[],_itemsObserved=null,_itemsExplicitFailures=[],_itemsPatchFailures=[],_itemsJobSequence=0;
-function itemsWriteBusy(q){function r(j){return itemsWriteRetryable(j)&&!(q&&itemsStaleAPI().skip(j));}return !!(_itemsPending||_itemsWritingN||_itemsExplicitFailures.some(r)||_itemsPatchFailures.some(r)||r(_itemsFailedJob)||(typeof itemsStaleAPI==='function'&&itemsStaleAPI().count(q)));}
+function itemsWriteBusy(q){
+  function blocks(job){
+    if(!itemsWriteRetryable(job))return false;
+    if(!q)return true;
+    if(itemsStaleAPI().skip(job))return false;
+    // Only the read side may proceed past a failed patch, and only if
+    // each touched row is already protected by an explicit review.
+    return !job.patch||job.changedIds.concat(job.deletedIds).some(function(id){return !q[ITEMP+id];});
+  }
+  return !!(_itemsPending||_itemsWritingN||_itemsExplicitFailures.some(blocks)||_itemsPatchFailures.some(blocks)||blocks(_itemsFailedJob)||(typeof itemsStaleAPI==='function'&&itemsStaleAPI().count(q)));
+}
 function itemsWriteRetryable(job){return !!job&&!(typeof itemsStaleAPI==='function'&&itemsStaleAPI().retired(job))&&(job.patch?job.changedIds.length+job.deletedIds.length>0:(!job.explicit||job.deletedIds.length>0))&&itemsWriteCurrent(job.owner)&&(!job.patch||itemsPatchPermission()===job.permission)&&(!job.reviewContext||histRosterCurrent(job.reviewContext))&&(!job.intent||itemsDeleteCurrent(job.intent));}
 function itemsReviewKeys(){
   var keys={};if(typeof holdList==='function')holdList().forEach(function(x){if(x&&x.kind==='item-delete'&&x.itemKey)keys[x.itemKey]=1;else if(x&&x.kind==='conflict'&&x.k&&x.k.indexOf(ITEMP)===0)keys[x.k]=1;});return keys;
@@ -5394,12 +5391,9 @@ function itemsReadAll(){
     return Promise.all(keys.map(function(k){ return window.storage.get(k).then(function(r){ return [k,(r&&typeof r.value==='string')?r.value:null]; }).catch(function(){ return [k,null]; }); }));
   }).then(function(pairs){
     if(!itemsWriteCurrent(owner))return null;
-    var players=[], tombs={}, n=0, rows=0,confirmed={},m=meta(),observed=_itemsObserved&&itemsWriteCurrent(_itemsObserved.owner)?_itemsObserved.versions:{};
-    pairs.forEach(function(pr){ var k=pr[0], v=pr[1]; if(v==null)return; rows++; var o; try{ o=JSON.parse(v); }catch(_){ return; }
-      if(!o||typeof o!=='object')return; var id=k.slice(ITEMP.length); if(o._del){ tombs[id]=+o._del||1; return; } if(!o.id)o.id=id; players.push(o); n++;
-      if(Object.prototype.hasOwnProperty.call(observed,k)&&m.c[k]===observed[k]&&m.h[k]===hash(v))confirmed[k]=1;
-    });
-    return {players:players,tombs:tombs,n:n,rows:rows,held:itemsStaleAPI().mark(itemsReviewKeys()),confirmed:confirmed,pending:itemsWriteBusy(1)};
+    var stale=itemsStaleAPI(),held=itemsReviewKeys(),pending=itemsWriteBusy(held);
+    var observed=_itemsObserved&&itemsWriteCurrent(_itemsObserved.owner)?_itemsObserved.versions:{};
+    return stale.project(pairs,observed,meta(),{players:[],tombs:Object.create(null),n:0,rows:0,held:stale.mark(held),confirmed:{},pending:pending});
   }).catch(function(e){ syncDiagnostic('items-read',e); return null; });
 }
 /* Legacy copies have no workspace identity. Keep them intact and offer an
@@ -6607,7 +6601,7 @@ var autosaveRecoveryUI=null;
 window.PSAutosaveRecovery={open:function(){
   if(!autosaveEnabled()||!window.PSAutosaveRecoveryUI)return;
   if(!autosaveRecoveryUI)autosaveRecoveryUI=PSAutosaveRecoveryUI.create({
-    context:autosaveRecoveryContext,list:autosaveArchiveList,label:keyLabel,
+    context:autosaveRecoveryContext,list:function(){return autosaveArchiveList().then(itemsStaleAPI().reviews);},label:keyLabel,
     prepareItemsReview:function(r,v,g){return itemsStaleAPI().prepare(r,v,g);},resolveItemsReview:function(r,v,p,g){return itemsStaleAPI().resolve(r,v,p,g);},
     read:function(row){var ctx=autosaveContext(row.wid);if(!ctx||!autosaveCanRead(row.wid,row.k))return Promise.reject(new Error('autosave_owner_changed'));return autosaveJournal(row.wid).read(ctx,row.id);}
   });

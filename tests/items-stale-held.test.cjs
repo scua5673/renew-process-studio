@@ -147,3 +147,32 @@ test('알약: 선수 행 보관 오류는 «일부 변경 보관 — 앱 설정 
   h.c.PSSaveState.fail('team',Object.assign(Error('stale'),{psStage:'items_stale_review'}));
   assert.match(h.pill(),/저장되지 않았습니다/);
 });
+
+test('mixed outbox replay acknowledges only the independent player and preserves later held inputs',async()=>{
+  const {h,intent,row,value}=await archivedFixture();
+  const receipt=h.outbox.stage({players:[JSON.parse(C),{id:'p2',name:'Independent',num:'93'}],
+    basePlayers:[JSON.parse(A)],changedIds:['p1','p2'],deletedIds:[]});
+  const before=raw(receipt),[free,blocked]=Q.splitReceipt(receipt);
+  assert.equal(raw(receipt),before);
+  assert.deepEqual(free.rows.map(r=>r.id),['p2']);assert.deepEqual(blocked.rows.map(r=>r.id),['p1']);
+  assert.deepEqual(free.keys,free.rows[0].sources.map(s=>s.key));
+  assert.deepEqual(blocked.rows[0].sources.slice(0,1),intent.rows[0].sources);
+  assert.equal(h.api.held(blocked),false,'the latest edit has no review yet');
+  assert.equal(h.outbox.ack(free),1);
+  assert.deepEqual(h.outbox.read().rows,blocked.rows);
+  const preparation=await h.api.prepare(row,value,()=>true);await h.api.resolve(row,value,preparation,()=>true);
+  const left=h.outbox.read();
+  assert.equal(left.rows.length,1);assert.equal(raw(left.rows[0].player),C);
+  assert.deepEqual(left.rows[0].sources,blocked.rows[0].sources.slice(1));
+});
+test('the verified active team alone can offer review actions, resolved originals stay available',async()=>{
+  const {h,row,value}=await archivedFixture(),rows=[{...row,wid:h.context.wid},{...row,wid:'different'},{...row,wid:h.context.wid,id:'absent'}];
+  const statuses=async api=>(await api.reviews(rows)).map(x=>x.itemsReview);
+  assert.deepEqual(await statuses(h.api),['held','unknown','unknown']);
+  assert.deepEqual(await statuses(Q.create({...h.deps,permission:()=>null})),['readonly','unknown','unknown']);
+  const preparation=await h.api.prepare(row,value,()=>true);await h.api.resolve(row,value,preparation,()=>true);
+  assert.deepEqual(await statuses(h.api),['resolved','unknown','unknown']);
+  assert.deepEqual(await h.journal.read(h.context,row.id),value);
+  const damaged=Q.create({...h.deps,journal:()=>({list:async()=>{throw Error('temporarily unreadable');}})});
+  assert.deepEqual(await statuses(damaged),['unknown','unknown','unknown']);
+});

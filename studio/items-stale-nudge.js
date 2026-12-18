@@ -17,9 +17,9 @@
   /* 띠를 보일 상태인가 → 건수(0 이면 숨김) */
   function need(state){
     if(!state||state.reason!=='items_stale_review'||state.kind!=='ask')return 0;
-    var n=Math.max(+state.review||0,0);return n>0?n:1;
+    var n=Math.max(+(state.itemsHeld==null?state.review:state.itemsHeld)||0,0);return n>0?n:1;
   }
-  function text(n){return '선수 입력 '+n+'건이 확인을 기다려요 — 가용인원 · 선수 변경이 팀에 올라가지 않아요';}
+  function text(n){return '선수 입력 '+n+'건이 확인을 기다려요. 해당 선수의 번호와 가용인원이 다른 코치 화면과 다를 수 있어요.';}
   var CSS='#psStaleNudge{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:8px;max-width:min(94vw,720px);padding:8px 8px 8px 14px;border-radius:14px;background:rgba(18,22,30,.96);color:#fff;font:600 13px/1.35 Pretendard,system-ui,sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid rgba(255,210,74,.6)}'
     +'#psStaleNudge[hidden]{display:none}#psStaleNudge .sn-t{flex:1 1 auto;min-width:0}#psStaleNudge button{flex:0 0 auto;min-height:38px;padding:0 12px;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}'
     +'#psStaleNudge button.sn-go{background:#ffd24a;color:#14213D}#psStaleNudge button:focus-visible{outline:2px solid #9AA8C4;outline-offset:2px}';
@@ -41,7 +41,7 @@
     function draw(){
       var n=need(state()),now=Date.now(),show=n>0&&now>=until;
       if(!bar){if(!show)return;build();}
-      if(show){if(!since)since=now;bar.querySelector('.sn-t').textContent=text(n);
+      if(show){if(!since)since=now;var t=bar.querySelector('.sn-t');if(t.textContent!==text(n))t.textContent=text(n);
         if(!reported&&now-since>=REPORT_AFTER){reported=true;try{w.PSSync.event('items_stale_nudge',{status:'ok',feature:'sync',error_code:'shown',meta:{n:n,mins:Math.round((now-since)/60000)}});}catch(_){}}
       }else if(!n)since=0;
       if(bar.hidden===show)bar.hidden=!show;
