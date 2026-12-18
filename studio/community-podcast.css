@@ -126,7 +126,7 @@ body.fmdark .comm-podcast {
   color: var(--podcast-cover-ink);
 }
 .podcast-feature h3 {
-  max-width: 21ch;
+  max-width: 28rem;
   margin: var(--sp-2) 0 var(--sp-3);
   color: inherit;
   word-break: keep-all;
@@ -213,8 +213,8 @@ body.fmdark .comm-podcast {
   cursor: pointer;
 }
 .podcast-row-title { min-width: 0; text-align: start; padding: var(--sp-2) 0; }
-.podcast-row-title strong { display: block; font-size: var(--t-5); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
-.podcast-row-title span { display: block; color: var(--c-muted); font-size: var(--t-3); margin-top: 2px; }
+.podcast-row-title strong { display: block; font-size: var(--t-3); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.podcast-row-title span { display: block; color: var(--c-muted); font-size: var(--t-2); margin-top: 2px; }
 .podcast-row-play { display: grid; place-items: center; padding: 0; }
 .podcast-row-play span {
   display: grid;
@@ -294,5 +294,4 @@ body.fmdark .comm-podcast {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   html.ps-page-community body.pr-podcast #wrap#wrap#wrap { padding-top: var(--sp-4); }
-  .podcast-feature h3 { max-width: 18ch; }
 }
