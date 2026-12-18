@@ -146,7 +146,7 @@ test('every vault action a person starts reads and writes inside one libTurn and
   }
   /* 교착 막기: 훈련 편집기 «복사본으로 저장»은 차례에서 원본만 꺼내고 saveToLib(저도 차례를 탄다)는 차례가 끝난 뒤 */
   const ed=slice('    else if(editorLibId!=null){','    else if(editorDrillId!=null){');
-  assert.match(ed,/if\(asCopy\)return \{src:dc\(d\)\};[\s\S]*?return \{saved:true\};\}\);\s*if\(r\)\{\s*if\(r\.src\)\{[^\n]*await saveToLib\(cp\)/);
+  assert.match(ed,/if\(asCopy\)return \{src:dc\(d\)\};[\s\S]*?return \{saved:true\};\}\);\s*if\(r&&current\(\)\)\{\s*if\(r\.src\)\{[^\n]*await saveToLib\(cp\)/);
 });
 test('awaiting saveToLib inside a turn would deadlock — reading in the turn and saving after it does not',async()=>{
   const lib=[{libId:'E',name:'훈련',savedAt:1}];
