@@ -40,6 +40,30 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 })(window,{
   "팟캐스트":"Podcast",
+  "팟캐스트 공유":"Share podcast",
+  "최신 회차":"Latest episode",
+  "회차 목록":"Episodes",
+  "회차 더 보기":"More episodes",
+  "목록 접기":"Show fewer episodes",
+  "이어 듣기":"Resume",
+  "재생 중":"Now playing",
+  "재생 위치":"Playback position",
+  "팟캐스트 재생 진행률":"Podcast playback progress",
+  "존 우든":"John Wooden",
+  "부드러움보다 강한 것은 없다":"Nothing Is Stronger Than Gentleness",
+  "우나이 에메리":"Unai Emery",
+  "세비야는 결승에서 어떻게 흐름을 바꿨나":"How Sevilla Turned the Final Around",
+  "토마스 프랑크":"Thomas Frank",
+  "브렌트퍼드는 어떻게 팀을 키웠나":"How Brentford Built a Team",
+  "차비":"Xavi",
+  "바르셀로나의 두 시대":"Two Eras at Barcelona",
+  "엔초 마레스카":"Enzo Maresca",
+  "풀백은 왜 중앙으로 들어갈까":"Why Fullbacks Move Inside",
+  "티아고 알칸타라":"Thiago Alcântara",
+  "세 감독, 세 가지 미드필더 역할":"Three Coaches, Three Midfield Roles",
+  "세스크 파브레가스":"Cesc Fàbregas",
+  "압박을 끌어들여 전진하는 빌드업":"Building Up by Inviting Pressure",
+  "세스크 파브레가스 · 압박을 끌어들여 전진하는 빌드업":"Cesc Fàbregas · Building Up by Inviting Pressure",
   "프로세스 팟캐스트":"PROCESS Podcast",
   "축구 전술과 코칭을 다루는 오디오 시리즈":"An audio series about football tactics and coaching",
   "전체 공유":"Share series",
@@ -83,5 +107,8 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "21분 35초":"21m 35s"
 },{
   "{}화 · {} · {}":"Episode {} · {} · {}",
+  "{}화 · {}":"Episode {} · {}",
+  "{}화 재생":"Play episode {}",
+  "{}화 일시정지":"Pause episode {}",
   "{} {}화 · {}":"{} episode {} · {}"
 });

@@ -42,6 +42,12 @@ try {
   await community.locator('#commPodcast').waitFor();
   assert.equal(await tab.getAttribute('aria-pressed'), 'true');
   assert.equal(await community.locator('.podcast-episode').count(), 7);
+  assert.equal(await community.locator('.podcast-episode:not([hidden])').count(), 3);
+  const feature = community.locator('.podcast-feature');
+  assert.match(await feature.locator('h3').innerText(), /부드러움보다 강한 것은 없다/);
+  await community.getByRole('button', { name: '회차 더 보기', exact: true }).click();
+  assert.equal(await community.locator('.podcast-episode:not([hidden])').count(), 6);
+  await community.getByRole('button', { name: '목록 접기', exact: true }).click();
   assert.equal(await community.locator('#upBtn').isVisible(), false);
   assert.equal(await community.locator('#commSearch').isVisible(), false);
   assert.equal(await community.locator('.comm-shell').isVisible(), false);
@@ -58,34 +64,41 @@ try {
     assert.equal(layout.tabRows, width <= 540 ? 2 : 1);
   }
 
-  const episode = community.locator('[data-episode="7"]');
-  await episode.getByRole('button', { name: '재생', exact: true }).click();
+  const activeAudio = community.locator('[data-audio-episode="7"]');
+  await feature.getByRole('button', { name: '재생', exact: true }).click();
   const frame = await (await page.waitForSelector('#fComm')).contentFrame();
-  await frame.waitForFunction(() => document.querySelector('[data-episode="7"] audio').currentTime > 0);
+  await frame.waitForFunction(() => document.querySelector('[data-audio-episode="7"]').currentTime > 0);
   assert.ok(requests.includes('/podcast/john-wooden-coaching.m4a'));
-  await episode.getByRole('button', { name: '일시정지', exact: true }).waitFor();
+  await feature.getByRole('button', { name: '일시정지', exact: true }).waitFor();
+  await feature.getByRole('slider', { name: '재생 위치' }).fill('9');
+  await frame.waitForFunction(() => document.querySelector('[data-audio-episode="7"]').currentTime >= 9);
 
-  await episode.getByRole('button', { name: '글로 읽기', exact: true }).click();
-  const reader = episode.locator('.podcast-reader');
+  await feature.getByRole('button', { name: '글로 읽기', exact: true }).click();
+  const reader = community.locator('.podcast-reader');
+  const mini = page.locator('.podcast-mini');
   await reader.getByRole('heading', { name: '첫 훈련에서 양말과 신발끈을 점검한 이유' }).waitFor();
+  assert.equal(await feature.isVisible(), false, 'reading gets its own screen');
   assert.ok(await reader.locator('.podcast-read-body p').count() > 6, 'the full episode article is in the app');
   assert.equal(await reader.getByRole('link', { name: '공식 글 보기 ↗' }).getAttribute('href'),
     'https://processfootball.com/podcast/john-wooden-coaching/');
-  assert.equal(await episode.locator('audio').evaluate(audio => audio.paused), false);
-  await episode.locator('[data-podcast-read-close]').click();
+  assert.equal(await activeAudio.evaluate(audio => audio.paused), false);
+  await mini.waitFor();
+  const progress = mini.getByRole('progressbar', { name: '팟캐스트 재생 진행률' });
+  assert.ok(Number(await progress.getAttribute('aria-valuenow')) > 0, 'mini player shows the real playback position');
+  await reader.getByRole('button', { name: '회차 공유' }).click();
+  assert.equal(await tab.evaluate(() => window.lastCopiedLink), fx.base + '/studio/app.html?podcast=7');
+  await reader.locator('[data-podcast-read-close]').click();
   assert.equal(await reader.isVisible(), false);
 
-  const activeAudio = episode.locator('audio');
   async function assertAdvancing() {
     const currentTime = await activeAudio.evaluate(audio => audio.currentTime);
     await frame.waitForFunction(time => {
-      const audio = document.querySelector('[data-episode="7"] audio');
+      const audio = document.querySelector('[data-audio-episode="7"]');
       return !audio.paused && audio.currentTime > time + 0.1;
     }, currentTime);
   }
 
   await community.locator('#prTabProc').click();
-  const mini = page.locator('.podcast-mini');
   await mini.waitFor();
   await assertAdvancing();
   await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
@@ -93,31 +106,35 @@ try {
   await mini.waitFor();
   await assertAdvancing();
   await mini.getByRole('button', { name: '일시정지', exact: true }).click();
-  await frame.waitForFunction(() => document.querySelector('[data-episode="7"] audio').paused);
+  await frame.waitForFunction(() => document.querySelector('[data-audio-episode="7"]').paused);
   await mini.getByRole('button', { name: '재생', exact: true }).click();
   await assertAdvancing();
   await mini.getByRole('button', { name: /존 우든/ }).click();
-  await episode.getByRole('button', { name: '일시정지', exact: true }).waitFor();
+  await feature.getByRole('button', { name: '일시정지', exact: true }).waitFor();
   assert.equal(await mini.isVisible(), false);
 
+  await community.getByRole('button', { name: '회차 더 보기', exact: true }).click();
   const next = community.locator('[data-episode="2"]');
-  await next.locator('summary').click();
-  assert.equal(await episode.getAttribute('open'), null);
+  await next.locator('[data-select]').click();
+  assert.match(await feature.locator('h3').innerText(), /티아고 알칸타라/);
+  await mini.waitFor();
   await assertAdvancing();
-  await next.getByRole('button', { name: '재생', exact: true }).click();
+  await feature.getByRole('button', { name: '재생', exact: true }).click();
   await frame.waitForFunction(() => {
-    const current = document.querySelector('[data-episode="2"] audio');
-    const previous = document.querySelector('[data-episode="7"] audio');
+    const current = document.querySelector('[data-audio-episode="2"]');
+    const previous = document.querySelector('[data-audio-episode="7"]');
     return previous.paused && !current.paused && current.currentTime > 0;
   });
-  await next.locator('[data-podcast-share="2"]').click();
+  await community.getByRole('button', { name: '팟캐스트 공유', exact: true }).click();
+  await community.locator('.podcast-share').getByRole('button', { name: '회차 공유', exact: true }).click();
   const shared = await tab.evaluate(() => window.lastCopiedLink);
   assert.equal(shared, fx.base + '/studio/app.html?podcast=2');
 
   await page.goto(shared);
   await page.locator('body[data-ps-app="community"]').waitFor();
-  await community.locator('[data-episode="2"][open] audio').waitFor();
-  assert.equal(await community.locator('[data-episode="2"] audio').evaluate(player => player.paused), true);
+  await feature.getByRole('button', { name: '재생', exact: true }).waitFor();
+  assert.match(await feature.locator('h3').innerText(), /티아고 알칸타라/);
+  assert.equal(await community.locator('[data-audio-episode="2"]').evaluate(player => player.paused), true);
   assert.equal(await page.evaluate(() => window.PSSync.session()), null);
 
   await tab.evaluate(() => {
@@ -125,8 +142,9 @@ try {
       configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) }
     });
   });
-  await community.locator('[data-podcast-share="all"]').click();
-  const manualLink = community.locator('.podcast-heading .podcast-share-link');
+  await community.getByRole('button', { name: '팟캐스트 공유', exact: true }).click();
+  await community.getByRole('button', { name: '전체 공유', exact: true }).click();
+  const manualLink = community.locator('.podcast-share .podcast-share-link');
   await manualLink.waitFor();
   assert.equal(await manualLink.inputValue(), fx.base + '/studio/app.html?podcast=all');
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
