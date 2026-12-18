@@ -51,13 +51,20 @@ try{
     assert.equal(await c.evaluate(()=>document.documentElement.scrollWidth),geometry.vw,'read badges fit at every size');
     await page.screenshot({path:path.join(out,`read-${mode.size}-${mode.width}-${mode.dark?'dark':'light'}.png`)});
     await c.locator('#prTabField').click();
+    const sources=await c.locator('#commFieldSource button').evaluateAll(buttons=>buttons.map(button=>{
+      const box=button.getBoundingClientRect();
+      return {width:box.width,height:box.height,left:box.left,right:box.right,bottom:box.bottom};
+    }));
+    const fieldSearch=await c.locator('#commSearch').evaluate(input=>input.getBoundingClientRect().top);
+    assert.equal(sources.length,3,'the sources are directly accessible');
+    for(const source of sources)assert.ok(source.width>=44&&source.height>=44&&source.left>=0&&source.right<=geometry.vw+1&&source.bottom<=fieldSearch,'source fits above search: '+JSON.stringify(source));
     await c.locator('#upBtn').click();
     await c.waitForSelector('#upMenu:not([hidden])');
     const menu=await c.locator('#upMenu').evaluate(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,vw:innerWidth,vh:innerHeight};});
     assert.ok(menu.left>=0&&menu.right<=menu.vw&&menu.top>=0&&menu.bottom<=menu.vh,'sharing menu stays inside the viewport: '+JSON.stringify({mode,menu}));
     await c.locator('#upBtn').click();
     if(mode.size==='phone'){
-      await c.selectOption('#commFieldSource','training');await c.selectOption('#commFieldSource','fifa');await c.locator('.fi-card').first().waitFor();   // 3.399 — FIFA 는 «트레이닝» 칸 안
+      await c.click('#prTabFifa');await c.locator('.fi-card').first().waitFor();
       assert.equal(await c.locator('#commTopics').evaluate(e=>e.open),false,'phone topic filters start collapsed');
       await c.locator('#commTopics summary').click();
       assert.equal(await c.locator('#txBar').isVisible(),true,'topic filters remain available');

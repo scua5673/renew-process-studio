@@ -26,21 +26,16 @@
     return route(previous === 'column' ? 'files' : previous);
   }
 
-  const trainingTitle = '세 번째 사람으로 압박을 넘긴다';
-  const fifaPath = 'elite-sessions/in-possession/duenker-passing-under-pressure.php';
-
   function mount(options) {
     const doc = options.document;
     const primary = doc.getElementById('prSeg');
     const tabs = [...doc.querySelectorAll('[data-pr-tab]')];
     const secondary = [...doc.querySelectorAll('[data-pr-group]')];
-    const source = doc.getElementById('commFieldSource');
     const fieldKinds = doc.getElementById('commFieldKinds');
     const overview = doc.getElementById('commOverview');
     const list = doc.querySelector('.comm-shell');
     const search = doc.getElementById('commSearch');
     const share = doc.getElementById('upBtn');
-    const picks = doc.getElementById('commFieldPicks');
 
     overview.innerHTML = `
       <div data-overview="read" hidden>
@@ -77,22 +72,21 @@
 
     function setView(view, ownsNotes) {
       const activeGroup = group(view);
+      const selectedView = view === 'coach' ? 'field' : view;
       const isOverview = view === 'read' || view === 'join';
       doc.body.classList.toggle('pr-overview', isOverview);
       for (const tab of tabs) {
-        const selected = primary.contains(tab) ? tab.dataset.prTab === activeGroup : tab.dataset.prTab === view;
+        const selected = primary.contains(tab) ? tab.dataset.prTab === activeGroup : tab.dataset.prTab === selectedView;
         tab.setAttribute('aria-pressed', String(selected));
       }
       for (const nav of secondary) nav.hidden = nav.dataset.prGroup !== activeGroup;
-      share.hidden = activeGroup !== 'field' && !(view === 'elmiha' && ownsNotes);
+      share.hidden = selectedView !== 'field' && !(view === 'elmiha' && ownsNotes);
       share.lastChild.textContent = view === 'elmiha' ? '전술노트 올리기' : '자료 공유하기';
       search.hidden = isOverview || view === 'podcast';
       overview.hidden = !isOverview;
       for (const panel of overview.children) panel.hidden = panel.dataset.overview !== view;
       list.hidden = isOverview || view === 'podcast';
-      source.value = activeGroup === 'field' ? view : 'field';
-      fieldKinds.hidden = view !== 'field' && view !== 'coach';
-      if (view !== 'field') picks.hidden = true;
+      fieldKinds.hidden = selectedView !== 'field';
     }
 
     function handleTab(event) {
@@ -101,34 +95,12 @@
     }
     primary.addEventListener('click', handleTab);
     secondary.forEach(panel => panel.addEventListener('click', handleTab));
-    source.addEventListener('change', () => options.navigate(source.value));
     overview.addEventListener('click', event => {
       const button = event.target.closest('[data-feature]');
       if (button) options.feature(button.dataset.feature, button);
     });
-    picks.addEventListener('click', event => {
-      const button = event.target.closest('[data-feature="training"]');
-      if (button) options.feature('training', button);
-    });
-
-    function renderPicks(view, query, showTraining, fifaEntry) {
-      if (view !== 'field' || !showTraining) {
-        picks.hidden = true;
-        return 0;
-      }
-      const q = query.trim().toLowerCase();
-      const trainingMatches = ('프로세스 훈련 작전판 빌드업 패스 ' + trainingTitle).includes(q);
-      const fifaMatches = fifaEntry && ('fifa 훈련 패스 ' + fifaEntry.ko + ' ' + fifaEntry.en).toLowerCase().includes(q);
-      picks.hidden = !trainingMatches && !fifaMatches;
-      picks.querySelector('button').hidden = !trainingMatches;
-      const link = picks.querySelector('a');
-      link.hidden = !fifaMatches;
-      if (fifaMatches) link.href = fifaEntry.url;
-      return Number(trainingMatches) + Number(!!fifaMatches);
-    }
-
-    return { setView, renderPicks };
+    return { setView };
   }
 
-  return { group, route, initial, mount, fifaPath };
+  return { group, route, initial, mount };
 });

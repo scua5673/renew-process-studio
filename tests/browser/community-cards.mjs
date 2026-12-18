@@ -11,6 +11,7 @@ const thumb=fs.readFileSync(path.join(root,'studio/packs/thumbs/03-1.svg'),'utf8
 const item=JSON.parse(fs.readFileSync(path.join(root,'studio/packs/03.json'),'utf8')).drills[0];
 const fifaIndex=JSON.parse(fs.readFileSync(path.join(root,'studio/fifa-packs/index.json'),'utf8'));
 const coach={id:'card-fixture-coach',owner:'22222222-2222-4222-8222-222222222222',owner_name:'테스트 코치',title:'후방 빌드업의 패스 선택',summary:'상대 압박에 따라 달라지는 지원 위치와 전진 패스의 방향을 살펴봅니다.',cat:'bp',age:'U15',players:'8',thumb,views:12,copies:3,likes:2,created_at:'2026-10-30T00:00:00Z'};
+const board={...coach,id:'card-fixture-board',title:'회원 작전판',item_type:'board'};
 const training=T.catalog.posts.slice(0,3).map((m,i)=>({...coach,id:m.id,owner:T.catalog.owner,owner_name:'프로세스',title:['압박을 벗어나는 지원 각도','패스 후 움직임과 공간 만들기','공을 잃은 순간, 압박으로 전환'][i]}));
 const fx=await startFixture(),browsers={},report=[],observations=[];
 try{
@@ -24,7 +25,7 @@ try{
     await context.route('**/rest/v1/ps_community**',r=>{
       const req=r.request(),u=new URL(req.url());
       if(req.method()!=='GET'){writes.push(req.method());return r.fulfill({status:204});}
-      const data=u.searchParams.get('select')==='item'?[{item}]:u.searchParams.get('owner')==='eq.'+T.catalog.owner?training:[coach];
+      const data=u.searchParams.get('select')==='item'?[{item}]:u.searchParams.get('owner')==='eq.'+T.catalog.owner?training:[coach,board];
       return r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(data)});
     });
     await context.route('https://www.fifatrainingcentre.com/**',r=>r.fulfill({contentType:'text/html',body:'<p>Test source destination</p>'}));
@@ -63,19 +64,28 @@ try{
     };
     const letter=await fit('.pl-row');await shot('letters');
     await c.locator('#prTabField').click();await c.waitForSelector('.cc-coach');
+    assert.equal(await c.locator('#prTabMember').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await c.locator('#grid .cc-coach .tt').allTextContents(),[coach.title,board.title]);
+    assert.equal(await c.locator('a[href*="fifatrainingcentre.com"]').count(),0,'member resources do not include a promoted FIFA link');
+    await c.getByRole('button',{name:'회원 훈련',exact:true}).click();
+    assert.deepEqual(await c.locator('#grid .cc-coach .tt').allTextContents(),[coach.title]);
     const coachCard=await fit('.cc-coach');
     const cue=c.locator('.cc-coach .open-cue').first();
     assert.ok((await cue.boundingBox()).height>=44,'coach action is tappable');
     assert.equal(await c.locator('.cc-coach .foot .who').textContent(),'@테스트 코치');
     await shot('coach');await cardShot('.cc-coach','coach');await cue.click();await c.waitForSelector('#cvMask.on');
     await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
-    await c.selectOption('#commFieldSource','training');await c.waitForSelector('.pt-purpose');
+    await c.click('#prTabTraining');await c.waitForSelector('.pt-purpose');
     await c.locator('.pt-purpose').first().click();await c.waitForSelector('.pt-training');
     const drill=await fit('.pt-training');
     assert.ok((await c.locator('.pt-training-foot').first().textContent()).includes(T.catalog.posts[0].min+'–'+T.catalog.posts[0].max+'명')||T.catalog.posts[0].min===T.catalog.posts[0].max,'real catalog player range');
     await shot('training');await cardShot('.pt-training','training');await c.locator('.pt-training').first().click();await c.waitForSelector('#cvMask.on');
     await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
-    await c.selectOption('#commFieldSource','fifa');await c.waitForSelector('.fi-anim .fi-play');
+    await c.click('#prTabFifa');await c.waitForSelector('.fi-anim .fi-play');
+    assert.equal(await c.locator('#prTabFifa').getAttribute('aria-pressed'),'true');
+    assert.equal(await c.locator('#commFieldKinds').isVisible(),false,'member types belong to the member feed');
+    assert.equal(await c.locator('#upBtn').isVisible(),false,'FIFA has no member upload action');
+    assert.equal(await c.locator('#grid .cc-coach').count(),0,'FIFA contains only catalog exercises');
     const fifa=await fit('.fi-anim');await shot('fifa-play');await cardShot('.fi-anim','fifa-play');
     const play=c.locator('.fi-anim .fi-play').first(),source=c.locator('.fi-anim .fi-go').first();
     assert.ok((await play.boundingBox()).height>=44&&(await source.boundingBox()).height>=44,'FIFA actions are tappable');
@@ -92,6 +102,9 @@ try{
     await page.screenshot({path:path.join(out,`${mode.width}-${mode.dark?'dark':'light'}-fifa-link.png`)});
     await cardShot('.fi-card:not(.fi-anim)','fifa-link');
     const [popup]=await Promise.all([context.waitForEvent('page'),external.click()]);await popup.waitForLoadState('domcontentloaded');assert.equal(popup.url(),await external.getAttribute('href'));await popup.close();
+    await c.click('#prTabMember');
+    assert.deepEqual(await c.locator('#grid .cc-coach .tt').allTextContents(),[coach.title]);
+    assert.equal(await c.locator('#upBtn').isVisible(),true,'member uploads stay in member resources');
     assert.deepEqual(writes,[],'browsing these cards does not publish community writes');
     assert.deepEqual(logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text)),[]);
     report.push({...mode,letter,coach:coachCard,drill,fifa,link});console.log('verified',mode.width,mode.dark?'dark':'light');await context.close();
