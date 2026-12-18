@@ -126,6 +126,7 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "FIFA 훈련":"FIFA drills",
   "읽고 듣기 모아보기":"Browse articles and podcasts",
   "아티클":"Articles",
+  "아티클 읽기":"Read article",
   "아티클 유형":"Article type",
   "아티클 검색":"Search articles",
   "해외 번역":"Translations",

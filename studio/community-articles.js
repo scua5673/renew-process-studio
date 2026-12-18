@@ -9,19 +9,32 @@
   const { esc, rich, href, podcastAction } = letters;
   const labels = { translation: '해외 번역', summary: '자료 요약' };
 
+  function hasText(value) {
+    return typeof value === 'string' && value.trim().length > 0;
+  }
+
   function readCatalog(data) {
     if (!Array.isArray(data?.articles)) throw new Error('Invalid article catalog');
     const ids = new Set();
     return data.articles.filter(item => {
       if (!item || typeof item.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(item.id) || ids.has(item.id)) return false;
-      if (!Object.hasOwn(labels, item.kind) || ![item.title, item.summary, item.source].every(value => typeof value === 'string' && value.trim())) return false;
+      if (!Object.hasOwn(labels, item.kind) || ![item.title, item.summary, item.source].every(hasText)) return false;
       const ref = item.letter;
       const valid = ref ? item.kind === 'summary' && Number.isInteger(ref.issue) && ref.issue > 0 && ref.issue <= 999 && typeof ref.piece === 'string' && ref.piece.length > 0
-        : href(item.sourceUrl) && Array.isArray(item.paragraphs) && item.paragraphs.length > 0 && item.paragraphs.every(value => typeof value === 'string' && value.trim());
+        : href(item.sourceUrl) && Array.isArray(item.paragraphs) && item.paragraphs.length > 0
+          && item.paragraphs.every(value => hasText(value) || hasText(value?.heading) && hasText(value?.text));
       if (!valid) return false;
       ids.add(item.id);
       return true;
     });
+  }
+
+  function articleBody(rows) {
+    return rows.map(row => {
+      if (!hasText(row?.heading) || !hasText(row?.text)) return '<p>' + rich(row) + '</p>';
+      const style = row.practice === true ? ' pl-resource-practice' : '';
+      return '<section class="pl-resource-section' + style + '"><h2>' + esc(row.heading) + '</h2><p>' + rich(row.text) + '</p></section>';
+    }).join('');
   }
 
   function create(options) {
@@ -71,11 +84,13 @@
           inCategory.length ? '<button type="button" data-resource-clear>검색 지우기</button>' : '');
         return;
       }
-      count.textContent = '아티클 ' + shown.length + '개';
+      count.textContent = query ? '아티클 ' + shown.length + '개' : '';
       host.innerHTML = '<div class="pl-resource-grid">' + shown.map(item =>
-        '<button type="button" class="pl-resource-card" data-resource="' + esc(item.id) + '"><span class="pl-kicker">' + labels[item.kind] + '</span>'
-        + '<span class="pl-row-copy"><strong>' + esc(item.title) + '</strong><span>' + esc(item.summary) + '</span></span>'
-        + '<span class="pl-resource-source">' + esc(item.source) + '</span></button>'
+        '<button type="button" class="pl-resource-card" data-resource="' + esc(item.id) + '" aria-label="' + esc(item.title) + '" aria-describedby="resource-description-' + esc(item.id) + '">'
+        + '<span class="pl-kicker">' + labels[item.kind] + '</span><strong class="pl-resource-title">' + esc(item.title) + '</strong>'
+        + '<span class="pl-resource-summary" id="resource-description-' + esc(item.id) + '">' + esc(item.summary) + '</span>'
+        + '<span class="pl-resource-facts"><span class="pl-resource-source">' + esc(item.source) + '</span>'
+        + '<span class="pl-resource-open">아티클 읽기 <span aria-hidden="true">→</span></span></span></button>'
       ).join('') + '</div>';
     }
 
@@ -118,12 +133,14 @@
       const licenseLink = licenseUrl && typeof licenseName === 'string' && licenseName.trim()
         ? '<a href="' + esc(licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(licenseName) + ' ↗</a>' : '';
       count.textContent = '';
-      host.innerHTML = '<article class="pl-reader" data-resource-reader><div class="pl-reader-bar">' + back + '</div>'
+      host.innerHTML = '<article class="pl-reader pl-resource-reader" data-resource-reader><div class="pl-reader-bar">' + back + '</div>'
         + '<header class="pl-title"><span class="pl-kicker">' + labels[item.kind] + '</span><h1 tabindex="-1">' + esc(item.title) + '</h1>'
-        + '<p class="pl-resource-source">' + esc(body.source) + '</p>' + podcastAction(item.podcast) + '</header>'
+        + '<p class="pl-resource-summary">' + esc(item.summary) + '</p><p class="pl-resource-source">' + esc(body.source) + '</p>'
+        + '<div class="pl-resource-actions"><a href="' + esc(href(body.url)) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>'
+        + licenseLink + podcastAction(item.podcast) + '</div></header>'
         + '<div class="pl-body">' + (body.lead ? '<p class="pl-lead">' + rich(body.lead) + '</p>' : '')
-        + body.paragraphs.map(text => '<p>' + rich(text) + '</p>').join('')
-        + '<div class="pl-links"><a href="' + esc(href(body.url)) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>' + licenseLink + '</div></div></article>';
+        + articleBody(body.paragraphs) + '</div>'
+        + (hasText(item.credit) ? '<footer class="pl-resource-credit">' + esc(item.credit) + '</footer>' : '') + '</article>';
       if (focus) {
         reading.focus = false;
         host.scrollIntoView({ block: 'start' });
