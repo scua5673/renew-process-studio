@@ -6476,9 +6476,11 @@ function autosaveJournal(wid){
       var args=arguments,k=args[1];allowed(k);return raw[name].apply(raw,args).then(function(value){allowed(k);return value;});
     };});
     safe.list=function(ctx){return raw.list(ctx).then(function(rows){return rows.filter(function(r){return autosaveCanRead(wid,r.k);});});};
-    safe.read=function(ctx,id){return safe.list(ctx).then(function(rows){
-      var found=rows.find(function(r){return r.id===id;});if(!found)throw syncIssue('sync_permission','autosave_read','보관 원문을 확인할 수 없습니다');
-      allowed(found.k);return raw.read(ctx,id).then(function(value){allowed(found.k);if(!value||value.metadata.k!==found.k)throw new Error('autosave_archive_mismatch');return value;});
+    safe.ids=raw.ids;
+    safe.read=function(ctx,id,indexing){return raw.read(ctx,id).then(function(value){
+      if(value&&autosaveCanRead(wid,value.metadata.k))return value;
+      if(indexing)return value?false:null;
+      throw syncIssue('sync_permission','autosave_read','보관 원문을 확인할 수 없습니다');
     });};
     autosaveJournals[key]=safe;
   }

@@ -109,20 +109,24 @@
       var c=context(),permission=d.permission(),ticket=++loadTicket;
       var work=(async function(){
       if(!c)throw issue('items_stale_owner');
-      if(!same(c,loaded)||permission!==loadedPermission)loaded=null;
+      var reuse=same(c,loaded)&&permission===loadedPermission;
+      if(!reuse)loaded=null;
       function loadCurrent(){guard(c);if(d.permission()!==permission)throw issue('items_stale_owner');}
       var journal=d.journal(c.wid),next=[],choices=[],seen=new Set();
-      var prev=new Map();records.forEach(function(r){prev.set(r.id,r);});
+      var prev=new Map(),cachedChoices=reuse?choiceById:new Map(),ignored=reuse?new Set(ignoredIds):new Set();
+      if(reuse)records.forEach(function(r){prev.set(r.id,r);});
       if(typeof journal.ids==='function'){
         var ids=await journal.ids(c);loadCurrent();
         for(var id of ids){
           seen.add(id);
           if(prev.has(id)){next.push(prev.get(id));continue;}
-          if(choiceById.has(id)){choices.push({id:id,choice:choiceById.get(id)});continue;}
-          if(ignoredIds.has(id))continue;
-          var value=await journal.read(c,id);loadCurrent();
+          if(cachedChoices.has(id)){choices.push({id:id,choice:cachedChoices.get(id)});continue;}
+          if(ignored.has(id))continue;
+          var value=await journal.read(c,id,true);loadCurrent();
+          // The permission-aware journal returns false for an unreadable record and null for a missing one.
+          if(value===false){ignored.add(id);continue;}
           if(!value)throw issue('items_stale_archive');
-          if(value.metadata.reason!==REASON&&value.metadata.reason!=='items-stale-resolved'){ignoredIds.add(id);continue;}
+          if(value.metadata.reason!==REASON&&value.metadata.reason!=='items-stale-resolved'){ignored.add(id);continue;}
           ingest(value.metadata,value,c,next,choices);
         }
       }else{
@@ -131,14 +135,14 @@
           if(row.reason!==REASON&&row.reason!=='items-stale-resolved')continue;
           seen.add(row.id);
           if(prev.has(row.id)){next.push(prev.get(row.id));continue;}
-          if(choiceById.has(row.id)){choices.push({id:row.id,choice:choiceById.get(row.id)});continue;}
+          if(cachedChoices.has(row.id)){choices.push({id:row.id,choice:cachedChoices.get(row.id)});continue;}
           var v2=await journal.read(c,row.id);loadCurrent();
           ingest(row,v2,c,next,choices);
         }
       }
-      ignoredIds.forEach(function(id){if(!seen.has(id))ignoredIds.delete(id);});
-      var retired=new Set();choices.forEach(function(ch){var choice=ch.choice;
-        var r=next.find(function(r){return r.id===choice.archiveId;});
+      ignored.forEach(function(id){if(!seen.has(id))ignored.delete(id);});
+      var byId=new Map(next.map(function(r){return [r.id,r];})),retired=new Set();choices.forEach(function(ch){var choice=ch.choice;
+        var r=byId.get(choice.archiveId);
         if(!r||r.localRaw!==choice.originalLocalRaw||r.remoteRaw!==choice.originalRemoteRaw)throw issue('items_stale_archive');
         if(r.payload.intent){var outbox=outboxFor();if(!outbox||!outbox.settled||outbox.settled(choice.settlement,function(){loadCurrent();return true;})!==true)throw issue('items_stale_archive');}
         retired.add(r.id);
@@ -148,7 +152,7 @@
         var joined;do{joined=latestLoad;await joined;loadCurrent();}while(joined!==latestLoad);
         if(!ready())throw issue('items_stale_changed');return active().length;
       }
-      records=next;resolved=retired;choiceById=new Map(choices.map(function(ch){return [ch.id,ch.choice];}));loadedPermission=permission;loaded=c;readyNotice(c);return active().length;
+      records=next;resolved=retired;choiceById=new Map(choices.map(function(ch){return [ch.id,ch.choice];}));ignoredIds=ignored;loadedPermission=permission;loaded=c;readyNotice(c);return active().length;
       })().catch(function(e){if(ticket===loadTicket&&same(c,context()))loaded=null;throw e;});latestLoad=work;return work;
     }
     function signature(job){return JSON.stringify(payload(job));}
