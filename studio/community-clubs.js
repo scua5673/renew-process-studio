@@ -7,13 +7,11 @@
 })(typeof window === 'undefined' ? null : window, function() {
   'use strict';
 
-  const catalog = [{
-    code: 'PS002', club: '바르셀로나', coach: '한지 플릭', season: '25/26',
-    title: '3v3v3+1 전환 론도', kind: '론도', players: 10, age: '성인',
-    cat: 'tr_def,tr_att,std_dt_1,std_at_1',
-    question: '7번이 발을 뻗는 순간, 3번은 어느 골대를 막아야 할까요?',
-    reel: 'DhHG0VYSdJY'
-  }];
+  const catalog = [
+    {"code":"PS001","club":"바르셀로나","coach":"한지 플릭","season":"25/26","title":"5대2 론도","kind":"론도","players":7,"age":"성인","cat":"bp,std_ao_2","question":"6번이 2번을 압박할 때, 3번은 가까이 올까요, 폭을 유지할까요?","reel":"DhHj6UBSF29"},
+    {"code":"PS008","club":"바이에른 뮌헨","coach":"뱅상 콤파니","season":"25/26","title":"5대2에서 5대8 전환","kind":"전환 론도","players":13,"age":"성인","cat":"tr_att,std_at_2","question":"6번이 공을 따내는 순간, 바깥의 12번은 어느 쪽으로 움직여야 할까요?","reel":"DhHkD1eyg8E"},
+    {"code":"PS021","club":"리버풀","coach":"아르네 슬롯","season":"25/26","title":"3대3 미니게임 + 골키퍼 2명","kind":"미니게임","players":8,"age":"성인","cat":"tr_att,std_at_1","question":"1번이 3번에게 공을 보낼 때 2번은 어디에 남아야 다음 슈팅을 준비할 수 있을까요?","reel":"DhHkJglSCLO"}
+  ];
 
   function tax(entry, tx) {
     return tx.fromCoach(entry, s => String(s || '').split(',').filter(Boolean));
@@ -138,7 +136,7 @@
         card.appendChild(note);
         if (p.reel && /^[\w-]+$/.test(p.reel)) {
           const link=node('a','pt-club-link','인스타그램 릴스 보기 ↗');
-          link.href='https://www.instagram.com/p/'+p.reel+'/';
+          link.href='https://www.instagram.com/process_football/reel/'+p.reel+'/';
           link.target='_blank';link.rel='noopener noreferrer';
           card.appendChild(link);
         }
