@@ -101,7 +101,7 @@ suites.entry.push('note-export');suites.entry.push('note-picture-3279');suites.i
 suites.entry.push('i18n-english-shell');   /* 영어 모드 셸: 한글이 남지 않음 · 한국어로 되돌리기 · 한국어 사용자는 영어 사전을 받지 않음 · «학습» 없는 다섯 칸 */
 /* 3.272 — storage 묶음이 두 엔진 모두 20분 한도에 닿았다(PR #800 — 시험 합 16.4분 + 준비). 긴 셋(roster-outbox-full · xss-synced-docs · xss-synced-docs-team, 약 4.7분)은
    3~5분에 끝나는 boardperf 묶음에서 돈다 */
-suites.storage.push('community-youtube');
+suites.storage.push('community-youtube','community-ideas');
 suites.storage.push('roster-pending-quota');
 suites.storage.push('roster-mirror-after-diet-3315');   /* 3.315 — 그림을 품은 옛 일정 사본(8MB 급)으로 가득 찬 작은 저장소: 회차가 사본을 서버 원문(참조만)으로 바꾼 뒤 선수단 거울 쓰기가 성공한다(scout_mirror_write 0건 · 51명 · 선수단 화면) */
 suites.boardperf.push('roster-outbox-full');

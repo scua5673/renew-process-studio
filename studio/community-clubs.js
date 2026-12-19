@@ -123,42 +123,23 @@
       }
       controls.appendChild(fields);
       const shown=available.filter(p=>!group || p.group===group);
-      count.textContent='프로팀 훈련 '+shown.length+'개';
+      count.textContent='훈련 '+shown.length+'개';
       if (!shown.length) shelf.appendChild(node('p','pt-empty','조건에 맞는 훈련이 없어요. 검색어나 인원, 경기 국면을 바꿔 보세요.'));
       for (const p of shown.slice(0,limit)) {
-        const card=node('article','pt-club-card');
-        const btn=node('button','pt-training'), picture=node('div','pt-picture'), img=node('img');
-        img.src=o.picture ? o.picture(p) : 'club-training/'+p.code+'.jpg';
-        img.alt=''; img.loading='lazy';
-        picture.appendChild(img); btn.appendChild(picture);
-        const text=node('div','pt-training-copy'), meta=tax(p,TX);
-        text.appendChild(node('span','pt-context',[p.code,p.coach,p.season,p.label].filter(Boolean).join(' · ')));
-        text.appendChild(node('strong','',[p.club,p.title].filter(Boolean).join(' ')));
-        text.appendChild(node('span','pt-summary',p.question));
+        const meta=tax(p,TX);
         const topics=(meta.subs||[]).map(k=>TX.SUBMAP[k].name);
         if (!topics.length) topics.push(...TX.TOPICS.filter(t=>meta.topics.includes(t[0])).map(t=>t[1]));
-        text.appendChild(node('span','pt-types',[p.theme,p.kind,...topics].filter(Boolean).join(' · ')));
-        TX.badge(text,meta);
-        btn.appendChild(text);
-        const foot=node('span','pt-training-foot');
-        foot.appendChild(node('span','',p.players ? [p.age,p.players+'명'].filter(Boolean).join(' · ') : p.slot));
-        const action=p.action || '훈련 설계 보기';
-        foot.appendChild(node('span','pt-action',action+' →'));
-        btn.appendChild(foot);
-        btn.type='button';
-        btn.setAttribute('aria-label',p.code+' '+p.club+' '+p.title+' '+action);
         const note=node('span','pt-club-note');
         note.setAttribute('role','status');
-        btn.onclick=()=>open(p,btn,note);
-        card.appendChild(btn);
+        const card=o.field.card(doc,{
+          className:'pt-club-card pt-training',title:p.club+' '+p.title,
+          context:o.field.join([p.code,p.theme,p.kind,...topics]),summary:p.question,alt:p.question,
+          author:o.field.join([p.coach,p.season,p.label]),meta,age:p.age,minutes:p.minutes,info:p.players?'':p.slot,
+          image:()=>o.picture ? o.picture(p) : 'training-thumbs/'+p.code+'.webp',
+          action:p.action || '애니메이션 보기',
+          badge:host=>TX.badge(host,meta),open:(el,k,btn)=>open(p,btn,note)
+        });
         card.appendChild(note);
-        const video=p.reel || p.sourceId;
-        if (video && /^[\w-]+$/.test(video)) {
-          const link=node('a','pt-club-link',p.reel?'인스타그램 릴스 보기 ↗':'실사 원본 보기 ↗');
-          link.href='https://www.instagram.com/'+(p.reel?'process_football/reel/':'p/')+video+'/';
-          link.target='_blank';link.rel='noopener noreferrer';
-          card.appendChild(link);
-        }
         shelf.appendChild(card);
       }
       if (shown.length>limit) {
@@ -168,7 +149,7 @@
           const next=limit;
           limit+=18;
           o.render();
-          const first=doc.querySelectorAll('.pt-club-card .pt-training')[next];
+          const first=doc.querySelectorAll('.pt-club-card .field-open')[next];
           if (first) first.focus({preventScroll:true});
         };
         shelf.appendChild(more);
