@@ -118,10 +118,21 @@ try{
     assert.equal(await c.locator('#cdReport,#cdBody a').count(),0);
     assert.match(await c.locator('#cdBody .cd-author').textContent(),/프로세스 아이디어/);
     assert.match(await c.locator('#cdBody .cd-facts').textContent(),/13명/);
-    assert.match(await c.locator('#cd-panel-description').textContent(),/훈련 목적.*훈련 방법.*선수 과제/s);
+    assert.match(await c.locator('#cd-panel-description').textContent(),/훈련 목적.*준비물.*미니 골대 4개.*훈련 방법.*작전판 따라 보기.*다시 보기.*선수 과제/s);
     const pitch=await (await c.waitForSelector('#cvFrame')).contentFrame();
     const controls=pitch.locator('#commPlayControls button');
     await controls.first().waitFor();
+    const timing=await pitch.evaluate(()=>{
+      const frames=anim.frames;
+      const seconds=frames.reduce((sum,f,i)=>sum+animHold+(i+1<frames.length?f.dur/animMoveSpeed(f):0),0);
+      const j=frames.findIndex(f=>f.cap.startsWith('다시 보기'));
+      const a=frames[j-1],b=frames[j];
+      renderInterp(a.snap,b.snap,.5,a.curves);
+      const cut=state.ball.x===b.snap.ball.x&&state.ball.y===b.snap.ball.y;
+      renderInterp(frames[0].snap,frames[0].snap,0);
+      return {seconds,cut};
+    });
+    assert.ok(timing.seconds>=60&&timing.cut);
     if(mode.size==='desktop'){
       const position=await pitch.evaluate(()=>({ball:state.ball.x,runner:state.players[5].x}));
       await controls.first().click();
@@ -152,6 +163,7 @@ try{
       assert.match(copy[0].method,/훈련 목적.*훈련 방법.*8대5/s);
       assert.equal(copy[0].roster.field,13);
       assert.equal(copy[0].trainings[0].method,copy[0].method);
+      assert.ok(copy[0].method.includes('미니 골대 4개')&&copy[0].method.includes('작전판 따라 보기'));
       assert.ok(!copy[0].thumb,'vault generates a new thumbnail from the saved board');
       assert.ok(!JSON.stringify(copy).includes('instagram'));
       assert.equal(copy[0].snap.tokShape,'shirt');

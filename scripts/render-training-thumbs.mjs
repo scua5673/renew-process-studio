@@ -7,7 +7,7 @@ import {startFixture,openApp,root} from '../tests/fixtures/team-app.mjs';
 const require=createRequire(import.meta.url);
 const practice=require('../studio/community-practices');
 const rows=require('../studio/idea-practices.json');
-const clubs=require('../studio/club-training/catalog');
+const clubs=process.argv.includes('--practices-only')?[]:require('../studio/club-training/catalog');
 const out=path.join(root,'studio/training-thumbs');
 fs.mkdirSync(out,{recursive:true});
 const fx=await startFixture(),browsers={};
