@@ -1217,20 +1217,6 @@
   #editorModal.ep-ro .ep-field-help{display:none!important;}
   #editorModal.ep-ro .ep-flabel{pointer-events:none;border:0!important;cursor:default;}
   #epRoNoMemo{padding:14px 2px;color:var(--txt-dim);font-size:var(--fs-sub);font-weight:var(--fw-body);line-height:1.55;}
-  /* 보관함 보기: 입력 양식 대신 문서, 편집 도구는 편집할 때만 표시한다. */
-  .ep-view-text{display:none;}
-  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-input{display:none!important;}
-  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;color:var(--txt);min-width:0;}
-  html body #editorModal.ep-ro #editorPanel #epSquadRow:not(#_):not(#__){display:none!important;}
-  body:not(.comm-viewing) #editorModal.ep-ro #epRpe5{display:none!important;}
-  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-title{font-size:18px;font-weight:700;}
-  body:not(.comm-viewing) #editorModal.ep-ro .ep-field{padding:12px 0;border-bottom:1px solid var(--line);}
-  body:not(.comm-viewing) #editorModal.ep-ro .ep-fhd{margin-bottom:6px;}
-  body:not(.comm-viewing) #editorModal.ep-ro .ep-fhd .ep-view-text{font-size:12px;font-weight:600;color:var(--txt-dim);}
-  body:not(.comm-viewing) #editorModal.ep-ro :is(#epSetPiece,.ep-memo-sub,.ep-ph-h>span,.ep-ph:not(.on),.ep-ph-g:not(:has(.ep-ph.on)),.ep-phases:not(:has(.ep-ph.on))){display:none!important;}
-  body:not(.comm-viewing) #editorModal.ep-ro :is(.ep-ph.on,.ep-check.on){pointer-events:none;border:0;background:transparent;cursor:default;opacity:1;}
-  body.editing:has(#editorModal.ep-ro) :is(#boardToolbar,#bench,#ps-dock,#alignBar,.sel-ctl,#hint,#pathLayer,.mp-handle,.resize-handle,.selection-handle,#sceneStrip .sc-add,#trainingStrip .tr-add,#trainingStrip .trdup,#trainingStrip .trx,#sceneStrip .scx){display:none!important;}
-  body.editing:has(#editorModal.ep-ro) #editorBoardWrap #boardStage{padding-bottom:0!important;}
   /* ── 커뮤니티 잠긴 뷰어 — 그리기 툴바·선수 도크 등 편집 크롬 전부 숨김 ── */
   body.comm-viewing #boardToolbar,
   body.comm-viewing #bench,
@@ -4236,7 +4222,7 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 <script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.478"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.478"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.478"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -9484,7 +9470,8 @@ function _wireMpHandle(hg,fr,it,smx,smy){
 }
 function updatePlayUI(){const b=$("animPlay");if(b){
   b.innerHTML=animPlaying?"<svg viewBox='0 0 24 24' fill='currentColor'><rect x='6' y='5' width='4' height='14' rx='1'/><rect x='14' y='5' width='4' height='14' rx='1'/></svg>":"<svg viewBox='0 0 24 24' fill='currentColor'><path d='M8 5v14l11-7z'/></svg>";
-  var label=animPlaying?"일시 정지":"애니메이션 재생";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",animPlaying?"true":"false");}}
+  var label=animPlaying?"일시 정지":"애니메이션 재생";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",animPlaying?"true":"false");}
+  if(typeof syncEditorViewPlayback==="function")syncEditorViewPlayback();}
 function syncLoopUI(){var b=$("animLoopBtn");if(!b)return;var label=animLoop?"반복 재생 끄기":"반복 켜고 재생";
   b.classList.toggle("on",animLoop);b.title=label;b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",animLoop?"true":"false");}
 let animRestore=null;
@@ -13798,24 +13785,6 @@ async function openLibDrawEditor(libId, readOnly, opts){
   /* 2.946 — ▶ 로 열었으면 첫 장면부터 바로 재생한다(보기만 하러 온 사람에게 재생 버튼을 또 찾게 하지 않는다). 판·바가 자리 잡은 뒤에 */
   if(opts&&opts.play){ setTimeout(function(){ try{ if(!document.body.classList.contains("editing")||editorLibId!==libId)return;
     if(anim.frames.length>1&&!animPlaying){ animActive=0; try{loadSnap(anim.frames[0].snap||{},{skipPitch:true});renderTokens();renderDrawings();}catch(_){} try{renderAnimFrames();}catch(_){} playAnim(); } }catch(_){} },380); }
-}
-function syncEditorViewText(){
-  var modal=$("editorModal");if(!modal)return;
-  modal.querySelectorAll(".ep-view-text").forEach(function(el){el.remove();});
-  modal.querySelectorAll(".ep-view-input").forEach(function(el){el.classList.remove("ep-view-input");});
-  if(!editorReadOnly||document.body.classList.contains("comm-viewing"))return;
-  modal.querySelectorAll(".ep-field").forEach(function(field){
-    var filled=Array.from(field.querySelectorAll("textarea,input.inp:not(.ep-flabel)")).some(function(el){return String(el.value||"").trim();});
-    field.classList.toggle("ep-ro-empty",!filled&&!field.querySelector(".ep-check.on"));
-  });
-  modal.querySelectorAll('#epNameTop,#editorPanel input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=hidden]),#editorPanel textarea,#editorPanel select').forEach(function(el){
-    var text=document.createElement("span");text.className="ep-view-text";
-    if(el.id==="epNameTop"||el.id==="epName")text.classList.add("ep-view-title");
-    text.textContent=el.tagName==="SELECT"?(el.selectedOptions[0]?el.selectedOptions[0].textContent:""):el.value;
-    if(!String(text.textContent||"").trim())text.textContent="—";
-    el.classList.add("ep-view-input");el.insertAdjacentElement("afterend",text);
-  });
-  var rpe=$("epRpe5");if(rpe){var value=document.createElement("span");value.className="ep-view-text";value.textContent=String(editorDraft&&editorDraft.rpe!=null?editorDraft.rpe:5)+" / 10";rpe.insertAdjacentElement("afterend",value);}
 }
 function applyEditorReadOnly(d){
   var modal=$("editorModal");if(!modal)return;

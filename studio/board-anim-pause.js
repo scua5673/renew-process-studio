@@ -24,7 +24,7 @@
   var STOP_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
   var RESUME='이어서 재생',STOP='정지 · 재생 전 화면으로';
   /* 멈춘 화면에서 눌러도 재생 상태를 건드리지 않는 것 — 재생 단추 셋 · 속도 · 유지 시간 */
-  var KEEP='#animPlay,#animStop,#animLoopBtn,#animSpeedSel,#animHoldSel';
+  var KEEP='#epViewPlayback,#animPlay,#animStop,#animLoopBtn,#animSpeedSel,#animHoldSel';
   /* 멈춘 동안 판을 고치는 키 — 먼저 재생 전 장면으로. 다른 키(재생 단축키 «p» · 도구 · 장면 추가 …)는 제 처리기에 맡긴다
      (장면을 바꾸는 단추들은 원래 stopAnim 을 먼저 부른다). Esc 는 «정지». */
   var EDIT_KEYS={Delete:1,Backspace:1,ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,Escape:1};
@@ -83,6 +83,7 @@
         if(s.style&&s.style.setProperty){ if(on)s.style.removeProperty('display'); else s.style.setProperty('display','none','important'); }
       }
       if(d.body&&d.body.classList)d.body.classList.toggle('anim-held',!!held);
+      if(typeof w.syncEditorViewPlayback==='function')w.syncEditorViewPlayback();
     }
     function hold(){
       if(held||!rt.playing())return false;

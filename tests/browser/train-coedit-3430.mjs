@@ -22,7 +22,10 @@ const put=(k,v)=>fx.db.set(WT+'|'+k,{workspace_id:WT,k,v:JSON.stringify(v),cupd:
 put('cs_vault_folder_meta_v1',{'12월 훈련':{shared:true,coEdit:true,by:B},'세트피스':{shared:true,by:B}});
 put('cs_vault_folders_v1',['12월 훈련','세트피스']);
 const row=it=>fx.lib.set(WT+'|'+it.libId,{workspace_id:WT,lib_id:it.libId,type:it.type,name:it.name,folder:it.folder,tags:[],pin:false,item:it,saved_at:it.savedAt,deleted_at:null,owner_id:B,private:false,updated_at:new Date(T0).toISOString()});
-row(item('co1','12월 1주 훈련','12월 훈련','train',[blk('웜업',10,1),blk('론도 4대2',15,2),blk('게임',20,3)]));
+const animated=blk('웜업',10,1);
+animated.frames=[0,1].map(i=>({snap:{...animated.snap,players:[{...animated.snap.players[0],x:310+i*180}]},dur:4}));
+animated.animOn=false;
+row(item('co1','12월 1주 훈련','12월 훈련','train',[animated,blk('론도 4대2',15,2),blk('게임',20,3)]));
 row(item('co2','코너킥 훈련','세트피스','train',[blk('코너',10,4)]));
 row(item('co3','12월 작전판','12월 훈련','board'));
 const browsers={};
@@ -72,7 +75,18 @@ try{
   assert.equal(await f.locator('#epSquadRow').isVisible(),false);
   assert.equal(await f.locator('#epFields textarea').first().isVisible(),false);
   assert.ok((await f.locator('#epFields .ep-view-text').allTextContents()).includes('공을 돌린다.\n압박을 피해 전진한다. <훈련>'));
+  await f.locator('#epViewPlayback [data-play]').click();
+  await f.waitForFunction(()=>animPlaying&&!!animPauseState);
+  await f.locator('#epViewPlayback [data-play]').click();
+  await f.waitForFunction(()=>window.__psAnimPause.held());
+  await f.locator('#epViewPlayback [data-play]').click();
+  await f.waitForFunction(()=>animPlaying);
+  await f.locator('#epViewPlayback [data-stop]').click();
+  await f.waitForFunction(()=>!animPlaying&&!window.__psAnimPause.held());
+  await page.screenshot({path:out+'/read-play-'+size+'.png'});
   await f.evaluate(()=>switchTraining(1));
+  assert.equal(await f.locator('#epViewPlayback').count(),0);
+
   assert.equal(await f.locator('#epName + .ep-view-text').textContent(),'론도 4대2');
   await page.screenshot({path:out+'/read-view-'+size+'.png'});
   await f.evaluate(()=>closeEditor(false));
