@@ -154,3 +154,58 @@ test('every idea has one category, an editable timeline and a complete vault rou
     assert.equal(post.item.method,r.method);
   }
 });
+
+test('each guided Studio playback lasts at least a minute without looping',()=>{
+  for(const r of practices){
+    const post=Practices.post(r,TX),d=post.item,f=d.frames,l=r.lesson;
+    const seconds=f.reduce((t,a,i)=>t+f[0].__hold+(i+1<f.length?a.dur/a.moveSpeed:0),0);
+    assert.ok(seconds>=60,r.id);
+    assert.equal(d.playbackDuration,Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0'));
+    assert.ok(l.at<=r.motion.length&&l.actions.length>=5,r.id);
+    for(const s of [...r.motion,...l.actions]){
+      const ids=Object.keys(s.moves||{});
+      if(typeof s.to==='number')ids.push(s.to);
+      assert.ok(ids.every(x=>x>=1&&x<=r.players),r.id);
+    }
+    const branch=f.findIndex(a=>a.cap===l.change);
+    assert.ok(branch>r.motion.length&&f[branch-1].curves.sceneCut,r.id);
+    assert.deepEqual(f[branch].snap,f[l.at].snap,r.id);
+    assert.ok(f.slice(branch+1).some(a=>a.snap.ball.x!==f[branch].snap.ball.x),r.id);
+    assert.ok(f.some(a=>a.cap===l.ask)&&f.some(a=>a.cap===l.read));
+    assert.equal(f.at(-1).cap,l.reset);
+    const detail=Detail.model(post,post),saved=Practices.vaultItem(d);
+    for(const v of [d.playbackGuide,d.equipmentList]){
+      assert.ok(detail.panels.description.some(p=>p.text===v)&&saved.method.includes(v),r.id);
+    }
+  }
+});
+
+test('training props are editable, clear of shirts and goals face the field',()=>{
+  const board=require('../studio/board-practice');
+  for(const r of practices){
+    const {frames,snap}=Practices.post(r,TX).item;
+    assert.ok(snap.equipment.length,r.id);
+    for(const {snap:s} of frames){
+      assert.equal(new Set(s.equipment.map(e=>e.id)).size,s.equipment.length);
+      for(const e of s.equipment){
+        if(/goal/i.test(e.team)){
+          const angle=e.rot*Math.PI/180;
+          assert.match(board.goalTransform(e),/^translate/);
+          assert.ok((e.x-555)*Math.sin(angle)+(371-e.y)*Math.cos(angle)>0,r.id);
+        }else if(e.team!=='ball'){
+          for(const p of s.players)assert.ok(Math.hypot(p.x-e.x,p.y-e.y)>31,r.id);
+        }
+      }
+    }
+  }
+  function count(n,type){return Practices.post(practices[n-1],TX).item.snap.equipment.filter(e=>e.team===type).length;}
+  assert.deepEqual(['cone','pole','ladder','hurdle'].map(type=>count(5,type)),[4,1,2,2]);
+  assert.equal(count(28,'ball'),8);
+  assert.equal(count(39,'cone'),16);
+  assert.equal(count(72,'goalH'),1);
+  assert.equal(count(72,'pole'),6);
+  for(const n of [9,40]){
+    const xs=Practices.post(practices[n-1],TX).item.frames.map(f=>f.snap.equipment.find(e=>e.team==='ball').x);
+    assert.ok(new Set(xs).size>=5);
+  }
+});
