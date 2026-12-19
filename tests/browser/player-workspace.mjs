@@ -14,6 +14,21 @@ try{
   await frame.getByRole('button',{name:'포지션',exact:true}).click();
   await frame.locator('#pwTeam .pw-depth-pitch').waitFor();
   assert.equal(await frame.locator('#pwTeam .pw-depth-name').count(),18);
+  async function checkPriority(id,pos){
+    const slot=frame.locator('#'+id+' [data-pw-slot="pos_'+pos+'"]');
+    const first=slot.locator('.pw-depth-name[data-pw-rank="1"]');
+    assert.equal(await first.count(),1);
+    assert.ok(await first.evaluate(el=>{
+      const next=el.nextElementSibling;
+      return next.dataset.pwRank==='2'&&getComputedStyle(el).backgroundColor!==getComputedStyle(next).backgroundColor
+        &&Number(getComputedStyle(el.querySelector('strong')).fontWeight)>Number(getComputedStyle(next.querySelector('strong')).fontWeight)
+        &&el.querySelector('.pw-depth-dot').getBoundingClientRect().width>0;
+    }),id+' · 첫 순위와 상태 표시');
+  }
+  await checkPriority('pwTeam','GK');
+  await frame.getByRole('searchbox',{name:'선수 검색'}).fill('가상 선수 2');
+  assert.equal(await frame.locator('#pwTeam [data-pw-slot="pos_GK"] .pw-depth-name').getAttribute('data-pw-rank'),'2');
+  await frame.getByRole('searchbox',{name:'선수 검색'}).fill('');
   await frame.getByRole('button',{name:'명단',exact:true}).click();
   await frame.locator('#pwTeam .pw-table tbody tr:not(.pw-grouphead)').first().waitFor();
   assert.equal(await frame.locator('#pwTeam .pw-table tbody tr:not(.pw-grouphead)').count(),18);
@@ -36,6 +51,7 @@ try{
   if(phone)await page.locator('#teamBottom [data-tb="scouting"]').click();
   else await page.locator('#teamNav [data-team-key="scouting"]').click();
   await frame.locator('#pwScout .pw-depth-pitch').waitFor();
+  await checkPriority('pwScout','LCB');
   const original=fx.db.get(WT+'|cs_scout_targets_v1').v;
   const viewport=page.viewportSize();
   for(const width of [320,390,1100]){
@@ -55,6 +71,7 @@ try{
   await frame.getByRole('button',{name:'LCB 24명 전체 보기',exact:true}).click();
   /* 3.273 — 후보도 선수단처럼 전원(여섯 명씩 끊지 않는다) */
   assert.equal(await frame.locator('#pwScout .pw-depth-candidate').count(),24);
+  assert.equal(await frame.locator('#pwScout .pw-depth-candidate[data-pw-rank="1"]').count(),1);
   assert.equal(await frame.locator('#pwScout [data-pw-action="more"]').count(),0);
   assert.equal(await frame.locator('#pwScout [data-pw-slot="pos_LCB"] .pw-depth-name').count(),24,'카드에도 전원');
   await frame.getByRole('button',{name:'영입대상 8',exact:true}).click();
@@ -62,9 +79,12 @@ try{
   await frame.getByRole('button',{name:'전체 24',exact:true}).click();
   await frame.getByRole('searchbox',{name:'후보 검색'}).fill('가상 LCB 후보 24');
   assert.equal(await frame.locator('#pwScout .pw-depth-candidate').count(),1);
+  assert.equal(await frame.locator('#pwScout .pw-depth-candidate').getAttribute('data-pw-rank'),'24');
+  assert.equal(await frame.locator('#pwScout [data-pw-slot="pos_LCB"] [data-pw-rank="1"]').count(),0);
   await frame.getByRole('searchbox',{name:'후보 검색'}).fill('');
   await frame.locator('#pwScout .pw-depth-unplaced').click();
   assert.equal(await frame.locator('#pwScout .pw-depth-candidate').count(),1);
+  assert.equal(await frame.locator('#pwScout .pw-depth-candidate[data-pw-rank]').count(),0);
   if(phone){await frame.getByRole('button',{name:'↑ 작전판',exact:true}).click();}
   await frame.getByRole('button',{name:'RCB 19명 전체 보기',exact:true}).click();
   assert.equal(await frame.locator('#pwScout .pw-depth-candidate').count(),19,'전원 — 더 보기 없이');
