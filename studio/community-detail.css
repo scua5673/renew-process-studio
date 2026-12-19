@@ -31,6 +31,7 @@ html.ps-page-community body{--cl-accent:var(--c-community-accent);--cl-on-accent
 #cvMask .cd-copy:disabled{opacity:.7;cursor:default}
 #cvMask .cd-session{font-size:var(--t-3);color:var(--c-muted);margin:0 0 16px}
 #cvMask .cd-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#cvMask .cd-tabs:has(#cd-tab-post){grid-template-columns:repeat(4,minmax(0,1fr))}
 #cvMask .cd-tabs button{min-width:0;min-height:44px;padding:10px 6px;border:1px solid var(--c-line-2);border-radius:var(--r-1);background:var(--c-surface);color:var(--c-muted);font:inherit;font-size:var(--t-4);cursor:pointer}
 #cvMask .cd-tabs button[aria-selected="true"]{background:var(--cl-accent);color:var(--cl-on-accent);border-color:var(--cl-accent)}
 #cvMask .cd-panel{padding:24px;border:1px solid var(--c-line);border-radius:var(--r-2);background:var(--c-surface);min-height:160px}
@@ -66,6 +67,7 @@ html.ps-page-board.cd-player body.comm-viewing #commPlayControls{bottom:12px}
   #cvMask .cd-author{flex-wrap:wrap;gap:8px}
   #cvMask .cd-copy{padding:10px;font-size:var(--t-2)}
   #cvMask .cd-tabs{gap:5px}
+  #cvMask .cd-tabs:has(#cd-tab-post){grid-template-columns:repeat(2,minmax(0,1fr))}
   #cvMask .cd-tabs button{font-size:var(--t-3)}
   #cvMask .cd-panel{padding:16px}
   #cvMask .cd-panel p{font-size:var(--t-4)}

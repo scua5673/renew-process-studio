@@ -81,7 +81,7 @@ try{
     await c.waitForSelector('.idea-practice');
     assert.equal(await c.locator('#upBtn').isVisible(),false);
     assert.equal(await c.locator('#commFieldKinds').isVisible(),false);
-    assert.equal(await c.locator('#commCount').textContent(),'훈련 75개');
+    assert.equal(await c.locator('#commCount').textContent(),'훈련 205개');
     assert.doesNotMatch(await c.locator('#commSearch').getAttribute('placeholder'),/레터/);
     assert.doesNotMatch(await c.locator('#grid').textContent(),/레터/);
     assert.equal(await c.locator('#grid .field-card:not(.idea-practice)').count(),0);
@@ -95,11 +95,11 @@ try{
       }
       await c.locator('#txBar .tx-tile').first().click();
       const attacking=await c.locator('.idea-practice').count();
-      assert.ok(attacking>0&&attacking<75);
+      assert.ok(attacking>0&&attacking<205);
       await c.locator('#txBar .tx-tile').first().click();
     }
     await c.click('#practiceKinds [data-kind="론도"]');
-    assert.equal(await c.locator('.idea-practice').count(),17);
+    assert.equal(await c.locator('.idea-practice').count(),74);
     assert.ok((await c.locator('.idea-practice .field-context').allTextContents()).every(s=>s.startsWith('론도')));
     await c.fill('#commSearch','다섯 번째 패스');
     assert.equal(await c.locator('.idea-practice').count(),1);
@@ -107,10 +107,25 @@ try{
     await c.fill('#commSearch','');
     await c.click('#practiceKinds [data-kind=""]');
     const practice=await fit('.idea-practice');
-    assert.equal(await c.locator('.idea-practice').count(),75);
+    assert.equal(await c.locator('.idea-practice').count(),205);
+    assert.equal(await c.locator('.idea-club').count(),130);
+    assert.equal(await c.locator('.idea-practice:not(.idea-club)').count(),75);
     assert.equal(await c.locator('.idea-practice a').count(),0);
     await c.locator('.idea-practice img').first().evaluate(e=>e.decode());
     await shot('practices');await cardShot('.idea-practice','practices');
+    await c.click('#practiceKinds [data-kind="프로팀 훈련"]');
+    assert.equal(await c.locator('.idea-practice').count(),130);
+    await c.fill('#commSearch','PS088');
+    await c.click('.idea-club .field-open');
+    await c.waitForSelector('#cvMask.on');
+    await c.frameLocator('#cvFrame').locator('body.comm-viewing').waitFor();
+    assert.match(await c.locator('#cdBody .cd-author').textContent(),/프로세스 아이디어/);
+    await c.click('#cd-tab-post');
+    assert.match(await c.locator('#cd-panel-post').innerText(),/AC 밀란[\s\S]*재탈취[\s\S]*설계해 보세요[\s\S]*영상 출처/);
+    assert.equal(await c.locator('#cdReport').count(),0);
+    await c.click('#cvClose');
+    await c.fill('#commSearch','');
+    await c.click('#practiceKinds [data-kind=""]');
     await c.fill('#commSearch','5v2 8v5');
     assert.equal(await c.locator('.idea-practice').count(),1);
     await c.click('.idea-practice .field-open');await c.waitForSelector('#cvMask.on');

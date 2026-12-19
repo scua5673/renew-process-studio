@@ -22,6 +22,7 @@
 
   function initial(search, previous) {
     const params = new URLSearchParams(search);
+    if (params.get('ideas') === 'clubs') return 'ideas';
     if (/^(all|[1-9]\d{0,3})$/.test(params.get('podcast') || '')) return 'podcast';
     if (/^[1-9]\d{0,2}$/.test(params.get('letter') || '')) return 'proc';
     if (/^(all|rondo|game|PS[0-9]{3,6})$/.test(params.get('club') || '')) return 'training';
