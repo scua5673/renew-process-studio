@@ -15,7 +15,7 @@
   html.ps-page-app #teamMoreSheet .tms-g>button{min-height:44px;width:100%;border-radius:var(--r-control);font-size:var(--t-4);text-align:left;justify-content:flex-start}
 
   /* Primary actions, filters and dates share a comfortable touch size. */
-  html.ps-page-scout body :is(#ckHome,#teamView,#sbPaneCands,#matchView,#availView,#attrsView) :is(button,select):not(#_):not(#__):not(#___),
+  html.ps-page-scout body :is(#ckHome,#teamView,#sbPaneCands,#matchView,#availView,#attrsView) :is(button,select):not(.lm-dot):not(#_):not(#__):not(#___),
   html.ps-page-scout body :is(#pwDrawer,#pwBulkDialog) :is(button,select):not(#_):not(#__):not(#___){min-height:44px!important;min-width:44px}
   html.ps-page-scout body #ckHome :is(.nav button,.wk-md,.ntc-add):not(#_):not(#__):not(#___){height:auto!important}
   html.ps-page-scout body :is(#teamView,#sbPaneCands,#matchView,#availView,#attrsView,#pwDrawer) :is(input:not([type=checkbox]):not([type=radio]),select,textarea):not(#_):not(#__){font-size:var(--t-6)!important}

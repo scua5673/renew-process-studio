@@ -85,20 +85,35 @@
   }
 
   // 시간 칩 «전반» · «후반» — 숫자 칸을 비워 두지 않게 한 번에 1′ · 46′ 을 두고, 이미 적힌 숫자는 그대로 둔다
-  function halfFor(row, ro) {
+  function halfFor(row, ro, m, g) {
     var min = row.querySelector('.mgl-min input'); if (!min) return;
     var wrap = document.createElement('span'); wrap.className = 'mgq-half';
-    [['1', '전반', function (n) { return n >= 1 && n <= 45; }], ['2', '후반', function (n) { return n >= 46; }]].forEach(function (h) {
+    var live = m.live, mins = live ? live.minutes : 45;
+    if (live) min.max = Math.max(130, mins * live.count);
+    var periods = live ? live.count : 2;
+    for (var i=1; i<=periods; i++) add(i);
+    function add(i) {
+      var h = [String(i), live ? window.PSMatchLive.label(live, i) : (i === 1 ? '전반' : '후반')];
       var b = document.createElement('button'); b.type = 'button'; b.dataset.half = h[0]; b.textContent = h[1]; b.disabled = !!ro;
       b.onclick = function () {
         if (ro) return;
-        var n = parseInt(min.value, 10), inHalf = isFinite(n) && h[2](n);
-        if (!inHalf) { min.value = h[0] === '1' ? '1' : '46'; min.dispatchEvent(new Event('input', { bubbles: true })); }
+        var inHalf = selected() === i;
+        if (!inHalf) { min.value = String((i-1)*mins+1); min.dispatchEvent(new Event('input', { bubbles: true })); }
         paint(); try { min.focus(); min.select(); } catch (_) {}
       };
       wrap.appendChild(b);
-    });
-    function paint() { var n = parseInt(min.value, 10); wrap.querySelectorAll('button').forEach(function (b) { var ok = isFinite(n) && (b.dataset.half === '1' ? (n >= 1 && n <= 45) : n >= 46); b.classList.toggle('on', ok); }); }
+    }
+    function exact() { return g && g.live && g.live.min === min.value; }
+    function selected() {
+      return exact() ? g.live.period : Math.min(periods, Math.ceil(Number(min.value)/mins));
+    }
+    function paint() {
+      wrap.querySelectorAll('button').forEach(function (b) {
+        var on = +b.dataset.half === selected();
+        b.classList.toggle('on', on);
+        b.textContent = live ? window.PSMatchLive.label(live,+b.dataset.half) + (on && exact() ? ' '+window.PSMatchLive.time(g.live.seconds) : '') : (+b.dataset.half === 1 ? '전반' : '후반');
+      });
+    }
     min.addEventListener('input', paint); paint();
     min.parentNode.appendChild(wrap);
     row.classList.add('mgq');
@@ -133,9 +148,9 @@
 
   function decorate(win, m, ro) {
     var box = $('matchGoals'); if (!box || !m) return;
-    box.querySelectorAll('.mgl-row').forEach(function (row) {
+    box.querySelectorAll('.mgl-row').forEach(function (row,i) {
       if (row.classList.contains('mgq')) return;
-      chipsFor(win, m, row, ro); halfFor(row, ro);
+      chipsFor(win, m, row, ro); halfFor(row, ro, m, m.goals[i]);
     });
     bar(win, m, ro);
   }

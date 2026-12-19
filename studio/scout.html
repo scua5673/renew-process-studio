@@ -9,6 +9,7 @@ try{ if(window.parent&&window.parent!==window){ document.documentElement.classLi
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script src="storage.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="weather-request.js"></script><script src="match-home.js"></script>
+<link rel="stylesheet" href="match-live.css"><script src="match-live.js"></script><script src="match-live-ui.js"></script>
 <link rel="stylesheet" href="team-audience.css"><script src="team-audience.js"></script><script src="roster-audience.js"></script><script src="avail-table.js"></script><script src="injury-report.js"></script><script src="injury-body.js"></script><script src="injury-zone.js"></script>
 <script src="scouting-store.js"></script>
 <script src="roster-recovery.js"></script>
@@ -2268,7 +2269,7 @@ html.ps-page-scout .match-grid{gap:var(--g-gap)!important}
     /* 1.674 — '장소 미정·구분 미정'처럼 아직 비어 있는 값은 채운 칩으로 전시하지 않는다(부정 정보 강등).
        점선 테두리 + 저대비로 '입력할 자리'로만 보이게. 값이 차면 renderMatch가 empty를 떼어낸다. */
     .match-summary-meta span.empty{background:transparent;border-style:dashed;border-color:rgba(255,255,255,.28);opacity:.62;font-weight:var(--fw-body)}
-    .match-workflow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+    .match-workflow{display:grid;grid-template-columns:repeat(var(--steps,4),1fr);gap:8px;margin:0 0 12px}
     .match-workflow button{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bar);color:var(--txt);text-align:left;font-family:inherit;cursor:pointer}
     .match-workflow button>span{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:var(--soft);color:var(--muted);font-size:var(--fs-micro);font-weight:var(--fw-head)}
     .match-workflow button div{min-width:0}.match-workflow b,.match-workflow small{display:block}.match-workflow b{font-size:var(--fs-caption)}.match-workflow small{margin-top:2px;color:var(--muted);font-size:var(--fs-micro);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4794,16 +4795,11 @@ html.ps-page-scout body.fmdark #homeView .team-topbar .ttb-yleft .ybar{backgroun
       html.ps-page-scout #teamList .tm-row .t-injury [class*="badge"],html.ps-page-scout #teamList .tm-row .t-injury button{background:none!important;border:0!important;padding:0!important;font-weight:600!important}
       html.ps-page-scout #teamList .tm-row[data-status="ok"] .t-injury{color:#1f8a4c} html.ps-page-scout #teamList .tm-row[data-status="rehab"] .t-injury{color:#c77d00}
       html.ps-page-scout #teamList .tm-row[data-status="injury"] .t-injury{color:#d4403a} html.ps-page-scout #teamList .tm-row[data-status="out"] .t-injury,html.ps-page-scout #teamList .tm-row[data-status="rest"] .t-injury{color:var(--dim)}
-      /* ══ 2.399 · 경기 상세 단계를 **카드**로 ══════════════════════════════════════
-         사용자: "상대분석 경기준비 경기 리뷰 카드로 만들어서 잘 선택할 수 있게".
-         ⚠ 여기가 **실제로 그리는 층**이다(html.ps-page-scout … !important). 위쪽 기본 CSS 를 아무리
-            고쳐도 이 층이 덮는다 — 그래서 카드도 여기서 만든다(특이도 싸움을 하지 않는다).
-         ⚠ 예전에는 얇은 알약 세그였고 설명(small)은 1099px 아래에서 아예 감췄다.
-            카드는 **번호·제목·설명·채움 상태** 넷을 다 보여 준다 — 그래야 고를 수 있다. */
-      html.ps-page-scout .match-workflow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      /* 경기 상세 단계 카드 */
+      html.ps-page-scout .match-workflow{display:grid!important;grid-template-columns:repeat(var(--steps,4),minmax(0,1fr))!important;
         gap:10px!important;padding:0!important;background:none!important;border-radius:0!important;border:0!important;margin:0 0 14px!important}
-      html.ps-page-scout .match-workflow button{flex:none!important;min-width:0;display:block!important;text-align:left!important;
-        padding:13px 15px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--panel,#fff)!important;
+      html.ps-page-scout .match-workflow button{flex:none!important;min-width:0;display:block;text-align:left!important;
+        padding:13px 15px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:var(--c-surface)!important;
         box-shadow:0 1px 2px var(--sh04,rgba(16,24,40,.04))!important;cursor:pointer;transition:border-color .12s,background .12s,box-shadow .12s}
       html.ps-page-scout .match-workflow button:hover{border-color:#C7D4EE!important;box-shadow:0 2px 8px var(--sh07,rgba(16,24,40,.07))!important}
       html.ps-page-scout .match-workflow button>span{display:inline-block!important;font-size:10px!important;font-weight:800!important;
@@ -4819,11 +4815,11 @@ html.ps-page-scout body.fmdark #homeView .team-topbar .ttb-yleft .ybar{backgroun
       html.ps-page-scout .match-workflow .mw-fill:before{content:"";width:6px;height:6px;border-radius:50%;background:#C9CED7}
       html.ps-page-scout .match-workflow button:not(.empty) .mw-fill:before{background:var(--ps-navy,#14213D)}
       html.ps-page-scout .match-workflow button.done .mw-fill:before{background:#2E7D63}
-      html.ps-page-scout .match-workflow button.done .mw-fill{color:#2E7D63!important}
+      html.ps-page-scout .match-workflow button.done .mw-fill{color:var(--c-ok)!important}
       html.ps-page-scout .match-workflow button.on,html.ps-page-scout .match-workflow button[aria-current],html.ps-page-scout .match-workflow button.active{
-        border-color:var(--ps-navy,#14213D)!important;background:#E9EDF5!important;box-shadow:0 0 0 1px var(--ps-navy,#14213D) inset!important}
+        border-color:var(--ps-navy,#14213D)!important;background:var(--step-bg,#E9EDF5)!important;box-shadow:0 0 0 1px var(--ps-navy,#14213D) inset!important}
       html.ps-page-scout .match-workflow button.on>span{color:var(--ps-navy,#14213D)!important}
-      html.ps-page-scout .match-workflow button.on b,html.ps-page-scout .match-workflow button[aria-current] b{font-weight:800!important;color:#15305a!important}
+      html.ps-page-scout .match-workflow button.on b,html.ps-page-scout .match-workflow button[aria-current] b{font-weight:800!important;color:var(--step-ink,#15305a)!important}
       /* 2.192 — 선수단 표 배지: 상태는 글자+색 점, 조는 회색 칩(검정 블록 대신) */
       html.ps-page-scout #teamView #teamList .tm-row .t-injury,html.ps-page-scout #teamView #teamList .tm-row .t-injury.on,html.ps-page-scout #teamView #teamList .tm-row .t-injury.rehab{height:auto!important;padding:0!important;border:0!important;background:none!important;border-radius:0!important;font-size:13px!important;font-weight:600!important;gap:5px!important;box-shadow:none!important}
       html.ps-page-scout #teamView #teamList .tm-row .t-injury::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:none!important;flex:0 0 auto}
@@ -4843,12 +4839,11 @@ html.ps-page-scout body.fmdark #homeView .team-topbar .ttb-yleft .ybar{backgroun
         html.ps-page-scout .match-workflow button small{display:block!important}
       }
       @media (max-width:700px){
-        /* 휴대폰에서는 세 단계를 한 줄에 유지한다. 작성 수와 선택 상태는 남기고,
-           위 번호·설명만 줄여 실제 기록을 먼저 볼 수 있게 한다. */
-        html.ps-page-scout .match-workflow{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-bottom:10px!important;overflow:visible}
-        html.ps-page-scout .match-workflow button{min-height:60px;padding:9px 6px!important;text-align:center!important}
+        /* 휴대폰에서는 번호와 설명을 접는다. */
+        html.ps-page-scout .match-workflow{grid-template-columns:repeat(var(--steps,4),minmax(0,1fr))!important;gap:6px!important;margin-bottom:10px!important;overflow:visible}
+        html.ps-page-scout .match-workflow button{min-height:60px;padding:9px 2px!important;text-align:center!important}
         html.ps-page-scout .match-workflow button>span,html.ps-page-scout .match-workflow button small{display:none!important}
-        html.ps-page-scout .match-workflow button b{font-size:13px!important;line-height:1.3;white-space:nowrap}
+        html.ps-page-scout .match-workflow button b{font-size:clamp(var(--t-3),3.5vw,var(--t-4))!important;line-height:1.3;white-space:nowrap}
         html.ps-page-scout .match-workflow .mw-fill{margin-top:5px!important;gap:3px;font-size:11px!important;line-height:1.3;white-space:nowrap}
         html.ps-page-scout .match-workflow .mw-fill:before{width:4px;height:4px;flex:none}
         #matchResultCard>.match-card-head small{display:none}
@@ -5379,7 +5374,8 @@ html.ps-page-scout #matchMeetCard.is-empty .mm-empty .t span{display:none}
           <nav class="match-workflow" aria-label="경기 분석 순서">
             <button type="button" data-match-step="opp"><span>01</span><div><b>상대 분석</b><small>상대의 국면·키 선수</small></div></button>
             <button type="button" class="on" data-match-step="prep"><span>02</span><div><b>경기 준비</b><small>보드·명단·게임플랜</small></div></button>
-            <button type="button" data-match-step="review"><span>03</span><div><b>경기 리뷰</b><small>결과 기록·계획 비교·다음 행동</small></div></button>
+            <button type="button" data-match-step="live"><span>03</span><div><b>실시간 기록</b><small>경기 시계·전술 보드·교체</small></div></button>
+            <button type="button" data-match-step="review"><span>04</span><div><b>경기 리뷰</b><small>결과 기록·계획 비교·다음 행동</small></div></button>
           </nav>
           <div class="match-panel" id="matchOppPanel">
             <div class="match-grid">
@@ -5725,7 +5721,9 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
               </section>
             </div>
           </div>
+          <div class="match-panel" id="matchLivePanel"></div>
           <div class="match-panel" id="matchReviewPanel">
+            <div id="matchLiveRecap" hidden></div>
             <div class="match-grid match-review-flow">
               <!-- 리뷰 간소화(1.491, 사용자 확정): 카드 6→4. 번호 제거(상단 스텝 01~03과 이중이었다),
                    FIFA 접이 진입로 제거(실행 확인과 같은 질문 이중 프레임 — 코드·데이터 잔존), 공유 체크는 팀 리뷰로 흡수 -->
@@ -13736,6 +13734,7 @@ function matchContentScore(m){
     if([m.attack,m.defense,m.attackTransition,m.defenseTransition,m.setPlay,m.briefing]
       .some(function(v){return !!String(v==null?"":v).trim();}))s+=4;
     if(m.scoreUs!==""||m.scoreThem!=="")s+=4;
+    if(m.live)s+=4;
     if(m.oppPB&&m.oppPB.boards&&Object.keys(m.oppPB.boards).length)s+=3;
     if(m.phaseBoards&&m.phaseBoards.boards&&Object.keys(m.phaseBoards.boards).length)s+=3;
     if(m.planReview&&Object.keys(m.planReview).length)s+=2;
@@ -14838,12 +14837,12 @@ function matchRefreshLater(){
 function matchBoardBegin(m,pit,e){
   if(matchBoardGesture||e.button>0||e.isPrimary===false)return null;
   var ctx={owner:scoutStore.owner(),m:m,pit:pit,pointerId:e.pointerId,
-    phase:pit.id==="mb2Pitch"?mb2Ensure(m).cur:obEnsure(m).cur};
+    phase:pit.id==="livePitch"?"live":pit.id==="mb2Pitch"?mb2Ensure(m).cur:obEnsure(m).cur};
   matchBoardGesture=ctx;return ctx;
 }
 function matchBoardCurrent(ctx){
   return !!(ctx&&ctx===matchBoardGesture&&ctx.owner===scoutStore.owner()&&matchGet()===ctx.m&&matchCanEditOne(ctx.m.id)
-    &&ctx.phase===(ctx.pit.id==="mb2Pitch"?mb2Ensure(ctx.m).cur:obEnsure(ctx.m).cur));
+    &&ctx.phase===(ctx.pit.id==="livePitch"?"live":ctx.pit.id==="mb2Pitch"?mb2Ensure(ctx.m).cur:obEnsure(ctx.m).cur));
 }
 function matchBoardEnd(ctx){
   if(matchBoardGesture===ctx)matchBoardGesture=null;
@@ -15098,7 +15097,7 @@ var MATCH_KIND_LABEL={official:"공식전",friendly:"친선"};
    전적 통은 그대로 둘(공식전 = 리그+컵 · 친선). 컵은 일정에서 오면 kind:"cup" 으로 남는다(matchKindOf 는 공식전으로 센다). */
 function matchKindLabel(m){ return PSMatchKind.label(m&&m.kind); }
 function matchResultOf(m){
-  if(!m)return"";
+  if(!m||m.live&&m.live.status!=="ready"&&m.live.status!=="finished")return"";
   var a=m.scoreUs, b=m.scoreThem;
   if(a===""||a==null||b===""||b==null)return"";
   a=+a; b=+b; if(isNaN(a)||isNaN(b))return"";
@@ -15119,6 +15118,7 @@ function matchRecord(list){
 }
 function matchStatusOf(m){
   if(!m)return"prep";
+  if(m.live&&m.live.status!=="ready"&&m.live.status!=="finished")return"live";
   if(m.reviewPublished||m.reviewGood||m.reviewImprove||m.resultSummary||matchPhaseReviewHas(m)||(m.fifaPlans||[]).some(function(p){return !!p.reviewStatus;})){
     try{var f=matchStepFill(m,"review");return f.t>0&&f.n>=f.t?"review":"reviewing";}catch(_){return"reviewing";}
   }
@@ -15126,7 +15126,7 @@ function matchStatusOf(m){
   return /^\d{4}-\d{2}-\d{2}$/.test(m.date||"")&&m.date<matchYmd(new Date())?"unrecorded":"prep";
 }
 function matchStatusHTML(m){
-  var st=matchStatusOf(m),ix={prep:0,played:1,reviewing:2,review:2}[st]||0,lab=[st==="unrecorded"?"지난 경기 · 결과 미입력":"준비 중","경기",st==="review"?"리뷰 작성됨":(st==="reviewing"?"리뷰 작성 중":"리뷰")];
+  var st=matchStatusOf(m),ix={prep:0,live:1,played:1,reviewing:2,review:2}[st]||0,lab=[st==="unrecorded"?"지난 경기 · 결과 미입력":"준비 중",st==="live"?"경기 중":"경기",st==="review"?"리뷰 작성됨":(st==="reviewing"?"리뷰 작성 중":"리뷰")];
   return lab.map(function(x,i){return'<span class="'+(i<ix?"done":i===ix?"on":"")+'"><i></i>'+x+"</span>";}).join("");
 }
 function matchReviewMetaPaint(m){
@@ -15537,15 +15537,7 @@ function matchPeriodSum(m){
   });
   return {us:us,them:them,any:(us!=null||them!=null)};
 }
-/* ══ 2.145 · 득실을 **시간과 함께** ═══════════════════════════════════════════════
-   사용자: "결과 기록 카드에 득점 실점과 득실 시간도 다 쓰게 해줘" · "승부차기도 넣어줘".
-   ⚠⚠ **총점의 주인은 하나여야 한다.** 이제 총점을 만들 수 있는 길이 셋이다 —
-      골 하나하나(가장 잘게) · 구간 합(중간) · 손으로 적기(가장 굵게).
-      우선순위: **골 > 구간 > 손**. 잘게 적은 쪽이 더 많이 아는 쪽이므로 그것이 이긴다.
-      밀려난 쪽은 화면에서 그렇게 **말한다**(구간 힌트가 "총점은 득실 기록에서 옵니다"로 바뀐다) —
-      조용히 덮으면 코치는 자기가 적은 구간 합이 왜 안 보이는지 알 수 없다.
-   ⚠ **승부차기는 승패를 바꾸지 않는다.** 축구에서 승부차기로 끝난 경기는 기록상 무승부이고
-      승부차기는 '누가 올라갔나'다(2.144 전적도 정규 결과로 센다). 카드에는 `PK 4:3` 으로 따로 보인다. */
+/* 득실 장면 → 구간 → 직접 입력 순으로 총점을 정한다. 승부차기는 별도다. */
 function matchGoals(m){ if(!Array.isArray(m.goals))m.goals=[]; return m.goals; }
 function matchGoalSum(m){
   var us=0,them=0,any=false;
@@ -15571,7 +15563,7 @@ function matchRenderRecordSummary(m){
 }
 function matchScoreSync(m){
   var g=matchGoalSum(m);
-  if(g.any){ m.scoreUs=String(g.us); m.scoreThem=String(g.them); }
+  if(g.any||m.live&&m.live.status!=="ready"){ m.scoreUs=String(g.us); m.scoreThem=String(g.them); }
   else { var t=matchPeriodSum(m); if(!t.any)return false;
     m.scoreUs=t.us==null?"":String(t.us); m.scoreThem=t.them==null?"":String(t.them); }
   document.querySelectorAll('[data-match-field="scoreUs"]').forEach(function(el){el.value=m.scoreUs;});
@@ -15637,7 +15629,7 @@ function matchRenderGoals(m,readonly){
   matchRenderRecordSummary(m);
   box.classList.toggle("ro",!!readonly);
   if(readonly){ box.querySelectorAll("input,button,select").forEach(function(el){el.disabled=true;}); return; }
-  function redraw(){ var mm=matchGet(); matchQueueSave(); matchRenderGoals(mm,false); try{matchRenderPeriods(mm,false);}catch(_){} }
+  function redraw(){ var mm=matchGet(); matchQueueSave(); if(mm.live)PSMatchLiveUI.recap(mm); matchRenderGoals(mm,false); try{matchRenderPeriods(mm,false);}catch(_){} }
   box.querySelectorAll("[data-mgl-add]").forEach(function(b){ b.onclick=function(){
     var mm=matchGet(); if(!mm||!matchCanEdit())return;
     matchGoals(mm).push({id:"gl"+Date.now().toString(36),side:b.dataset.mglAdd,min:"",who:"",note:""});
@@ -15660,11 +15652,13 @@ function matchRenderGoals(m,readonly){
       var mm=matchGet(); if(!mm||!matchCanEdit())return;
       var g=matchGoals(mm)[+el.closest(".mgl-row").dataset.mglI]; if(!g)return;
       g[el.dataset.mglK]=el.value; matchQueueSave();
+      if(mm.live)PSMatchLiveUI.recap(mm);
     });
     if(el.tagName==="SELECT")el.addEventListener("change",function(){
       var mm=matchGet(); if(!mm||!matchCanEdit())return;
       var g=matchGoals(mm)[+el.closest(".mgl-row").dataset.mglI]; if(!g)return;
       g[el.dataset.mglK]=el.value; matchQueueSave();
+      if(mm.live)PSMatchLiveUI.recap(mm);
     });
   });
   box.querySelectorAll("[data-mgl-pk]").forEach(function(el){ el.addEventListener("input",function(){
@@ -15784,7 +15778,10 @@ function matchScrollTop(){ try{ window.scrollTo(0,0); }catch(_){} }
 window.matchOpen=function(id){
   var next=String(id||matchCurrent||""),cur=String(matchCurrent||"");
   if(cur&&next&&next!==cur&&!matchCanLeaveCurrent())return false;
-  if(id)matchCurrent=id; matchNav="one"; matchTakeSnap(matchCurrent); renderMatch(); matchScrollTop(); return true;
+  if(id)matchCurrent=id;
+  if(matchRole()!=="player"&&matchStatusOf(matchGet())==="live")matchTab=matchStage="live";
+  else if(matchTab==="live"&&cur!==next)matchTab=matchStage="prep";
+  matchNav="one"; matchTakeSnap(matchCurrent); renderMatch(); matchScrollTop(); return true;
 };
 window.matchBackToList=function(){ matchNav="list"; matchClearSnap(); renderMatch(); matchScrollTop(); };
 /* ══ 2.140 · 저장하고 나가기 · 되돌리고 나가기 ═══════════════════════════════════
@@ -15899,6 +15896,8 @@ function renderMatch(){
      '선택 경기' 고르개도 고를 것이 없을 때는 접는다(빈 드롭다운이 카드 하나를 통째로 차지했다). */
   if($("matchAdd"))$("matchAdd").style.display=has&&!waiting?"":"none";
   var _pick=document.querySelector(".match-picker");if(_pick)_pick.style.display=has?"":"none";
+  if(role==="player"&&matchTab==="live")matchTab=matchStage="prep";
+  PSMatchLiveUI.render(m,matchNav==="one"&&matchTab==="live",role==="player",readonly);
   if(!has)return;
   if(pendingDoc)matchSayState("팀 자료 확인 중 · 잠시만요",false);
   $("matchCompetition").textContent=m.competition||"경기";
@@ -15945,7 +15944,7 @@ function matchWire(){
   if($("matchCancelBtn"))$("matchCancelBtn").onclick=function(){ matchCancelExit(); };                 /* 2.140 */
   if($("matchSelect"))$("matchSelect").onchange=function(){if(!matchCanLeaveWork()){this.value=matchCurrent;return;}matchCurrent=this.value;matchTakeSnap(matchCurrent);matchTab="prep";matchStage="prep";matchPrepPlayer="";matchReviewPlayer="";matchFifaPrepPlan="";matchFifaReviewPlan="";renderMatch();};
   document.querySelectorAll(".match-tabs button").forEach(function(b){b.onclick=function(){if(!matchIndividualCanLeaveActive())return;matchTab=b.dataset.matchTab;matchStage=matchTab==="review"?"review":"prep";renderMatch();};});
-  document.querySelectorAll("[data-match-step]").forEach(function(b){b.onclick=function(){if(!matchIndividualCanLeaveActive())return;matchStage=b.dataset.matchStep;matchTab=matchStage==="prep"?"prep":(matchStage==="opp"?"opp":"review");renderMatch();if(matchStage==="live"){var el=$("matchReviewPanel");if(el)el.scrollIntoView({behavior:"smooth",block:"start"});}};});
+  document.querySelectorAll("[data-match-step]").forEach(function(b){b.onclick=function(){if(!matchIndividualCanLeaveActive())return;matchTab=matchStage=b.dataset.matchStep;renderMatch();};});
   document.querySelectorAll("[data-match-mode]").forEach(function(b){b.onclick=function(){
     var m=matchGet();if(!m||!matchCanEdit())return;m.fifaMode=b.dataset.matchMode;matchQueueSave();renderMatch();
   };});
@@ -17099,7 +17098,7 @@ function mb2Dedupe(){
   try{
     var st=matchLoad(),list=st.matches||[],seen={},drop={};
     function hasContent(m){
-      return !!((m.squadIds&&m.squadIds.length)||(m.startingIds&&m.startingIds.length)||(m.fifaPlans&&m.fifaPlans.length)
+      return !!(m.live||(m.squadIds&&m.squadIds.length)||(m.startingIds&&m.startingIds.length)||(m.fifaPlans&&m.fifaPlans.length)
         ||(m.boardLinks&&m.boardLinks.length)||m.attack||m.defense||m.attackTransition||m.defenseTransition||m.setPlay
         ||m.briefing||m.reviewGood||m.reviewImprove||m.trainingAction||m.resultSummary||m.scoreUs!==""||m.scoreThem!==""||matchPhaseReviewHas(m)
         ||(m.phaseBoards&&Object.keys(m.phaseBoards.boards||{}).some(function(k){var b=m.phaseBoards.boards[k];return (b.us&&b.us.length)||(b.opp&&b.opp.length)||(b.drawings&&b.drawings.length);})));
@@ -17287,8 +17286,8 @@ window.matchApplyGrpAll=function(){
   });
 };
 function matchRowHTML(m,alive){
-  var st=matchStatusOf(m), stl={prep:"준비 중",unrecorded:"지난 경기 · 결과 미입력",played:"경기",reviewing:"리뷰 작성 중",review:"리뷰 작성됨"}[st]||"준비 중";
-  var col={prep:"#3a6df0",unrecorded:"#8A9099",played:"#2E7D63",reviewing:"#B5762B",review:"#8A9099"}[st];
+  var st=matchStatusOf(m), stl={prep:"준비 중",unrecorded:"지난 경기 · 결과 미입력",live:"경기 중",played:"경기",reviewing:"리뷰 작성 중",review:"리뷰 작성됨"}[st]||"준비 중";
+  var col={prep:"#3a6df0",unrecorded:"#8A9099",live:"#2E7D63",played:"#2E7D63",reviewing:"#B5762B",review:"#8A9099"}[st];
   var d=String(m.date||""), md=d?d.slice(5).replace("-","/"):"–", wd="";
   if(d){ var p=d.split("-"); var dt=new Date(+p[0],(+p[1]||1)-1,+p[2]||1); if(!isNaN(dt))wd=MATCH_WD[dt.getDay()]; }
   var kind=matchKindOf(m), res=matchResultOf(m);
@@ -17321,7 +17320,7 @@ function matchRowHTML(m,alive){
        ⚠ 볼 권한만 있는 사람(`matchCanEdit()` false)에게는 예전처럼 **읽는 글자**로 보인다. */
     +'<span class="mr-scwrap">'
       +(res?'<span class="mr-res '+res+'">'+MATCH_RESULT_LABEL[res]+'</span>':'')
-      +(can
+      +(can&&!matchLiveScore(m)
         ? '<span class="mr-scin'+(sc?' has':'')+'">'
           +'<input type="number" inputmode="numeric" min="0" max="99" placeholder="–" aria-label="우리 득점"'
           +' data-msc="us" data-mscid="'+esc(m.id)+'" value="'+esc(scU)+'">'
@@ -17406,9 +17405,11 @@ function renderMatchList(){
    빈 문자열이 '미기록'. 상태·전적·결과 배지가 다 이 값을 읽는다).
    ⚠ **목록을 다시 그리지 않는다** — 다시 그리면 타이핑 중 포커스가 날아간다.
       바뀌는 것은 그 행의 결과 배지·색과 위 전적 띠뿐이라 **그 자리만** 고친다. */
+function matchLiveScore(m){return !!(m.live&&(matchStatusOf(m)==="live"||m.goals&&m.goals.length));}
 window.matchSetScore=function(id,which,val,rowEl){
   if(!matchCanEdit())return;
   var st=matchLoad(), m=(st.matches||[]).filter(function(x){return x.id===id;})[0]; if(!m)return;
+  if(matchLiveScore(m))return;
   var v=String(val==null?"":val).trim();
   if(v!==""){ var n=parseInt(v,10); if(isNaN(n)||n<0){ v=""; } else { if(n>99)n=99; v=String(n); } }
   m[which==="them"?"scoreThem":"scoreUs"]=v;
@@ -17429,10 +17430,10 @@ window.matchSetScore=function(id,which,val,rowEl){
     if(res){ if(stb)stb.remove(); }
     else if(!stb){ var top=rowEl.querySelector(".mr-top");
       if(top){ var e2=document.createElement("em"); e2.className="mr-st "+stn;
-        e2.textContent={prep:"준비 중",unrecorded:"지난 경기 · 결과 미입력",played:"경기",reviewing:"리뷰 작성 중",review:"리뷰 작성됨"}[stn]||"준비 중";
+        e2.textContent={prep:"준비 중",unrecorded:"지난 경기 · 결과 미입력",live:"경기 중",played:"경기",reviewing:"리뷰 작성 중",review:"리뷰 작성됨"}[stn]||"준비 중";
         var kd=top.querySelector(".mr-kind"); if(kd&&kd.nextSibling)top.insertBefore(e2,kd.nextSibling); else top.appendChild(e2); } }
-    else { stb.className="mr-st "+stn; stb.textContent={prep:"준비 중",unrecorded:"지난 경기 · 결과 미입력",played:"경기",reviewing:"리뷰 작성 중",review:"리뷰 작성됨"}[stn]||"준비 중"; }
-    rowEl.style.setProperty("--mc",{prep:"#3a6df0",unrecorded:"#8A9099",played:"#2E7D63",reviewing:"#B5762B",review:"#8A9099"}[stn]||"#8A9099");
+    else { stb.className="mr-st "+stn; stb.textContent={prep:"준비 중",unrecorded:"지난 경기 · 결과 미입력",live:"경기 중",played:"경기",reviewing:"리뷰 작성 중",review:"리뷰 작성됨"}[stn]||"준비 중"; }
+    rowEl.style.setProperty("--mc",{prep:"#3a6df0",unrecorded:"#8A9099",live:"#2E7D63",played:"#2E7D63",reviewing:"#B5762B",review:"#8A9099"}[stn]||"#8A9099");
     var box=rowEl.querySelector(".mr-scin");
     if(box)box.classList.toggle("has",(m.scoreUs!==""&&m.scoreUs!=null)||(m.scoreThem!==""&&m.scoreThem!=null));
   }catch(_){}
@@ -17456,6 +17457,7 @@ function matchEditOne(id){
             {key:"venue",label:"장소",type:"text",value:m.venue||"",placeholder:"예: 목동운동장",maxlength:40},
             {key:"homeAway",label:"홈 / 원정",type:"seg",value:m.homeAway||"",
              options:[{value:"home",label:"홈"},{value:"away",label:"원정"},{value:"",label:"중립·미정"}]}]);
+  if(matchLiveScore(m))infoFields=infoFields.filter(f=>f.key!=="scoreUs"&&f.key!=="scoreThem");
   window.psForm({title:"경기 정보",sub:linked?"날짜는 일정에서 변경해 주세요. 준비·리뷰 내용은 그대로예요.":"상대·날짜만 고쳐도 됩니다. 준비·리뷰 내용은 그대로예요.",ok:"저장",
     fields:infoFields,
     onOk:function(v){
@@ -17463,8 +17465,10 @@ function matchEditOne(id){
       m.competition=v.competition||""; m.venue=v.venue||""; m.homeAway=v.homeAway||"";
       m.kind=PSMatchKind.norm(v.kind);
       /* 빈칸은 **미기록**으로 남긴다(0 으로 채우지 않는다) — 0:0 무승부와 '아직 안 적음'은 다른 일이다 */
-      m.scoreUs=String(v.scoreUs||"").trim()===""?"":String(+v.scoreUs);
-      m.scoreThem=String(v.scoreThem||"").trim()===""?"":String(+v.scoreThem);
+      if(!matchLiveScore(m)&&"scoreUs" in v){
+        m.scoreUs=String(v.scoreUs||"").trim()===""?"":String(+v.scoreUs);
+        m.scoreThem=String(v.scoreThem||"").trim()===""?"":String(+v.scoreThem);
+      }
       m.updatedAt=Date.now();
       matchSaveNow(); renderMatch();
       try{ toast("경기 정보를 저장했어요"); }catch(_){}
@@ -17512,6 +17516,7 @@ function matchStepMark(m){
     var st=b.dataset.matchStep, f=matchStepFill(m,st);
     var el=b.querySelector(".mw-fill");
     if(!el){ el=document.createElement("em"); el.className="mw-fill"; (b.querySelector("div")||b).appendChild(el); }
+    if(st==="live"){ PSMatchLiveUI.badge(m,b,el); return; }
     el.textContent="기본 기록 "+f.n+"/"+f.t;
     var title=b.querySelector("b"),description=b.querySelector("small");
     b.setAttribute("aria-label",[title&&title.textContent,description&&description.textContent,el.textContent].filter(Boolean).join(" · "));
@@ -22083,7 +22088,7 @@ html.ps-page-scout body.fmdark .match-shell .mrow.on{background:color-mix(in srg
 </style>
 <link rel="stylesheet" href="team-criteria.css">
 <link rel="stylesheet" href="player-workspace.css"><script src="roster-season.js"></script><script src="player-workspace.js"></script><script src="player-bulk-add.js"></script>
-<link rel="stylesheet" href="team-mobile.css?v=3.409">
+<link rel="stylesheet" href="team-mobile.css?v=3.480">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>

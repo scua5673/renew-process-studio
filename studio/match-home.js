@@ -16,6 +16,7 @@
     m=m||{};
     var us=m.scoreUs==null?'':String(m.scoreUs).trim(),them=m.scoreThem==null?'':String(m.scoreThem).trim();
     var score=us||them?(us||'—')+' : '+(them||'—'):'';
+    if(status==='live')return {sub:[score,'경기 중'].filter(Boolean).join(' · '),stage:'live',label:'실시간 기록'};
     var labels={played:'결과 입력됨',reviewing:'리뷰 작성 중',review:'리뷰 기록됨',unrecorded:'지난 경기 · 결과 미입력'};
     var review=Object.prototype.hasOwnProperty.call(labels,status);
     return {sub:review?[score,labels[status]].filter(Boolean).join(' · '):'경기 계획과 출전 인원을 최종 확인',

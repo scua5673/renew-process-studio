@@ -123,7 +123,7 @@
         if (main && main.nextSibling) box.insertBefore(el, main.nextSibling); else box.appendChild(el);
         el.addEventListener('click', function (e) {
           var b = e.target.closest && e.target.closest('button[data-fmt]'); if (!b || b.disabled || !canEdit()) return;
-          var m2 = win.matchGet && win.matchGet(); if (!m2) return;
+          var m2 = win.matchGet && win.matchGet(); if (!m2 || !win.matchCanEditOne(m2.id) || (m2.live && m2.live.status !== 'ready')) return;
           var v = b.getAttribute('data-fmt'); if (m2.fmt === v) return;
           var was = cur(m2); m2.fmt = v;
           try { win.matchQueueSave(); } catch (_) {}
@@ -131,7 +131,7 @@
           if (was !== v) { try { win.toast(v === '8' ? '8 대 8 경기로 정했어요 — 상대 포메이션 · 새 미팅이 8명으로 만들어져요' : '11 대 11 경기로 정했어요'); } catch (_) {} }
         });
       }
-      var f = cur(m), ed = canEdit();
+      var f = cur(m), ed = canEdit() && win.matchCanEditOne(m.id) && (!m.live || m.live.status === 'ready');
       Array.prototype.forEach.call(el.querySelectorAll('button[data-fmt]'), function (b) {
         var on = b.getAttribute('data-fmt') === f;
         if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
