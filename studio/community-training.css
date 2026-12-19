@@ -36,6 +36,13 @@ body.pr-training #wrap#wrap#wrap #commSearch{width:100%}
 .pr-src button:focus-visible{outline:2px solid var(--c-act);outline-offset:2px}
 .pt-collections{flex-wrap:wrap}
 .pt-club-fields label{min-width:0}
+.pt-club-types button{padding-inline:var(--sp-3,12px);font-size:var(--t-3)}
+.pt-club-more{grid-column:1/-1;justify-self:center;min-height:44px}
+@media(max-width:600px){
+  .pt-club-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2,8px)}
+  .pt-club-fields select{width:100%;min-width:0}
+  .pt-club-types button{padding-inline:var(--sp-2,8px);gap:4px}
+}
 .pt-club-card{display:flex;flex-direction:column;min-width:0}
 .pt-club-card .pt-training{width:100%;flex:1}
 .pt-club-card .pt-picture{background:var(--c-surface-2)}

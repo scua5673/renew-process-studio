@@ -18,8 +18,8 @@
   function create(o){
     var clubs=o.clubs&&o.clubs.create(o),clubView=false;
     var target=new URLSearchParams(o.doc.location.search).get('club');
-    clubView=!!clubs && /^(all|PS[0-9]{3,6})$/.test(target||'');
-    if(clubView && target!=='all'){
+    clubView=!!clubs && /^(all|rondo|game|PS[0-9]{3,6})$/.test(target||'');
+    if(clubView && target.startsWith('PS')){
       var search=o.doc.getElementById('commSearch');
       search.value=target;
       o.entrySearch(target);

@@ -7,11 +7,8 @@
 })(typeof window === 'undefined' ? null : window, function() {
   'use strict';
 
-  const catalog = [
-    {"code":"PS001","club":"바르셀로나","coach":"한지 플릭","season":"25/26","title":"5대2 론도","kind":"론도","players":7,"age":"성인","cat":"bp,std_ao_2","question":"6번이 2번을 압박할 때, 3번은 가까이 올까요, 폭을 유지할까요?","reel":"DhHj6UBSF29"},
-    {"code":"PS008","club":"바이에른 뮌헨","coach":"뱅상 콤파니","season":"25/26","title":"5대2에서 5대8 전환","kind":"전환 론도","players":13,"age":"성인","cat":"tr_att,std_at_2","question":"6번이 공을 따내는 순간, 바깥의 12번은 어느 쪽으로 움직여야 할까요?","reel":"DhHkD1eyg8E"},
-    {"code":"PS021","club":"리버풀","coach":"아르네 슬롯","season":"25/26","title":"3대3 미니게임 + 골키퍼 2명","kind":"미니게임","players":8,"age":"성인","cat":"tr_att,std_at_1","question":"1번이 3번에게 공을 보낼 때 2번은 어디에 남아야 다음 슈팅을 준비할 수 있을까요?","reel":"DhHkJglSCLO"}
-  ];
+  const catalog = typeof module === 'object' && module.exports
+    ? require('./club-training/catalog.js') : window.PSClubCatalog;
 
   function tax(entry, tx) {
     return tx.fromCoach(entry, s => String(s || '').split(',').filter(Boolean));
@@ -21,8 +18,10 @@
     const terms = String(filter.q || '').normalize('NFC').trim().toLowerCase().split(/\s+/);
     return rows.filter(p => {
       if ((filter.club && filter.club !== p.club) || (filter.kind && filter.kind !== p.kind)) return false;
+      if ((filter.group && filter.group !== p.group) || (filter.theme && filter.theme !== p.theme)) return false;
       const meta = tax(p, tx);
       const search = [p.code, p.club, p.title, p.kind, p.coach, p.season, p.question, p.age,
+        p.theme, p.focus, p.group==='rondo'?'론도':'게임 형태',
         p.players ? p.players+'명' : '', ...(meta.subs || []).map(k => tx.SUBMAP[k].full),
         ...tx.TOPICS.filter(t => meta.topics.includes(t[0])).map(t => t[1])
       ].join(' ').normalize('NFC').toLowerCase().replace(/\s+/g,'');
@@ -44,7 +43,9 @@
 
   function create(o) {
     const {doc, TX, rows=catalog} = o;
-    let club='', kind='', sequence=0;
+    const initial=new URLSearchParams(doc.location.search).get('club');
+    let group=['rondo','game'].includes(initial)?initial:'';
+    let club='', theme='', sequence=0, previous='', limit=18;
     const node=(tag, className, text)=>{
       const n=doc.createElement(tag);
       if (className) n.className=className;
@@ -54,7 +55,7 @@
     function select(parent, key, title, selected, change) {
       const label=node('label','',title), field=node('select');
       field.setAttribute('aria-label',title);
-      const options=['',...new Set(rows.map(r=>r[key]))];
+      const options=['',...[...new Set(rows.map(r=>r[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko'))];
       for (const val of options) {
         const option=node('option','',val || '전체 '+title);
         option.value=val;
@@ -85,15 +86,34 @@
     }
     function render(q, controls, shelf, count) {
       sequence++;
+      const state=TX.state();
+      const key=JSON.stringify([q,group,club,theme,state]);
+      if (previous!==key) limit=18;
+      previous=key;
+      const pool=matches(rows,{club,theme,q},TX);
+      const filtered=pool.filter(p=>!group || p.group===group);
+      o.drawTax(filtered.map(p=>tax(p,TX)));
+      const available=pool.filter(p=>TX.ok(tax(p,TX)));
+      const types=node('div','pr-src pt-collections pt-club-types');
+      types.setAttribute('role','group');
+      types.setAttribute('aria-label','훈련 분류');
+      for (const [id,label] of [['','전체'],['rondo','론도'],['game','게임 형태']]) {
+        const b=node('button','',label);
+        b.type='button';
+        b.setAttribute('aria-pressed',String(id===group));
+        b.appendChild(node('span','',available.filter(p=>!id || p.group===id).length));
+        b.onclick=()=>{group=id;o.render();};
+        types.appendChild(b);
+      }
+      controls.appendChild(types);
       const fields=node('div','pt-fields pt-club-fields');
       select(fields,'club','구단',club,v=>club=v);
-      select(fields,'kind','훈련 형태',kind,v=>kind=v);
-      const state=TX.state();
-      if (club || kind || state.topic || state.age || !state.any || q) {
+      select(fields,'theme','코칭 주제',theme,v=>theme=v);
+      if (club || group || theme || state.topic || state.age || !state.any || q) {
         const clear=node('button','ps-btn-text','조건 초기화');
         clear.type='button';
         clear.onclick=()=>{
-          club=kind='';
+          club=group=theme='';
           TX.set({topic:'',sub:'',age:'',any:true});
           const input=doc.getElementById('commSearch');
           input.value='';
@@ -102,12 +122,10 @@
         fields.appendChild(clear);
       }
       controls.appendChild(fields);
-      const filtered=matches(rows,{club,kind,q},TX);
-      o.drawTax(filtered.map(p=>tax(p,TX)));
-      const shown=filtered.filter(p=>TX.ok(tax(p,TX)));
+      const shown=available.filter(p=>!group || p.group===group);
       count.textContent='프로팀 훈련 '+shown.length+'개';
       if (!shown.length) shelf.appendChild(node('p','pt-empty','조건에 맞는 훈련이 없어요. 검색어나 인원, 경기 국면을 바꿔 보세요.'));
-      for (const p of shown) {
+      for (const p of shown.slice(0,limit)) {
         const card=node('article','pt-club-card');
         const btn=node('button','pt-training'), picture=node('div','pt-picture'), img=node('img');
         img.src=o.picture ? o.picture(p) : 'club-training/'+p.code+'.jpg';
@@ -115,11 +133,11 @@
         picture.appendChild(img); btn.appendChild(picture);
         const text=node('div','pt-training-copy'), meta=tax(p,TX);
         text.appendChild(node('span','pt-context',[p.code,p.coach,p.season,p.label].filter(Boolean).join(' · ')));
-        text.appendChild(node('strong','',p.club+' '+p.title));
+        text.appendChild(node('strong','',[p.club,p.title].filter(Boolean).join(' ')));
         text.appendChild(node('span','pt-summary',p.question));
         const topics=(meta.subs||[]).map(k=>TX.SUBMAP[k].name);
         if (!topics.length) topics.push(...TX.TOPICS.filter(t=>meta.topics.includes(t[0])).map(t=>t[1]));
-        text.appendChild(node('span','pt-types',[p.kind,...topics].join(' · ')));
+        text.appendChild(node('span','pt-types',[p.theme,p.kind,...topics].filter(Boolean).join(' · ')));
         TX.badge(text,meta);
         btn.appendChild(text);
         const foot=node('span','pt-training-foot');
@@ -134,13 +152,26 @@
         btn.onclick=()=>open(p,btn,note);
         card.appendChild(btn);
         card.appendChild(note);
-        if (p.reel && /^[\w-]+$/.test(p.reel)) {
-          const link=node('a','pt-club-link','인스타그램 릴스 보기 ↗');
-          link.href='https://www.instagram.com/process_football/reel/'+p.reel+'/';
+        const video=p.reel || p.sourceId;
+        if (video && /^[\w-]+$/.test(video)) {
+          const link=node('a','pt-club-link',p.reel?'인스타그램 릴스 보기 ↗':'실사 원본 보기 ↗');
+          link.href='https://www.instagram.com/'+(p.reel?'process_football/reel/':'p/')+video+'/';
           link.target='_blank';link.rel='noopener noreferrer';
           card.appendChild(link);
         }
         shelf.appendChild(card);
+      }
+      if (shown.length>limit) {
+        const more=node('button','ps-btn-secondary pt-club-more','훈련 더 보기');
+        more.type='button';
+        more.onclick=()=>{
+          const next=limit;
+          limit+=18;
+          o.render();
+          const first=doc.querySelectorAll('.pt-club-card .pt-training')[next];
+          if (first) first.focus({preventScroll:true});
+        };
+        shelf.appendChild(more);
       }
     }
     return {render, cancel(){ sequence++; }};
