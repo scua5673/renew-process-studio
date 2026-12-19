@@ -23,6 +23,9 @@ try{
   await drag(cands().nth(2),cands().nth(0),true);
   await f.waitForFunction(first=>{const e=document.querySelector('#pwTeam .pw-depth-candidate strong');return e&&e.textContent===first;},before[2]);
   assert.deepEqual(await names(),[before[2],before[0],before[1]],'목록에서 끌어 맨 위로');
+  for(const selector of ['[data-pw-slot="pos_CM"] .pw-depth-name','.pw-depth-candidate']){
+    assert.equal(await f.locator('#pwTeam '+selector+'[data-pw-rank="1"] strong').textContent(),before[2],'카드와 패널의 1순위도 함께 변경');
+  }
   assert.deepEqual(await f.evaluate(()=>[...document.querySelectorAll('#pwTeam [data-pw-slot="pos_CM"] .pw-depth-name strong')].map(e=>e.textContent)),[before[2],before[0],before[1]],'작전판 카드도 같은 순서');
   assert.equal(await f.locator('#plEditModal').isVisible(),false,'끌기는 프로필을 열지 않는다');
   assert.equal(await f.locator('.pw-undo').count(),1,'되돌리기 알림');

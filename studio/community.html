@@ -12,7 +12,9 @@
 <script src="community-podcast.js"></script>
 <script src="community-sections.js"></script>
 <script src="letter-social.js"></script><script src="community-letters.js"></script><script src="community-articles.js"></script>
-<script src="community-training-catalog.js"></script><script src="community-training.js"></script>
+<script src="community-field.js"></script>
+<script src="community-training-catalog.js"></script><script src="club-training/catalog.js"></script><script src="community-clubs.js"></script><script src="community-training.js"></script>
+<script src="community-practices.js"></script><script src="community-ideas.js"></script>
 <link rel="stylesheet" href="community-training.css">
 <script src="community-manager.js"></script><script src="community-files.js"></script><script src="profile-career.js"></script><script src="profile-app.js"></script><script src="community-profiles.js"></script><script src="community-fifa.js"></script><!-- 3.071 — «FIFA» 칸의 목록 · 카드 --><script src="community-tax.js"></script><!-- 3.075 — 공통 분류 -->
 <style>
@@ -365,7 +367,7 @@
       <button class="fab" id="upBtn" title="작전판 · 훈련 올리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>자료 공유하기</button>
     </div>
     <nav class="pr-seg" id="prSeg" aria-label="커뮤니티 메뉴">
-      <button type="button" id="prTabField" data-pr-tab="field" aria-pressed="true">현장 자료</button>
+      <button type="button" id="prTabField" data-pr-tab="field" aria-pressed="true">훈련</button>
       <button type="button" id="prTabRead" data-pr-tab="read" aria-pressed="false">읽고 듣기</button>
       <button type="button" id="prTabElm" data-pr-tab="elmiha" aria-pressed="false">전술노트</button>
       <button type="button" id="prTabFiles" data-pr-tab="files" aria-pressed="false">자료실</button>
@@ -375,11 +377,12 @@
   <div class="top">
     <div id="prSrc" class="comm-section-tools" data-pr-group="field">
       <nav id="commFieldSource" class="comm-source-nav" aria-label="자료 출처">
-        <button type="button" id="prTabMember" data-pr-tab="field" aria-pressed="true">회원 자료</button>
+        <button type="button" id="prTabMember" data-pr-tab="field" aria-pressed="true">회원 아이디어</button>
+        <button type="button" id="prTabIdeas" data-pr-tab="ideas" aria-pressed="false">프로세스 아이디어</button>
         <button type="button" id="prTabTraining" data-pr-tab="training" aria-pressed="false">프로세스 훈련</button>
         <button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA 훈련</button>
       </nav>
-      <div id="commFieldKinds" class="comm-kind" role="group" aria-label="현장 자료 유형">
+      <div id="commFieldKinds" class="comm-kind" role="group" aria-label="훈련 유형">
         <button type="button" class="on" data-type-nav="all" aria-pressed="true">전체</button>
         <button type="button" data-type-nav="training" aria-pressed="false">회원 훈련</button>
         <button type="button" data-type-nav="board" aria-pressed="false">작전판</button>
@@ -454,6 +457,7 @@
         <div class="el-hero-tx"><b>엘미하의 전술노트</b><span>영상과 작전판으로 살펴보는 경기 장면</span></div>
         <a class="el-yt" id="elYt" href="https://www.youtube.com/@ELMIHA_TacticalNote" target="_blank" rel="noopener noreferrer" aria-label="엘미하의 전술노트 유튜브 채널 — 새 탭에서 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>유튜브 채널</a>
       </div>
+      <div id="practiceKinds" class="pr-src pt-collections pt-club-types" role="group" aria-label="훈련 형태" hidden></div>
       <details class="cl-topics" id="commTopics" open><summary>주제·대상 필터</summary><div class="tx-bar" id="txBar" hidden></div></details>
       <div class="comm-count" id="commCount"></div>
       <div class="grid" id="grid"></div>
@@ -682,7 +686,7 @@ var posts=[], catSel=[], ageF='', plF='', sort='new', typeF='all', searchF='', s
 var myLikes=new Set();   /* 내가 좋아요한 게시물 id */
 var tabF='field';
 function isCoachFeed(){return tabF==='field'||tabF==='coach';}
-var COMM_FULL='id,owner,owner_name,title,summary,cat,age,players,thumb,views,copies,likes,created_at';
+var COMM_FULL='id,owner,owner_name,title,summary,cat,age,players,thumb,views,copies,likes,created_at,minutes:item->>minutes';
 var COMM_LEAN='id,owner,owner_name,title,summary,cat,age,thumb,views,copies,created_at';
 /* 3.019 — 처음 여는 칸은 «프로세스»(사용자 «커뮤니티에 올린 훈련을 더 잘 보이게» → 프로세스를 첫 화면으로). 마지막에 본 칸(코치 자료 · 엘미하도)은 이 기기에 적어 두고 다음에 그 칸으로 연다. */
 var PROC_TAB_KEY='ps_comm_tab_v1';
@@ -702,6 +706,7 @@ function fetchPosts(force){ cmStage('cmFF');
   var b=base();
   var grid=$('grid');
   if(!b){if(isCoachFeed())grid.innerHTML='<div class="empty"><b>커뮤니티에 연결할 수 없어요</b>네트워크 연결을 확인해 주세요.</div>';return;}
+  if(force&&ideas)ideas.refresh();
   if(force){try{sessionStorage.removeItem(FEED_CK)}catch(_){}
     elmStale();}   /* 3.018 — 올리기·고치기·지우기 뒤에는 엘미하 칸도 새로 받는다 */
   else{
@@ -758,7 +763,7 @@ function toggleLike(p,btn){
 
 function catChipsRender(){
   if(tabF==='podcast')return;
-  if(tabF==='training'){$('catChips').textContent='';return;}
+  if(tabF==='training'||tabF==='ideas'){$('catChips').textContent='';return;}
   if(tabF==='proc'){procChipsRender();return;}
   if(tabF==='fifa'){fifaChips();return;}
   var box=$('catChips');box.innerHTML='';
@@ -779,10 +784,31 @@ function catBadges(catStr){
   if(ks.length>2)show+='<span class="cat">+'+(ks.length-2)+'</span>';
   return show;
 }
-function render(){ cmStage('cmR'+String(tabF||'').slice(0,4));
+function fieldPost(p,official){
+  p.processIdea=official;p.memberIdea=!official;
+  var meta=txC(p),keys=catKeys(p.cat),type=p.item_type||(p.item&&p.item.type);
+  var match=keys.indexOf('match')>=0||type==='match',board=type==='board';
+  var stats=document.createElement('div');stats.className='cc-stats';
+  stats.innerHTML='<span class="stat">'+IC_EYE+(+p.views||0)+'</span><span class="stat">'+IC_SAVE+(+p.copies||0)+'</span><button class="likebtn" type="button" title="좋아요"></button>';
+  var like=stats.querySelector('button');
+  paintLike(like,myLikes.has(p.id),p.likes);
+  like.onclick=function(){toggleLike(p,like);};
+  var labels=keys.map(function(k){return TX.SUBMAP[k]?TX.SUBMAP[k].name:catOf(k)[1];});
+  var kind=match?'경기 분석':board?'작전판':'훈련';
+  return PSCommunityField.card(document,{
+    className:official?'idea-post':'card cc-coach',title:p.title,summary:p.summary,
+    context:PSCommunityField.join([kind].concat(labels.filter(function(v){return v!==kind;}).slice(0,2))),
+    meta:meta,minutes:p.minutes,age:catKeys(p.age).join(' · '),thumbnail:thumbImg(p.thumb),stats:stats,
+    author:official?'프로세스':p.owner_name?'@'+p.owner_name:'코치',
+    action:match?'경기 분석 보기':board?'작전판 보기':'훈련 보기',
+    badge:function(host){TX.badge(host,meta);},open:function(){selectedPostId=p.id;openPost(p);}
+  });
+}
+function render(){ $('practiceKinds').hidden=tabF!=='ideas'; cmStage('cmR'+String(tabF||'').slice(0,4));
   if(tabF==='podcast'||tabF==='join')return;
   if(tabF==='training'){renderTraining();return;}
   if(processTraining)processTraining.hide();
+  if(tabF==='ideas'){renderIdeas();return;}
   if(tabF==='proc'){renderProc();return;}
   if(tabF==='manager'){managerRender();return;}
   if(tabF==='files'){filesRender();return;}
@@ -822,7 +848,7 @@ function render(){ cmStage('cmR'+String(tabF||'').slice(0,4));
   if(!list.length){
     grid.innerHTML='<div class="empty"><b>조건에 맞는 자료가 없어요</b>검색어나 탐색 조건을 바꿔보세요.</div>';renderPreview(null);return;
   }
-  var me=sess();
+  if(!elmTab){list.forEach(function(p){grid.appendChild(fieldPost(p,false));});return;}
   list.forEach(function(p){
     var c=document.createElement('div');c.className='card'+(p.id===selectedPostId?' on':'');
     var _liked=myLikes.has(p.id);
@@ -840,14 +866,12 @@ function render(){ cmStage('cmR'+String(tabF||'').slice(0,4));
       +'<button class="likebtn'+(_liked?' on':'')+'" type="button" title="좋아요">'+IC_HEART+'<span class="lc">'+(+p.likes||0)+'</span></button>'
       +'</span></div><button class="open-cue" type="button"><small>'+(catKeys(p.cat)[0]==='match'?'장면과 함께 읽는 경기 리뷰':'큰 작전판·훈련 내용 확인')+'</small><span>자세히 보기 →</span></button></div>';
     var _lb=c.querySelector('.likebtn'); if(_lb)_lb.onclick=function(e){ e.stopPropagation(); toggleLike(p,_lb); };
-    if(!elmTab){c.classList.add('cc-coach');var foot=c.querySelector('.foot'),stats=foot.querySelector('.n'),cue=c.querySelector('.open-cue');stats.classList.add('cc-stats');foot.before(stats);cue.textContent='자료 보기 →';cue.setAttribute('aria-label',(p.title||'코치 자료')+' — 자료 보기');foot.appendChild(cue);}
     c.onclick=function(){selectedPostId=p.id;renderPreview(p);[].forEach.call(grid.querySelectorAll('.card'),function(x){x.classList.toggle('on',x===c);});
       /* 1.945 — 미리보기 열이 없는 화면(데스크톱)에서는 카드를 누르면 바로 큰 화면으로(사용자: 미리보기 삭제) */
       try{ var _pv=document.getElementById('commPreview'); if(_pv&&getComputedStyle(_pv).display==='none'){ openPost(p); } }catch(_){}   /* 3.091 — 미리보기 창 없이 바로 크게 재생(사용자) */
     };
     c.ondblclick=function(){openPost(p);};
-    if(TX&&!elmTab)TX.badge(c.querySelector('.bd'),txC(p));
-    if(elmTab)PSCommunityYouTube.mountCard(c,p);
+    PSCommunityYouTube.mountCard(c,p);
     grid.appendChild(c);
   });
   var selected=list.filter(function(p){return p.id===selectedPostId;})[0]||list[0];
@@ -954,6 +978,7 @@ function communityLibraryAuthChanged(forced){
   if(!unlocked)communityLibraryCloseFlow();
   __communityLibraryUnlockedLast=unlocked;
   if(tabF==='elmiha')elmOwnerMark();
+  if(tabF==='ideas')$('upBtn').hidden=!canPublishIdeas();
   if(procLetters)procLetters.refresh();
 }
 mask.addEventListener('click',function(e){if(e.target===mask){if(__communityLibraryFlow)communityLibraryCloseFlow();else mask.classList.remove('on');if(window.mvStop)mvStop();}});
@@ -1075,7 +1100,7 @@ function cpAnimGeneric(box,frames,p){
 }
 function openPost(p){ cmStage('cmOpen');
   /* 조회수 + 전체 페이로드 확보 → 커뮤니티 내부 읽기 전용 상세보기 */
-  if(p.col){}   /* 3.396 — 칼럼 안의 작전판: 서버 글이 아니다 */
+  if(p.col||p.clubTraining||p.localPractice){}   /* 칼럼 작전판과 프로세스 훈련 설계는 서버 글이 아니다 */
   else if(p.proc){ if(!p.item){procOpen(p,null);return;} }   /* 2.999 — 프로세스 세션: 원본은 팩(procEnsure), 조회수 표 없음 */
   else if(!p.fifa){   /* 3.072 — FIFA 애니메이션은 서버 글이 아니다 */
   try{fetch(base()+'/rest/v1/rpc/ps_comm_view',{method:'POST',headers:hd(),body:JSON.stringify({pid:p.id})});}catch(_){}
@@ -1090,7 +1115,7 @@ function openPost(p){ cmStage('cmOpen');
     ));
   }
   function hasTextData(d){
-    var keys=['overview','setup','func','coaching','prog','memo','memoQuick','success','fourDs',
+    var keys=['method','spDesc','overview','setup','func','coaching','prog','memo','memoQuick','success','fourDs',
       'playerTask','sessionCheck','playerReflection','evidence','summaryLine','coachReflection','nextSession'];
     for(var i=0;i<keys.length;i++)if(String(d&&d[keys[i]]||'').trim())return true;
     return false;
@@ -1113,7 +1138,7 @@ function openPost(p){ cmStage('cmOpen');
     if(!hasUsableItem(p.item)){openDetail(p,{sourceMissing:true});return;}
     var me=sess();
     var post={id:p.id,title:p.title,owner_name:p.owner_name,cat:p.cat,age:p.age,summary:p.summary,
-              thumb:p.thumb,item:p.item||{},mine:!!(me&&me.uid===p.owner)&&!p.mgrPost,proc:!!p.proc,fifa:!!p.fifa};   /* 3.398 — «감독» 글은 그 칸에서 고치고 지운다 */
+              thumb:p.thumb,item:p.item||{},mine:!!(me&&me.uid===p.owner)&&!p.mgrPost,clubTraining:!!p.clubTraining,proc:!!p.proc,fifa:!!p.fifa};   /* 3.398 — «감독» 글은 그 칸에서 고치고 지운다 */
     /* 2.999 — 프로세스 세션은 훈련 셋을 하나씩 뷰어에 싣는다 · 3.002 — 훈련이 둘 이상인 코치 글도 같은 줄로 골라 본다(전에는 첫 훈련만 보였다) */
     if(p.proc||(Array.isArray(p.item.trainings)&&p.item.trainings.length>1)){procViewOpen(p,post);return;}
     if(boardPagesOf(p.item).length>1||(p.item.type==='meeting'&&boardPagesOf(p.item).length)){boardViewOpen(p,post);return;}   /* 3.042 — 미팅 자료는 한 장이어도 이 길(«미팅 자료»라고 말한다) */   /* 3.039 — 여러 페이지 작전판: 같은 줄로 페이지를 골라 본다 */
@@ -1179,7 +1204,7 @@ window.addEventListener('message',function(e){
   if(d.type==='managerUpload'){ if(window.parent!==window&&e.source!==window.parent)return; procSetTab('manager'); managerRender(); managerTab.upload(d.libId||''); return; }   /* 3.398 */
   if(d.type==='openUpload'){
     if(e.source!==window.parent||e.origin!==location.origin)return;
-    procSetTab(elmIsOwner()?'elmiha':'field');
+    procSetTab(elmIsOwner()?'elmiha':tabF==='ideas'&&canPublishIdeas()?'ideas':'field');
     window.__upPreselect=d.libId||null;openUpload();return;
   }
   /* 3.080 — 게임모델 단계의 «커뮤니티에서 이 단계 훈련 보기»: 셸이 세부 국면(std_*)을 보낸다. 고르개를 그 세부 국면으로 맞추고 다시 그린다 */
@@ -1200,6 +1225,7 @@ window.__commAction=function(act,id,extra){
   /* 3.039 — 엘미하 글은 코치 자료 목록에도 있다(같은 글 · 다른 객체). 엘미하 칸에서 열면 원본(item)은 엘미하 목록의 객체에만 실려,
      뷰어의 «내 보관함에 담기»가 원본 없는 코치 자료 쪽 객체를 집어 빈 카드를 담았다(«빈 작전판으로 열려요»). 원본이 있는 쪽을 쓴다 */
   else if(!p.item){ var pe=elmFind(id); if(pe&&pe.item)p=pe; }
+  if(!p&&ideas)p=ideas.find(id);
   if(act==='update'){
     var meU=sess(); if(!meU||!meU.at){toast('로그인이 필요해요');return;}
     var src=extra.item||{}, item={}; __pubNames=[]; __pubKeepNames=elmIsOwner();   /* 2.668 · 3.064 */
@@ -1448,7 +1474,7 @@ var libStore={
   get:function(k){if(!communityLibraryDataUnlocked())return Promise.reject(communityLibraryLockedError());return window.storage?window.storage.get(k).then(function(r){if(!communityLibraryDataUnlocked())throw communityLibraryLockedError();return r?JSON.parse(r.value):null;}):Promise.resolve(null);},
   set:function(k,v){if(!communityLibraryDataUnlocked())return Promise.reject(communityLibraryLockedError());return window.storage?window.storage.set(k,JSON.stringify(v)):Promise.resolve();}
 };
-var COPY_FIELDS=['name','focus','minutes','sets','rpe','tags','type','snap','scenes','frames','overview','setup','func','coaching','prog','memo','memoQuick','success','fourDs','playerTask','sessionCheck','playerReflection','evidence','summaryLine','coachReflection','nextSession','warmFor',
+var COPY_FIELDS=['players','method','spDesc','space','areaSize','dimensions','gk','name','focus','minutes','sets','rpe','tags','type','snap','scenes','frames','overview','setup','func','coaching','prog','memo','memoQuick','success','fourDs','playerTask','sessionCheck','playerReflection','evidence','summaryLine','coachReflection','nextSession','warmFor',
   'pages','book','slides','ages','gmPhases','gmPhaseNames'];   /* 3.042 — 미팅 자료의 슬라이드(올릴 때는 stripSlides) */   /* 3.039 — 작전판의 페이지 묶음 · 패턴북 표식. 올릴 때는 stripPages 를 거친 것으로 바꾼다 */
 function copyToLib(p,btn){
   if(p&&p.proc){procSave(p);return;}
@@ -1458,7 +1484,9 @@ function copyToLib(p,btn){
   libStore.get(LIB_KEY).then(function(lib){
     communityLibraryContinuation(flowEpoch,uid);
     lib=Array.isArray(lib)?lib:[];
-    var src=p.item||{}, d={};
+    if(p.localPractice&&lib.some(function(x){return x&&x.srcComm&&x.srcComm.id===p.id;}))return false;
+    var src=p.localPractice?PSCommunityPractices.vaultItem(p.item):p.item||{}, d={};
+    if(p.localPractice)d.roster=src.roster;
     COPY_FIELDS.forEach(function(k){if(src[k]!=null)d[k]=src[k];});
     if(src.trainings)d.trainings=src.trainings;   /* 다중 훈련·텍스트 보존 */
     sanThumbsDeep(d);   /* 3.105 — 장면·훈련마다의 그림도 담기 전에 정리 */
@@ -1470,11 +1498,14 @@ function copyToLib(p,btn){
     lib.unshift(d);
     communityLibraryContinuation(flowEpoch,uid);
     return libStore.set(LIB_KEY,lib);
-  }).then(function(){
+  }).then(function(saved){
     communityLibraryContinuation(flowEpoch,uid);
+    if(p.localPractice&&saved===false){if(btn)btn.textContent='이미 보관함에 있어요';return;}
     try{localStorage.setItem('cs_lib_rev',String(Date.now()));}catch(_){}
-    if(!p.fifa&&!p.col)try{fetch(base()+'/rest/v1/rpc/ps_comm_copied',{method:'POST',headers:hd(),body:JSON.stringify({pid:p.id})});}catch(_){}
-    p.copies=(p.copies||0)+1;
+    if(!p.clubTraining&&!p.localPractice){
+      if(!p.fifa&&!p.col)try{fetch(base()+'/rest/v1/rpc/ps_comm_copied',{method:'POST',headers:hd(),body:JSON.stringify({pid:p.id})});}catch(_){}
+      p.copies=(p.copies||0)+1;
+    }
     if(btn){btn.textContent='✓ 보관함에 담겼어요';}
     toast('내 보관함에 담겼어요 — 보관함 탭에서 확인');
   }).catch(function(e){
@@ -1683,6 +1714,7 @@ function buildUpload(me,handle,flowEpoch){
       +'<div class="drow"><button class="btn" id="upCancel">취소</button><button class="btn primary" id="upGo">올리기</button></div>';
     modal.innerHTML=h;mask.classList.add('on');
     if(elmUp&&elmIsOwner())PSCommunityYouTube.uploadField(document,modal);
+    if(!elmUp)PSCommunityIdeas.upload(document,me.uid,tabF);
     var sel=null, up=(!elmUp&&TX)?TX.upForm(document,{topics:$('upCats'),subs:$('upSubs'),ages:$('upAges'),pl:$('upPlayers')}):null;   /* 3.076 — 커뮤니티 고르개와 같은 주제 · 연령 · 인원, 고른 훈련에서 미리 채움 */
     var pick=$('upPick');
     function drawPick(){
@@ -1737,9 +1769,10 @@ function buildUpload(me,handle,flowEpoch){
       if(uf.subs&&uf.subs.length){item.gmPhases=uf.subs;item.gmPhaseNames=uf.subNames;}
       if(item.type==='match')item.type='board';   /* 3.042 — 보관함의 경기 분석(판 · 장면)은 작전판으로 본다 — 커뮤니티의 type "match" 는 경기 리뷰 글(openMatchDetail)의 모양이다 */
       if(elmUp&&elmIsOwner()&&youtube.url)item.youtubeUrl=youtube.url;
-      var body={id:'C'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+      var idea=canPublishIdeas()&&$('upSource')&&$('upSource').value==='ideas';
+      var body={id:(idea?'PI-':'C')+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
         owner:me.uid,owner_name:handle,
-        title:title,summary:'',
+        title:title,summary:$('upSummary')?$('upSummary').value.trim():'',
         cat:uf.cat,age:uf.age,players:uf.players,thumb:stripThumbNames(sanSvg(stripThumbPhotos(sel.thumb)))||'',item:item};   /* 2.668 — 썸네일 이름 제거 */
       var payload=JSON.stringify(body);
       var _bUp=commBytes(payload);   /* 3.041 — 500KB → 5MB */
@@ -1752,7 +1785,7 @@ function buildUpload(me,handle,flowEpoch){
           if(!r.ok)throw 0;
           communityLibraryContinuation(flowEpoch,me.uid);
           if(__communityLibraryAbort===ctl)__communityLibraryAbort=null;
-          communityLibraryCloseFlow();toast('커뮤니티에 올라갔어요 ✓');sort='new';$('sortSel').value='new';procSetTab(elmUp?'elmiha':'coach');fetchPosts(true);
+          communityLibraryCloseFlow();toast('커뮤니티에 올라갔어요 ✓');sort='new';$('sortSel').value='new';procSetTab(elmUp?'elmiha':idea?'ideas':'coach');fetchPosts(true);
         })
         .catch(function(e){
           if(__communityLibraryAbort===ctl)__communityLibraryAbort=null;
@@ -1808,7 +1841,7 @@ $('sortSel').onchange=function(){sort=this.value;fetchPosts();};
 /* ── 3.018 · 엘미하 칸 순수 구간 시작(단위 테스트가 잘라 쓴다) ── */
 var ELM_UID='33a9d4e2-1868-40f4-8f82-3ebb4ecf011e',ELM_MAX=200;
 /* 코치 자료의 서버 응답 · 이전 캐시에서도 전술노트 계정의 글을 제외한다. */
-function coachRead(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&p.owner!==ELM_UID&&p.cat!=='column'&&p.cat!=='manager'&&!PSCommunityTraining.known(p);}); }
+function coachRead(list){ return (Array.isArray(list)?list:[]).filter(function(p){return p&&p.owner!==ELM_UID&&p.cat!=='column'&&p.cat!=='manager'&&!PSCommunityTraining.known(p)&&!PSCommunityTraining.idea(p);}); }
 function elmPath(cols){ return '/rest/v1/ps_community?select='+cols+'&owner=eq.'+ELM_UID+'&deleted=eq.false&order=created_at.desc&limit='+ELM_MAX; }
 /* 서버 답 → 엘미하 계정의 글만. 서버가 owner 로 걸러 주지만 받는 쪽에서도 한 번 더 본다(다른 계정 글 · 모양이 다른 줄 · 같은 글 두 번은 버린다). */
 function elmRead(j){
@@ -1875,14 +1908,7 @@ function elmWait(grid){
   grid.innerHTML='<div class="empty"><b>아직 올라온 전술노트가 없어요</b>'
     +(elmIsOwner()?'＋ 올리기로 보관함의 작전판 · 애니메이션을 올리면 여기에 모여요.':'엘미하가 만든 전술 애니메이션이 곧 여기에 모여요. 그동안 유튜브 채널에서 영상을 볼 수 있어요.')+'</div>';
 }
-/* ══ 2.999 · 커뮤니티 안의 «프로세스» 칸 ══
-   사용자 «프로세스 스튜디오 커뮤니티에 훈련레터에 있는 훈련들 자동으로 올라가게» → «만든 훈련들 전부 커뮤니티에 따로 프로세스 페이지 만들어서 올려줘» → 목업 A안
-   (세션 한 장에 훈련 셋). 머리의 두 칸 «코치 자료 | 프로세스». 프로세스 칸은 보는 곳이다 — 올리기·좋아요·조회·담김 숫자는 코치 자료에만 있다.
-   · 서버(ps_community)에 글을 쓰지 않는다. 훈련 세션 사이트의 목록(index.json)을 읽어 그린다 — 거기에 새 세션이 실리면 이 칸에 저절로 생긴다(앱 판 올림 없이).
-   · 주소는 목록에서 받지 않는다. 번호로 팩(NN.json)·그림(thumbs/NN-K.svg) 주소를 스스로 짓는다. 그림은 <img> 로만 그린다.
-   · 카드를 누르면 팩을 받아 커뮤니티 글과 같은 읽기 전용 뷰어(작전판 __commView)로 연다. 훈련 셋은 뷰어의 훈련 탭.
-   · «보관함에 담기»는 레터의 «보관함에 담기»와 같은 길(2.997): 셸의 «#pack=review-NN» → 작전판이 팩을 다시 받아 확인 창 → 카드 한 장(훈련 셋).
-     그래서 PROC_BASE 는 셸(app.html)의 SRC.review 와 같아야 한다(단위 테스트가 본다). ══ */
+/* ══ 2.999 · 커뮤니티 안의 «프로세스» 칸 ══ 읽고 듣기에서 여는 레터의 세션 팩과 보관함 가져오기. */
 /* ── 2.999 · 프로세스 칸 순수 구간 시작(단위 테스트가 잘라 쓴다) ── */
 var PROC_BASE='https://process-letter-sessions.netlify.app/packs/',PROC_SRC='review';
 /* 3.003 — 앱에 실어 둔 사본(studio/packs/ · scripts/proc-snapshot.mjs 가 만든다). 훈련 세션 사이트가 닫혀 있거나 닿지 않으면 여기서 읽는다.
@@ -1954,9 +1980,19 @@ function procItem(pack,s,dep){
 }
 /* ── 2.999 · 프로세스 칸 순수 구간 끝 ── */
 var proc={ready:false,loading:false,err:'',at:0,src:PROC_SRC,list:[],posts:{}},procG='all',procOpenSeq=0,procLetters=null,processTraining=null;
+var ideas=null;
+function canPublishIdeas(){var me=sess();return !!(me&&me.uid===PSCommunityTraining.catalog.owner);}
+function renderIdeas(){
+  cpAnimStop();
+  if(!ideas)ideas=PSCommunityIdeas.create({doc:document,tx:TX,drawTax:txDraw,tax:txC,postCard:fieldPost,openPractice:openPost,
+    active:function(){return tabF==='ideas';},query:function(){return searchF;},
+    base:base,headers:hd,columns:COMM_FULL,fetch:fetch.bind(window)
+  });
+  ideas.render(searchF);
+}
 function renderTraining(){
   try{cpAnimStop();}catch(_){}
-  if(!processTraining)processTraining=PSCommunityTraining.create({doc:document,fetch:fetch.bind(window),base:base,headers:hd,columns:COMM_FULL,TX:TX,drawTax:txDraw,thumb:thumbImg,open:openPost,active:function(){return tabF==='training';},render:render});
+  if(!processTraining)processTraining=PSCommunityTraining.create({doc:document,field:PSCommunityField,clubs:window.PSClubTraining,entrySearch:function(code){searchF=code;},fetch:fetch.bind(window),base:base,headers:hd,columns:COMM_FULL,TX:TX,drawTax:txDraw,thumb:thumbImg,open:openPost,active:function(){return tabF==='training';},render:render});
   processTraining.render(searchF);
 }
 
@@ -1968,7 +2004,7 @@ var fifaG='all';
 function fifaRender(){ var F=window.PSCommFifa,grid=$('grid'); if(!grid)return;
   try{cpAnimStop();}catch(_){}
   if(!F){ grid.innerHTML='<div class="empty"><b>FIFA 훈련 목록을 불러오지 못했어요</b>앱을 새로 고쳐 주세요.</div>'; return; }
-  F.render(grid,{group:fifaG,q:searchF,count:$('commCount'),onOpen:fifaOpen,ok:TX&&function(e){ return TX.ok(TX.fromFifa(e,F.animOf(e))); },badge:TX&&function(h,e){ TX.badge(h,TX.fromFifa(e,F.animOf(e))); }});
+  F.render(grid,{group:fifaG,q:searchF,count:$('commCount'),onOpen:fifaOpen,field:PSCommunityField,meta:function(e){return TX.fromFifa(e,F.animOf(e));},ok:TX&&function(e){ return TX.ok(TX.fromFifa(e,F.animOf(e))); },badge:TX&&function(h,e){ TX.badge(h,TX.fromFifa(e,F.animOf(e))); }});
   F.aside($('commPreview')); txDraw(F.list().map(function(e){ return TX?TX.fromFifa(e,F.animOf(e)):null; }));
   if(!fifaIx){ fifaIx=1; F.loadIndex(fetch.bind(window)).then(function(){ if(tabF==='fifa'){ fifaChips(); fifaRender(); } },function(){ fifaIx=0; }); } }
 /* 3.072 — 애니메이션 카드: 팩을 받아 코치 글과 같은 읽기 전용 뷰어로(훈련 고르기 줄 · 재생). «보관함에 담기»는 copyToLib(서버 숫자 없음) */
@@ -2160,7 +2196,7 @@ function procSave(p){
   try{ location.href='app.html'+hash; }catch(_){}
 }
 var podcastTab=PSCommunityPodcast.create($('commPodcast'));
-var sections=PSCommunitySections.mount({document:document,navigate:procSetTab});
+var sections=PSCommunitySections.mount({document:document,navigate:procSetTab,canPublishIdeas:canPublishIdeas});
 function openRelatedPodcast(number){
   procSetTab('podcast');
   podcastTab.playEpisode(number);
@@ -2173,6 +2209,7 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   podcastTab.setVisible(t==='podcast');
   document.body.classList.toggle('pr-letters',t==='proc'||t==='manager'||t==='files'||t==='profiles'); if(t!=='manager'&&managerTab)managerTab.leave(); if(t!=='files'&&filesTab)filesTab.leave(); if(t!=='profiles'&&profilesTab)profilesTab.leave();
   document.body.classList.toggle('pr-training',t==='training');
+  document.body.classList.toggle('pr-ideas',t==='ideas');
   if(t!=='training'&&processTraining)processTraining.hide();
   tabF=t; document.body.classList.toggle('pr-proc',t==='proc'||t==='fifa'||t==='training'||t==='manager'||t==='files'||t==='profiles');   /* 3.071 — FIFA 칸도 프로세스 칸의 화면 규칙(고르개 · 올리기 없음 · 카드 격자)을 쓴다 */
   document.body.classList.toggle('pr-elm',t==='elmiha'); document.body.classList.toggle('pr-fifa',t==='fifa');
@@ -2180,7 +2217,7 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   sections.setView(t,elmIsOwner());
   var sub=$('prSub'); if(sub)sub.textContent=(t==='manager')?'경기마다 한 팀의 감독이 되어 만드는 미팅':(t==='files')?'내려받아 쓰는 양식과 파일':(t==='profiles')?'팀을 찾는 선수 · 자리를 찾는 코치':(t==='elmiha')?'엘미하가 만든 전술 애니메이션':'작전판·훈련·경기 분석 탐색';
   var lb=$('prCatLb'); if(lb)lb.textContent=(t==='proc')?'세션 주제':'훈련 주제';
-  var q=$('commSearch'); if(q)q.placeholder=(t==='manager')?'미팅 제목·아이디 검색':(t==='files')?'자료실 제목 검색':(t==='profiles')?'이름·포지션·소속 검색':(t==='training')?'훈련 이름·목적 검색':(t==='proc')?'아티클 검색':(t==='elmiha')?'제목·내용 검색':(t==='fifa')?'훈련·지도자 이름 검색':'훈련·작전판·경기 분석 검색';
+  var q=$('commSearch'); if(q)q.placeholder=(t==='manager')?'미팅 제목·아이디 검색':(t==='files')?'자료실 제목 검색':(t==='profiles')?'이름·포지션·소속 검색':(t==='ideas')?'훈련 이름·주제·코치 질문 검색':(t==='training')?'훈련 이름·목적 검색':(t==='proc')?'아티클 검색':(t==='elmiha')?'제목·내용 검색':(t==='fifa')?'훈련·지도자 이름 검색':'훈련·작전판·경기 분석 검색';
   var hero=$('elHero'); if(hero)hero.hidden=(t!=='elmiha');   /* 3.018 */
   try{upMenuClose();}catch(_){}
   try{var fs=$('commFiltSheet'); if(fs)fs.hidden=true;}catch(_){}
@@ -2192,6 +2229,7 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
     renderProc(); }
   else if(t==='podcast'||t==='join'){ cpAnimStop(); txDraw(null); }
   else if(t==='training')renderTraining();
+  else if(t==='ideas')renderIdeas();
   else if(t==='manager')managerRender();
   else if(t==='files')filesRender();
   else if(t==='profiles')profilesRender();
@@ -2304,10 +2342,8 @@ fetchPosts();
 .pr-seg button[aria-pressed="true"] span{color:inherit}
 html body .comm-nav .nav-items .chip .pr-cn:not(#_):not(#__){margin-left:5px;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:inherit;opacity:.72}
 /* 프로세스 칸에서는 코치 자료의 고르개(연령·인원·정렬·유형·보기 방식)와 «올리기»를 치운다 */
-html.ps-page-community body.pr-proc .comm-list .filters:not(#_):not(#__){display:none!important}
 html body.pr-proc #commFiltBtn:not(#_):not(#__){display:none!important}
 html body.pr-proc .fab:not(#_):not(#__),html body.pr-proc #upMenu:not(#_):not(#__){display:none!important}
-html body.pr-proc .comm-list .grid:not(#_):not(#__){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;gap:14px!important}
 .pr-card{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line,#E3E6EA);border-radius:10px;overflow:hidden;background:var(--surface,#fff);color:var(--text,#14161A);text-align:left;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .pr-card.on{box-shadow:0 0 0 2px var(--c-act,var(--ps-navy,#14213D))}
 .pr-card[aria-busy="true"]{opacity:.6}
@@ -2349,7 +2385,6 @@ html body .top:not(#_):not(#__){flex-wrap:wrap;height:auto;min-height:52px;row-g
 html body .top #commSearch:not(#_):not(#__){flex:1 1 0!important;width:0!important;min-width:0!important}   /* 줄바꿈을 켜면 입력 칸의 제 폭이 한 줄을 다 차지한다 — 남는 폭만 쓰게 */
 html body .top .pr-seg:not(#_):not(#__){order:9;flex:1 0 100%;display:flex;overflow-x:auto;white-space:nowrap}   /* 다섯 칸은 좁은 화면에서도 한 줄로 이동 */
 html body .top .pr-seg button:not(#_):not(#__){height:36px;padding:0 8px}
-html body.pr-proc .comm-list .grid:not(#_):not(#__){grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
 .pr-tt{font-size:16px}
 /* 폰: 훈련 셋이 한눈에 — 같은 폭 칸, 위에 번호·분, 아래에 이름(전체 이름은 바로 아래 뷰어의 제목에 있다) */
 .pr-cvtabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(96px,1fr);gap:6px;padding:6px 10px;overflow-x:auto}   /* 3.002 — 훈련이 많은 코치 글은 칸마다 96px 를 지키고 옆으로 민다(셋은 그대로 한 줄) */

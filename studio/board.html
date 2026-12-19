@@ -845,6 +845,9 @@
     border-radius:14px;padding:10px 16px;z-index:6;pointer-events:none;}
   #animCapBar .acb-n{flex:0 0 auto;font-size:var(--fs-caption);font-weight:var(--fw-head);color:#9DB4FF;letter-spacing:.04em;}
   #animCapBar .acb-t{font-size:var(--fs-title);font-weight:var(--fw-strong);line-height:1.45;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #animCapBar.guided{width:max-content;max-width:94%;box-sizing:border-box;padding:7px 11px;}
+  #animCapBar.guided .acb-t{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(12px,3.8vw,17px);}
+  .comm-viewing #animCapBar.guided{bottom:72px;}
   #animLoopBtn.on{background:var(--blue-soft);color:var(--blue);border-color:var(--blue-dim);}
   .anim-frames{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
     -webkit-overflow-scrolling:touch;flex:1 1 280px;min-width:160px;max-width:min(42vw,520px);padding:3px 2px;scrollbar-width:thin;}
@@ -4230,10 +4233,10 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.468"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.478"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.468"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.478"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -9333,6 +9336,7 @@ function _interpDrawings(A,B,u){
   return out;
 }
 function renderInterp(a,b,u,curves){
+  if(curves&&curves.sceneCut){a=b;u=1;curves=null;trailReset();}
   curves=curves||null;
   __ballAirS={};   /* 2.272 — 공중볼 배율은 매 프레임 다시 계산 */
   var _airS=level=>1+0.55*Math.max(1,Math.min(3,Number(level)||1))*Math.sin(Math.PI*Math.min(1,Math.max(0,u)));   /* 높이 1·2·3에 따라 정점의 배율과 공·그림자 거리가 커진다. */
@@ -10142,6 +10146,7 @@ function _animCapShow(txt,idx){
   var el=document.getElementById("animCapBar");
   if(!txt){ if(el)el.style.display="none"; return; }
   if(!el){ el=document.createElement("div"); el.id="animCapBar"; st.appendChild(el); }
+  el.classList.toggle("guided",!!anim.frames[0]?.__practice);
   el.style.display="flex";
   el.innerHTML='<span class="acb-n">'+(idx+1)+'/'+anim.frames.length+'</span><span class="acb-t"></span>';
   el.querySelector(".acb-t").textContent=txt;
@@ -11631,7 +11636,10 @@ async function renderLibTray(){
     const nm=document.createElement("div");nm.className="lt-nm";nm.textContent=d.name||"드릴";nm.title=d.name||"";
     card.append(num,x,th,nm);wrap.appendChild(card);});
 }
-function drillpackKey(d){return (d.name||"")+"|"+JSON.stringify(d.snap||null);}
+function drillpackKey(d){
+  if(/^practice-\d{3}$/.test(d.srcComm?.id))return "practice|"+d.srcComm.id;
+  return (d.name||"")+"|"+JSON.stringify(d.snap||null);
+}
 async function exportDrillPack(){
   if(!psVaultRequireLogin())return;
   const lib=await libGet();
