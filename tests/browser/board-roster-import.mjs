@@ -10,7 +10,8 @@ const seoul=ms=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'num
 const today=seoul(Date.now()),tomorrow=seoul(Date.now()+864e5),later=seoul(Date.now()+5*864e5);
 const main=fx.db.get(WT+'|scout_tool_v1'),seed=JSON.parse(main.v);
 seed.players[2].status='rehab';seed.players[3].status='injury';seed.meta.grpLabels={'A팀':'1군','B팀':'육성반'};
-seed.players.forEach((p,i)=>{p.schoolYear=i<6?1:i<12?2:3;});
+seed.meta.level='elem';
+seed.players.forEach((p,i)=>{p.schoolYear=i<6?4:i<12?5:6;});
 // Tomorrow: 가상 선수 5 is marked absent with a note, 가상 선수 6 has an injury run covering tomorrow (available today).
 seed.meta.participationDays={[tomorrow]:{vp05:{s:'out',kind:'train',at:1700000000000,n:'개인 사정'}}};
 seed.meta.statusRuns={vp06:[{s:'injury',from:today,to:later}]};
@@ -35,15 +36,18 @@ try{
  assert.match(await countText(),/^16명 선택 \/ 전체 18명 · 조건 밖 2명은 체크 해제됨$/);
  assert.deepEqual(await f.locator('#boardScoutDialog [aria-label="출처"] button').allTextContents(),['선수단','스카우팅','둘 다']);
  assert.deepEqual(await f.locator('#boardScoutDialog [aria-label="조"] button').allTextContents(),['전체','1군','육성반']);
- assert.deepEqual(await f.locator('#boardScoutDialog [aria-label="포지션 · 학년"] button').allTextContents(),['모든 포지션','GK','필드','1학년','2학년','3학년']);
+ assert.deepEqual(await f.locator('#boardScoutDialog [aria-label="포지션"] button').allTextContents(),['모든 포지션','GK','필드']);
+ assert.deepEqual(await f.locator('#boardScoutDialog [aria-label="학년"] button').allTextContents(),['전체 학년','1학년','2학년','3학년','4학년','5학년','6학년']);
  assert.equal(await f.locator('#boardScoutDialog .bsi-candidate.off').count(),2);
  assert.match(await f.locator('#boardScoutDialog .bsi-candidate',{hasText:'가상 선수 3'}).first().locator('.bsi-st').textContent(),/재활/);
  assert.ok(await f.evaluate(()=>Array.from(document.querySelectorAll('#boardScoutDialog .bsi-cond:not([hidden]) .bsi-chip')).every(b=>b.getBoundingClientRect().height>=40)),'chips keep tablet touch targets');
  await chip('출처','둘 다').click();assert.equal(await names(),20);assert.equal(await f.locator('#boardScoutDialog [data-cond="stage"]').isVisible(),true);
  await chip('출처','선수단').click();assert.equal(await f.locator('#boardScoutDialog [data-cond="stage"]').isVisible(),false);
  await chip('조','1군').click();assert.equal(await names(),9);assert.match(await countText(),/^8명 선택 \/ 전체 9명 · 조건 밖 1명은 체크 해제됨$/);
- await chip('포지션 · 학년','1학년').click();assert.equal(await names(),3);await chip('포지션 · 학년','1학년').click();assert.equal(await names(),9);
- await chip('포지션 · 학년','GK').click();assert.equal(await names(),1);await chip('포지션 · 학년','모든 포지션').click();assert.equal(await names(),9);
+ await chip('학년','1학년').click();assert.equal(await names(),0);assert.ok(await dlg().locator('[data-load]').isDisabled());
+ await chip('학년','4학년').click();assert.equal(await names(),3);
+ await chip('학년','전체 학년').click();assert.equal(await names(),9);
+ await chip('포지션','GK').click();assert.equal(await names(),1);await chip('포지션','모든 포지션').click();assert.equal(await names(),9);
  await chip('상태','전부').click();assert.match(await countText(),/^9명 선택 \/ 전체 9명$/);assert.equal(await f.locator('#boardScoutDialog .bsi-candidate.off').count(),0);
  // A single check is an exception to the rule and survives searching; Enter in the search never imports.
  await f.locator('#boardScoutDialog .bsi-candidate',{hasText:'가상 선수 1'}).first().locator('input').uncheck();assert.match(await countText(),/^8명 선택/);
@@ -100,6 +104,16 @@ try{
  await f.evaluate(id=>openLibDrawEditor(id,false),saved.id);await f.locator('body.editing #editorModal.on').waitFor();
  assert.equal(await f.evaluate(()=>state.players.filter(p=>p.name?.startsWith('가상 후보')).length),2,'imported candidates survive training save/reopen');
  assert.deepEqual(await f.evaluate(()=>[localStorage.getItem('scout_tool_v1'),localStorage.getItem('cs_scout_targets_v1')]),source,'both source rosters stay unchanged');
+ // Only grades 4–6 are on the roster. All six choices remain visible in training and the confirmed filter survives reopening.
+ const pick=async()=>{await f.locator('#epSquadRow .ep-sq-pick').click();await f.locator('#boardScoutDialog[open]').waitFor();};
+ await pick();await chip('출처','선수단').click();
+ for(const y of ['1','2','3','6'])await chip('학년',y+'학년').click();
+ assert.equal(await names(),6);assert.ok(await dlg().evaluate(el=>el.querySelector('.bsi-body').scrollWidth<=el.querySelector('.bsi-body').clientWidth+1));
+ await page.screenshot({path:path.join(SHOTS,'training-grades-'+engine+'.png')});
+ await dlg().getByRole('button',{name:'6명 불러오기',exact:true}).click();await dlg().waitFor({state:'detached'});
+ await pick();assert.deepEqual(await pressed('학년'),['1학년','2학년','3학년','6학년']);
+ assert.equal(await names(),6);assert.equal(await dlg().locator('.bsi-person small',{hasText:'6학년'}).count(),6);await dlg().getByRole('button',{name:'취소',exact:true}).click();await dlg().waitFor({state:'detached'});
+ assert.deepEqual(await f.evaluate(()=>[localStorage.getItem('scout_tool_v1'),localStorage.getItem('cs_scout_targets_v1')]),source);
  // Read-only closes the window and disables the quick chips.
  await f.waitForFunction(()=>document.querySelector('#epSquadRow .ep-sq-pick'));
  await f.locator('#epSquadRow .ep-sq-pick').click();await f.locator('#boardScoutDialog[open]').waitFor();await f.evaluate(()=>{editorReadOnly=true;});await dlg().waitFor({state:'detached'});

@@ -4346,13 +4346,13 @@ function wksEndTime(t,mins){
    ⚠ **저장 버튼 없음**(제품 원칙) — 누를 때마다 저장하고 그 자리에서 다시 그린다. 스크롤은 지킨다.
    ⚠ 옛 진입점(`wkbdAddMeet`·`wkbdAddTrain`·`wkbdAddLib`·`wksPickSes`)은 **지우지 않는다** —
       월간·허브·일간이 아직 부른다. 세션 카드의 ＋ 만 이 문으로 바꾼다. */
-var __fillDi=0, __fillSlot='', __fillFocusEl='', __fillNoSes=false, __fillGroups=[];
+var __fillDi=0, __fillSlot='', __fillFocusEl='', __fillNoSes=false, __fillGroups=[], __fillYears=[];
 var __fillPickOpen=false; /* 2.486 — 세션 표의 ➕블록 픽커가 열려 있는지 */
 var __fillTimeOpen=-1;    /* 2.487 — 시간 입력이 열린 행(실인덱스) */
 var __fillNameOpen=-1;    /* 2.535 — 이름 입력이 열린 행(사용자 "눌러서 바로 수정도 가능하게") */
 var __fillDraft=-1;       /* 2.488 — 구성 서랍이 붙은 방금 쌓은 블록(실인덱스) */   /* 2.391 — __fillNoSes: 세션을 아직 만들지 않은 채 여는 모드(고르고 나서 만든다) */
 function _fillEsc(x){ return PSSafe.arg(x); }
-function _fillTr(){ if(__fillNoSes)return {grp:__fillGroups}; var d=week[__fillDi]; if(!d)return null;
+function _fillTr(){ if(__fillNoSes)return {grp:__fillGroups,schoolYears:__fillYears}; var d=week[__fillDi]; if(!d)return null;
   return ((d.trainings)||[]).filter(function(t){ return String(((t&&t.slot)||''))===__fillSlot; })[0]||null; }
 function _fillList(b,arrK,slotK){
   var out=[];
@@ -4409,6 +4409,7 @@ window.wksFill=function(di,slot,focus){
 window.wksFillPick=function(di){
   if(schedEditBlocked()){schedBlockNotice();return;}
   __fillGroups=[__schedGrp||schedDayGrp(di)||schedDefGrp()].filter(Boolean);
+  __fillYears=__schedYears.slice();
   __fillDi=di; __fillSlot=''; __fillFocusEl=''; __fillNoSes=true; __fillPickOpen=false; __fillTimeOpen=-1; __fillDraft=-1; __fillNameOpen=-1;
   wksFillRender(false);
 };
@@ -4457,7 +4458,7 @@ function wksFillRender(keep,focus){
       /* 2.385 — 팀 공통을 **마지막**에(사용자). 조를 고르는 게 보통이고 팀 공통은 그 예외라 뒤가 맞다 */
       + '<button class="fp'+(own.length?'':' on')+'" onclick="wksFillGrp(\'\')">팀 공통</button>'
       + '</div>'+schedLegacyTeamButtons(own)+'</div>';
-    if(!__fillNoSes)h+=schedFillYears(tr);
+    h+=schedFillYears(tr,__fillNoSes);
   })();
 
   /* ══ 2.383 · 종류 — 경기(리그·컵·친선) / 훈련 / OFF ═══════════════════════════════
@@ -4479,9 +4480,6 @@ function wksFillRender(keep,focus){
       PSVac.K.forEach(function(o){
         /* 2.391 — 고르기 모드에서 **훈련**을 고르면 그때 세션을 만들어 이어 간다(wksAddSession 이 만들고 연다).
            OFF·경기는 세션이 필요 없으니 그대로 다시 그린다. */
-        var after=(__fillNoSes&&o[0]==='훈련')
-          ? 'wksAddSession('+di+')'
-          : (__fillNoSes ? 'wksFillPick('+di+')' : 'wksFill('+di+',\''+_fillEsc(__fillSlot)+'\')');
         kb+='<button class="fp'+(_cur===o[0]?' on':'')+'" onclick="wksFillKind(\''+o[0]+'\')">'
           +'<span class="cdot" style="background:'+o[1]+';margin-right:6px;vertical-align:middle"></span>'+o[0]+'</button>';
       });
@@ -4786,12 +4784,12 @@ window.wksFillRpe=function(n){
 window.wksFillKind=function(kind){
   if(schedEditBlocked()){schedBlockNotice();return;}
   var di=__fillDi,day=week[di],tr=_fillTr(),groups=Array.isArray(tr&&tr.grp)?tr.grp.slice():(tr&&tr.grp?[tr.grp]:[]);
-  if(!groups.length){wkbdSetPick(di,'sched',kind);if(kind==='훈련')wksAddSession(di);return;}
+  if(!groups.length){wkbdSetPick(di,'sched',kind);if(kind==='훈련')wksAddSession(di,undefined,__fillNoSes?__fillYears:undefined);return;}
   groups.forEach(function(g){wksSetGroupKind(di,g,kind);});
   if(kind==='OFF'){closeSheet();return;}
   if(!__fillNoSes){wksFillRender(true);return;}
   var before=(day.trainings||[]).length;
-  wksAddSession(di,groups);
+  wksAddSession(di,groups,__fillYears);
   var added=(day.trainings||[])[before];if(added){added.grp=groups;save();syncViews();wksFillRender(true);}
 };
 window.wksFillGrp=function(g){
@@ -10493,7 +10491,7 @@ html body .wks .wks-fill:not(#_):hover{border-color:var(--c-act,var(--ps-navy,#1
 @media (max-width:600px){ html body .wks .wks-fill:not(#_){height:40px} }
 </style>
 
-<link rel="stylesheet" href="team-mobile.css?v=3.480">
+<link rel="stylesheet" href="team-mobile.css?v=3.481">
 <script src="schedule-match-time.js"></script><script src="schedule-fill-team.js"></script><script src="schedule-day-kind.js"></script><script src="schedule-fill-autosave.js"></script><script src="schedule-del-undo.js"></script><script src="schedule-syncline-steady.js"></script><script src="schedule-thumb-ref.js"></script><script src="week-intensity.js"></script><script src="schedule-lib-page.js"></script><script src="schedule-meeting.js"></script>
 
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">

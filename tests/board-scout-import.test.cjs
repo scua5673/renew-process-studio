@@ -94,3 +94,19 @@ test('team rows carry the school year and the daily-state expiry without leaking
  const r=API.teamRows({players:[{id:'a',name:'선수',schoolYear:2,status:'rest',statusUntil:'2026-11-10',memo:'비공개'}]},{},L.code);
  assert.equal(r[0].year,'2');assert.equal(r[0].until,'2026-11-10');assert.equal(r[0].availability,'rest');assert.equal(r[0].memo,undefined);
 });
+
+test('초등 훈련 명단은 등록 인원과 관계없이 1~6학년을 고를 수 있고 실제 선수만 불러온다',()=>{
+ const list=['4','5','6'].map(year=>({kind:'team',year,name:year,availability:'ok'}));
+ const grades=['1','2','3','4','5','6'];
+ assert.deepEqual(API.yearsOf(list,{level:'elem'}),grades);
+ assert.deepEqual(API.yearsOf([],{level:'elem'}),grades);
+ assert.deepEqual(API.yearsOf(list,{}),grades,'학교급이 없지만 5·6학년이 있는 기존 명단');
+ assert.deepEqual(API.yearsOf([...list,{year:'0'},{year:'9'},{kind:'scout',year:'1'}],{level:'elem'}),['0',...grades]);
+ assert.deepEqual(API.yearsOf([{year:'1'},{year:'3'}],{level:'mid'}),['1','3']);
+ assert.deepEqual(API.select(list,{src:'team',years:['1']}).on,[]);
+ assert.deepEqual(API.select(list,{src:'team',years:['1','4']}).on,[list[0]]);
+});
+test('훈련 명단을 다시 열 때 신입생과 1~6학년을 모두 기억하고 잘못된 값은 뺀다',()=>{
+ const m=API.memory(JSON.stringify({years:[0,'1',2,'3',4,'5','6','6','7','11','',null]}));
+ assert.deepEqual(m.years,['0','1','2','3','4','5','6']);
+});

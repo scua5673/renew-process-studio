@@ -18,7 +18,6 @@
 #boardScoutDialog .bsi-chip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--c-line-2);background:var(--c-surface);color:var(--c-ink);font:inherit;font-size:var(--t-3);font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap}
 #boardScoutDialog .bsi-chip[aria-pressed="true"]{background:var(--c-ink);color:var(--c-surface);border-color:var(--c-ink)}
 #boardScoutDialog .bsi-chip.soft[aria-pressed="true"]{background:var(--c-act);border-color:var(--c-act);color:var(--c-surface)}
-#boardScoutDialog .bsi-gap{flex:0 0 6px}
 #boardScoutDialog select,#boardScoutDialog .bsi-search{width:100%;min-width:0;min-height:40px;border:1px solid var(--c-line-2);border-radius:var(--r-1);background:var(--c-surface);color:var(--c-ink);padding:8px;font:inherit;font-size:var(--t-5)}
 #boardScoutDialog .bsi-search{margin-top:12px;font-size:var(--t-6)}
 #boardScoutDialog .bsi-selection{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;font-size:var(--t-3)}
