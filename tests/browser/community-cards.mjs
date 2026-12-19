@@ -130,9 +130,11 @@ try{
       renderInterp(a.snap,b.snap,.5,a.curves);
       const cut=state.ball.x===b.snap.ball.x&&state.ball.y===b.snap.ball.y;
       renderInterp(frames[0].snap,frames[0].snap,0);
-      return {seconds,cut};
+      const goals=state.equipment.filter(p=>p.team==='minigoal');
+      const aligned=goals.length===4&&goals.every(p=>tokenTransform(p)===PSPracticeBoard.goalTransform(p));
+      return {seconds,cut,aligned};
     });
-    assert.ok(timing.seconds>=60&&timing.cut);
+    assert.ok(timing.seconds>=60&&timing.cut&&timing.aligned);
     if(mode.size==='desktop'){
       const position=await pitch.evaluate(()=>({ball:state.ball.x,runner:state.players[5].x}));
       await controls.first().click();
