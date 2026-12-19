@@ -136,10 +136,14 @@ test('every idea has one category, an editable timeline and a complete vault rou
         for(const q of f.snap.players.slice(i+1))assert.ok(Math.hypot(q.x-p.x,q.y-p.y)>47,r.id);
       }
     }
-    const pack=Import.cleanPack({type:'process-studio-drillpack',drills:[post.item]});
+    const pack=Import.cleanPack({type:'process-studio-drillpack',drills:[Practices.vaultItem(post.item)]});
     const [copy]=pack.drills;
     assert.deepEqual(copy.frames,frames);
     assert.equal(copy.trainings[0].overview,r.purpose);
-    assert.equal(copy.method,r.method);
+    assert.ok(copy.method.includes(r.method)&&copy.method.includes(r.purpose)&&copy.method.includes(r.setup));
+    assert.ok(copy.coaching.includes(r.question)&&copy.coaching.includes(r.success));
+    assert.equal(copy.roster.field+copy.roster.gk,r.players);
+    assert.equal(copy.roster.gk,r.board.keepers?.length||0);
+    assert.equal(post.item.method,r.method);
   }
 });

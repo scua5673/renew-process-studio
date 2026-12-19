@@ -149,7 +149,9 @@ try{
       assert.equal(copy[0].snap.players.length,13);
       assert.ok(copy[0].frames.length>=7&&copy[0].trainings[0].frames.length===copy[0].frames.length);
       assert.match(copy[0].overview,/공략한다/);
-      assert.match(copy[0].method,/8대5/);
+      assert.match(copy[0].method,/훈련 목적.*훈련 방법.*8대5/s);
+      assert.equal(copy[0].roster.field,13);
+      assert.equal(copy[0].trainings[0].method,copy[0].method);
       assert.ok(copy[0].thumb.includes('<svg')&&!JSON.stringify(copy).includes('instagram'));
     }
     await c.click('#cvClose');

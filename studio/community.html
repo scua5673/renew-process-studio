@@ -1485,7 +1485,8 @@ function copyToLib(p,btn){
     communityLibraryContinuation(flowEpoch,uid);
     lib=Array.isArray(lib)?lib:[];
     if(p.localPractice&&lib.some(function(x){return x&&x.srcComm&&x.srcComm.id===p.id;}))return false;
-    var src=p.item||{}, d={};
+    var src=p.localPractice?PSCommunityPractices.vaultItem(p.item):p.item||{}, d={};
+    if(p.localPractice)d.roster=src.roster;
     COPY_FIELDS.forEach(function(k){if(src[k]!=null)d[k]=src[k];});
     if(src.trainings)d.trainings=src.trainings;   /* 다중 훈련·텍스트 보존 */
     sanThumbsDeep(d);   /* 3.105 — 장면·훈련마다의 그림도 담기 전에 정리 */

@@ -201,9 +201,17 @@
       const ball=id?touch(players[id-1],players,step.restart?point([50,50]):a.ball):{...point(step.to),scale:.72};
       const stride=Math.max(...players.map((p,i)=>distance(p,a.players[i])));
       const flight=distance(a.ball,ball);
-      prev.dur=step.restart?.3:Math.round(100*Math.max(.64,stride/168,flight/(id?350:435)))/100;
+      prev.dur=step.restart ? .3 : Math.round(100*Math.max(.64,stride/168,flight/(id?350:435)))/100;
       if(id && !step.restart && id!==owner && flight>350)prev.curves={ball:{air:1}};
-      frames.push(frame({...a,players,ball},step.cue,id));
+      let drawings=a.drawings;
+      if(step.mark){
+        const at=point(step.mark);
+        const pts=Array.from({length:25},(_,i)=>({
+          x:at.x+20*Math.cos(i*Math.PI/12),y:at.y+20*Math.sin(i*Math.PI/12)
+        }));
+        drawings=drawings.concat({type:'poly',pts,color:players[id-1].bib,lw:3,closed:true,fillStyle:'none',op:1});
+      }
+      frames.push(frame({...a,drawings,players,ball},step.cue,id));
       owner=id;
     }
     return frames;
@@ -212,9 +220,11 @@
   function post(r,tx) {
     const frames=timeline(r), snap=frames[0].snap;
     const phases=tx.subsOfPost(r);
+    const gk=(r.board.keepers||[]).length;
     const drill={
       type:'train',name:r.title,focus:tx.focusOfPost(r),snap,frames,animIdx:0,overview:r.purpose,tags:[r.kind],
       ages:r.ages,players:r.players,minutes:r.minutes,space:r.space,
+      roster:{field:r.players-gk,gk,rehab:0,out:0},
       gmPhases:phases.ids,gmPhaseNames:phases.names,
       setup:r.setup,method:r.method,playerTask:r.task,
       memoQuick:r.timing,
@@ -222,6 +232,18 @@
     };
     return {id:r.id,owner_name:'프로세스',localPractice:true,processIdea:true,
       title:r.title,cat:r.cat,thumb:picture(board(r.board)),item:{...drill,trainings:[drill]}};
+  }
+
+  // The default vault editor shows two text fields. Include the pitch setup
+  // and objective there as well, while keeping structured fields for readers.
+  function vaultItem(item) {
+    const drill=item.trainings[0];
+    const method=['훈련 목적',drill.overview,'','공간과 배치',
+      drill.space+' · '+drill.memoQuick,drill.setup,'','훈련 방법',drill.method].join('\n');
+    const coaching=[drill.coaching,'','선수 과제',drill.playerTask,'',
+      '성공 기준',drill.success,'','응용·발전',drill.prog].join('\n');
+    const saved={...drill,method,coaching};
+    return {...saved,trainings:[saved]};
   }
 
   function matches(rows,q,tx,field) {
@@ -245,5 +267,5 @@
     return entry;
   }
 
-  return {unique,post,matches,card,clubPicture,board,picture,kinds};
+  return {unique,post,matches,card,clubPicture,board,picture,kinds,vaultItem};
 });
