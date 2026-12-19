@@ -21,11 +21,19 @@ try{
   await sf.waitForFunction(()=>document.getElementById('liveProcessBoard')?.contentWindow?.__boardReady && matchCanEditOne(matchCurrent));
   await sf.click('[data-fmt="futsal"]');
   await settled();
-  await sf.click('[data-phase="set"]');
+  // 저장 대기가 끝나도 WebKit의 보드 교체와 스크롤은 진행 중일 수 있다.
+  // 풋살의 10개 토큰을 확인하고, 움직이는 화면에서 좌표에 의존하지 않도록 키보드로 상황을 연다.
+  await sf.waitForFunction(()=>{
+    const w=document.getElementById('liveProcessBoard')?.contentWindow;
+    return matchGet()?.fmt==='futsal' && w?.captureSnap?.().players.length===10 &&
+      w.document.querySelectorAll('.token[data-id]').length===10 && matchCanEditOne(matchCurrent);
+  });
+  await sf.locator('[data-phase="set"]:enabled').press('Enter');
+  await sf.waitForSelector('[data-phase="set"][aria-pressed="true"]');
   await settled();
   await sf.click('[data-phase="defenseRight"]');
+  await sf.waitForSelector('[data-phase="defenseRight"][aria-pressed="true"]');
   await settled();
-  await sf.waitForFunction(()=>document.getElementById('liveProcessBoard')?.contentWindow?.captureSnap?.().players.length===10);
   await sf.click('[data-swing="out"]');
   await settled();
   await sf.selectOption('#liveAim','far');
