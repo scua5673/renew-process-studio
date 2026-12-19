@@ -249,7 +249,7 @@
   }
 
   /* ── 팀 운영 › 오늘(scout.html) 쪽 연결 — 그 화면의 전역 함수를 읽기만 한다. scout.html 은 크기 예산이 있어 여기 둔다 ──
-     훈련 · 경기 · OFF 줄은 팀 일정에서 온다(ckSession · teamHomeDayAt). 대상 칩은 조(키 · 이름표)와 선수단에 실제로 있는 학년('y:1'). */
+     훈련 · 경기 · OFF 줄은 팀 일정에서 온다(ckSession · teamHomeDayAt). 대상 칩은 조(키 · 이름표)와 훈련 참여 학년('y:1'). */
   function offsetOf(isoDay){ var t=new Date(); t.setHours(0,0,0,0); var d=dateOf(isoDay); return d?Math.round((d-t)/864e5):0; }
   function scoutDerived(isoDay){
     var o=offsetOf(isoDay), s=root.ckSession(o), at=root.teamHomeDayAt(o)||{}, day=at.day||{};
@@ -261,8 +261,9 @@
   }
   function scoutGroups(){ var out=[];
     try{ root.tmGroups().forEach(function(k){ out.push({k:k,l:root.tmGrpLabel(k)||k}); });
-      var ys={}; root.tmOurs().forEach(function(p){ var y=String(p.schoolYear==null?'':p.schoolYear); if(/^[0-6]$/.test(y))ys[y]=1; });
-      Object.keys(ys).sort().forEach(function(y){ var l=root.PSTeamAudience.yearLabel(y); if(!out.some(function(g){ return g.l===l; }))out.push({k:'y:'+y,l:l}); });
+      var registered=root.tmOurs().map(function(p){ return p.schoolYear; });
+      var ys=root.PSTeamAudience.trainingYears(typeof data!=='undefined'&&data&&data.meta,registered,true);
+      ys.forEach(function(y){ var l=root.PSTeamAudience.yearLabel(y); if(!out.some(function(g){ return g.l===l; }))out.push({k:'y:'+y,l:l}); });
     }catch(e){ warn('일과 대상 목록',e); }
     return out; }
   function scoutOpts(){ var t=iso(new Date());

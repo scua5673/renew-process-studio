@@ -12,6 +12,15 @@
   function levelLabel(meta){var l=levelRow(meta);return l?l[1]:'';}
   function maxYear(meta){var l=levelRow(meta);return l?l[2]:3;}
   function yearList(meta){var out=[],m=maxYear(meta);if(!m)return out;for(var i=0;i<=m;i++)out.push(String(i));return out;}
+  /* 훈련은 선수 등록 전에도 계획한다. 학교급을 설정하지 않은 옛 명단은 5·6학년이 있으면
+     훈련에서만 초등 학년을 연다. 학교급과 진급·졸업 기준은 바꾸지 않는다. */
+  function trainingYears(meta,registered,rosterOnly){
+    var present=years(registered),school=level(meta);
+    if(school==='elem'||(!school&&present.some(function(y){return y==='5'||y==='6';}))){
+      return yearList({level:'elem'}).filter(function(y){return y!=='0'||!rosterOnly||present.indexOf(y)>=0;});
+    }
+    return rosterOnly?present:yearList(meta);
+  }
   function yearOpts(meta){return [['','미지정']].concat(yearList(meta).map(function(y){return [y,yearLabel(y)];}));}
   /* 학년 값 '0' = 신입생(입학 전에 합류한 예비 1학년 — 새 시즌 시작 때 1학년). 옛 판 앱은 미지정으로 읽는다. */
   function yearLabel(y){y=String(y==null?'':y);return y==='0'?'신입생':y+'학년';}
@@ -46,5 +55,5 @@
     return out;
   }
   function yearText(item){var a=years(item&&item.schoolYears);return a.length?a.map(yearLabel).join(' · '):'전체 학년';}
-  return {keys:keys,label:label,legacy:legacy,rename:rename,years:years,yearLabel:yearLabel,yearMatch:yearMatch,playerMatch:playerMatch,yearDay:yearDay,yearText:yearText,LEVELS:LEVELS,level:level,levelLabel:levelLabel,maxYear:maxYear,yearList:yearList,yearOpts:yearOpts};
+  return {keys:keys,label:label,legacy:legacy,rename:rename,years:years,yearLabel:yearLabel,yearMatch:yearMatch,playerMatch:playerMatch,yearDay:yearDay,yearText:yearText,LEVELS:LEVELS,level:level,levelLabel:levelLabel,maxYear:maxYear,yearList:yearList,trainingYears:trainingYears,yearOpts:yearOpts};
 });

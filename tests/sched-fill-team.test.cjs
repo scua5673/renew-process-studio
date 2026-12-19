@@ -7,7 +7,7 @@ const MOD=fs.readFileSync(path.join(__dirname,'../studio/schedule-fill-team.js')
 const api=require('../studio/schedule-fill-team.js');
 function cut(a,b){const i=P.indexOf(a),j=P.indexOf(b,i+a.length);assert.ok(i>0&&j>i,a);return P.slice(i,j);}
 function setup({wrap=true,view=''}={}){
-  const day={d:'수',n:3,trainings:[]},c={week:[day],__schedGrp:view,__schedYears:[],__fillNoSes:true,__fillGroups:['A팀'],__fillDi:0,__fillSlot:'',saves:0,
+  const day={d:'수',n:3,trainings:[]},c={week:[day],__schedGrp:view,__schedYears:[],__fillNoSes:true,__fillGroups:['A팀'],__fillYears:[],__fillDi:0,__fillSlot:'',saves:0,
     schedEditBlocked:()=>false,schedBlockNotice(){},schedGroups:()=>['A팀','B팀'],schedDayGrp:()=>'',schedDefGrp:()=>'A팀',wksCommonTime:()=>'17:00',
     PSTeamAudience:{years:()=>[]},dayBoard:d=>d.board||(d.board={}),wkbdSetPick(di,f,v){c.dayBoard(c.week[di])[f]=v;},wksSetGroupKind(di,g,k){const d=c.week[di];(d.groupKinds=d.groupKinds||{})[g]=k;},
     save(){c.saves++;},syncViews(){},closeSheet(){},wksFillRender(){c.rendered=(c.rendered||0)+1;},
