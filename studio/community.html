@@ -1484,9 +1484,9 @@ function copyToLib(p,btn){
   libStore.get(LIB_KEY).then(function(lib){
     communityLibraryContinuation(flowEpoch,uid);
     lib=Array.isArray(lib)?lib:[];
-    if(p.localPractice&&lib.some(function(x){return x&&x.srcComm&&x.srcComm.id===p.id;}))return false;
+    if((p.localPractice||p.clubTraining)&&lib.some(function(x){return x&&x.srcComm&&x.srcComm.id===p.id;}))return false;
     var src=p.localPractice?PSCommunityPractices.vaultItem(p.item):p.item||{}, d={};
-    if(p.localPractice)d.roster=src.roster;
+    if(p.localPractice||p.clubTraining)d.roster=src.roster;
     COPY_FIELDS.forEach(function(k){if(src[k]!=null)d[k]=src[k];});
     if(src.trainings)d.trainings=src.trainings;   /* 다중 훈련·텍스트 보존 */
     sanThumbsDeep(d);   /* 3.105 — 장면·훈련마다의 그림도 담기 전에 정리 */
@@ -1500,7 +1500,7 @@ function copyToLib(p,btn){
     return libStore.set(LIB_KEY,lib);
   }).then(function(saved){
     communityLibraryContinuation(flowEpoch,uid);
-    if(p.localPractice&&saved===false){if(btn)btn.textContent='이미 보관함에 있어요';return;}
+    if((p.localPractice||p.clubTraining)&&saved===false){if(btn)btn.textContent='이미 보관함에 있어요';return;}
     try{localStorage.setItem('cs_lib_rev',String(Date.now()));}catch(_){}
     if(!p.clubTraining&&!p.localPractice){
       if(!p.fifa&&!p.col)try{fetch(base()+'/rest/v1/rpc/ps_comm_copied',{method:'POST',headers:hd(),body:JSON.stringify({pid:p.id})});}catch(_){}
@@ -2149,6 +2149,7 @@ function procViewPost(k){
   if(p.proc)return {id:p.id,title:p.title,owner_name:p.owner_name,cat:'',age:'',summary:'',thumb:'',item:one,mine:false,proc:true,procN:trs.length};
   var base=procCv.post||{};
   var o={id:p.id,title:p.title,owner_name:p.owner_name,cat:p.cat,age:p.age,summary:p.summary,thumb:p.thumb,item:one,mine:!!base.mine};
+  if(p.clubTraining)o.clubTraining=true;
   if(p.fifa){ o.fifa=true; o.procN=trs.length; }   /* 3.072 — 뷰어 띠: «FIFA 훈련 애니메이션 · 훈련 N개» */
   return o;
 }
