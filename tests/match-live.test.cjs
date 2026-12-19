@@ -159,3 +159,48 @@ test('큰 인원의 보드도 마지막 선수까지 작전판으로 저장한�
   assert.equal(item.phone,undefined);
   assert.equal(item.snap.orientation,'v');
 });
+
+test('네 코너의 인스윙·아웃스윙 방향과 키커 발을 맞추고, 편집 가능한 패스선으로 보존한다',()=>{
+  for (const phase of Object.keys(L.phases).filter(L.setPiece)) {
+    const defend=phase.startsWith('defense'), left=phase.endsWith('Left');
+    for (const swing of ['in','out']) {
+      const l={phase,ball:L.cornerPoint(phase,97,4),corner:{swing,bend:3,aim:'near'}};
+      const kick=L.delivery(l), inward=swing==='in';
+      assert.equal(kick.rightFoot,(left!==defend)===inward);
+      assert.equal(kick.end.x,defend?9:91);
+      assert.equal(kick.end.y,left?40:60);
+      const mid=(kick.start.x+kick.end.x)/2;
+      assert.equal(kick.control.x<mid,inward!==defend);
+      const bends=[1,2,3,4,5].map(bend=>Math.abs(L.delivery({...l,corner:{...l.corner,bend}}).control.x-mid));
+      assert.ok(bends.every((b,i)=>!i || b>bends[i-1]));
+      const item=L.vaultItem(P,{fmt:'11',players:[],format:'11 대 11',ball:l.ball,kick});
+      const [curve]=item.snap.drawings;
+      assert.equal(curve.type,'pass');
+      assert.equal(curve.liveCorner,true);
+      assert.equal(curve.pts.length,3);
+      assert.deepEqual(curve.pts[0],item.snap.ball);
+      assert.equal(curve.pts[2].x<(curve.pts[0].x+curve.pts[1].x)/2,inward!==defend);
+      for (let i=0;i<=100;i++) {
+        const t=i/100;
+        const x=(1-t)**2*kick.start.x+2*(1-t)*t*kick.control.x+t*t*kick.end.x;
+        assert.ok(x>=0 && x<=100);
+      }
+      l.corner.swing='off';
+      assert.equal(L.delivery(l),null);
+    }
+  }
+});
+test('프로세스 보드의 그림과 도구는 상황별로 보존하고 새 선발은 같은 자리에 반영한다',()=>{
+  const players=[{name:'교체 선수',team:'us',num:'20',x:55,y:35}];
+  const process={players:[{id:1,name:'선발',color:'red'}],drawings:[{type:'run',pts:[{x:200,y:220},{x:400,y:200}]}],equipment:[{team:'cone',id:1000,x:20,y:30}],pitchTheme:'grass',orientation:'h'};
+  const l={phase:'attack',process},pos={coords:players,opp:[],form:''};
+  L.switchPhase(l,'defenseLeft',pos);
+  assert.equal(l.process,undefined);
+  L.switchPhase(l,'attack',pos);
+  const {snap}=L.vaultItem(P,{fmt:'11',format:'11 대 11',players,process:l.process});
+  assert.deepEqual(snap.drawings,process.drawings);
+  assert.deepEqual(snap.equipment,process.equipment);
+  assert.equal(snap.players[0].name,'교체 선수');
+  assert.equal(snap.players[0].color,'red');
+  assert.equal(process.players[0].name,'선발');
+});

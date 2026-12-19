@@ -11,7 +11,12 @@ window.PSMatchLiveUI = (function (L) {
   const button = (act,text,cls='',disabled=false) =>
     `<button type="button" class="${cls}" data-lm="${act}"${disabled ? ' disabled' : ''}>${esc(text)}</button>`;
   const score = (m,k) => esc(String(m[k] || 0));
-  let timer, current, savingBoard = false;
+  let timer, current, savingBoard = false, fastMode;
+  const studio = window.PSMatchLiveBoard;
+  function quick() {
+    const phone = window.matchMedia('(max-width:640px)').matches;
+    return fastMode == null ? phone : fastMode;
+  }
 
   function badge(m, b, el) {
     const l = m.live, st = l ? l.status : 'ready';
@@ -74,9 +79,13 @@ window.PSMatchLiveUI = (function (L) {
         l.form = base.form;
         delete boards.attack;
         delete l.ball;
+        delete l.corner;
+        l.process = base.process;
         l.phase = 'attack';
       }
+      delete l.process;
       for (const [key,board] of Object.entries(boards)) {
+        delete board.process;
         if (L.setPiece(key)) delete boards[key];
         else {
           if (size.us !== prev.us) { delete board.home; delete board.homeForm; }
@@ -163,6 +172,37 @@ window.PSMatchLiveUI = (function (L) {
       ${set ? `<div>${choices.map(k=>tab(k,L.phases[k],phase===k)).join('')}</div>` : ''}
     </div>`;
   }
+  function cornerBar(l) {
+    if (!L.setPiece(l.phase)) return '';
+    const kick = L.delivery(l), k = l.corner || {};
+    const pick = (v,text)=>`<button type="button" data-swing="${v}" aria-pressed="${(kick ? k.swing : 'off')===v}">${text}</button>`;
+    return `<div class="lm-corner">
+      <strong>코너킥</strong>
+      <div class="lm-swing">${pick('in','인스윙')}${pick('out','아웃스윙')}${pick('off','끄기')}</div>
+      ${kick ? `<small>${kick.rightFoot ? '오른발' : '왼발'} · ${kick.inward ? '골문 쪽으로' : '골문 바깥으로'}</small>
+        <label>낙하 지점<select id="liveAim">${k.target ? option('custom','직접 배치','custom') : ''}${Object.entries(L.targets).map(([v,t])=>option(v,t,k.aim)).join('')}</select></label>
+        <label>휘어짐<input id="liveBend" type="range" min="1" max="5" value="${kick.bend}"></label>` : ''}
+      ${button('resetBall','코너로')}</div>`;
+  }
+  function curve(l) {
+    const k = L.delivery(l);
+    if (!k) return '';
+    const {start:a,control:b,end:d}=k;
+    const p=`M${+a.x},${+a.y} Q${+b.x},${+b.y} ${+d.x},${+d.y}`;
+    return `<svg class="lm-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><marker id="lm-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="2.6" markerHeight="3.6" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10L2 5Z" fill="currentColor"/></marker></defs>
+      <path d="${p}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke" marker-end="url(#lm-tip)"/>
+    </svg>`;
+  }
+  function goals(c) {
+    const height=c.fmt==='futsal'?15:c.fmt==='8'?12:11;
+    const y=50-height/2;
+    return `<svg class="lm-goals" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><radialGradient id="phbGloss" cx="38%" cy="30%" r="70%"><stop stop-color="white" stop-opacity=".55"/><stop offset=".45" stop-color="white" stop-opacity=".08"/><stop offset="1" stop-opacity=".28"/></radialGradient></defs>
+      ${[0,1].map(side=>`<g class="pitch-goal" transform="translate(${side*100} 0) scale(${side?-1:1} 1)">
+       <path d="M1 ${y} h-2.2 q-.55 0 -.55 .7 v${height-1.4} q0 .7 .55 .7 H1" fill="rgb(255 255 255 / .15)" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke"/>
+       <path d="M2.4 1 A1.4 2.1 0 0 1 1 3.1 M2.4 99 A1.4 2.1 0 0 0 1 96.9" fill="none" stroke="white" stroke-width="1" vector-effect="non-scaling-stroke"/></g>`).join('')}</svg>`;
+  }
   function board(c,open,zoom) {
     const {l, fmt, pos, on, byId} = c;
     const style = t => `--x:${+t.x}%;--y:${+t.y}%`;
@@ -174,21 +214,26 @@ window.PSMatchLiveUI = (function (L) {
     const opponents = pos.opp.map((t,i) =>
       `<button type="button" class="lm-dot away" style="${style(t)}" data-opp="${i}" aria-label="상대 ${esc(t.num)}">${esc(t.num || t.pos)}</button>`).join('');
     const forms = (id,keys,val) => `<select id="${id}">${!val ? option('','직접 배치','') : ''}${keys.map(k=>option(k,shape(k),val)).join('')}</select>`;
-    return `<section class="lm-box lm-board">
+    const kick = L.delivery(l);
+    const before = `<div class="lm-tools">
       <div class="lm-head"><h3>전술 보드</h3>
+        ${button('mode',quick() ? '프로세스 보드' : '빠른 배치')}
         <label class="lm-scale">토큰 크기<input type="range" id="liveSize" min="1" max="5" step="1" value="${+l.tokenSize || 3}"><output for="liveSize">${Math.round(L.scale(l)*100)}%</output></label>
         ${mmCanLib() ? button('vault',savingBoard ? '저장 중…' : '보관함에 담기','primary',savingBoard) : ''}
         ${button('zoom',zoom ? '축소' : '크게 보기')}
         <div class="lm-forms"><label>우리 팀${forms('liveHomeForm',pos.ours,l.home ? '' : pos.us)}</label>
         <label>상대 대형${forms('liveForm',pos.keys,pos.form)}</label></div>
       </div>
-      ${phaseTabs(l)}
-      <div id="livePitch" style="--size:${L.scale(l)}" class="${fmt === 'futsal' ? 'lm-court' : ''}" aria-label="실시간 전술 보드">${fmt === 'futsal' ? court : ''}${slots}${opponents}
+      ${phaseTabs(l)}${cornerBar(l)}</div>
+      <div class="lm-fast">
+      <div id="livePitch" style="--size:${L.scale(l)};--kick:${kick && !kick.inward ? 'rgb(99 236 255)' : 'rgb(255 214 72)'}" class="${fmt === 'futsal' ? 'lm-court' : ''}" aria-label="실시간 전술 보드"><div id="liveField">${goals(c)}${fmt === 'futsal' ? court : ''}${slots}${opponents}<div id="liveCurve">${curve(l)}</div>
+        ${kick ? `<button type="button" class="lm-dot lm-target" style="${style(kick.end)}" data-target="0" aria-label="낙하 지점"></button>` : ''}
         ${l.ball ? `<button type="button" class="lm-dot lm-ball" style="${style(l.ball)}" data-ball="0" aria-label="공">⚽</button>` : ''}
-      </div>
-      <div class="lm-key"><span>우리 팀</span><span>상대 팀</span><small>끌어서 이동 · 우리 선수는 눌러서 교체 준비 · 상대는 등번호 수정</small>
+      </div></div></div>`;
+    const after = `<div class="lm-bottom"><div class="lm-key"><span>우리 팀</span><span>상대 팀</span><small>끌어서 이동 · 우리 선수는 눌러서 교체 준비 · 상대는 등번호 수정</small>
       ${pos.analysis ? button('import','상대 분석에서 가져오기') : ''}</div>
-      ${lineup(c,open)}</section>`;
+      ${lineup(c,open)}</div>`;
+    return {before,after};
   }
   function subs(c) {
     const {m,l,byId,people,on} = c;
@@ -246,7 +291,7 @@ window.PSMatchLiveUI = (function (L) {
     host.classList.toggle('on', !!m && visible && !player);
     document.querySelector('[data-match-step="review"] > span').textContent = player ? '03' : '04';
     recap(m);
-    if (!host.classList.contains('on')) { host.replaceChildren(); return; }
+    if (!host.classList.contains('on')) { studio.dispose(); host.replaceChildren(); return; }
     const fmt = fmtOf(m), l = preview || m.live || L.create(fmt), pos = positions(m,fmt,l);
     const people = tmOurs().filter(p => p.id && String(p.name || '').trim());
     const byId = new Map(people.map(p=>[p.id,p]));
@@ -255,12 +300,39 @@ window.PSMatchLiveUI = (function (L) {
     const open = same && $('liveLineup') && $('liveLineup').open;
     const draft = same && ['liveOut','liveIn'].map(id => $(id) && $(id).value);
     const c = current = {m,l,fmt,pos,people,byId,readonly,owner:scoutStore.owner(),on:L.lineup(l,pos.starters)};
-    host.innerHTML = `<div class="lm-top">${controls(m,l)}</div>
-      <div class="lm-columns">${board(c,open,host.classList.contains('lm-zoom'))}<div class="lm-side">
-      ${done ? '' : subs(c)}
+    // 시계·득실 갱신 때도 편집 프레임을 다시 만들지 않는다.
+    if (!same || !$('liveStudio')) {
+      studio.dispose();
+      host.innerHTML = `<div class="lm-top"></div><div class="lm-columns"><section class="lm-box lm-board">
+        <div id="liveBefore"></div><div id="liveStudio"></div><div id="liveAfter"></div></section><div class="lm-side"></div></div>`;
+    }
+    host.querySelector('.lm-top').innerHTML = controls(m,l);
+    const parts=board(c,open,host.classList.contains('lm-zoom'));
+    $('liveBefore').innerHTML=parts.before;
+    $('liveAfter').innerHTML=parts.after;
+    host.querySelector('.lm-side').innerHTML=`${done ? '' : subs(c)}
       <section class="lm-box"><div class="lm-head"><h3>경기 기록</h3><small>${L.label(l)} · ${+l.minutes}분</small></div>
-      ${timeline(m,l,!readonly && !done)}</section></div></div>`;
-    if (fmt !== 'futsal') $('livePitch').prepend(document.querySelector('#obPitch svg.mlb-lines').cloneNode(true));
+      ${timeline(m,l,!readonly && !done)}</section>`;
+    if (fmt !== 'futsal') $('liveField').prepend(document.querySelector('#obPitch svg.mlb-lines').cloneNode(true));
+    studio.show({c,quick:quick(),scene:capture(c),capture:()=>capture(c),
+      canWrite:()=>editable(c) && !done,
+      persist:()=>{
+        m.live=l;
+        matchQueueSave();
+        const manual=select=>{
+          if (select.value) { select.add(new Option('직접 배치',''),0); select.value=''; }
+        };
+        if (l.home) manual($('liveHomeForm'));
+        if (!pos.form) manual($('liveForm'));
+        $('liveSize').value=l.tokenSize||3;
+        $('liveSize').nextElementSibling.textContent=Math.round(L.scale(l)*100)+'%';
+      },
+      refresh:()=>render(m,true,false,readonly),
+      pick:i=>{
+        const out=$('liveOut');
+        if (i>=0 && c.on[i] && out && !l.cards.some(card=>card.out===c.on[i])) {out.value=c.on[i];updatePair();}
+        else if (i>=0 && i<c.on.length && !c.on[i]) showLineup(i);
+      }});
     if (draft) ['liveOut','liveIn'].forEach((id,i)=>{
       if ($(id) && draft[i] && Array.from($(id).options).some(o=>o.value === draft[i])) $(id).value = draft[i];
     });
@@ -268,20 +340,20 @@ window.PSMatchLiveUI = (function (L) {
     if (readonly || done) {
       const scope = readonly ? host : host.querySelector('.lm-board');
       scope.querySelectorAll('button,select,input').forEach(el=>{
-        if (el.dataset.phase || ['review','zoom'].includes(el.dataset.lm)) return;
+        if (el.dataset.phase || ['review','zoom','mode'].includes(el.dataset.lm)) return;
         if (!readonly && (el.dataset.lm === 'vault' || el.id === 'liveSize')) return;
         el.disabled=true;
       });
     }
     host.onclick = click;
     host.onchange = change;
+    host.onpointerdown = drag;
     host.oninput = e=>{
       if (e.target.id !== 'liveSize' || !editable(c)) return;
       const value = L.scale({tokenSize:+e.target.value});
       $('livePitch').style.setProperty('--size',value);
       e.target.nextElementSibling.textContent = Math.round(value*100)+'%';
     };
-    host.onpointerdown = drag;
     host.onkeydown = nudge;
     tick();
     if (l.status === 'running') timer = setInterval(tick, 500);
@@ -321,7 +393,7 @@ window.PSMatchLiveUI = (function (L) {
     });
     pos.opp.forEach((t,i)=>players.push({x:t.x,y:t.y,team:'op',num:t.num,name:'',gk:t.pos==='GK' || (!t.pos && i===0)}));
     const portrait = getComputedStyle($('livePitch')).getPropertyValue('--portrait') === '1';
-    return {at,name,format,fmt,players,portrait,size:l.tokenSize,ball:l.ball,ref:mmRefOf(m)};
+    return {at,name,format,fmt,players,portrait,size:l.tokenSize,ball:l.ball,kick:L.delivery(l),process:l.process,ref:mmRefOf(m)};
   }
   function boardReady() {
     return new Promise((resolve,reject)=>{
@@ -374,29 +446,36 @@ window.PSMatchLiveUI = (function (L) {
     const b = host.querySelector('[data-lm="zoom"]');
     b.textContent = on ? '축소' : '크게 보기';
     host.scrollTop = 0;
+    studio.resize();
     b.focus({preventScroll:true});
     if (!on) b.scrollIntoView({block:'center'});
   }
   // 세로 화면은 우리 골대가 아래로 오도록 경기장만 돌리고, 저장 좌표는 가로 기준을 유지한다.
   function marker(token,c) {
-    const home = token.dataset.slot != null, ball = token.dataset.ball != null;
-    const index = +(ball ? 0 : home ? token.dataset.slot : token.dataset.opp);
-    const points = ball ? [c.l.ball] : home ? c.pos.coords : c.pos.opp, t = points[index];
-    const pitch = $('livePitch'), rect = pitch.getBoundingClientRect();
+    const home = token.dataset.slot != null, ball = token.dataset.ball != null, target=token.dataset.target!=null;
+    const index = +(ball || target ? 0 : home ? token.dataset.slot : token.dataset.opp);
+    const points = target ? [L.delivery(c.l).end] : ball ? [c.l.ball] : home ? c.pos.coords : c.pos.opp, t = points[index];
+    const pitch = $('livePitch'), rect = $('liveField').getBoundingClientRect();
     const portrait = getComputedStyle(pitch).getPropertyValue('--portrait') === '1';
     const offset = (x,y)=>{
       const a = t.x + (portrait ? -y : x), b = t.y + (portrait ? x : y);
-      if (ball) return {x:Math.min(97,Math.max(3,a)),y:Math.min(96,Math.max(4,b))};
+      if (ball || target) return {x:Math.min(97,Math.max(3,a)),y:Math.min(96,Math.max(4,b))};
       return L.point(a,b);
     };
     function paint(p) {
       token.style.setProperty('--x',p.x+'%');
       token.style.setProperty('--y',p.y+'%');
+      if (ball || target) {
+        const l = c.l, corner = {...l.corner,control:null};
+        if (target) corner.target=p;
+        $('liveCurve').innerHTML=curve({...l,ball:ball ? p : l.ball,corner});
+      }
     }
     function commit(xy) {
       const next = points.slice();
       next[index] = {...t,...xy};
-      if (ball) c.l.ball = xy;
+      if (target) c.l.corner={...c.l.corner,aim:'custom',target:xy,control:null};
+      else if (ball) {c.l.ball = xy;if (c.l.corner) c.l.corner.control=null;}
       else if (home) c.l.home = next;
       else { c.l.opp = next; c.l.form = ''; }
       save(c);
@@ -416,7 +495,7 @@ window.PSMatchLiveUI = (function (L) {
     e.preventDefault();
     const mark = marker(token,c);
     mark.commit(mark.offset(...delta));
-    const attr = token.dataset.ball != null ? 'ball' : token.dataset.slot != null ? 'slot' : 'opp';
+    const attr = token.dataset.target!=null ? 'target' : token.dataset.ball != null ? 'ball' : token.dataset.slot != null ? 'slot' : 'opp';
     $('livePitch').querySelector(`[data-${attr}="${token.dataset[attr]}"]`).focus({preventScroll:true});
   }
   function drag(e) {
@@ -452,10 +531,16 @@ window.PSMatchLiveUI = (function (L) {
       if (c.l.status === 'finished') c.m.live.tokenSize = +v;
       else c.m.live = c.l;
       matchQueueSave();
+      if (!quick()) render(c.m,true,false,c.readonly,c.l);
       return;
     }
     if (c.l.status === 'finished') return;
     const {l,pos} = c;
+    if (el.id === 'liveAim' && Object.hasOwn(L.targets,v)) {
+      l.corner={...l.corner,aim:v,target:null,control:null};
+      return save(c);
+    }
+    if (el.id === 'liveBend') {l.corner={...l.corner,bend:+v,control:null};return save(c);}
     if (el.id === 'liveIn' || el.id === 'liveOut') return updatePair();
     if (el.id === 'liveForm' && pos.keys.includes(v)) return setShape(c,v);
     if (el.id === 'liveHomeForm' && pos.ours.includes(v)) {
@@ -496,6 +581,7 @@ window.PSMatchLiveUI = (function (L) {
     const b = e.target.closest('button'), c = current;
     if (!b || b.disabled || !c) return;
     const act = b.dataset.lm;
+    if (act === 'mode') {fastMode=!quick();return render(c.m,true,false,c.readonly,c.l);}
     if (act === 'vault') return toVault(c,b);
     if (act === 'zoom') return zoom();
     if (act === 'review') return document.querySelector('[data-match-step="review"]').click();
@@ -510,6 +596,12 @@ window.PSMatchLiveUI = (function (L) {
     if (!editable(c)) return toast('경기 자료를 확인한 뒤 다시 시도해 주세요.');
     const {l,m,pos,byId,people} = c;
     if (l.status === 'finished' && act !== 'reopen') return;
+    if (L.setPiece(l.phase) && (b.dataset.swing || act==='resetBall')) {
+      if (act==='resetBall' || !l.ball) l.ball=L.cornerPoint(l.phase,97,4);
+      if (b.dataset.swing) l.corner={bend:3,aim:'center',...l.corner,swing:b.dataset.swing,control:null};
+      else if (l.corner) l.corner.control=null;
+      return save(c);
+    }
     const now = Date.now(), ids = people.map(p=>p.id);
     function confirm(text, fn) {
       psConfirm(text,()=>{

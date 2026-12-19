@@ -8918,6 +8918,7 @@ window.__psSaveShortcut=function(){ try{
   boardSaveOne();   /* 3.077 — 단추와 같은 «저장» */
 }catch(e){ try{console.warn("save shortcut",e);}catch(_){} } };
 function boardSaveLive(){
+  if(window.__matchSurface){if(window.__matchSurface.changed)window.__matchSurface.changed();return;}
   if(window.__psBoardColorPreview||window.__psThumbCapturing||window.__psPreviewRefreshing)return;
   try{ kitPropagateIfChanged(); }catch(_){}   /* 2.975 — 유니폼을 바꿨으면 모든 장면·페이지에 */
   if(_vaultBoardContext||_vaultBoardRestoring)return;
@@ -8968,6 +8969,7 @@ try{window.__boardFlushLive=boardFlushLive;}catch(_){}
 try{window.addEventListener("pagehide",boardFlushLive);window.addEventListener("beforeunload",boardFlushLive);}catch(_){}
 try{document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")boardFlushLive();});}catch(_){}
 async function restoreLiveBoard(){
+  if(window.__matchSurface)return false;
   try{if(new URLSearchParams(location.search).get("community_view")==="1"||document.body.classList.contains("comm-viewing"))return false;}catch(_){}
   if(!_boardManualDirty)_boardUserTouched=false;   /* 2.903 — 깨끗한 상태에서 불러오면 불러오기 렌더는 «변경»이 아니다 */
   var owner=boardPrivateOwner();if(!owner)return false;
@@ -16850,6 +16852,12 @@ window.__psSignalBoardReady=function(){
 };
 /* 3.264 — 복원 약속이 끝났을 때 이 iframe 이 이미 다른 문서로 바뀌었으면(폰 가로 회전 · 셸의 다시 읽기) window 는 새 문서를 가리킨다 — 새 문서의 준비 표식을 세우거나 아직 없는 __psSignalBoardReady 를 부르지 않는다(아이폰 ps_err) */
 var __bootDoc=document,__bootSig=function(){if(document===__bootDoc&&typeof window.__psSignalBoardReady==='function')window.__psSignalBoardReady();};
+/* 실시간 경기 전용 프레임은 개인 작업 보드의 저장·복원 경로에 참여하지 않는다. */
+if(window.frameElement&&window.frameElement.id==='liveProcessBoard'){
+  window.__capLock=1;
+  document.body.classList.add('ps-capturing');
+  window.__matchSurface={reset:function(){undoStack.length=0;redoStack.length=0;}};
+}
 try{PSBoardGuest.mount(window)}catch(_){}try{Promise.resolve(restoreLiveBoard()).then(function(){if(document!==__bootDoc)return;window.__boardReady=true;window.__boardRestoreDone=true;try{window.__autoOrient&&window.__autoOrient();}catch(_){}try{window.__psPagesConsume&&window.__psPagesConsume();}catch(_){}__bootSig();},function(){if(document!==__bootDoc)return;window.__boardReady=true;window.__boardRestoreDone=true;try{window.__autoOrient&&window.__autoOrient();}catch(_){}__bootSig();});}catch(_){window.__boardReady=true;window.__boardRestoreDone=true;__bootSig();}
 /* 운동장 방향 자동 선택 — 화면이 가로로 넓으면 가로, 세로로 길면 세로로 눕혀 '가장 크게' 보이게.
    예전 문제 두 가지: (a) resize 때만 돌아서 '앱 실행 직후'엔 영영 적용되지 않았다.

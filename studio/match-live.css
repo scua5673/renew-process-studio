@@ -67,7 +67,7 @@
   font-size:clamp(var(--t-1),1.7cqw,var(--t-4));text-shadow:0 1px 3px black}
 #matchLivePanel .lm-key{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-top:var(--sp-3);font-size:var(--t-3);font-weight:700}
 #matchLivePanel .lm-key span:before{content:'';display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%;background:rgb(20 33 61);border:1px solid var(--c-line-2);vertical-align:-1px}
-#matchLivePanel .lm-key span+span:before{background:rgb(255 245 225);border:1px solid rgb(235 124 84)}
+#matchLivePanel .lm-key span+span:before{background:rgb(209 47 56);border:1px solid var(--c-line-2)}
 #matchLivePanel .lm-key small{margin-left:auto}
 #matchLivePanel #liveLineup{margin-top:var(--sp-3);border-top:1px solid var(--c-line)}
 #matchLivePanel summary,#matchLiveRecap summary{font-weight:700;cursor:pointer;line-height:40px}
@@ -191,7 +191,7 @@ html.ps-page-scout body.fmdark #matchView .match-summary .match-status span.on{b
   #matchLivePanel.lm-zoom #liveSize{width:70px}
 }
 #matchLivePanel .lm-forms label:before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:rgb(20 33 61);border:1px solid var(--c-line-2)}
-#matchLivePanel .lm-forms label+label:before{background:rgb(255 245 225);border-color:rgb(235 124 84)}
+#matchLivePanel .lm-forms label+label:before{background:rgb(209 47 56);border-color:var(--c-line-2)}
 #matchLivePanel [data-lm="zoom"]{order:2;background:var(--c-surface-2)}
 #matchLivePanel #livePitch.lm-court{aspect-ratio:2;background:rgb(34 105 145);border-color:rgb(34 105 145)}
 #matchLivePanel #livePitch .home[data-slot="0"]:not(.vacant){background:rgb(255 211 72);color:rgb(20 33 61)}
@@ -290,3 +290,75 @@ html.ps-page-scout body.fmdark #matchView .match-summary .match-status span.on{b
   #matchLivePanel.lm-zoom .lm-board .lm-head button{padding-inline:5px}
 }
 body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
+/* PROCESS 보드 원본과 경기 중 빠른 배치 */
+#matchLivePanel #liveStudio{container-type:inline-size;overflow:hidden;border-radius:var(--r-control);background:var(--c-surface-2)}
+#matchLivePanel #liveProcessBoard{display:block;width:100%;height:clamp(490px,68cqw + 104px,900px);border:0}
+#matchLivePanel.lm-zoom #liveProcessBoard{height:max(435px,100dvh - 215px)}
+#matchLivePanel.lm-zoom .lm-board:has(.lm-corner) #liveProcessBoard{height:max(440px,100dvh - 268px)}
+#matchLivePanel #livePitch[hidden],#matchLivePanel #liveStudio[hidden]{display:none}
+#matchLivePanel .lm-corner{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+#matchLivePanel .lm-corner strong{font-size:var(--t-4)}
+#matchLivePanel .lm-corner small{margin-right:auto}
+#matchLivePanel .lm-swing{display:flex;gap:2px}
+#matchLivePanel .lm-corner :is(select,button){padding-inline:8px;min-height:36px;font-size:var(--t-3)}
+#matchLivePanel .lm-corner select{padding-right:24px}
+#matchLivePanel [data-swing="in"][aria-pressed=true]{background:rgb(255 214 72);color:rgb(20 33 61);border-color:transparent}
+#matchLivePanel [data-swing="out"][aria-pressed=true]{background:rgb(99 236 255);color:rgb(20 33 61);border-color:transparent}
+#matchLivePanel [data-swing="off"][aria-pressed=true]{background:var(--c-surface-2)}
+#matchLivePanel #liveBend{width:78px;accent-color:var(--c-ink);margin:0;padding:0}
+#matchLivePanel #liveField{position:absolute;inset:1% 2.5%;container-type:size}
+#matchLivePanel #liveField :is(.lm-goals,.lm-path){position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#matchLivePanel .lm-path{color:var(--kick);z-index:1;filter:drop-shadow(0 1px 2px rgb(0 0 0/.7))}
+#matchLivePanel #livePitch .lm-dot.lm-target{
+  width:clamp(20px,3.2cqw,30px);border:3px solid var(--kick);background:rgb(20 33 61/.2);z-index:2;
+  transform:translate(-50%,-50%);box-shadow:0 0 0 2px rgb(20 33 61/.52)
+}
+#matchLivePanel #livePitch .lm-target:after{content:"";background:var(--kick);width:6px;height:6px;border-radius:50%}
+#matchLivePanel #livePitch .lm-dot.lm-jersey:is(.home,.away){background:transparent;border:0;box-shadow:none}
+#matchLivePanel #livePitch .lm-jersey svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#matchLivePanel #livePitch .lm-jersey span{padding:2px 4px;border-radius:var(--r-1);background:rgb(18 22 30/.84);text-shadow:none}
+#matchLivePanel #livePitch .lm-dot:active{z-index:4}
+@media(max-width:760px){
+  #matchLivePanel .lm-board .lm-head{gap:5px}
+  #matchLivePanel .lm-board .lm-head h3{font-size:var(--t-4)}
+  #matchLivePanel .lm-board .lm-head button{font-size:var(--t-3)}
+  #matchLivePanel .lm-corner{gap:4px 6px;justify-content:space-between}
+  #matchLivePanel .lm-corner small{margin:0}
+  #matchLivePanel .lm-corner label{gap:3px}
+  #matchLivePanel #liveBend{width:60px}
+  #matchLivePanel #liveProcessBoard{height:clamp(530px,145cqw + 104px,780px)}
+}
+@media(max-width:640px) and (orientation:portrait){
+  #matchLivePanel #liveField{inset:2.5% 1%}
+  #matchLivePanel #liveField :is(.lm-goals,.lm-path){width:100cqh;height:100cqw;inset:50% auto auto 50%;transform:translate(-50%,-50%) rotate(-90deg)}
+}
+
+#matchLivePanel #liveStudio.lm-fit{position:relative}
+#matchLivePanel #liveStudio.lm-fit #liveProcessBoard{position:absolute;inset:0;width:800px;max-width:none;transform-origin:top left}
+
+/* 가로 화면 확대 시 경기장 위에는 국면만 두고 세부 설정은 옆으로 옮긴다. */
+@media(min-width:960px) and (min-aspect-ratio:4/3){
+  #matchLivePanel.lm-zoom .lm-process{
+    display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:50px auto 1fr auto;
+    column-gap:var(--sp-3);align-items:start
+  }
+  #matchLivePanel.lm-zoom .lm-process :is(#liveBefore,.lm-tools){display:contents}
+  #matchLivePanel.lm-zoom .lm-process .lm-fast{display:none}
+  #matchLivePanel.lm-zoom .lm-process .lm-phases{grid-area:1/1}
+  #matchLivePanel.lm-zoom .lm-process .lm-head{
+    grid-area:1/2/3;position:static;display:grid;grid-template-columns:1fr auto;padding:0;gap:8px
+  }
+  #matchLivePanel.lm-zoom .lm-process [data-lm="zoom"]{grid-area:1/2}
+  #matchLivePanel.lm-zoom .lm-process :is(.lm-scale,.lm-forms,[data-lm="vault"],[data-lm="mode"]){grid-column:1/-1;width:100%}
+  #matchLivePanel.lm-zoom .lm-process .lm-forms{display:grid;gap:6px}
+  #matchLivePanel.lm-zoom .lm-process label :is(select,input){margin-left:auto}
+  #matchLivePanel.lm-zoom .lm-process select{width:118px}
+  #matchLivePanel.lm-zoom .lm-process .lm-corner{
+    grid-area:3/2;display:grid;gap:6px;border-top:1px solid var(--c-line);padding-top:10px;margin-top:8px
+  }
+  #matchLivePanel.lm-zoom .lm-process .lm-swing button{flex:1;white-space:nowrap}
+  #matchLivePanel.lm-zoom .lm-process #liveBend{width:118px}
+  #matchLivePanel.lm-zoom .lm-process #liveStudio{grid-area:2/1/4;min-width:0}
+  #matchLivePanel.lm-zoom .lm-process #liveStudio #liveProcessBoard{height:max(500px,100dvh - 144px)}
+  #matchLivePanel.lm-zoom .lm-process #liveAfter{grid-area:4/1/5/-1}
+}
