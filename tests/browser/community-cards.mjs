@@ -152,7 +152,10 @@ try{
       assert.match(copy[0].method,/훈련 목적.*훈련 방법.*8대5/s);
       assert.equal(copy[0].roster.field,13);
       assert.equal(copy[0].trainings[0].method,copy[0].method);
-      assert.ok(copy[0].thumb.includes('<svg')&&!JSON.stringify(copy).includes('instagram'));
+      assert.ok(!copy[0].thumb,'vault generates a new thumbnail from the saved board');
+      assert.ok(!JSON.stringify(copy).includes('instagram'));
+      assert.equal(copy[0].snap.tokShape,'shirt');
+      assert.equal(copy[0].snap.pitchTheme,'grass');
     }
     await c.click('#cvClose');
     await c.fill('#commSearch','');

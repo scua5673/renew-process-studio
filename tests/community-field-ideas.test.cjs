@@ -85,14 +85,14 @@ test('Process ideas are self-contained and searchable across phases and player c
     assert.deepEqual(model.panels.coaching.map(x=>x.text),[r.question,r.success]);
     assert.ok(model.panels.progressions.length);
     assert.doesNotMatch(JSON.stringify(post.item),/https?:|instagram|@/i);
-    assert.match(post.thumb,/^<svg /);
-    assert.doesNotMatch(post.thumb,/NaN|undefined|<image/);
+    assert.equal(Practices.thumbnail(r),'training-thumbs/'+r.id+'.webp');
     assert.equal(+r.timing.match(/^\d+/)[0]*+r.timing.match(/(\d+)회/)[1],r.minutes);
   }
 });
 test('the first two arrows remain readable on all diagrams and shirt numbers match',()=>{
   for(const r of practices){
-    const {snap}=Practices.post(r,TX).item;
+    const snap=Practices.board(r.board);
+    assert.ok(snap.drawings.some(x=>x.dash),r.id);
     assert.equal(snap.players.length,r.players);
     assert.equal(new Set(snap.players.map(p=>p.num)).size,r.players);
     assert.ok(snap.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
@@ -104,11 +104,18 @@ test('the first two arrows remain readable on all diagrams and shirt numbers mat
       }
     }
   }
-  for(const c of require('../studio/community-clubs').catalog){
-    const file='../studio/club-training/'+c.code;
-    const actual=require('node:fs').readFileSync(require.resolve(file+'.svg'),'utf8').trim();
-    assert.equal(actual,Practices.clubPicture(require(file+'.json')));
-    assert.doesNotMatch(actual,/NaN|undefined|<image/);
+});
+
+test('all thumbnail files were rendered as 720 by 450 Studio boards',()=>{
+  const ids=practices.map(r=>r.id).concat(require('../studio/community-clubs').catalog.map(c=>c.code));
+  for(const id of ids){
+    const data=require('node:fs').readFileSync(require.resolve('../studio/training-thumbs/'+id+'.webp'));
+    const codec=data.toString('ascii',8,16);
+    assert.match(codec,/^WEBPVP8[X ]$/,id);
+    const extended=codec.endsWith('X');
+    assert.equal(extended?data.readUIntLE(24,3)+1:data.readUInt16LE(26)&16383,720,id);
+    assert.equal(extended?data.readUIntLE(27,3)+1:data.readUInt16LE(28)&16383,450,id);
+    assert.ok(data.length>2000,id);
   }
 });
 

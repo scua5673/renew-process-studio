@@ -135,7 +135,7 @@
           className:'pt-club-card pt-training',title:p.club+' '+p.title,
           context:o.field.join([p.code,p.theme,p.kind,...topics]),summary:p.question,alt:p.question,
           author:o.field.join([p.coach,p.season,p.label]),meta,age:p.age,minutes:p.minutes,info:p.players?'':p.slot,
-          image:()=>o.picture ? o.picture(p) : 'club-training/'+p.code+'.svg',
+          image:()=>o.picture ? o.picture(p) : 'training-thumbs/'+p.code+'.webp',
           action:p.action || '애니메이션 보기',
           badge:host=>TX.badge(host,meta),open:(el,k,btn)=>open(p,btn,note)
         });
