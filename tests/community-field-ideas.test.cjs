@@ -1,0 +1,113 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const Training=require('../studio/community-training');
+const Sections=require('../studio/community-sections');
+const TX=require('../studio/community-tax');
+const Detail=require('../studio/community-detail');
+const index=require('../studio/packs/index.json');
+const owner=Training.catalog.owner;
+
+test('member posts stay separate from the Process catalog and the Process ideas feed',()=>{
+  assert.equal(Sections.group('ideas'),'field');
+  assert.equal(Sections.initial('', 'ideas'),'ideas');
+  assert.equal(Sections.initial('?letter=3','ideas'),'proc');
+  const idea={id:'PI-12',owner,owner_name:'new name'};
+  assert.equal(Training.idea(idea),true);
+  assert.equal(Training.known(idea),false);
+  assert.equal(Training.idea({...idea,owner:'another-member',owner_name:'프로세스'}),false);
+  assert.equal(Training.idea({...idea,id:'C123'}),false);
+  assert.equal(Training.idea({...idea,deleted:true}),false);
+  assert.equal(Training.idea({...idea,id:Training.catalog.posts[0].id}),false);
+  assert.deepEqual(Training.read([idea]),[]);
+  const params=new URLSearchParams(Training.exclude());
+  assert.equal(params.get('or'),'(owner.neq.'+owner+',id.not.like.PI-*)');
+});
+
+test('the detail sheet labels the collection and shows the authored exercise fields',()=>{
+  const item={name:'훈련',method:'진행',coaching:'지도',prog:'발전',space:'12m',minutes:12};
+  for(const [key,label] of Object.entries({memberIdea:'회원 아이디어',processIdea:'프로세스 아이디어',curriculum:'프로세스 훈련'})){
+    const m=Detail.model({item},{[key]:true});
+    assert.equal(m.source,label);
+    assert.deepEqual(m.facts.map(x=>x.value),['12분','12m']);
+    assert.deepEqual(Object.values(m.panels).map(rows=>rows[0].text),['진행','지도','발전']);
+  }
+  for(const c of require('../studio/community-clubs').catalog){
+    assert.equal(c.minutes,require('../studio/club-training/'+c.code+'.json').minutes);
+  }
+});
+
+test('every letter and FIFA exercise displays its written space, player setup and duration',()=>{
+  for (const folder of ['packs','fifa-packs']){
+    const rows=require('../studio/'+folder+'/index.json').sessions;
+    for(const s of rows){
+      const file=folder==='packs'?String(s.n).padStart(2,'0'):s.id;
+      const item=require('../studio/'+folder+'/'+file+'.json').drills[0];
+      for(const t of item.trainings){
+        const model=Detail.model({item:{trainings:[t]}});
+        const facts=Object.fromEntries(model.facts.map(f=>[f.label,f.value]));
+        const written=t.setup||t.method;
+        assert.ok(facts['훈련 인원']&&written.includes(facts['훈련 인원']),t.name);
+        assert.ok(facts['훈련 공간']&&written.includes(facts['훈련 공간']),t.name);
+        assert.equal(facts['훈련 시간'],t.minutes+'분');
+      }
+    }
+  }
+});
+
+const Practices=require('../studio/community-practices');
+const practices=require('../studio/idea-practices.json');
+const Field=require('../studio/community-field');
+test('Process ideas are self-contained and searchable across phases and player counts',()=>{
+  assert.equal(practices.length,65);
+  const first=practices[0];
+  const mixed=practices.concat(first,{...first,id:'repost',method:'  '+first.method});
+  assert.deepEqual(Practices.unique(mixed),practices);
+  assert.equal(new Set(practices.map(p=>p.title)).size,65);
+  const existing=new Set(index.sessions.flatMap(s=>s.trainings.map(t=>t.name)));
+  for(const s of require('../studio/fifa-packs/index.json').sessions){
+    for(const t of require('../studio/fifa-packs/'+s.id+'.json').drills[0].trainings)existing.add(t.name);
+  }
+  for(const c of require('../studio/community-clubs').catalog)existing.add(c.title);
+  assert.ok(practices.every(r=>!existing.has(r.title)));
+  const match=q=>Practices.matches(practices,q,TX,Field);
+  assert.deepEqual(match('5v2 8v5').map(x=>x.r.id),['practice-002']);
+  assert.ok(match('빌드업').length>=2);
+  assert.ok(match('13명').every(x=>x.meta.min===13));
+  for(const {r,meta} of match('')){
+    assert.equal(meta.min,r.players);
+    assert.ok(meta.ages.length&&meta.topics.length);
+    const post=Practices.post(r,TX), model=Detail.model(post,post);
+    assert.equal(model.source,'프로세스 아이디어');
+    assert.equal(model.author,'프로세스');
+    assert.equal(model.facts.length,4);
+    assert.match(r.question,/\?$/);
+    assert.ok([r.setup,r.task,r.method,r.question,r.success,r.prog,r.timing].every(Boolean));
+    assert.deepEqual(model.panels.coaching.map(x=>x.text),[r.question,r.success]);
+    assert.ok(model.panels.progressions.length);
+    assert.doesNotMatch(JSON.stringify(post.item),/https?:|instagram|@/i);
+    assert.match(post.thumb,/^<svg /);
+    assert.doesNotMatch(post.thumb,/NaN|undefined|<image/);
+    assert.equal(+r.timing.match(/^\d+/)[0]*+r.timing.match(/(\d+)회/)[1],r.minutes);
+  }
+});
+test('the first two arrows remain readable on all diagrams and shirt numbers match',()=>{
+  for(const r of practices){
+    const {snap}=Practices.post(r,TX).item;
+    assert.equal(snap.players.length,r.players);
+    assert.equal(new Set(snap.players.map(p=>p.num)).size,r.players);
+    assert.ok(snap.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+    for(const l of snap.drawings.filter(x=>x.dash).slice(0,2)){
+      const [a,b]=l.pts, u=b.x-a.x,v=b.y-a.y;
+      for(const z of snap.players){
+        const t=((z.x-a.x)*u+(z.y-a.y)*v)/(u*u+v*v);
+        if(t>0.05&&t<0.95)assert.ok(Math.hypot(z.x-a.x-t*u,z.y-a.y-t*v)>=25,r.id);
+      }
+    }
+  }
+  for(const c of require('../studio/community-clubs').catalog){
+    const file='../studio/club-training/'+c.code;
+    const actual=require('node:fs').readFileSync(require.resolve(file+'.svg'),'utf8').trim();
+    assert.equal(actual,Practices.clubPicture(require(file+'.json')));
+    assert.doesNotMatch(actual,/NaN|undefined|<image/);
+  }
+});

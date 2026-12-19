@@ -8,9 +8,9 @@
   'use strict';
 
   const catalog = [
-    {"code":"PS001","club":"바르셀로나","coach":"한지 플릭","season":"25/26","title":"5대2 론도","kind":"론도","players":7,"age":"성인","cat":"bp,std_ao_2","question":"6번이 2번을 압박할 때, 3번은 가까이 올까요, 폭을 유지할까요?","reel":"DhHj6UBSF29"},
-    {"code":"PS008","club":"바이에른 뮌헨","coach":"뱅상 콤파니","season":"25/26","title":"5대2에서 5대8 전환","kind":"전환 론도","players":13,"age":"성인","cat":"tr_att,std_at_2","question":"6번이 공을 따내는 순간, 바깥의 12번은 어느 쪽으로 움직여야 할까요?","reel":"DhHkD1eyg8E"},
-    {"code":"PS021","club":"리버풀","coach":"아르네 슬롯","season":"25/26","title":"3대3 미니게임 + 골키퍼 2명","kind":"미니게임","players":8,"age":"성인","cat":"tr_att,std_at_1","question":"1번이 3번에게 공을 보낼 때 2번은 어디에 남아야 다음 슈팅을 준비할 수 있을까요?","reel":"DhHkJglSCLO"}
+    {"code":"PS001","minutes":6,"club":"바르셀로나","coach":"한지 플릭","season":"25/26","title":"5대2 론도","kind":"론도","players":7,"age":"성인","cat":"bp,std_ao_2","question":"6번이 2번을 압박할 때, 3번은 가까이 올까요, 폭을 유지할까요?","reel":"DhHj6UBSF29"},
+    {"code":"PS008","minutes":8,"club":"바이에른 뮌헨","coach":"뱅상 콤파니","season":"25/26","title":"5대2에서 5대8 전환","kind":"전환 론도","players":13,"age":"성인","cat":"tr_att,std_at_2","question":"6번이 공을 따내는 순간, 바깥의 12번은 어느 쪽으로 움직여야 할까요?","reel":"DhHkD1eyg8E"},
+    {"code":"PS021","minutes":8,"club":"리버풀","coach":"아르네 슬롯","season":"25/26","title":"3대3 미니게임 + 골키퍼 2명","kind":"미니게임","players":8,"age":"성인","cat":"tr_att,std_at_1","question":"1번이 3번에게 공을 보낼 때 2번은 어디에 남아야 다음 슈팅을 준비할 수 있을까요?","reel":"DhHkJglSCLO"}
   ];
 
   function tax(entry, tx) {
@@ -105,41 +105,26 @@
       const filtered=matches(rows,{club,kind,q},TX);
       o.drawTax(filtered.map(p=>tax(p,TX)));
       const shown=filtered.filter(p=>TX.ok(tax(p,TX)));
-      count.textContent='프로팀 훈련 '+shown.length+'개';
+      count.textContent='훈련 '+shown.length+'개';
       if (!shown.length) shelf.appendChild(node('p','pt-empty','조건에 맞는 훈련이 없어요. 검색어나 인원, 경기 국면을 바꿔 보세요.'));
       for (const p of shown) {
-        const card=node('article','pt-club-card');
-        const btn=node('button','pt-training'), picture=node('div','pt-picture'), img=node('img');
-        img.src=o.picture ? o.picture(p) : 'club-training/'+p.code+'.jpg';
-        img.alt=''; img.loading='lazy';
-        picture.appendChild(img); btn.appendChild(picture);
-        const text=node('div','pt-training-copy'), meta=tax(p,TX);
-        text.appendChild(node('span','pt-context',[p.code,p.coach,p.season,p.label].filter(Boolean).join(' · ')));
-        text.appendChild(node('strong','',p.club+' '+p.title));
-        text.appendChild(node('span','pt-summary',p.question));
+        const meta=tax(p,TX);
         const topics=(meta.subs||[]).map(k=>TX.SUBMAP[k].name);
         if (!topics.length) topics.push(...TX.TOPICS.filter(t=>meta.topics.includes(t[0])).map(t=>t[1]));
-        text.appendChild(node('span','pt-types',[p.kind,...topics].join(' · ')));
-        TX.badge(text,meta);
-        btn.appendChild(text);
-        const foot=node('span','pt-training-foot');
-        foot.appendChild(node('span','',p.players ? [p.age,p.players+'명'].filter(Boolean).join(' · ') : p.slot));
-        const action=p.action || '훈련 설계 보기';
-        foot.appendChild(node('span','pt-action',action+' →'));
-        btn.appendChild(foot);
-        btn.type='button';
-        btn.setAttribute('aria-label',p.code+' '+p.club+' '+p.title+' '+action);
         const note=node('span','pt-club-note');
         note.setAttribute('role','status');
-        btn.onclick=()=>open(p,btn,note);
-        card.appendChild(btn);
+        const card=o.field.card(doc,{
+          className:'pt-club-card pt-training',title:p.club+' '+p.title,
+          context:o.field.join([p.code,p.kind,...topics]),summary:p.question,alt:p.question,
+          author:o.field.join([p.coach,p.season,p.label]),meta,age:p.age,minutes:p.minutes,info:p.players?'':p.slot,
+          image:()=>o.picture ? o.picture(p) : 'club-training/'+p.code+'.svg',
+          action:p.action,link:p.reel && /^[\w-]+$/.test(p.reel) ? {
+            url:'https://www.instagram.com/process_football/reel/'+p.reel+'/',
+            className:'pt-club-link',text:'릴스 보기 ↗'
+          } : null,
+          badge:host=>TX.badge(host,meta),open:(el,k,btn)=>open(p,btn,note)
+        });
         card.appendChild(note);
-        if (p.reel && /^[\w-]+$/.test(p.reel)) {
-          const link=node('a','pt-club-link','인스타그램 릴스 보기 ↗');
-          link.href='https://www.instagram.com/process_football/reel/'+p.reel+'/';
-          link.target='_blank';link.rel='noopener noreferrer';
-          card.appendChild(link);
-        }
         shelf.appendChild(card);
       }
     }

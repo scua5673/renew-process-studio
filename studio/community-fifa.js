@@ -277,46 +277,22 @@
   function match(e,group,q){
     if(group==='anim'){ if(!animOf(e))return false; }
     else if(group&&group!=='all'&&e.g!==group)return false;
-    if(q){ var hay=[e.ko,e.en,e.by,e.label,e.sec].join(' ').toLowerCase(); if(hay.indexOf(String(q).toLowerCase())<0)return false; }
+    if(q){ var an=animOf(e),hay=[e.ko,e.en,e.by,e.label,e.sec].concat(an?an.trainings.map(function(t){return t.name;}):[]).join(' ').toLowerCase(); if(hay.indexOf(String(q).toLowerCase())<0)return false; }
     return true;
   }
   function counts(l){ var c={}; (l||list()).forEach(function(e){ c[e.g]=(c[e.g]||0)+1; }); return c; }
   function el(doc,tag,cls,text){ var x=doc.createElement(tag); if(cls)x.className=cls; if(text!=null)x.textContent=text; return x; }
-  function animCard(doc,e,an,onOpen,o2){
-    var c=el(doc,'div','fi-card fi-anim'); c.setAttribute('role','button'); c.tabIndex=0;
-    c.setAttribute('aria-label',e.ko+' — 애니메이션 · 훈련 '+an.trainings.length+'개 열기');
-    /* 3.074 — 미리보기 그림 한 장(프로세스 카드와 같은 자리 · 같은 3:2) + 1·2·3 으로 훈련 그림 바꾸기. 고른 훈련부터 뷰어를 연다 */
-    var k=0,nt=Math.min(3,an.trainings.length),hero=el(doc,'div','pr-hero fi-hero-img'),img=el(doc,'img');
-    img.alt=''; img.loading='lazy'; img.decoding='async'; img.referrerPolicy='no-referrer'; img.src=thumbUrl(an,1);
-    hero.appendChild(img); c.appendChild(hero);
-    var bar=el(doc,'div','pr-bar fi-bar'),pick=el(doc,'div','pr-pick'),sc=el(doc,'span','pr-sc');
-    var show=function(i){ k=i; img.src=thumbUrl(an,i+1);
-      [].forEach.call(pick.children,function(b,j){ b.setAttribute('aria-pressed',j===i?'true':'false'); });
-      [].forEach.call(ol.children,function(li,j){ li.className=j===i?'on':''; });
-      sc.textContent='훈련 '+(i+1)+' · 장면 '+(an.trainings[i].scenes||0); };
-    for(var j=0;j<nt&&nt>1;j++)(function(j){ var b=el(doc,'button',null,String(j+1)); b.type='button'; b.setAttribute('aria-pressed',j?'false':'true');
-      b.setAttribute('aria-label','훈련 '+(j+1)+' 그림 · '+an.trainings[j].name); b.onclick=function(ev){ ev.stopPropagation(); show(j); }; pick.appendChild(b); })(j);
-    if(nt>1)bar.appendChild(pick); bar.appendChild(sc); c.appendChild(bar);
-    var bd=el(doc,'div','fi-bd'); c.appendChild(bd);
-    var top=el(doc,'div','fi-top');
-    top.appendChild(el(doc,'span','fi-badge fi-badge-anim','▶ 애니메이션'));
-    top.appendChild(el(doc,'span','fi-badge',e.sec===e.label?e.label:(e.sec+' · '+e.label)));
-    bd.appendChild(top);
-    bd.appendChild(el(doc,'div','fi-tt',e.ko));
-    var ol=el(doc,'ol','fi-trs');
-    an.trainings.forEach(function(t,i){ var li=el(doc,'li'); if(!i)li.className='on'; li.onclick=function(ev){ if(i<nt){ ev.stopPropagation(); show(i); if(onOpen)onOpen(e,c,i); } }; li.appendChild(el(doc,'span','fi-i',String(i+1))); li.appendChild(el(doc,'span','fi-nm',t.name)); li.appendChild(el(doc,'span','fi-mn',t.minutes?(t.minutes+'분'):'')); ol.appendChild(li); });
-    bd.appendChild(ol);
-    if(o2&&o2.badge)o2.badge(bd,e);
-    sc.textContent='훈련 1 · 장면 '+(an.trainings[0].scenes||0);
-    var ft=el(doc,'div','fi-foot');
-    ft.appendChild(el(doc,'span','fi-by','FIFA Training Centre 참고'+(e.by?' · '+e.by:'')));
-    var play=el(doc,'button','fi-play','훈련 보기 →');play.type='button';play.setAttribute('aria-label',e.ko+' — 훈련 보기');play.onclick=function(ev){ev.stopPropagation();if(onOpen)onOpen(e,c,k);};ft.appendChild(play);
-    var src=el(doc,'a','fi-go','원문 ↗'); src.href=e.url; src.target='_blank'; src.rel='noopener noreferrer'; src.setAttribute('aria-label','FIFA 원문 — 새 탭에서 열기');
-    src.onclick=function(ev){ ev.stopPropagation(); };
-    ft.appendChild(src); bd.appendChild(ft);
-    c.onclick=function(){ if(onOpen)onOpen(e,c,k); };
-    c.onkeydown=function(ev){ if(ev.target!==c)return; if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); if(onOpen)onOpen(e,c,k); } };
-    return c;
+  function animCard(doc,e,an,onOpen,o){
+    var query=o.q||'',field=o.field;
+    return field.card(doc,{
+      className:'fi-card fi-anim',title:e.ko,context:field.join([e.sec,e.sec!==e.label&&e.label]),
+      trainings:an.trainings,meta:o.meta(e),image:function(i){return thumbUrl(an,i+1);},
+      selected:query?Math.max(0,an.trainings.findIndex(function(t){return field.match(query,[t.name]);})):0,
+      author:e.by||'FIFA Training Centre',actionClass:'fi-play',
+      link:{url:e.url,className:'fi-go',text:'원문 ↗'},
+      badge:function(host){if(o.badge)o.badge(host,e);},
+      open:function(el,k){if(onOpen)onOpen(e,el,k);}
+    });
   }
   function card(doc,e,onOpen,o2){
     var an=animOf(e); if(an)return animCard(doc,e,an,onOpen,o2);

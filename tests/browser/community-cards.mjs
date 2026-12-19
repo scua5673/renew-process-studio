@@ -75,22 +75,93 @@ try{
     assert.equal(await c.locator('.cc-coach .foot .who').textContent(),'@테스트 코치');
     await shot('coach');await cardShot('.cc-coach','coach');await cue.click();await c.waitForSelector('#cvMask.on');
     await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
-    await c.click('#prTabTraining');await c.waitForSelector('.pt-purpose');
-    await c.locator('.pt-purpose').first().click();await c.waitForSelector('.pt-training');
+    assert.deepEqual(await c.locator('#commFieldSource button').allTextContents(),
+      ['회원 아이디어','프로세스 아이디어','프로세스 훈련','FIFA 훈련']);
+    await c.click('#prTabIdeas');
+    await c.waitForSelector('.idea-practice');
+    assert.equal(await c.locator('#upBtn').isVisible(),false);
+    assert.equal(await c.locator('#commFieldKinds').isVisible(),false);
+    assert.equal(await c.locator('#commCount').textContent(),'훈련 65개');
+    assert.doesNotMatch(await c.locator('#commSearch').getAttribute('placeholder'),/레터/);
+    assert.doesNotMatch(await c.locator('#grid').textContent(),/레터/);
+    assert.equal(await c.locator('#grid .field-card:not(.idea-practice)').count(),0);
+    await c.fill('#commSearch','선을 넘는 세 번째 사람');
+    assert.equal(await c.locator('#grid .field-card').count(),0);
+    await c.fill('#commSearch','');
+    if(mode.size==='desktop'){
+      for(const view of ['list','large','cards']){
+        await c.locator('#commViewSeg [data-v="'+view+'"]').click();
+        assert.equal(await c.locator('#grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),{list:1,large:2,cards:3}[view]);
+      }
+      await c.locator('#txBar .tx-tile').first().click();
+      const attacking=await c.locator('.idea-practice').count();
+      assert.ok(attacking>0&&attacking<65);
+      await c.locator('#txBar .tx-tile').first().click();
+    }
+    const practice=await fit('.idea-practice');
+    assert.equal(await c.locator('.idea-practice').count(),65);
+    assert.equal(await c.locator('.idea-practice a').count(),0);
+    await c.locator('.idea-practice img').first().evaluate(e=>e.decode());
+    await shot('practices');await cardShot('.idea-practice','practices');
+    await c.fill('#commSearch','5v2 8v5');
+    assert.equal(await c.locator('.idea-practice').count(),1);
+    await c.click('.idea-practice .field-open');await c.waitForSelector('#cvMask.on');
+    await c.frameLocator('#cvFrame').locator('body.comm-viewing').waitFor();
+    assert.equal(await c.locator('#cdReport,#cdBody a').count(),0);
+    assert.match(await c.locator('#cdBody .cd-author').textContent(),/프로세스 아이디어/);
+    assert.match(await c.locator('#cdBody .cd-facts').textContent(),/13명/);
+    assert.match(await c.locator('#cd-panel-description').textContent(),/선수 과제/);
+    assert.match(await c.locator('#cd-panel-coaching').textContent(),/미니 골대로 마무리하면 2점/);
+    assert.match(await c.locator('#cd-panel-progressions').textContent(),/첫 패스부터 압박/);
+    await page.screenshot({path:path.join(out,mode.width+'-practice-board.png')});
+    await c.click('#cd-tab-coaching');
+    await c.locator('#cdBody').evaluate(el=>el.scrollIntoView({block:'start'}));
+    await page.screenshot({path:path.join(out,mode.width+'-practice-detail.png')});
+    if(mode.size==='desktop'){
+      await c.click('#cdCopy');
+      await c.waitForFunction(()=>document.getElementById('cdCopy').textContent.includes('담겼어요'));
+      await c.click('#cvClose');await c.click('.idea-practice .field-open');
+      await c.click('#cdCopy');
+      await c.waitForFunction(()=>document.getElementById('cdCopy').textContent.includes('이미'));
+      const copy=await c.evaluate(async()=>JSON.parse((await window.storage.get('cs_drill_lib_v1')).value).filter(x=>x.srcComm?.id==='practice-002'));
+      assert.equal(copy.length,1);
+      assert.equal(copy[0].snap.players.length,13);
+      assert.ok(copy[0].thumb.includes('<svg')&&!JSON.stringify(copy).includes('instagram'));
+    }
+    await c.click('#cvClose');
+    await c.fill('#commSearch','');
+    await c.click('#prTabTraining');await c.waitForSelector('.pt-training');
+    await c.locator('select[aria-label="훈련 목적 선택"]').selectOption(T.catalog.posts[0].purpose);
+    await c.waitForSelector('.pt-training');
     const drill=await fit('.pt-training');
-    assert.ok((await c.locator('.pt-training-foot').first().textContent()).includes(T.catalog.posts[0].min+'–'+T.catalog.posts[0].max+'명')||T.catalog.posts[0].min===T.catalog.posts[0].max,'real catalog player range');
+    assert.ok((await c.locator('.pt-training .field-facts').first().textContent()).includes(T.catalog.posts[0].min+'–'+T.catalog.posts[0].max+'명')||T.catalog.posts[0].min===T.catalog.posts[0].max,'real catalog player range');
     await shot('training');await cardShot('.pt-training','training');await c.locator('.pt-training').first().click();await c.waitForSelector('#cvMask.on');
     await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
+    await c.locator('.pt-collection').nth(1).click();await c.waitForSelector('.pt-club-card');
+    assert.equal(await c.locator('.pt-club-card').count(),3);
+    const club=await fit('.pt-club-card');
+    await c.locator('.pt-club-card img').first().evaluate(e=>e.decode());
+    assert.deepEqual(await c.locator('.pt-collection').allTextContents(),['목적별','구단별']);
+    await cardShot('.pt-club-card','clubs');
+    await c.locator('.pt-club-card .field-open').first().click();
+    await c.waitForSelector('#cvMask.on');
+    assert.match(await c.locator('#cdBody .cd-author').textContent(),/프로세스 훈련/);
+    await c.click('#cvClose');
     await c.click('#prTabFifa');await c.waitForSelector('.fi-anim .fi-play');
     assert.equal(await c.locator('#prTabFifa').getAttribute('aria-pressed'),'true');
     assert.equal(await c.locator('#commFieldKinds').isVisible(),false,'member types belong to the member feed');
     assert.equal(await c.locator('#upBtn').isVisible(),false,'FIFA has no member upload action');
     assert.equal(await c.locator('#grid .cc-coach').count(),0,'FIFA contains only catalog exercises');
     const fifa=await fit('.fi-anim');await shot('fifa-play');await cardShot('.fi-anim','fifa-play');
+    for(const other of [practice,drill,club,fifa])assert.ok(Math.abs(other.cardWidth-coachCard.cardWidth)<=1,'uniform field card width');
     const play=c.locator('.fi-anim .fi-play').first(),source=c.locator('.fi-anim .fi-go').first();
     assert.ok((await play.boundingBox()).height>=44&&(await source.boundingBox()).height>=44,'FIFA actions are tappable');
     await play.click();await c.waitForSelector('#cvMask.on');await c.locator('#cvClose').click();
     await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
+    const fifaPick=c.locator('.fi-anim').first();
+    await fifaPick.locator('.field-number').nth(1).click();
+    assert.equal(await fifaPick.locator('.field-number').nth(1).getAttribute('aria-pressed'),'true');
+    assert.equal(await c.locator('#cvMask.on').count(),0);
     const [sourcePopup]=await Promise.all([context.waitForEvent('page'),source.click()]);await sourcePopup.waitForLoadState('domcontentloaded');
     assert.equal(sourcePopup.url(),await source.getAttribute('href'));await sourcePopup.close();
     assert.equal(await c.locator('#cvMask.on').count(),0,'FIFA original does not also open the native viewer');
@@ -107,7 +178,7 @@ try{
     assert.equal(await c.locator('#upBtn').isVisible(),true,'member uploads stay in member resources');
     assert.deepEqual(writes,[],'browsing these cards does not publish community writes');
     assert.deepEqual(logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text)),[]);
-    report.push({...mode,letter,coach:coachCard,drill,fifa,link});console.log('verified',mode.width,mode.dark?'dark':'light');await context.close();
+    report.push({...mode,letter,coach:coachCard,practice,drill,club,fifa,link});console.log('verified',mode.width,mode.dark?'dark':'light');await context.close();
   }
   fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({passed:true,modes:report.map(r=>r.width)}));
 }finally{fs.writeFileSync(path.join(out,'observations.json'),JSON.stringify(observations,null,2));for(const b of Object.values(browsers))await b.close();await fx.close();}

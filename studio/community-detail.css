@@ -10,7 +10,7 @@ html.ps-page-community body{--cl-accent:var(--c-community-accent);--cl-on-accent
 #cvMask .cv-head{height:auto;min-height:78px;flex:0 0 auto;padding:16px 24px;position:sticky;top:0;z-index:4;border:0;background:var(--c-surface);align-items:center}
 #cvMask .cd-heading{min-width:0}
 #cvMask .cd-kicker{display:block;font-size:var(--t-2);letter-spacing:.16em;color:var(--c-muted);margin-bottom:5px}
-#cvMask .cv-head b{display:block;font-size:var(--t-7);font-weight:600;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+#cvMask .cv-head b{display:block;font-size:var(--t-7);font-weight:600;line-height:1.5;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 #cvMask .cv-head .cv-x{flex:none;width:36px;height:36px;min-height:36px;border:1px solid var(--c-line);border-radius:var(--r-1);background:var(--c-surface-2);color:var(--c-ink);font-size:var(--t-7)}
 #cvMask #prCvTabs{flex:0 0 auto;background:var(--c-surface-2);padding:8px 16px}
 #cvMask #prCvTabs button[aria-pressed="true"]{background:var(--cl-accent);border-color:var(--cl-accent);color:var(--cl-on-accent)}
@@ -18,9 +18,9 @@ html.ps-page-community body{--cl-accent:var(--c-community-accent);--cl-on-accent
 #cvMask #cdBody{flex:none}
 #cvMask .cd-facts{display:flex;gap:20px 30px;flex-wrap:wrap;padding:16px 24px;background:var(--c-surface-2);border-bottom:1px solid var(--c-line)}
 #cvMask .cd-facts:empty{display:none}
-#cvMask .cd-facts>span{display:flex;align-items:baseline;gap:8px;font-size:var(--t-3)}
-#cvMask .cd-facts small{color:var(--c-muted);font-size:var(--t-3)}
-#cvMask .cd-facts b{font-weight:500;color:var(--c-ink)}
+#cvMask .cd-facts>span{display:flex;align-items:baseline;gap:8px;max-width:100%;min-width:0;font-size:var(--t-3)}
+#cvMask .cd-facts small{flex:none;color:var(--c-muted);font-size:var(--t-3)}
+#cvMask .cd-facts b{overflow-wrap:anywhere;word-break:keep-all;line-height:1.6;font-weight:500;color:var(--c-ink)}
 #cvMask .cd-content{padding:20px 24px 28px}
 #cvMask .cd-author{display:flex;align-items:center;gap:10px;margin-bottom:20px}
 #cvMask .cd-avatar{width:32px;height:32px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--cl-accent) 20%,var(--c-surface));color:var(--c-ink);border-radius:var(--r-pill);font-size:var(--t-3)}
