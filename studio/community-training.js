@@ -16,6 +16,14 @@
   function choose(rows,o){o=o||{};var q=String(o.q||'').trim().toLowerCase();return rows.filter(function(p){var m=INDEX[p.id];return m&&(!o.purpose||m.purpose===o.purpose)&&(!o.kind||m.kinds.indexOf(o.kind)>=0)&&(!q||[p.title,p.summary,PURPOSES[m.purpose].name,PURPOSES[m.purpose].description].join(' ').toLowerCase().indexOf(q)>=0)&&(!o.ok||o.ok(p));});}
   function total(rows){return rows.reduce(function(n,p){return n+INDEX[p.id].n;},0);}
   function create(o){
+    var clubs=o.clubs&&o.clubs.create(o),clubView=false;
+    var target=new URLSearchParams(o.doc.location.search).get('club');
+    clubView=!!clubs && /^(all|PS[0-9]{3,6})$/.test(target||'');
+    if(clubView && target!=='all'){
+      var search=o.doc.getElementById('commSearch');
+      search.value=target;
+      o.entrySearch(target);
+    }
     var doc=o.doc,grid=doc.getElementById('grid'),count=doc.getElementById('commCount'),purpose='',kind='',rows=[],ready=false,loading=false,err='',loadSeq=0;
     var controls=doc.createElement('section');controls.id='processTrainingFilters';controls.className='pt-controls';controls.setAttribute('aria-label','프로세스 트레이닝 분류');controls.hidden=true;
     var bar=doc.querySelector('.comm-list .bar');bar.parentNode.insertBefore(controls,bar.nextSibling);
@@ -37,7 +45,24 @@
       if(purpose||kind)fields.appendChild(button('목적·형태 초기화',function(){purpose='';kind='';changed();},'ps-btn-text'));controls.appendChild(fields);
     }
     function render(q){
-      controls.hidden=false;drawControls();grid.textContent='';grid.classList.add('pt-grid');var shelf=el('div','pt-shelf');grid.appendChild(shelf);
+      controls.hidden=false;controls.textContent='';grid.textContent='';grid.classList.add('pt-grid');var shelf=el('div','pt-shelf');grid.appendChild(shelf);
+      if(clubs){
+        doc.getElementById('commSearch').placeholder=clubView?'구단·감독·훈련 번호 검색':'훈련 이름·목적 검색';
+        var modes=el('div','pr-src pt-collections');
+        modes.setAttribute('role','group');modes.setAttribute('aria-label','프로세스 훈련 분류');
+        ['목적별 훈련','프로팀 훈련'].forEach(function(label,i){
+          var choice=button(label,function(){clubView=!!i;changed();},'pt-collection');
+          choice.setAttribute('aria-pressed',String(clubView===!!i));modes.appendChild(choice);
+        });
+        if(clubView){
+          controls.appendChild(modes);
+          clubs.render(q,controls,shelf,count);
+          return;
+        }
+        clubs.cancel();
+      }
+      drawControls();
+      if(clubs)controls.insertBefore(modes,controls.firstChild);
       var baseRows=choose(rows,{purpose:purpose,kind:kind});o.drawTax(baseRows.map(function(p){return tax(p,o.TX);}));
       if(!ready&&!loading&&!err)fetchRows();
       if(!ready){count.textContent='';var empty=el('div','pt-empty');empty.appendChild(el('p','',err||'프로세스 트레이닝을 불러오는 중…'));if(err)empty.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(empty);return;}
@@ -48,7 +73,7 @@
       if(catalogView){C.purposes.forEach(function(b,i){var group=matches.filter(function(p){return INDEX[p.id].purpose===b.id;});if(!group.length)return;var card=button('',function(){purpose=b.id;changed();},'pt-purpose');card.setAttribute('aria-label',b.name+' · '+total(group)+'개 훈련');card.appendChild(el('span','pt-purpose-number',String(i+1).padStart(2,'0')));card.appendChild(el('strong','',b.name));card.appendChild(el('span','pt-context',b.stage+' · '+b.description));card.appendChild(el('span','pt-purpose-foot',total(group)+'개 훈련 · '+group.length+'개 묶음 →'));shelf.appendChild(card);});return;}
       matches.forEach(function(p){var m=INDEX[p.id],card=button('',function(){o.open(p);},'pt-training');card.setAttribute('aria-label',p.title+' 열기');var picture=el('div','pt-picture');picture.innerHTML=o.thumb(p.thumb);card.appendChild(picture);var text=el('div','pt-training-copy');text.appendChild(el('span','pt-context',PURPOSES[m.purpose].name));text.appendChild(el('strong','',p.title));if(p.summary)text.appendChild(el('span','pt-summary',p.summary));text.appendChild(el('span','pt-types',m.kinds.map(function(k){return KINDS[k]||k;}).join(' · ')));card.appendChild(text);o.TX.badge(text,tax(p,o.TX));var foot=el('span','pt-training-foot');foot.appendChild(el('span','',m.n+'개 훈련 · '+m.min+(m.max!==m.min?'–'+m.max:'')+'명'));foot.appendChild(el('span','pt-action','훈련 보기 →'));card.appendChild(foot);shelf.appendChild(card);});
     }
-    return {render:render,hide:function(){controls.hidden=true;grid.classList.remove('pt-grid');},count:function(){return ready?total(rows):null;},find:function(id){return rows.find(function(p){return p.id===id;})||null;},fetch:fetchRows};
+    return {render:render,hide:function(){if(clubs)clubs.cancel();controls.hidden=true;grid.classList.remove('pt-grid');},count:function(){return ready?total(rows):null;},find:function(id){return rows.find(function(p){return p.id===id;})||null;},fetch:fetchRows};
   }
   return {known:known,trusted:trusted,read:read,path:path,exclude:exclude,choose:choose,tax:tax,total:total,create:create,catalog:C};
 });

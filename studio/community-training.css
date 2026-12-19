@@ -34,3 +34,12 @@ body.pr-training #wrap#wrap#wrap #commSearch{width:100%}
 .pr-src button[aria-pressed="true"]{color:var(--c-surface);background:var(--c-ink);border-color:var(--c-ink);font-weight:600}
 .pr-src button span{font-size:var(--t-3);opacity:.7;font-variant-numeric:tabular-nums}
 .pr-src button:focus-visible{outline:2px solid var(--c-act);outline-offset:2px}
+.pt-collections{flex-wrap:wrap}
+.pt-club-fields label{min-width:0}
+.pt-club-card{display:flex;flex-direction:column;min-width:0}
+.pt-club-card .pt-training{width:100%;flex:1}
+.pt-club-card .pt-picture{background:var(--c-surface-2)}
+.pt-club-link,.pt-club-note:not(:empty){display:block;padding:12px 4px;line-height:1.6;color:var(--c-act);font-size:var(--t-4);font-weight:600}
+.pt-club-link{text-underline-offset:4px}
+.pt-club-note:empty{display:none}
+.pt-club-card .pt-training-foot{align-self:stretch}
