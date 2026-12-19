@@ -18,6 +18,52 @@ window.PSMatchLiveUI = (function (L) {
     return fastMode == null ? phone : fastMode;
   }
 
+  const landscape = matchMedia('(min-width:880px) and (min-height:540px) and (min-aspect-ratio:6/5)');
+  const paths = {
+    options:'M4 7h4m4 0h8M8 5h4v4H8zM4 17h9m4 0h3m-7-2h4v4h-4z',
+    changes:'M3 8h17l-5-5M21 16H4l5 5',
+    history:'M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2',
+    corner:'M5 21V3l14 4-14 5M2 21h12M5 16a5 5 0 0 1 5 5'
+  };
+  function trayButton(id,label,count=0) {
+    return `<button type="button" class="lm-wide-only" data-tray="${id}" aria-expanded="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[id]}"/></svg>
+      ${label}${count ? '<b>'+count+'</b>':''}</button>`;
+  }
+  const closeTray='<button type="button" data-lm="closeTray" class="lm-wide-only">닫기</button>';
+  function setTray(id) {
+    const host=$('matchLivePanel');
+    const target=id && host.querySelector('[data-tray="'+id+'"]');
+    if (target && host.classList.contains('lm-wide')) host.dataset.open=id;
+    else delete host.dataset.open;
+    host.querySelectorAll('[data-tray]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.tray===host.dataset.open)));
+  }
+  // 알림 등으로 다른 팀 화면을 열면 앱 메뉴도 다시 노출한다.
+  function syncShell() {
+    const expanded=$('matchView').classList.contains('on') && $('matchLivePanel').classList.contains('lm-zoom');
+    window.frameElement?.classList.toggle('lm-expanded',expanded);
+  }
+  document.addEventListener('DOMContentLoaded',()=>{
+    new MutationObserver(syncShell).observe($('matchView'),{attributes:true,attributeFilter:['class']});
+  });
+  // 확대 중에도 프레임과 입력값은 유지한다. 회전하면 설정과 명단을 원래 위치로 돌린다.
+  function layout() {
+    const host=$('matchLivePanel'), zoomed=host.classList.contains('lm-zoom');
+    const wide=zoomed && landscape.matches;
+    host.classList.toggle('lm-wide',wide);
+    syncShell();
+    const options=host.querySelector('.lm-options'), settings=host.querySelector('.lm-settings');
+    const bottom=host.querySelector('.lm-bottom');
+    if (settings && wide!==options.contains(settings)) (wide ? options : host.querySelector('.lm-top')).append(settings);
+    if (bottom && wide!==options.contains(bottom)) (wide ? options : $('liveAfter')).append(bottom);
+    if (wide) host.scrollTop=0;
+    setTray(host.dataset.open);
+    studio.resize();
+  }
+  landscape.addEventListener('change',()=>{ if(current) layout(); });
+  window.addEventListener('pagehide',()=>window.frameElement?.classList.remove('lm-expanded'));
+  window.addEventListener('pageshow',()=>{ if(current) layout(); });
+
   function badge(m, b, el) {
     const l = m.live, st = l ? l.status : 'ready';
     el.textContent = st === 'ready' ? states.ready : states[st] + ' · ' + (m.scoreUs || 0) + '–' + (m.scoreThem || 0);
@@ -178,7 +224,7 @@ window.PSMatchLiveUI = (function (L) {
     const kick = L.delivery(l), k = l.corner || {};
     const pick = (v,text)=>`<button type="button" data-swing="${v}" aria-pressed="${(kick ? k.swing : 'off')===v}">${text}</button>`;
     return `<div class="lm-corner">
-      <strong>코너킥</strong>
+      <strong>코너킥</strong>${closeTray}
       <div class="lm-swing">${pick('in','인스윙')}${pick('out','아웃스윙')}${pick('off','끄기')}</div>
       ${kick ? `<small>${kick.rightFoot ? '오른발' : '왼발'} · ${kick.inward ? '골문 쪽으로' : '골문 바깥으로'}</small>
         <label>낙하 지점<select id="liveAim">${k.target ? option('custom','직접 배치','custom') : ''}${Object.entries(L.targets).map(([v,t])=>option(v,t,k.aim)).join('')}</select></label>
@@ -221,12 +267,23 @@ window.PSMatchLiveUI = (function (L) {
     const kick = L.delivery(l);
     const before = `<div class="lm-tools">
       <div class="lm-head"><h3>전술 보드</h3>
-        ${button('mode',quick() ? '프로세스 보드' : '빠른 배치')}
-        <label class="lm-scale">토큰 크기<input type="range" id="liveSize" min="1" max="5" step="1" value="${+l.tokenSize || 3}"><output for="liveSize">${Math.round(L.scale(l)*100)}%</output></label>
+        <div class="lm-options">
+          <div class="lm-wide-only lm-title"><h3>경기 설정</h3>${closeTray}</div>
+          ${button('mode',quick() ? '프로세스 보드' : '빠른 배치')}
+          <label class="lm-scale">토큰 크기<input type="range" id="liveSize" min="1" max="5" step="1" value="${+l.tokenSize || 3}"><output for="liveSize">${Math.round(L.scale(l)*100)}%</output></label>
+          <div class="lm-forms"><label>우리 팀${forms('liveHomeForm',pos.ours,l.home ? '' : pos.us)}</label>
+          <label>상대 대형${forms('liveForm',pos.keys,pos.form)}</label></div>
+          <div class="lm-wide-only lm-native">${button('native','보드 메뉴')}</div>
+        </div>
+        ${L.setPiece(l.phase) ? trayButton('corner',kick ? kick.inward ? '인스윙' : '아웃스윙' : '코너킥') : ''}
+        ${l.status==='finished' ? '' : trayButton('changes','교체',l.cards.length)}
+        ${trayButton('history','기록')}
         ${mmCanLib() ? button('vault',savingBoard ? '저장 중…' : '보관함에 담기','primary',savingBoard) : ''}
+        ${trayButton('options','설정')}
         ${button('zoom',zoom ? '축소' : '크게 보기')}
-        <div class="lm-forms"><label>우리 팀${forms('liveHomeForm',pos.ours,l.home ? '' : pos.us)}</label>
-        <label>상대 대형${forms('liveForm',pos.keys,pos.form)}</label></div>
+        <button type="button" data-lm="draw" class="lm-wide-only" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>그리기
+        </button>
       </div>
       ${phaseTabs(l)}${cornerBar(l)}</div>
       <div class="lm-fast">
@@ -251,7 +308,7 @@ window.PSMatchLiveUI = (function (L) {
       <div><span class="lm-out">↓ ${esc(name(byId.get(s.out)))}</span><span class="lm-in">↑ ${esc(name(byId.get(s.in)))}</span></div>
       ${button('cancel-'+i,'취소')}${button('go-'+i,'교체 실행','primary',l.status === 'ready' || !L.valid({...l,starters:c.pos.starters},s,people.map(p=>p.id)))}
     </div>`).join('');
-    const title = `<div class="lm-head"><h3>교체 카드</h3><small>대기 ${l.cards.length} · 완료 ${l.changes.length}</small></div>`;
+    const title = `<div class="lm-head"><h3>교체 카드</h3><small>대기 ${l.cards.length} · 완료 ${l.changes.length}</small>${closeTray}</div>`;
     const fields = !people.length ? '<p>선수단에 선수를 등록하면 교체 카드를 준비할 수 있어요.</p>' :
       `<div class="lm-pair"><label class="lm-out">↓ 나가는 선수<select id="liveOut">${option('','선택')}${list(out.map(id=>byId.get(id)))}</select></label>
       <label class="lm-in">↑ 들어가는 선수<select id="liveIn">${option('','선택')}${choices}</select></label></div>
@@ -291,7 +348,11 @@ window.PSMatchLiveUI = (function (L) {
     const previous = current;
     current = null;
     const same = previous && m && previous.m.id === m.id && previous.owner === scoutStore.owner();
-    if (!same || !visible || player) host.classList.remove('lm-zoom');
+    if (!same || !visible || player) {
+      host.classList.remove('lm-zoom','lm-wide','lm-draw','lm-menu');
+      delete host.dataset.open;
+      window.frameElement?.classList.remove('lm-expanded');
+    }
     host.classList.toggle('on', !!m && visible && !player);
     document.querySelector('[data-match-step="review"] > span').textContent = player ? '03' : '04';
     recap(m);
@@ -300,8 +361,12 @@ window.PSMatchLiveUI = (function (L) {
     const people = tmOurs().filter(p => p.id && String(p.name || '').trim());
     const byId = new Map(people.map(p=>[p.id,p]));
     const done = l.status === 'finished';
+    // 가로 태블릿에서는 킥오프와 진행 중인 경기 재진입 때만 자동 확대한다.
+    if (landscape.matches && matchMedia('(pointer:coarse)').matches && L.active(l) &&
+        (!same || !host.classList.contains('lm-playing'))) host.classList.add('lm-zoom');
     host.classList.toggle('lm-playing', !done && l.status !== 'ready');
     const open = same && $('liveLineup') && $('liveLineup').open;
+    const optionsScroll = same && host.querySelector('.lm-options')?.scrollTop;
     const draft = same && ['liveOut','liveIn'].map(id => $(id) && $(id).value);
     const c = current = {m,l,fmt,pos,people,byId,readonly,owner:scoutStore.owner(),on:L.lineup(l,pos.starters)};
     // 시계·득실 갱신 때도 편집 프레임을 다시 만들지 않는다.
@@ -315,10 +380,13 @@ window.PSMatchLiveUI = (function (L) {
     $('liveBefore').innerHTML=parts.before;
     $('liveAfter').innerHTML=parts.after;
     host.querySelector('.lm-side').innerHTML=`${done ? '' : subs(c)}
-      <section class="lm-box"><div class="lm-head"><h3>경기 기록</h3><small>${L.label(l)} · ${+l.minutes}분</small></div>
+      <section class="lm-box lm-history"><div class="lm-head"><h3>경기 기록</h3><small>${L.label(l)} · ${+l.minutes}분</small>${closeTray}</div>
       ${timeline(m,l,!readonly && !done)}</section>`;
     if (fmt !== 'futsal') $('liveField').prepend(document.querySelector('#obPitch svg.mlb-lines').cloneNode(true));
+    layout();
+    if (optionsScroll) host.querySelector('.lm-options').scrollTop=optionsScroll;
     studio.show({c,quick:quick(),scene:capture(c),capture:()=>capture(c),
+      dismiss:()=>{ if(host.dataset.open) setTray(); },
       canWrite:()=>editable(c) && !done,
       persist:()=>{
         m.live=l;
@@ -334,7 +402,7 @@ window.PSMatchLiveUI = (function (L) {
       refresh:()=>render(m,true,false,readonly),
       pick:i=>{
         const out=$('liveOut');
-        if (i>=0 && c.on[i] && out && !l.cards.some(card=>card.out===c.on[i])) {out.value=c.on[i];updatePair();}
+        if (i>=0 && c.on[i] && out && !l.cards.some(card=>card.out===c.on[i])) {out.value=c.on[i];updatePair();setTray('changes');}
         else if (i>=0 && i<c.on.length && !c.on[i]) showLineup(i);
       }});
     if (draft) ['liveOut','liveIn'].forEach((id,i)=>{
@@ -344,14 +412,17 @@ window.PSMatchLiveUI = (function (L) {
     if (readonly || done) {
       const scope = readonly ? host : host.querySelector('.lm-board');
       scope.querySelectorAll('button,select,input').forEach(el=>{
-        if (el.dataset.phase || ['review','zoom','mode','court'].includes(el.dataset.lm)) return;
+        if (el.dataset.phase || el.dataset.tray || ['review','zoom','mode','court','closeTray','native'].includes(el.dataset.lm)) return;
         if (!readonly && (el.dataset.lm === 'vault' || el.id === 'liveSize')) return;
         el.disabled=true;
       });
     }
     host.onclick = click;
     host.onchange = change;
-    host.onpointerdown = drag;
+    host.onpointerdown = e=>{
+      if (host.dataset.open && e.target.closest('.lm-fast')) setTray();
+      drag(e);
+    };
     host.oninput = e=>{
       if (e.target.id !== 'liveSize' || !editable(c)) return;
       const value = L.scale({tokenSize:+e.target.value});
@@ -450,7 +521,7 @@ window.PSMatchLiveUI = (function (L) {
     const b = host.querySelector('[data-lm="zoom"]');
     b.textContent = on ? '축소' : '크게 보기';
     host.scrollTop = 0;
-    studio.resize();
+    layout();
     b.focus({preventScroll:true});
     if (!on) b.scrollIntoView({block:'center'});
   }
@@ -490,6 +561,7 @@ window.PSMatchLiveUI = (function (L) {
   document.addEventListener('keydown',e=>{
     if (e.key !== 'Escape' || e.defaultPrevented || !current) return;
     const panel = $('matchLivePanel');
+    if (panel.dataset.open) return setTray();
     if (panel.classList.contains('lm-zoom') && (panel.contains(e.target) || e.target === document.body)) zoom();
   });
   function nudge(e) {
@@ -576,6 +648,7 @@ window.PSMatchLiveUI = (function (L) {
   function showLineup(slot) {
     const d = $('liveLineup');
     if (!d) return;
+    setTray('options');
     d.open = true;
     d.dataset.slot = slot;
     const el = (slot && d.querySelector('[data-field]:not(:disabled)')) || d.querySelector('select');
@@ -585,7 +658,14 @@ window.PSMatchLiveUI = (function (L) {
   function click(e) {
     const b = e.target.closest('button'), c = current;
     if (!b || b.disabled || !c) return;
-    const act = b.dataset.lm;
+    const act = b.dataset.lm, host=$('matchLivePanel');
+    if (b.dataset.tray) return setTray(host.dataset.open===b.dataset.tray ? '' : b.dataset.tray);
+    if (act==='closeTray') return setTray();
+    if (act==='native' || act==='draw') {
+      studio.toggleTools(act);
+      return setTray();
+    }
+    if (host.dataset.open && !b.closest('.lm-options,.lm-corner,.lm-side')) setTray();
     if (act === 'mode') {fastMode=!quick();return render(c.m,true,false,c.readonly,c.l);}
     if (act === 'vault') return toVault(c,b);
     if (act === 'zoom') return zoom();
@@ -650,6 +730,7 @@ window.PSMatchLiveUI = (function (L) {
       if (l.cards.some(card => card.out === c.on[i])) return;
       out.value = c.on[i];
       updatePair();
+      setTray('changes');
       out.scrollIntoView({block:'nearest'});
       return;
     }

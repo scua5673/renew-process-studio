@@ -23010,6 +23010,7 @@ html.ps-page-board body:not(.ps-dock) .sel-ctl > #dupSelBtn:not(#_):not(#__):not
       var want=(below+12)+'px'; if(st.style.getPropertyValue('padding-bottom')!==want){ st.style.setProperty('padding-bottom',want,'important'); try{ if(window.applyView)applyView(); }catch(_){} }
       var c=document.querySelector('.sel-ctl'); if(c&&(c.style.top||c.style.bottom||c.style.maxHeight)){ c.style.top=''; c.style.bottom=''; c.style.maxHeight=''; } } }catch(_){} finally{busy=false;} }
   try{ new MutationObserver(fix).observe(st,{attributes:true,attributeFilter:['style']}); }catch(_){}
+  if(window.__matchSurface)window.__matchSurface.fit=fix;
   try{ var c0=document.querySelector('.sel-ctl'); if(c0)new MutationObserver(fix).observe(c0,{attributes:true,attributeFilter:['style']}); }catch(_){}
   /* 숨은 보드가 열리거나 도크 때문에 작업영역이 바뀌면 유효한 크기로 다시 맞춘다. */
   try{ if(window.ResizeObserver)new ResizeObserver(function(){requestAnimationFrame(fix);}).observe(st); }catch(_){}

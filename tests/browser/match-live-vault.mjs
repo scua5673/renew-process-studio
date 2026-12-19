@@ -35,14 +35,46 @@ try{
   await sf.waitForFunction(()=>matchGet()?.live?.status==='running',null,{timeout:5000});
   await sf.click('[data-lm="us"]');
   await settled();
-  await sf.click('[data-lm="zoom"]');
+  if (size==='ipad') {
+    await sf.waitForSelector('#matchLivePanel.lm-wide');
+  } else await sf.click('[data-lm="zoom"]');
   await sf.waitForFunction(()=>{
     const frame=document.getElementById('liveProcessBoard'), w=frame.contentWindow;
     return w.captureSnap().drawings.some(d=>d.liveCorner) && w.innerWidth>=frame.parentElement.clientWidth-1;
   });
   await page.waitForTimeout(350);
   await page.screenshot({path:path.join(SHOTS,'live-studio-'+size+'.png')});
+  if (size==='ipad') {
+    const rect=await page.locator('#fScout').boundingBox();
+    assert.deepEqual(rect,{x:0,y:0,...page.viewportSize()});
+    const editor=await (await sf.waitForSelector('#liveProcessBoard')).contentFrame();
+    const grass=await editor.locator('#board').boundingBox();
+    assert.ok(grass.height>=rect.height*.8 && grass.width>=rect.width*.95 && grass.y+grass.height<=rect.height);
+    assert.ok(!await editor.isVisible('#ps-command-dock'));
+    await sf.click('[data-lm="draw"]');
+    await editor.waitForSelector('#ps-command-dock');
+    const dock=await editor.locator('#ps-command-dock').boundingBox();
+    assert.ok(dock.y+dock.height<=rect.height);
+    await sf.click('[data-lm="draw"]');
+    await sf.click('[data-tray="corner"]');
+    assert.equal(await sf.inputValue('#liveAim'),'far');
+    await sf.click('[data-tray="history"]');
+    assert.match(await sf.textContent('.lm-history .lm-log'),/득점/);
+    await sf.click('[data-tray="changes"]');
+    assert.ok(await sf.isVisible('.lm-subs'));
+    await sf.click('[data-tray="options"]');
+    assert.ok(await sf.isVisible('#liveSize'));
+    await sf.click('[data-tray="options"]');
+    const viewport=page.viewportSize();
+    await page.setViewportSize({width:viewport.height,height:viewport.width});
+    await sf.waitForSelector('#matchLivePanel.lm-zoom:not(.lm-wide)');
+    await page.setViewportSize(viewport);
+    await sf.waitForSelector('#matchLivePanel.lm-wide');
+    assert.equal(await sf.textContent('.lm-team.us b'),'1');
+    assert.equal(await editor.evaluate(()=>captureSnap().pitchView),'half');
+  }
   await sf.click('[data-lm="zoom"]');
+  if(size==='ipad') assert.ok((await page.locator('#fScout').boundingBox()).width < page.viewportSize().width);
   await sf.click('[data-lm="vault"]');
   await sf.waitForFunction(()=>!document.querySelector('[data-lm="vault"]').disabled);
   const item=await bf.evaluate(async id=>(await libGet()).find(d=>d.matchRef?.mid===id),mid);

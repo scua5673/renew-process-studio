@@ -340,32 +340,8 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
 #matchLivePanel #liveStudio.lm-fit{position:relative}
 #matchLivePanel #liveStudio.lm-fit #liveProcessBoard{position:absolute;inset:0;width:800px;max-width:none;transform-origin:top left}
 
-/* 가로 화면 확대 시 경기장 위에는 국면만 두고 세부 설정은 옆으로 옮긴다. */
-@media(min-width:960px) and (min-aspect-ratio:4/3){
-  #matchLivePanel.lm-zoom .lm-process{
-    display:grid;grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:50px auto 1fr auto;
-    column-gap:var(--sp-3);align-items:start
-  }
-  #matchLivePanel.lm-zoom .lm-process :is(#liveBefore,.lm-tools){display:contents}
-  #matchLivePanel.lm-zoom .lm-process .lm-fast{display:none}
-  #matchLivePanel.lm-zoom .lm-process .lm-phases{grid-area:1/1}
-  #matchLivePanel.lm-zoom .lm-process .lm-head{
-    grid-area:1/2/3;position:static;display:grid;grid-template-columns:1fr auto;padding:0;gap:8px
-  }
-  #matchLivePanel.lm-zoom .lm-process [data-lm="zoom"]{grid-area:1/2}
-  #matchLivePanel.lm-zoom .lm-process :is(.lm-scale,.lm-forms,[data-lm="vault"],[data-lm="mode"]){grid-column:1/-1;width:100%}
-  #matchLivePanel.lm-zoom .lm-process .lm-forms{display:grid;gap:6px}
-  #matchLivePanel.lm-zoom .lm-process label :is(select,input){margin-left:auto}
-  #matchLivePanel.lm-zoom .lm-process select{width:118px}
-  #matchLivePanel.lm-zoom .lm-process .lm-corner{
-    grid-area:3/2;display:grid;gap:6px;border-top:1px solid var(--c-line);padding-top:10px;margin-top:8px
-  }
-  #matchLivePanel.lm-zoom .lm-process .lm-swing button{flex:1;white-space:nowrap}
-  #matchLivePanel.lm-zoom .lm-process #liveBend{width:118px}
-  #matchLivePanel.lm-zoom .lm-process #liveStudio{grid-area:2/1/4;min-width:0}
-  #matchLivePanel.lm-zoom .lm-process #liveStudio #liveProcessBoard{height:max(500px,100dvh - 144px)}
-  #matchLivePanel.lm-zoom .lm-process #liveAfter{grid-area:4/1/5/-1}
-}
+#matchLivePanel .lm-options{display:contents}
+#matchLivePanel .lm-wide-only{display:none}
 
 /* 빠른 배치도 원본 보드와 같은 골라인 여백과 좌표를 쓴다. */
 #matchLivePanel #liveField{inset:5%}
@@ -392,4 +368,125 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
   #matchLivePanel .lm-corner .lm-court-toggle{order:-1;margin-left:auto}
   #matchLivePanel .lm-corner strong{order:-2}
   #matchLivePanel .lm-corner .lm-swing{margin-left:auto}
+}
+
+/* 가로 태블릿. 점수와 상황 전환 두 줄을 제외한 높이를 모두 편집기에 준다. */
+#matchLivePanel.lm-wide{
+  --score-h:56px;--tools-h:52px;--side-pad:max(10px,env(safe-area-inset-right));
+  padding:0;overflow:hidden;background:var(--c-surface);height:100dvh;
+  grid-template-rows:var(--score-h) minmax(0,1fr)
+}
+#matchLivePanel.lm-wide.on{display:grid}
+#matchLivePanel.lm-wide :is(.lm-top,.lm-columns,.lm-board,#liveStudio){
+  border:0;margin:0;border-radius:0;padding:0;box-shadow:none;min-height:0
+}
+#matchLivePanel.lm-wide .lm-top{position:static}
+#matchLivePanel.lm-wide .lm-strip{
+  height:100%;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  padding:0 var(--side-pad);gap:18px
+}
+#matchLivePanel.lm-wide .lm-team{width:auto;max-width:100%;min-width:0;justify-self:end;gap:14px}
+#matchLivePanel.lm-wide .lm-team.them{justify-self:start}
+#matchLivePanel.lm-wide .lm-team span{display:block;max-width:min(50vw - 470px,175px);font-size:var(--t-5)}
+#matchLivePanel.lm-wide .lm-team b{font-size:1.9rem;order:-1}
+#matchLivePanel.lm-wide .lm-team .goal{flex:none;min-width:90px;border-radius:10px;font-size:var(--t-5)}
+#matchLivePanel.lm-wide .lm-clock{display:block;min-width:120px;line-height:1.25}
+#matchLivePanel.lm-wide .lm-status{font-size:var(--t-2);color:rgb(206 216 235)}
+#matchLivePanel.lm-wide #liveTime{font-size:1.5rem}
+#matchLivePanel.lm-wide .lm-clock-actions{position:absolute;top:8px;right:var(--side-pad)}
+#matchLivePanel.lm-wide .lm-clock-actions button{min-width:0;padding-inline:12px}
+#matchLivePanel.lm-wide :is([data-lm="zoom"],[data-lm="draw"]){
+  position:absolute;top:8px;left:var(--side-pad);border-color:rgb(255 255 255/.23);
+  background:rgb(255 255 255/.09);color:white;z-index:6;display:flex;align-items:center;gap:8px
+}
+#matchLivePanel.lm-wide [data-lm="draw"]{left:calc(var(--side-pad) + 78px)}
+#matchLivePanel.lm-wide [data-lm="draw"][aria-pressed=true]{color:rgb(20 33 61);background:white}
+#matchLivePanel.lm-wide .lm-board:not(.lm-process) [data-lm="draw"]{display:none}
+#matchLivePanel.lm-wide [data-lm="zoom"]:before{
+  content:"";height:8px;width:8px;transform:rotate(45deg);border:solid currentColor;border-width:0 0 2px 2px
+}
+#matchLivePanel.lm-wide .lm-board{display:grid;height:100%;grid-template-rows:var(--tools-h) minmax(0,1fr)}
+#matchLivePanel.lm-wide :is(#liveBefore,.lm-board .lm-head){display:contents}
+#matchLivePanel.lm-wide :is(.lm-board .lm-head>h3,#liveAfter,.lm-process .lm-fast){display:none}
+#matchLivePanel.lm-wide .lm-tools{
+  display:flex;gap:6px;align-items:center;padding:0 var(--side-pad);border-bottom:1px solid var(--c-line)
+}
+#matchLivePanel.lm-wide .lm-phases{order:-1;min-width:0;gap:8px;margin:0 auto 0 0;flex:0 1 300px}
+#matchLivePanel.lm-wide .lm-phases:has(>div+div){flex-basis:720px}
+#matchLivePanel.lm-wide .lm-phases>div{padding:2px;gap:2px}
+#matchLivePanel.lm-wide .lm-phases button{min-height:38px;font-size:var(--t-4)}
+#matchLivePanel.lm-wide .lm-wide-only{display:flex;align-items:center;gap:6px}
+#matchLivePanel.lm-wide .lm-board [data-lm="vault"]{order:0;padding-inline:12px;white-space:nowrap}
+#matchLivePanel.lm-wide [data-tray]{padding-inline:12px;white-space:nowrap}
+#matchLivePanel.lm-wide [data-tray] b{border-radius:10px;font-size:var(--t-3);padding:1px 6px;background:rgb(255 211 72);color:rgb(20 33 61)}
+#matchLivePanel.lm-wide [data-tray="corner"]{margin-right:auto}
+#matchLivePanel.lm-wide [data-tray][aria-expanded=true]{background:rgb(20 33 61);border-color:transparent;color:white}
+#matchLivePanel.lm-wide #liveStudio #liveProcessBoard{height:100%}
+#matchLivePanel.lm-wide .lm-fast{display:grid;place-items:center;container-type:size;min-height:0;background:var(--c-surface-2)}
+#matchLivePanel.lm-wide #livePitch{max-height:100%;width:min(100%,154.4cqh);height:auto}
+#matchLivePanel.lm-wide #livePitch.lm-court{width:min(100%,200cqh)}
+#matchLivePanel.lm-wide #livePitch.lm-half{width:min(100%,124cqh)}
+#matchLivePanel.lm-wide #livePitch.lm-half.lm-court{width:min(100%,100cqh)}
+
+/* 설정·코너킥·교체·기록은 경기장을 줄이거나 프레임을 다시 로드하지 않고 연다. */
+#matchLivePanel.lm-wide :is(.lm-options,.lm-corner,.lm-side){
+  display:none;position:absolute;right:var(--side-pad);top:calc(var(--score-h) + var(--tools-h) + 4px);
+  max-height:calc(100% - var(--score-h) - var(--tools-h) - 16px);overflow:auto;overscroll-behavior:contain;
+  width:372px;z-index:7;margin:0;gap:12px;background:var(--c-surface);border:1px solid var(--c-line-2);
+  box-shadow:0 12px 38px rgb(12 24 48/.22);border-radius:16px;padding:16px
+}
+#matchLivePanel.lm-wide[data-open="options"] .lm-options,
+#matchLivePanel.lm-wide[data-open="corner"] .lm-corner,
+#matchLivePanel.lm-wide:is([data-open="changes"],[data-open="history"]) .lm-side{display:grid;grid-template-columns:minmax(0,1fr)}
+#matchLivePanel.lm-wide[data-open="changes"] .lm-history,
+#matchLivePanel.lm-wide[data-open="history"] .lm-subs,
+#matchLivePanel.lm-wide .lm-side:empty{display:none}
+#matchLivePanel.lm-wide .lm-side .lm-box{padding:0;border:0;box-shadow:none}
+#matchLivePanel.lm-wide [data-lm="closeTray"]{margin-left:auto;background:var(--c-surface-2);border-color:transparent}
+#matchLivePanel.lm-wide .lm-board .lm-head .lm-options>*{order:0}
+#matchLivePanel.lm-wide .lm-options .lm-title{grid-column:1/-1}
+#matchLivePanel.lm-wide .lm-board .lm-head .lm-settings{display:grid;order:-1;gap:8px;padding:0;justify-content:stretch;grid-template-columns:1fr}
+#matchLivePanel.lm-wide .lm-board .lm-head .lm-title{order:-2}
+#matchLivePanel.lm-wide .lm-options :is(.lm-scale,.lm-forms){width:100%;margin:0;gap:8px}
+#matchLivePanel.lm-wide .lm-options .lm-forms{display:grid}
+#matchLivePanel.lm-wide .lm-options :is(label select,label span){margin-left:auto}
+#matchLivePanel.lm-wide .lm-options select{width:175px}
+#matchLivePanel.lm-wide .lm-options #liveSize{flex:1}
+#matchLivePanel.lm-wide .lm-native button{width:100%}
+#matchLivePanel.lm-wide .lm-options .lm-key :is(small,span),#matchLivePanel.lm-wide .lm-options .lm-key:not(:has(button)),
+#matchLivePanel.lm-wide .lm-board:not(.lm-process) .lm-native{display:none}
+#matchLivePanel.lm-wide .lm-options .lm-bottom:empty{display:none}
+#matchLivePanel.lm-wide .lm-options .lm-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+#matchLivePanel.lm-wide .lm-options .lm-slots button{padding-inline:4px}
+#matchLivePanel.lm-wide[data-open="corner"] .lm-corner{width:306px;grid-template-columns:1fr auto}
+#matchLivePanel.lm-wide .lm-corner :is(.lm-swing,small,label){grid-column:1/-1}
+#matchLivePanel.lm-wide .lm-corner :is(button,select){min-height:42px;font-size:var(--t-5)}
+#matchLivePanel.lm-wide .lm-corner .lm-swing{gap:6px}
+#matchLivePanel.lm-wide .lm-swing button{flex:1}
+#matchLivePanel.lm-wide .lm-corner :is(#liveAim,#liveBend){margin-left:auto;width:164px}
+#matchLivePanel.lm-wide .lm-corner .lm-court-toggle{min-width:126px}
+@media(max-width:1110px){
+  #matchLivePanel.lm-wide .lm-team{gap:8px}
+  #matchLivePanel.lm-wide .lm-team span{max-width:min(50vw - 422px,96px)}
+  #matchLivePanel.lm-wide .lm-clock-actions button{padding-inline:8px}
+  #matchLivePanel.lm-wide .lm-tools{gap:4px}
+  #matchLivePanel.lm-wide .lm-tools :is([data-tray],[data-lm="vault"]){padding-inline:9px;font-size:var(--t-4)}
+  #matchLivePanel.lm-wide .lm-phases{gap:4px}
+}
+
+@media(max-width:980px){
+  #matchLivePanel.lm-wide .lm-team .goal{min-width:68px;padding-inline:6px}
+  #matchLivePanel.lm-wide .lm-clock{min-width:90px}
+  #matchLivePanel.lm-wide .lm-strip{gap:8px}
+  #matchLivePanel.lm-wide .lm-tools [data-tray]{padding-inline:7px}
+  #matchLivePanel.lm-wide .lm-tools [data-tray] svg{display:none}
+  #matchLivePanel.lm-wide .lm-clock-actions{gap:4px}
+  #matchLivePanel.lm-wide .lm-clock-actions button{padding-inline:6px;font-size:var(--t-3)}
+  #matchLivePanel.lm-wide .lm-team span{max-width:56px}
+}
+
+@media(min-width:880px) and (min-height:540px) and (min-aspect-ratio:6/5) and (pointer:coarse){
+  #matchLivePanel:not(.lm-zoom) .lm-columns{grid-template-columns:minmax(0,1fr)}
+  #matchLivePanel:not(.lm-zoom) .lm-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #matchLivePanel:not(.lm-zoom) [data-lm="zoom"]{background:rgb(255 211 72);color:rgb(20 33 61);border-color:transparent}
 }

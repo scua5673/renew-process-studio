@@ -103,6 +103,7 @@ window.PSMatchLiveBoard = (function(L){
     const w=f.contentWindow;
     if (!w.__matchSurface || !w.PSPhoneBoard) return;
     mounted=f;
+    fit();
     const doc=w.document;
     w.__psPages?.stash();
     w.__matchSurface.changed=watch;
@@ -114,6 +115,7 @@ window.PSMatchLiveBoard = (function(L){
     }
     let down;
     doc.addEventListener('pointerdown',e=>{
+      active?.dismiss();
       const tok=e.target.closest('.token[data-id]');
       down=tok && {x:e.clientX,y:e.clientY,id:+tok.dataset.id};
     },true);
@@ -123,7 +125,8 @@ window.PSMatchLiveBoard = (function(L){
     },true);
     doc.addEventListener('keydown',e=>{
       if (e.key==='Escape' && !w.document.querySelector('[role="dialog"]') && el('matchLivePanel').classList.contains('lm-zoom')) {
-        el('matchLivePanel').querySelector('[data-lm="zoom"]').click();
+        if (el('matchLivePanel').dataset.open) active?.dismiss();
+        else el('matchLivePanel').querySelector('[data-lm="zoom"]').click();
       }
     });
     paint();
@@ -164,6 +167,7 @@ window.PSMatchLiveBoard = (function(L){
       fit=()=>{
         const width=host.clientWidth;
         if (!width || f!==frame) return;
+        if (mounted===f) tools();
         const factor=Math.min(1,width/800);
         const portrait=getComputedStyle(el('livePitch')).getPropertyValue('--portrait').trim()==='1';
         const height=active && L.halfCourt(active.c.l) ? 820 : portrait ? 1360 : 664;
@@ -190,5 +194,37 @@ window.PSMatchLiveBoard = (function(L){
   }
   document.addEventListener('pointerdown',sync,true);
   window.addEventListener('pagehide',sync);
-  return {show,sync,dispose,resize:()=>fit?.()};
+  // 개인 작업 보드의 도크 접기·펼치기 설정은 변경하지 않는다.
+  function tools() {
+    const panel=el('matchLivePanel'), wide=panel.classList.contains('lm-wide');
+    const w=mounted.contentWindow, doc=w.document, draw=panel.classList.contains('lm-draw');
+    const menu=panel.classList.contains('lm-menu');
+    const toggle=(id,hide)=>{
+      const el=doc.getElementById(id);
+      if (!el) return;
+      if (hide && !el.hasAttribute('data-lm-hidden')) {
+        el.setAttribute('data-lm-hidden',el.style.display);
+        el.style.setProperty('display','none','important');
+      } else if (!hide && el.hasAttribute('data-lm-hidden')) {
+        el.style.display=el.getAttribute('data-lm-hidden');
+        el.removeAttribute('data-lm-hidden');
+      }
+    };
+    toggle('boardPageStrip',wide && !menu);
+    toggle('ps-command-dock',wide && !draw);
+    if (wide && (draw || menu)) doc.body.classList.remove('cmd-dock-folded');
+    panel.querySelector('[data-lm="draw"]').setAttribute('aria-pressed',String(draw));
+    panel.querySelector('[data-lm="native"]').textContent=menu ? '보드 메뉴 접기' : '보드 메뉴 열기';
+    w.__matchSurface.fit?.();
+  }
+  function toggleTools(what) {
+    const on=el('matchLivePanel').classList.toggle(what==='draw' ? 'lm-draw' : 'lm-menu');
+    if (!mounted) return;
+    if (what==='draw' && !on) {
+      mounted.contentWindow.__psDockFloat?.hide?.();
+      mounted.contentDocument.querySelector('#toolSeg [data-tool="move"]:not(.on)')?.click();
+    }
+    tools();
+  }
+  return {show,sync,dispose,toggleTools,resize:()=>fit?.()};
 })(window.PSMatchLive);

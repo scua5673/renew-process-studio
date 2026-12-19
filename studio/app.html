@@ -191,6 +191,12 @@
   body.vfull .frames{margin-bottom:0;}
   .frames{flex:1 1 auto;position:relative;min-height:0;}
   .frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:var(--bg);}
+  /* 실시간 경기 확대 시 팀 운영의 내비게이션까지 비워 준다. */
+  @media(min-width:880px) and (min-height:540px) and (min-aspect-ratio:6/5){
+    html body[data-ps-app="scout"]:not(.force-phone) .frames #fScout.lm-expanded{
+      position:fixed;inset:0;width:100%;height:100%;z-index:10000
+    }
+  }
   /* ══ 2.981 · 빈 화면 대신 뼈대(디자인 판정 06·08) ══
      앱을 열자마자 다른 화면을 누르면 그 프레임은 아직 문서를 읽는 중이라 몇 초 동안 빈 면이었다.
      읽는 동안 제목 한 줄 + 카드 넷의 자리를 먼저 보인다. 문서가 뜨면 걷는다(showApp 의 psFrameSkel).
