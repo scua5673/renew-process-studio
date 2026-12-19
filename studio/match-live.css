@@ -308,7 +308,7 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
 #matchLivePanel #liveBend{width:78px;accent-color:var(--c-ink);margin:0;padding:0}
 #matchLivePanel #liveField{position:absolute;inset:1% 2.5%;container-type:size}
 #matchLivePanel #liveField :is(.lm-goals,.lm-path){position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-#matchLivePanel .lm-path{color:var(--kick);z-index:1;filter:drop-shadow(0 1px 2px rgb(0 0 0/.7))}
+#matchLivePanel .lm-path{color:var(--kick);z-index:0;filter:drop-shadow(0 1px 2px rgb(0 0 0/.7))}
 #matchLivePanel #livePitch .lm-dot.lm-target{
   width:clamp(20px,3.2cqw,30px);border:3px solid var(--kick);background:rgb(20 33 61/.2);z-index:2;
   transform:translate(-50%,-50%);box-shadow:0 0 0 2px rgb(20 33 61/.52)
@@ -381,9 +381,6 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
 #matchLivePanel #livePitch.lm-half #liveField :is(.mlb-lines,.lm-goals,.lm-path){
   width:100cqh;height:100cqw;inset:50% auto auto 50%;transform:translate(-50%,-50%) rotate(-90deg)
 }
-#matchLivePanel #livePitch.lm-half.lm-own .lm-jersey span{top:auto;bottom:100%}
-#matchLivePanel #livePitch.lm-half.lm-own [data-slot="0"] span{top:50%;bottom:auto;left:112%;transform:translateY(-50%)}
-#matchLivePanel #livePitch.lm-half.lm-own.lm-right [data-slot="0"] span{left:auto;right:112%}
 #matchLivePanel #livePitch.lm-half .mlb-lines{clip-path:inset(0 0 0 49.85%)}
 #matchLivePanel #livePitch.lm-half.lm-own .mlb-lines{clip-path:inset(0 49.85% 0 0)}
 #matchLivePanel #livePitch.lm-half .lm-dot{left:var(--y);top:calc(100% - var(--x))}

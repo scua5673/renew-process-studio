@@ -45,5 +45,11 @@
     const order=(a,b)=>(a.z??1e9)-(b.z??1e9);
     away.sort(order).concat(home.sort(order)).forEach((p,i)=>{p.z=i;});
   }
-  return {goal,bounds,limits,homeOnTop};
+  // 이전 수비 세트피스는 이름표를 자동으로 위에 놓았다. 이후 직접 고른 위치는 유지한다.
+  function setPieceNames(s){
+    if(s.liveNames===2)return s;
+    const namePos=s.pvSide==='own' ? 'below' : s.namePos || 'below';
+    return {...s,namePos,liveNames:2};
+  }
+  return {goal,bounds,limits,homeOnTop,setPieceNames};
 });

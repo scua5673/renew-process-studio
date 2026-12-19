@@ -5344,11 +5344,10 @@ function makeToken(p,kind){
     if(!p.img){t.textContent=lab;g.appendChild(t);}
     if(p.name&&!p.img){
       const nmStr=p.name,_nk=_nameK(),_nt=(window.__nameStyle==="text");let w=16;for(const ch of nmStr){w+=(ch.charCodeAt(0)>0x2000?18.5:11.2);} w*=_nk;
-      const _goalTag=state.livePitch==="set"&&pitchViewKey()==="half"&&state.orientation==="v"&&p.pos==="GK"&&Math.abs(p.y-CY)<PR().PH*.15;
-      const nx=_goalTag?(state.ball&&state.ball.y>CY?-1:1)*(30+w/2):0;
       const h=27*_nk,_up=(window.__namePos==="above"),yy=(_up?-1:1)*((_shaperOn(p)?60:48)+(h-27)/2);   /* 2.986 — 쉐이퍼 부리(끝 46)가 아래를 볼 때 이름표에 가리지 않게 · 3.009 — 이름표 위치 «위»면 머리 위로(보드마다 · 사용자) · 3.010 — 크기가 커져도 토큰과 틈은 그대로 */
-      if(!_nt)g.appendChild(el("rect",{x:nx-w/2,y:(_goalTag?0:yy)-h/2,width:w,height:h,rx:9*_nk,fill:"rgba(18,22,30,.88)"}));   /* 3.010 — «글자만»이면 알약 없이 테두리 글자 */
-      const nm=el("text",{x:nx,y:(_goalTag?0:yy)+0.5*_nk,"text-anchor":"middle","dominant-baseline":"central",fill:"#fff",
+      const tagY=state.livePitch==="set"&&!_up&&!_shaperOn(p)?25+h/2:yy;
+      if(!_nt)g.appendChild(el("rect",{x:-w/2,y:tagY-h/2,width:w,height:h,rx:9*_nk,fill:"rgba(18,22,30,.88)"}));   /* 3.010 — «글자만»이면 알약 없이 테두리 글자 */
+      const nm=el("text",{x:0,y:tagY+0.5*_nk,"text-anchor":"middle","dominant-baseline":"central",fill:"#fff",
         "font-size":String(Math.round(18*_nk*10)/10),"font-weight":_nt?"800":"700","font-family":window.__nameFF||"Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"});
       if(_nt){nm.setAttribute("stroke","rgba(10,14,22,.86)");nm.setAttribute("stroke-width",String(Math.round(4.2*_nk*10)/10));nm.setAttribute("stroke-linejoin","round");nm.setAttribute("paint-order","stroke");}
       nm.textContent=nmStr;g.appendChild(nm);
@@ -7916,6 +7915,7 @@ function captureSnap(){var __cs={pitchSpec:state.pitchSpec||"fifa",players:dc(st
   if(state.gridM>0)__cs.gridM=state.gridM;   /* 2.989 — 이 판이 그리드였을 때의 넓이(m). 운동장으로 갔다 돌아와도 같은 넓이로 */
   if(window.__psMpFit&&state.pitchN>1)__cs.mpFit=1;   /* 3.340 — 운동장 여럿 새 배치(옛 판은 칸이 없어 예전 배치) */
   if(state.livePitch)__cs.livePitch=state.livePitch;
+  if(state.livePitch==="set")__cs.liveNames=2;
   return __cs;}
 const BOARD_DEFAULT_KEY="cs_board_default_v1";
 function boardDefaultSnap(src){
@@ -8263,6 +8263,7 @@ window.__setBoardOrient=function(o){ o=(o==="v")?"v":"h";
 
 function loadSnap(s,opts){s=s||{};opts=opts||{};sel=null;multiSel=[];state.players=dc(s.players||[]);state.equipment=dc(s.equipment||[]);
   state.ball=(s.ball===null)?null:{...(s.ball||{x:CX,y:CY})};state.drawings=dc(s.drawings||[]);
+  if(s.livePitch==="set")s=PSMatchPitch.setPieceNames(s);
   var __lkc={};try{__lkc=lookApply(opts.keepLook?lookNow():lookOf(s));}catch(_){}   /* 2.929 — 보드 설정: 이 스냅의 것, 없으면 기본값(앞서 연 보드 값 아님) */
   try{if(document.body.classList.contains("comm-viewing")){if(!opts.keepLook&&window.__commPostShape==null)window.__commPostShape=tokShape;if(window.__commWantShape)tokShape=window.__commWantShape;}}catch(_){}   /* 3.087 — 커뮤니티 «보기»의 모양을 장면마다(board-comm-look.js) */
   state.livePitch=s.livePitch==="set"?"set":s.livePitch==="match"?"match":null;

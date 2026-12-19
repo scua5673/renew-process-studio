@@ -219,6 +219,7 @@ test('세트피스는 골문 쪽 반 코트로 열고 코너 바깥 좌표와 �
     const scene={phase,fmt:'11',format:'11 대 11',players:[{team:'us',...outside}],ball:l.ball};
     const snap=L.vaultItem(P,scene).snap;
     assert.equal(snap.pitchView,'half');
+    assert.equal(snap.namePos,'below');
     assert.equal(snap.pvSide,attacking?'opp':'own');
     assert.equal(snap.orientation,'v');
     assert.ok(attacking ? snap.players[0].x>1080 : snap.players[0].x<30);
@@ -258,4 +259,15 @@ test('겹친 선수는 항상 우리 팀이 앞에 보이고 명단과 같은 �
   assert.ok(item.snap.players[0].z>item.snap.players[1].z);
   const svg=P.docSVG(P.docFrom(item),P.SPECS['11']);
   assert.ok(svg.indexOf('data-id="1"')>svg.indexOf('data-id="2"'));
+});
+
+test('예전 수비 세트피스의 자동 이름표만 바로잡고 좌표와 이후 직접 선택한 위치는 보존한다',()=>{
+  const {setPieceNames}=require('../studio/match-live-pitch.js');
+  const old={livePitch:'set',namePos:'above',pvSide:'own',players:[{id:1,x:88,y:370,pos:'GK'}]};
+  const restored=setPieceNames(old);
+  assert.equal(restored.namePos,'below');
+  assert.equal(old.namePos,'above');
+  assert.deepEqual(restored.players,old.players);
+  assert.equal(setPieceNames({...restored,namePos:'above'}).namePos,'above');
+  assert.equal(setPieceNames({...old,pvSide:'opp'}).namePos,'above');
 });

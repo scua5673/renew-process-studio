@@ -103,6 +103,30 @@ try{
  await f.click('[data-phase="defenseLeft"]');
  assert.equal(await native.evaluate(()=>captureSnap().pvSide),'own');
  await shot('process-defense');
+ const checkLabels=async()=>{
+   const result=await native.evaluate(()=>{
+     const snap=captureSnap(), offsets=snap.players.filter(p=>p.name).map(p=>{
+       const g=document.querySelector('#tokenLayer .token[data-id="'+p.id+'"]');
+       const tag=[...g.querySelectorAll('text')].find(t=>t.textContent===p.name);
+       const origin=new DOMPoint(0,0).matrixTransform(g.getScreenCTM()), r=tag.getBoundingClientRect();
+       return {id:p.id,dx:r.x+r.width/2-origin.x,dy:r.y-origin.y,bottom:r.bottom};
+     });
+     return {offsets,net:document.querySelector('.pitch-goal[data-side="left"] .lm-goal-net').getBoundingClientRect().top};
+   });
+   assert.equal(result.offsets.length,11);
+   assert.ok(result.offsets.every(p=>Math.abs(p.dx)<2 && p.dy>0),JSON.stringify(result.offsets));
+   assert.ok(result.offsets.find(p=>p.id===1).bottom<result.net);
+ };
+ await checkLabels();
+ await f.click('[data-phase="defenseRight"]');
+ await checkLabels();
+ await native.evaluate(()=>{
+   const old=captureSnap();
+   delete old.liveNames;
+   old.namePos='above';
+   loadSnap(old);
+ });
+ await checkLabels();
  await f.click('[data-phase="attackLeft"]');
  assert.deepEqual((await state()).live.home[10],outside);
  assert.ok(await native.evaluate(()=>captureSnap().players[10].x>1080 && captureSnap().players[10].y<30));
@@ -319,6 +343,13 @@ try{
  await f.locator('#livePitch [data-slot="2"]').press('ArrowRight');
  const movedHome=(await state()).live.home[2];
  await phase('defenseRight');
+ await shot('defense-390');
+ const tags=await f.locator('#livePitch .home span').evaluateAll(names=>names.map(n=>{
+   const t=n.getBoundingClientRect(),p=n.parentElement.getBoundingClientRect();
+   return {dx:t.x+t.width/2-p.x-p.width/2,dy:t.y-p.y-p.height};
+ }));
+ assert.equal(tags.length,11);
+ assert.ok(tags.every(t=>Math.abs(t.dx)<1 && t.dy>=-1),JSON.stringify(tags));
  await phase('attackLeft');
  assert.deepEqual((await state()).live.home[2],movedHome);
  await phase('attack');

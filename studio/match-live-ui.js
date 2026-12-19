@@ -208,7 +208,7 @@ window.PSMatchLiveUI = (function (L) {
   function board(c,open,zoom) {
     const {l, fmt, pos, on, byId} = c;
     const half=L.halfCourt(l), defend=l.phase?.startsWith('defense');
-    const view=L.setPiece(l.phase) ? 'lm-set'+(half ? ' lm-half'+(defend ? ' lm-own':'') : '')+(l.ball?.y>50 ? ' lm-right':'') : '';
+    const view=L.setPiece(l.phase) ? 'lm-set'+(half ? ' lm-half'+(defend ? ' lm-own':'') : '') : '';
     const style = t => `--x:${+t.x}%;--y:${+t.y}%${half && (defend ? t.x>50 : t.x<50) ? ';display:none':''}`;
     const slots = pos.coords.map((t,i) => {
       const p = byId.get(on[i]);

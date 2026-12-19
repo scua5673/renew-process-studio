@@ -155,10 +155,14 @@
       // 가까운 포스트·먼 포스트, 박스 바깥과 역습 대비 위치를 먼저 채운다.
       const spots = attacking ?
         [[70,46],[85,66],[79,32],[78,85],[57,18],[57,72],[80,52],[68,73],[76,12]] :
-        [[85,20],[91,76],[84,44],[62,34],[71,61],[88,88],[56,51],[68,22],[90,32],[58,88]];
+        [defend ? [81,20] : [85,20],[91,76],defend ? [79,42] : [84,44],[62,34],[71,61],[88,88],[56,51],[68,22],[90,32],[58,88]];
       const rows = Math.ceil((team.length-(kick?2:1))/5);
       return team.map((p,i)=>{
-        if (!i) return {...p,...place(attacking ? 12 : 95,50)};
+        // 새 수비 배치에서 이름표까지 골라인 안에 둔다. 옮긴 선수와 저장된 배치는 건드리지 않는다.
+        if (!i) {
+          const keeper=team.length<=5 ? 90 : team.length<=8 ? 92 : 93;
+          return {...p,...place(attacking ? 12 : defend ? keeper : 95,50)};
+        }
         if (kick && i===team.length-1) return {...p,...place(team.length<=5 ? 92 : 95,-5)};
         if (team.length <= 5) {
           const small=attacking ? [[86,32],[86,69],[69,48]] : [[91,19],[77,80],[80,53],[65,28]];
@@ -254,10 +258,10 @@
     if (s.livePitch==='set') {
       s.area=s.pitchView=scene.fullCourt ? 'full' : 'half';
       s.pvSide=scene.phase.startsWith('attack') ? 'opp' : 'own';
-      if (!scene.process?.namePos && s.pvSide==='own' && !scene.fullCourt) s.namePos='above';
       s.orientation=!scene.fullCourt || scene.portrait ? 'v' : 'h';
       s.halfSide='L';
       s.spFlip=false;
+      item.snap=pitch.setPieceNames(s);
     }
     return item;
   }

@@ -52,6 +52,7 @@ try{
   assert.equal(item.snap.pitchView,'half');
   assert.equal(item.snap.pvSide,'own');
   assert.equal(item.snap.livePitch,'set');
+  assert.equal(item.snap.namePos,'below');
   assert.ok(item.tags.includes('아웃스윙'));
   assert.equal(item.snap.drawings[0].pts.length,3);
   assert.match(item.name,/수비 오른쪽/);
@@ -63,6 +64,7 @@ try{
   await bf.waitForFunction(()=>window.__pitchSpec()==='futsal' && captureSnap().players.length===10);
   assert.equal(await bf.locator('.lm-goal-net').count(),2);
   assert.equal(await bf.evaluate(()=>captureSnap().pitchView),'half');
+  assert.equal(await bf.evaluate(()=>captureSnap().namePos),'below');
   const curve=await bf.evaluate(()=>captureSnap().drawings.find(d=>d.liveCorner));
   assert.deepEqual(curve.pts,item.snap.drawings[0].pts);
   await page.screenshot({path:path.join(SHOTS,'live-board-'+size+'.png')});
