@@ -9,7 +9,7 @@
   const ages = { U8:15, U10:20, U12:25, U15:35, U18:40, adult:45 };
   function create(fmt) {
     const age = fmt === '8' ? 'U12' : 'adult';
-    return { age, minutes:ages[age], count:2, period:1, status:'ready',
+    return { age, minutes:fmt === 'futsal' ? 20 : ages[age], count:2, period:1, status:'ready',
       elapsed:0, since:0, cards:[], changes:[], shapes:[] };
   }
   function label(l, i = l.period) {
@@ -109,5 +109,82 @@
     const clamp = (n,min) => Math.round(Math.max(min, Math.min(100 - min, n)) * 10) / 10;
     return { x:clamp(x,5), y:clamp(y,7) };
   }
-  return { ages, create, label, elapsed, time, stamp, active, clock, carry, goal, lineup, valid, prepare, execute, layout, point };
+  const phases = {
+    attack:'공격 시', defense:'수비 시',
+    attackLeft:'공격 왼쪽', attackRight:'공격 오른쪽', defenseLeft:'수비 왼쪽', defenseRight:'수비 오른쪽'
+  };
+  const setPiece = key => Object.hasOwn(phases,key) && key !== 'attack' && key !== 'defense';
+  // 왼쪽·오른쪽은 우리 골대에서 상대 골대를 보는 기준. 처음엔 코너 근처에 놓고 공과 두 팀 모두 옮길 수 있다.
+  function setPlay(key,home,opp) {
+    const defend = key.startsWith('defense'), right = key.endsWith('Right');
+    const place = (x,y)=>({x:defend ? 100-x : x, y:right ? 100-y : y});
+    function arrange(team,attacking) {
+      const kick = attacking && team.length>1;
+      // 가까운 포스트·먼 포스트, 박스 바깥과 역습 대비 위치를 먼저 채운다.
+      const spots = attacking ?
+        [[66,52],[79,65],[79,31],[69,85],[51,28],[48,70],[76,48],[62,73],[79,14]] :
+        [[88,18],[88,68],[86,48],[61,36],[71,68],[89,85],[39,40],[70,24],[89,33],[56,58]];
+      const rows = Math.ceil((team.length-(kick?2:1))/5);
+      return team.map((p,i)=>{
+        if (!i) return {...p,...place(attacking ? 12 : 95,50)};
+        if (kick && i===team.length-1) return {...p,...place(90,8)};
+        if (team.length <= 11) return {...p,...place(...spots[i-1])};
+        const row = Math.floor((i-1)/5);
+        const width = Math.min(5,team.length-(kick?2:1)-row*5);
+        const x = (attacking ? 79 : 87)-15*row;
+        const y = 50 + ((i-1)%5-(width-1)/2)*(rows > 1 ? 18 : 15);
+        return {...p,...place(x,y)};
+      });
+    }
+    return {home:arrange(home,!defend),opp:arrange(opp,defend),form:'',ball:place(97,4)};
+  }
+  function switchPhase(l,key,pos) {
+    const from = l.phase || 'attack';
+    if (from === key || !Object.hasOwn(phases,key)) return false;
+    const saved = l.boards || (l.boards = {});
+    saved[from] = {home:l.home,homeForm:l.homeForm,opp:pos.opp,form:pos.form,ball:l.ball};
+    const base = saved.attack || saved[from];
+    const next = saved[key] || (setPiece(key) ? setPlay(key,pos.coords,pos.opp) : base);
+    for (const k of ['home','homeForm','opp','form','ball']) {
+      if (next[k] == null) delete l[k];
+      else l[k] = next[k];
+    }
+    // 등번호는 모든 상황에서 공유한다. 좌표는 현재 상황을 바꿀 때마다 새 배열로 쓴다.
+    if (l.opp) l.opp = l.opp.map((t,i)=>({...t,num:pos.opp[i].num}));
+    delete saved[key];
+    if (setPiece(key)) l.lastSet = key;
+    l.phase = key;
+    return true;
+  }
+  // 폰보드와 같은 5단계 배율. 좌표는 세로 운동장의 미터 단위로 넘긴다.
+  const scales = [0.72,0.86,1,1.15,1.3];
+  function scale(l) { return scales[l.tokenSize-1] || 1; }
+  function vaultItem(api,scene) {
+    const n = scene.fmt === 'futsal' ? '5' : scene.fmt === '8' ? '8' : '11';
+    const sp = api.SPECS[n], doc = api.docNew(n,'',false);
+    doc.tok = scene.size || 3;
+    doc.players = scene.players.map((p,i)=>({
+      id:i+1,team:p.team,name:p.name,num:p.num,x:p.y*sp.w/100,y:(100-p.x)*sp.h/100
+    }));
+    const item = api.itemFor(doc,scene.name,scene.at);
+    // 폰보드 한도(양 팀 합계 40명)를 넘으면 큰 작전판으로 저장해 끝 선수까지 보존한다.
+    if (item.snap.players.length < doc.players.length) {
+      delete item.phone;
+      for (const p of doc.players.slice(item.snap.players.length)) {
+        item.snap.players.push({id:p.id,team:p.team==='us'?'blue':'red',name:p.name,num:p.num,...api.world(n,p.x,p.y)});
+      }
+    }
+    item.snap.players.forEach((p,i)=>{
+      const src = scene.players[i];
+      p.num = String(src.num || '').slice(0,3);
+      p.name = String(src.name || '').slice(0,40);
+      p.pos = src.gk ? 'GK' : '';
+    });
+    item.snap.orientation = scene.portrait ? 'v' : 'h';
+    if (scene.ball) item.snap.ball = api.world(n,scene.ball.y*sp.w/100,(100-scene.ball.x)*sp.h/100);
+    item.matchRef = scene.ref;
+    item.tags = ['실시간 기록',scene.format];
+    return item;
+  }
+  return { phases, setPiece, switchPhase, scale, vaultItem, ages, create, label, elapsed, time, stamp, active, clock, carry, goal, lineup, valid, prepare, execute, layout, point };
 });

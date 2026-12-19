@@ -2546,6 +2546,7 @@ window.psFailAlert=function(lead,e,stage){
     /* 3.036 — 다른 화면이 작전판에 건네는 말(첨부 · 훈련 편집기 · 페이지 · 미팅). 안전 모드(작전판을 미리 안 엶)면 그때 작전판을 열고 뜬 뒤에 건넨다 —
        전에는 about:blank 틀에 postMessage 하거나 setTimeout 뒤 없는 함수를 불러 단추가 조용히 죽었다(검토). 평소엔 psFrameWhenReady 와 같다. */
     function psBoardThen(fn,ms){ if(window.__psSafeBoardPending){ try{ window.__psSafeOpenBoard(fn); }catch(_){} return; } psFrameWhenReady(fBoard,fn,ms||0); }
+    window.psMatchBoardReady=function(fn){psBoardThen(function(){fn(fBoard.contentWindow);});};
     function psFrameSkel(fr){
       psFrameSkelOff();
       if(!fr||psFrameReady(fr))return;

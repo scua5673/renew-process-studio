@@ -32,9 +32,42 @@
   // «배치 N/◻»의 ◻ — 선발로 고른 인원이 있으면 그 수, 없으면 고른 상대 포메이션의 인원
   function denom(starters, oppKey, fmt) { var n = +starters || 0; return n > 0 ? n : (fmt === '8' ? 8 : fmt === '11' ? 11 : (is8(oppKey) ? 8 : 11)); }
   function fmtSet(v) { return v === '8' || v === '11'; }
+  // 직접 설정은 한 경기에만 적용한다. 양쪽의 인원이 달라도 각자 대형을 고른다.
+  function sizeOK(n) { return Number.isInteger(n) && n >= 1 && n <= 22; }
+  function sizes(m, fmt) {
+    var counts = m && m.fmtCounts;
+    if (fmt === 'custom' && counts && sizeOK(counts.us) && sizeOK(counts.them)) return {us:counts.us,them:counts.them};
+    var n = fmt === 'futsal' ? 5 : fmt === '8' ? 8 : 11;
+    return {us:n,them:n};
+  }
+  function formsFor(n, forms, slots) {
+    if (n === 11) return ['442','4231','433','343','352'];
+    if (n === 8) return LABELS8.map(pair=>pair[0]);
+    var keys = {
+      1:['0'], 2:['1'], 3:['2','11'], 4:['21','12','3'], 5:['121','22','31','13'],
+      6:['221','212','32'], 7:['222','231','321'], 9:['332','323','242'], 10:['333','342','432']
+    }[n];
+    if (!sizeOK(n)) return [];
+    if (!keys) {
+      var lines = Math.ceil((n-1)/5);
+      var rows = Array.from({length:lines},(_,i)=>Math.floor((n-1)/lines) + (i < (n-1)%lines ? 1 : 0));
+      keys = Array.from(new Set([rows.join(''), rows.reverse().join('')]));
+    }
+    keys.forEach(function (key) {
+      if (forms[key]) return;
+      var points = [[6,50]];
+      key.split('').forEach(function (width,i) {
+        var x = key.length === 1 ? 42 : 20 + 44*i/(key.length-1);
+        for (var j=0;j<+width;j++) points.push([x, +width===1 ? 50 : 50 + (j-(width-1)/2)*Math.min(36,76/(width-1))]);
+      });
+      forms[key] = points;
+      slots[key] = points.map((_,i)=>[i===0 ? 'GK' : '', i+1]);
+    });
+    return keys;
+  }
   // 이 경기의 인원 — 정한 값, 없으면 같은 팀에서 날짜가 이 경기보다 늦지 않은 경기 중 가장 늦은 경기에서 정한 값, 그것도 없으면 '11'
   function fmtOf(m, all) {
-    if (m && fmtSet(m.fmt)) return m.fmt;
+    if (m && (fmtSet(m.fmt) || m.fmt === 'futsal' || m.fmt === 'custom')) return m.fmt;
     var d = String(m && m.date || ''), best = null;
     (all || []).forEach(function (x) {
       if (!x || x === m || (m && x.id === m.id) || !fmtSet(x.fmt)) return;
@@ -44,13 +77,24 @@
     return best ? best.fmt : '11';
   }
   // 고르개에 그 인원의 묶음만 붙인다(사파리는 option 의 hidden 을 무시한다 — 떼었다 붙인다). 고른 값이 없어지면 묶음의 첫 값으로
-  function showGroup(sel, fmt) {
+  function showGroup(sel, fmt, keys) {
     if (!sel) return false;
     var gs = sel.__psGroups || (sel.__psGroups = Array.prototype.slice.call(sel.querySelectorAll('optgroup')));
     if (gs.length < 2) return false;
     var want = fmt === '8' ? '8인제' : '11인제', keep = sel.value, changed = false;
+    if (sel.__psCustom) { sel.removeChild(sel.__psCustom); sel.__psCustom = null; }
+    if (keys) {
+      var group = sel.ownerDocument.createElement('optgroup');
+      group.label = fmt === 'futsal' ? '풋살' : '직접 설정';
+      keys.forEach(function (k) {
+        var opt = sel.ownerDocument.createElement('option');
+        opt.value = k; opt.textContent = k === '0' ? 'GK' : k.split('').join('-');
+        group.appendChild(opt);
+      });
+      sel.__psCustom = group; sel.appendChild(group); changed = true;
+    }
     gs.forEach(function (g) {
-      var on = g.label === want;
+      var on = !keys && g.label === want;
       if (on && g.parentNode !== sel) { sel.appendChild(g); changed = true; }
       if (!on && g.parentNode === sel) { sel.removeChild(g); changed = true; }
     });
@@ -95,7 +139,8 @@
     function paint(t, m) {
       var b = doc.getElementById(t[1]), tx = b && b.nextSibling, sel = doc.getElementById(t[0]);
       if (!tx || tx.nodeType !== 3 || !/^\/\d+/.test(tx.nodeValue)) return;
-      var v = tx.nodeValue.replace(/^\/\d+/, '/' + denom(starters(m), sel && sel.value, cur(m)));
+      var f = cur(m);
+      var v = tx.nodeValue.replace(/^\/\d+/, '/' + (fmtSet(f) ? denom(starters(m), sel && sel.value, f) : sizes(m,f).us));
       if (v !== tx.nodeValue) tx.nodeValue = v;
     }
     function all() { try { var st = win.matchLoad(); return st && Array.isArray(st.matches) ? st.matches : []; } catch (_) { return []; } }
@@ -117,23 +162,41 @@
       if (!el) {
         style();
         el = doc.createElement('span'); el.id = 'matchFmtSeg'; el.className = 'mb2-seg ps-fmt';
-        el.setAttribute('role', 'group'); el.setAttribute('aria-label', '경기 인원'); el.title = '경기 인원 — 상대 포메이션 · 새 미팅이 이 인원으로 만들어져요';
-        [['11', '11 대 11'], ['8', '8 대 8']].forEach(function (p) { var b = doc.createElement('button'); b.type = 'button'; b.setAttribute('data-fmt', p[0]); b.textContent = p[1]; el.appendChild(b); });
+        el.setAttribute('role', 'group'); el.setAttribute('aria-label', '경기 인원'); el.title = '경기 인원';
+        [['11', '11 대 11'], ['8', '8 대 8'], ['futsal','풋살 5 대 5'], ['custom','직접 설정']].forEach(function (p) { var b = doc.createElement('button'); b.type = 'button'; b.setAttribute('data-fmt', p[0]); b.textContent = p[1]; el.appendChild(b); });
         var main = box.querySelector('.match-summary-main');
         if (main && main.nextSibling) box.insertBefore(el, main.nextSibling); else box.appendChild(el);
         el.addEventListener('click', function (e) {
           var b = e.target.closest && e.target.closest('button[data-fmt]'); if (!b || b.disabled || !canEdit()) return;
           var m2 = win.matchGet && win.matchGet(); if (!m2 || !win.matchCanEditOne(m2.id) || (m2.live && m2.live.status !== 'ready')) return;
-          var v = b.getAttribute('data-fmt'); if (m2.fmt === v) return;
-          var was = cur(m2); m2.fmt = v;
-          try { win.matchQueueSave(); } catch (_) {}
-          try { win.renderMatch(); } catch (_) { apply(m2); }
-          if (was !== v) { try { win.toast(v === '8' ? '8 대 8 경기로 정했어요 — 상대 포메이션 · 새 미팅이 8명으로 만들어져요' : '11 대 11 경기로 정했어요'); } catch (_) {} }
+          const v = b.getAttribute('data-fmt'), was = cur(m2), prev = sizes(m2,was);
+          if (v !== 'custom' && m2.fmt === v) return;
+          function set(counts) {
+            if (win.matchGet() !== m2 || !canEdit() || !win.matchCanEditOne(m2.id) || (m2.live && m2.live.status !== 'ready')) return;
+            m2.fmt = v;
+            if (counts) m2.fmtCounts = counts;
+            else delete m2.fmtCounts;
+            if (m2.live) win.PSMatchLiveUI.resize(m2,was,prev);
+            win.matchQueueSave();
+            win.renderMatch();
+          }
+          if (v !== 'custom') return set();
+          win.psForm({title:'경기 인원 설정',ok:'적용',fields:[
+            {key:'us',type:'number',label:'우리 팀 (1~22명)',value:prev.us,required:true},
+            {key:'them',type:'number',label:'상대 팀 (1~22명)',value:prev.them,required:true}
+          ],onOk:function (data) {
+            if (!sizeOK(+data.us) || !sizeOK(+data.them)) return win.toast('팀별 인원을 1~22명으로 입력해 주세요.');
+            set({us:+data.us,them:+data.them});
+          }});
         });
       }
       var f = cur(m), ed = canEdit() && win.matchCanEditOne(m.id) && (!m.live || m.live.status === 'ready');
       Array.prototype.forEach.call(el.querySelectorAll('button[data-fmt]'), function (b) {
         var on = b.getAttribute('data-fmt') === f;
+        if (b.dataset.fmt === 'custom') {
+          const n = sizes(m,f);
+          b.textContent = on ? n.us+' 대 '+n.them+' ✎' : '직접 설정';
+        }
         if (b.classList.contains('on') !== on) b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', String(on)); b.disabled = !ed;
       });
@@ -144,9 +207,11 @@
       if (!m) return;
       seg(m);
       var f = cur(m);
-      [T.prep, T.ob].forEach(function (t) { var sel = doc.getElementById(t[0]); showGroup(sel, f); try { paint(t, m); } catch (_) {} });
+      var n = sizes(m,f).them;
+      var keys = n === 11 || n === 8 ? null : formsFor(n,win.MB2_FORMS,win.MB2_SLOTS);
+      [T.prep, T.ob].forEach(function (t) { var sel = doc.getElementById(t[0]); showGroup(sel, keys ? f : String(n), keys); try { paint(t, m); } catch (_) {} });
       // «우리 11»은 선수단 작전판 카드(11장 고정)를 그대로 놓는다 — 8 대 8 에서 «우리 8»이라 쓰면 11명이 놓일 수 있어 «우리 팀»으로
-      ['obFillUs', 'mb2FillUs'].forEach(function (id) { var b = doc.getElementById(id); if (b && /^우리 (\d+|팀)$/.test(b.textContent.trim())) { var tx = f === '8' ? '우리 팀' : '우리 11'; if (b.textContent !== tx) b.textContent = tx; } });
+      ['obFillUs', 'mb2FillUs'].forEach(function (id) { var b = doc.getElementById(id); if (b && /^우리 (\d+|팀)$/.test(b.textContent.trim())) { var tx = f === '11' ? '우리 11' : '우리 팀'; if (b.textContent !== tx) b.textContent = tx; } });
     }
     function wrapRender() {
       var r = win.renderMatch; if (typeof r !== 'function' || r.__psFmt) return;
@@ -176,7 +241,7 @@
       extend(win.MB2_FORMS, win.MB2_SLOTS);
       [T.prep, T.ob].forEach(function (t) {
         var sel = doc.getElementById(t[0]); groupSelect(doc, sel); wrap(t);
-        var fill = doc.getElementById(t[2]); if (fill) fill.title = '선택한 포메이션으로 상대 토큰 배치 — 11인제 1~11 · 8인제 1~8';
+        var fill = doc.getElementById(t[2]); if (fill) fill.title = '선택한 포메이션으로 상대 토큰 배치';
         if (sel && !sel.__psFmt) {
           sel.__psFmt = true;
           sel.addEventListener('change', function () { try { var m = typeof win.matchGet === 'function' ? win.matchGet() : null; if (m) paint(t, m); } catch (_) {} });
@@ -187,5 +252,5 @@
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', setup); else setup();
   }
   if (typeof window !== 'undefined' && window.document) install(window);
-  return { FORMS8: FORMS8, SLOTS8: SLOTS8, LABELS8: LABELS8, is8: is8, denom: denom, fmtOf: fmtOf, showGroup: showGroup, extend: extend, groupSelect: groupSelect, install: install };
+  return { sizes, formsFor, FORMS8: FORMS8, SLOTS8: SLOTS8, LABELS8: LABELS8, is8: is8, denom: denom, fmtOf: fmtOf, showGroup: showGroup, extend: extend, groupSelect: groupSelect, install: install };
 });

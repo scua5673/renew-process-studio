@@ -10,7 +10,7 @@ const out=process.env.PS_TEST_OUTPUT||'/private/tmp/match-live-'+engine;fs.mkdir
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;res.setHeader('Cache-Control','no-store');
- if(pathname==='/fixture.html'){res.setHeader('Content-Type',mime['.html']);res.end('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body,iframe{width:100%;height:100%;margin:0;border:0}</style><iframe src="/studio/scout.html"></iframe>');return;}
+ if(pathname==='/fixture.html'){res.setHeader('Content-Type',mime['.html']);res.end('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body,iframe{width:100%;height:100%;margin:0;border:0}</style><iframe src="/studio/scout.html"></iframe><iframe hidden id="fBoard" src="/studio/board.html"></iframe><script>window.psMatchBoardReady=fn=>fn(document.getElementById("fBoard").contentWindow)</script>');return;}
  const file=path.resolve(root,'.'+decodeURIComponent(pathname));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
  try{res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
 });
@@ -54,12 +54,92 @@ try{
  await shot('ready');
  assert.equal((await state()).live,undefined);
  assert.equal(await f.locator('[data-opp]').count(),11);
+ const format=v=>f.click('#matchFmtSeg [data-fmt="'+v+'"]');
+ const custom=async(us,them)=>{
+   await format('custom');
+   await f.fill('[data-k="us"]',String(us)); await f.fill('[data-k="them"]',String(them));
+   await f.click('[data-act="ok"]');
+ };
+ const counts=async(us,them)=>{
+  assert.equal(await f.locator('#livePitch [data-slot]').count(),us);
+  assert.equal(await f.locator('#livePitch [data-opp]').count(),them);
+ };
+ await format('futsal');await counts(5,5);
+ assert.equal(await f.inputValue('#liveMinutes'),'20');
+ assert.ok(await f.isVisible('#livePitch.lm-court svg'));
+ await f.click('#liveLineup summary');
+ assert.equal(await f.locator('#liveLineup select').count(),1);
+ assert.equal(await f.locator('#liveLineup [data-field][aria-pressed=true]').count(),4);
+ await f.click('[data-field="p4"]');await f.click('[data-field="p6"]');
+ assert.deepEqual((await state()).squad.start,['p1','p2','p3','p6','p5']);
+ assert.ok((await state()).squad.res.includes('p11'));
+ await f.selectOption('#liveHomeForm','22');
+ await f.selectOption('#liveForm','31');
+ await shot('futsal');
+ const board=page.frames().find(fr=>fr.url().includes('board.html'));
+ await board.waitForFunction(()=>window.PSPhoneBoard && window.__boardReady);
+ const stored=()=>board.evaluate(async()=>(await libGet()).filter(d=>d.matchRef?.mid==='qa-match').map(d=>({name:d.name,by:d.createdBy,thumb:d.thumb?.length,editable:PSPhoneBoard.editable(d),snap:d.snap})));
+ const stash=async n=>{
+   await click('vault');
+   await f.waitForFunction(()=>!document.querySelector('[data-lm="vault"]').disabled);
+   const items=await stored();
+   assert.equal(items.length,n);
+   return items[0];
+ };
+ await f.locator('#liveSize').press('ArrowRight');
+ assert.equal((await state()).live.tokenSize,4);
+ const archived=await stash(1);
+ assert.equal(archived.snap.pitchSpec,'futsal');
+ assert.equal(archived.snap.players.length,10);
+ assert.equal(archived.snap.tokenScale,0.92);
+ assert.equal(archived.by,'qa-coach');
+ assert.ok(archived.editable && archived.thumb > 100);
+ await f.locator('#liveSize').press('ArrowLeft');
+ await custom(7,6);await counts(7,6);
+ await f.selectOption('#liveForm','32');
+ await shot('custom');
+
+ await format('8');await counts(8,8);
+ await format('11');await counts(11,11);
+ for (const n of [4,7,8,9,10,11]) await f.click('[data-field="p'+n+'"]');
+ await f.click('#liveLineup summary');
  await f.selectOption('#liveAge','U18');
  assert.equal(await f.inputValue('#liveMinutes'),'40');
  await f.selectOption('#liveOut','p11'); await f.selectOption('#liveIn','p12'); await click('prepare');
  assert.equal((await state()).live.cards.length,1);
  assert.equal((await state()).live.changes.length,0);
  await click('start');
+ assert.ok(await f.isDisabled('#matchFmtSeg [data-fmt="custom"]'));
+ const home=f.locator('#livePitch [data-slot]').filter({hasText:'백승우'});
+ await home.scrollIntoViewIfNeeded();
+ const h=await home.boundingBox(),slot=await home.getAttribute('data-slot');
+ await page.mouse.move(h.x+h.width/2,h.y+h.height/2);await page.mouse.down();
+ await page.mouse.move(h.x+60,h.y-30,{steps:8});await page.mouse.up();
+ const point=(await state()).live.home[slot];
+ const phase=k=>f.click('#matchLivePanel [data-phase="'+k+'"]');
+ await phase('defense');
+ await home.press('ArrowLeft');
+ const defending=(await state()).live.home[slot];
+ assert.equal(defending.x,point.x-2);
+ await phase('set');
+ await f.locator('[data-ball]').press('ArrowLeft');
+ const ball=(await state()).live.ball;
+ await phase('attackRight');
+ assert.ok((await state()).live.ball.y>80);
+ await phase('defenseLeft');
+ await phase('defenseRight');
+ await f.locator('[data-opp="2"]').press('ArrowRight');
+ await click('zoom');
+ await shot('set-piece');
+ await click('zoom');
+ await phase('attackLeft');
+ assert.deepEqual((await state()).live.ball,ball);
+ await phase('defense');
+ assert.deepEqual((await state()).live.home[slot],defending);
+ await phase('attack');
+ assert.deepEqual((await state()).live.home[slot],point);
+ assert.ok(point.y<50);
+ assert.equal(await f.inputValue('#liveOut'),'');
  await f.evaluate(()=>{matchGet().live.since-=17*60000+23000;});
  await click('us');
  await f.click('#livePitch [data-opp="2"]');
@@ -84,6 +164,22 @@ try{
  });
  await f.waitForSelector('#liveTime');
  assert.deepEqual((await state()).live.opp[2],marker);
+ assert.deepEqual((await state()).live.home[slot],point);
+ const regular=await f.locator('#livePitch').boundingBox();
+ await click('zoom');
+ assert.ok((await f.locator('#livePitch').boundingBox()).width > regular.width);
+ await shot('zoom');
+ assert.ok(await f.isVisible('#liveTime'));
+ const saved=await stash(2);
+ assert.ok(saved.name.includes('17:') && saved.name.includes('1–0'));
+ assert.equal(saved.snap.players.length,22);
+ assert.equal(saved.snap.players[13].num,'27');
+ assert.equal(saved.snap.players[slot].name,'백승우');
+ assert.equal(saved.snap.players[slot].x,Math.round(555+(point.x-50)*10.5));
+ assert.equal(saved.snap.players[slot].y,Math.round(370+(point.y-50)*6.8));
+ await page.keyboard.press('Escape');
+ assert.equal(await f.isVisible('#matchLivePanel.lm-zoom'),false);
+ assert.ok(await f.isVisible('#liveTime'));
  assert.equal((await state()).live.cards[0].out,'p11');
  assert.match(await f.textContent('#liveTime'),/17:/);
  assert.equal(await f.locator('#liveIn').count(),1);
@@ -93,16 +189,32 @@ try{
  for(const width of [768,390,320]){
    await page.setViewportSize({width,height:900});
    await shot('live-'+width);
-   assert.ok(await f.locator('#livePitch [data-opp="0"]').evaluate(b=>b.offsetWidth<32),'작은 화면 선수 크기');
+   assert.ok(await f.locator('#livePitch [data-opp="0"]').evaluate(b=>b.offsetWidth<=b.parentElement.clientWidth*.095),'작은 화면 선수 크기');
    assert.ok(await f.evaluate(()=>document.scrollingElement.scrollWidth<=document.scrollingElement.clientWidth+1),'가로 넘침 '+width);
  }
  await page.setViewportSize({width:390,height:850});
+ await click('zoom');
+ await f.waitForFunction(()=>getComputedStyle(document.getElementById('toast')).opacity==='0');
+ await shot('zoom-390');
+ await phase('set');
+ assert.deepEqual((await state()).live.ball,ball);
+ assert.equal(await f.textContent('#livePitch [data-opp="2"]'),'27');
+ await shot('set-piece-390');
+ await f.locator('#livePitch [data-slot="2"]').press('ArrowRight');
+ const movedHome=(await state()).live.home[2];
+ await phase('defenseRight');
+ await phase('attackLeft');
+ assert.deepEqual((await state()).live.home[2],movedHome);
+ await phase('attack');
+ await click('zoom');
  await f.locator('[data-lm="go-0"]').scrollIntoViewIfNeeded();
  await shot('card-390');
  assert.ok(await f.locator('[data-lm="us"]').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>0&&r.bottom<innerHeight;}),'교체 중에도 득점 버튼에 닿는다');
  await click('go-0');
  assert.equal((await state()).live.changes[0].in,'p12');
  assert.ok((await state()).squad.start.includes('p11'));
+ assert.deepEqual((await state()).live.home[slot],point);
+ assert.match(await f.textContent('[data-slot="'+slot+'"]'),/문정우/);
  assert.equal(await f.locator('[data-slot]').filter({hasText:'문정우'}).count(),1);
  await click('pause');await flush();
  const t=await f.textContent('#liveTime');
@@ -117,6 +229,9 @@ try{
  await click('start');await click('them');
  m=await state();assert.equal(m.goals[1].min,'41');assert.equal(m.scoreThem,'1');
  await click('end');await page.keyboard.press('Enter');
+ const final=(await state()).live;
+ await phase('set');await phase('defenseRight');
+ assert.deepEqual((await state()).live,final);
  await click('review');
  await f.locator('#matchGoalsSection summary').click();
  await shot('review');
@@ -130,6 +245,7 @@ try{
  await flush();
  await f.evaluate(()=>matchOpen('qa-next'));await stage('live');
  assert.equal(await f.locator('#livePitch [data-opp]').count(),8);
+ await custom(23,0);await counts(8,8);
  await f.selectOption('#liveCount','3');
  await f.fill('#liveMinutes','17');await f.locator('#liveMinutes').press('Tab');
  await page.setViewportSize({width:375,height:900});
@@ -142,7 +258,7 @@ try{
  await stage('live');
  await f.selectOption('#liveForm','331');
  await click('import');
- await f.locator('#livePitch [data-opp="2"]').press('ArrowLeft');
+ await f.locator('#livePitch [data-opp="2"]').press('ArrowDown');
  assert.deepEqual(await f.evaluate(()=>obFrame(matchGet()).opp.map(p=>p.x)),original);
  assert.equal((await state()).live.opp[2].x,original[2]-2);
  await click('lineup');await f.selectOption('[data-starter="0"]','p1');

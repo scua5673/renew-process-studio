@@ -105,3 +105,57 @@ test('상대 배치는 분석 원본을 바꾸지 않고 경계 안에서 이동
   assert.equal(team[1].y+other[1].y,100);
   assert.deepEqual(forms.pair,[[6,50],[40,65]]);
 });
+
+const F=require('../studio/match-formats.js');
+const P=require('../studio/board-phone-board.js');
+test('11·8·풋살·팀별 인원과 모든 자유 대형의 인원 및 좌표',()=>{
+  assert.deepEqual(F.sizes({},'11'),{us:11,them:11});
+  assert.deepEqual(F.sizes({},'8'),{us:8,them:8});
+  assert.deepEqual(F.sizes({},'futsal'),{us:5,them:5});
+  assert.deepEqual(F.sizes({fmtCounts:{us:6,them:7}},'custom'),{us:6,them:7});
+  assert.deepEqual(F.sizes({fmtCounts:{us:0,them:7}},'custom'),{us:11,them:11});
+  const forms={}, slots={};
+  F.extend(forms,slots);
+  for(let n=1;n<=22;n++){
+    if(n===11)continue;
+    const keys=F.formsFor(n,forms,slots);
+    assert.ok(keys.length);
+    for(const key of keys){
+      const tokens=L.layout(key,forms,slots,false);
+      assert.equal(tokens.length,n);
+      assert.equal(new Set(tokens.map(p=>p.x+','+p.y)).size,n);
+      assert.ok(tokens.every(p=>p.x>=5 && p.x<=95 && p.y>=7 && p.y<=93));
+    }
+  }
+});
+test('세트피스 4종은 좌우가 대칭이고 시계와 등번호는 공유한다',()=>{
+  const l=L.create('futsal');
+  assert.equal(l.minutes,20);
+  const forms={}, slots={}; F.formsFor(5,forms,slots);
+  const pos={coords:L.layout('121',forms,slots,false),opp:L.layout('121',forms,slots,true),form:'121'};
+  L.clock(l,'start',100);
+  const balls=new Set();
+  for(const phase of Object.keys(L.phases).filter(L.setPiece)){
+    assert.ok(L.switchPhase(l,phase,pos));
+    balls.add(l.ball.x+','+l.ball.y);
+    assert.equal(l.home.length,5);
+    assert.equal(l.opp.length,5);
+    assert.ok(l.home[0].x<l.opp[0].x);
+    assert.equal(l.since,100);
+  }
+  assert.equal(balls.size,4);
+  const opp=l.opp.map(t=>({...t,num:'9'}));
+  L.switchPhase(l,'attack',{...pos,opp});
+  assert.ok(l.opp.every(p=>p.num==='9'));
+  assert.equal(l.ball,undefined);
+  assert.equal(l.form,'121');
+});
+test('큰 인원의 보드도 마지막 선수까지 작전판으로 저장한다',()=>{
+  const players=Array.from({length:44},(_,i)=>({team:i<22?'us':'op',num:String(i+1),name:'A',x:20+i,y:50}));
+  const item=L.vaultItem(P,{at:99,name:'test',players,fmt:'custom',size:2,format:'22v22',portrait:true});
+  assert.equal(item.snap.players.length,44);
+  assert.equal(item.snap.players.at(-1).num,'44');
+  assert.equal(item.snap.tokenScale,0.69);
+  assert.equal(item.phone,undefined);
+  assert.equal(item.snap.orientation,'v');
+});

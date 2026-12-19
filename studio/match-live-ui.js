@@ -6,12 +6,12 @@ window.PSMatchLiveUI = (function (L) {
   const adult = '성인';
   const fmtOf = m => PSMatchFormats.fmtOf(m, matchLoad().matches);
   const name = p => p ? [p.num, p.name].filter(Boolean).join(' ') : '명단 외';
-  const shape = key => String(key).split('').join('-');
+  const shape = key => key === '0' ? 'GK' : String(key).split('').join('-');
   const option = (value, text, chosen) => `<option value="${esc(value)}"${value === chosen ? ' selected' : ''}>${esc(text)}</option>`;
   const button = (act,text,cls='',disabled=false) =>
     `<button type="button" class="${cls}" data-lm="${act}"${disabled ? ' disabled' : ''}>${esc(text)}</button>`;
   const score = (m,k) => esc(String(m[k] || 0));
-  let timer, current;
+  let timer, current, savingBoard = false;
 
   function badge(m, b, el) {
     const l = m.live, st = l ? l.status : 'ready';
@@ -27,26 +27,81 @@ window.PSMatchLiveUI = (function (L) {
     return Array.isArray(tokens) && tokens.length === n && tokens.every(t => t && isFinite(t.x) && isFinite(t.y))
       ? tokens.map(t => ({...L.point(+t.x,+t.y), num:String(t.num || ''), pos:String(t.pos || '')})) : null;
   }
+  // 0번 자리만 골키퍼다. 필드 선수의 순서는 선수단 포지션과 무관하다.
+  function starting(m,l,n) {
+    const start = matchReviewSquad(m).start, saved = l.starters;
+    if (Array.isArray(saved) && saved.length === n && (l.status !== 'ready' ||
+        (saved.filter(Boolean).length === Math.min(n,start.length) && saved.every(id=>!id || start.includes(id))))) return saved;
+    const keeper = matchLineupStarters(m).find(p=>matchLineupIsGK(m,p));
+    const gk = saved && start.includes(saved[0]) ? saved[0] : keeper ? keeper.id : start.length >= n ? start[0] : '';
+    const field = start.filter(id=>id !== gk);
+    return Array.from({length:n},(_,i)=>i ? field[i-1] || '' : gk);
+  }
   function positions(m, fmt, l) {
-    const keys = Object.keys(MB2_FORMS).filter(k => MB2_FORMS[k].length === +fmt);
+    const size = PSMatchFormats.sizes(m,fmt);
+    const keys = PSMatchFormats.formsFor(size.them,MB2_FORMS,MB2_SLOTS);
+    const ours = PSMatchFormats.formsFor(size.us,MB2_FORMS,MB2_SLOTS);
     const ourKey = String(m.formation || '').replace(/[^0-9]/g, '');
-    const us = keys.includes(ourKey) ? ourKey : fmt === '8' ? '232' : '4231';
-    const their = keys.includes(l.form) ? l.form : fmt === '8' ? '232' : '442';
-    const coords = L.layout(us,MB2_FORMS,MB2_SLOTS,false);
-    const squad = matchReviewSquad(m);
-    let starters = l.starters;
-    if (!Array.isArray(starters) || starters.length !== +fmt ||
-        (l.status === 'ready' && (starters.filter(Boolean).length !== squad.start.length ||
-          squad.start.some(id => !starters.includes(id))))) {
-      const placed = matchStartersToSlots(m);
-      starters = coords.map((t,i) => placed.formKey === us && placed.picked[i] ? placed.picked[i].id : '');
-      const rest = squad.start.filter(id => !starters.includes(id));
-      starters = starters.map(id => id || rest.shift() || '');
-    }
-    const analysis = source(m,+fmt);
-    const saved = Array.isArray(l.opp) && l.opp.length === +fmt;
+    const us = ours.includes(l.homeForm) ? l.homeForm : ours.includes(ourKey) ? ourKey : size.us === 11 ? '4231' : ours[0];
+    const their = keys.includes(l.form) ? l.form : keys[0];
+    const coords = Array.isArray(l.home) && l.home.length === size.us ? l.home : L.layout(us,MB2_FORMS,MB2_SLOTS,false);
+    const starters = starting(m,l,size.us);
+    const analysis = source(m,size.them);
+    const saved = Array.isArray(l.opp) && l.opp.length === size.them;
     const opp = saved ? l.opp : (analysis || L.layout(their,MB2_FORMS,MB2_SLOTS,true));
-    return {keys, us, coords, starters, opp, analysis, form:saved ? l.form : analysis ? '' : their};
+    return {size, keys, ours, us, coords, starters, opp, analysis, form:saved ? l.form : analysis ? '' : their};
+  }
+  function resize(m,was,prev) {
+    const l = m.live, size = PSMatchFormats.sizes(m,m.fmt);
+    if (l.status !== 'ready') return;
+    if (m.fmt === 'futsal' && was !== 'futsal') {
+      l.footballTime = {age:l.age,minutes:l.minutes,count:l.count};
+      l.minutes = L.create('futsal').minutes;
+      l.count = 2;
+    } else if (was === 'futsal' && m.fmt !== was) {
+      const prior = l.footballTime;
+      l.minutes = prior && prior.age === l.age ? prior.minutes : L.ages[l.age];
+      l.count = prior ? prior.count : 2;
+      delete l.footballTime;
+    }
+    if (size.them !== prev.them || size.us !== prev.us) {
+      const boards = l.boards || {};
+      if (L.setPiece(l.phase)) {
+        const base = boards.attack || {};
+        l.home = base.home;
+        l.homeForm = base.homeForm;
+        if (base.opp) l.opp = base.opp.map((t,i)=>({...t,num:l.opp[i].num}));
+        l.form = base.form;
+        delete boards.attack;
+        delete l.ball;
+        l.phase = 'attack';
+      }
+      for (const [key,board] of Object.entries(boards)) {
+        if (L.setPiece(key)) delete boards[key];
+        else {
+          if (size.us !== prev.us) { delete board.home; delete board.homeForm; }
+          if (size.them !== prev.them) { delete board.opp; delete board.form; }
+        }
+      }
+    }
+    if (size.them !== prev.them) { delete l.opp; delete l.form; }
+    if (size.us !== prev.us) {
+      delete l.home;
+      delete l.homeForm;
+      l.starters = starting(m,l,size.us);
+      const ids = tmOurs().map(p=>p.id);
+      l.cards = l.cards.filter(card=>L.valid(l,card,ids));
+    }
+  }
+  // 인원 변경을 미리 볼 때는 명단을 그대로 두고, 선발 확정 시에만 남은 선수를 리저브로 옮긴다.
+  function commitLineup(c,starts) {
+    const {l,m} = c, sq = matchReviewSquad(m);
+    l.starters = starts;
+    const res = sq.res.concat(sq.start).filter(id=>!starts.includes(id));
+    m.squad = {...m.squad,start:starts.filter(Boolean),res};
+    matchSquadMirrorLegacy(m);
+    const ids = c.people.map(p=>p.id);
+    l.cards = l.cards.filter(card=>L.valid(l,card,ids));
   }
   function controls(m, l) {
     const ready = l.status === 'ready', done = l.status === 'finished';
@@ -79,26 +134,61 @@ window.PSMatchLiveUI = (function (L) {
     $('liveTime').textContent = L.time(sec);
     $('liveExtra').textContent = extra >= 0 ? ' +' + L.time(extra) : '';
   }
-  function board(c, open) {
-    const {l, fmt, pos, on, people, byId} = c;
+  const court = `<svg class="mlb-lines" viewBox="0 0 40 20" preserveAspectRatio="none" aria-hidden="true">
+    <rect x=".4" y=".4" width="39.2" height="19.2"/><path d="M20 .4v19.2"/><circle cx="20" cy="10" r="3"/>
+    <path d="M.4 2.5a6 6 0 0 1 6 6v3a6 6 0 0 1-6 6 M39.6 2.5a6 6 0 0 0-6 6v3a6 6 0 0 0 6 6"/>
+    ${[6.4,10.4,20,29.6,33.6].map(x=>`<circle class="spot" cx="${x}" cy="10" r=".13"/>`).join('')}
+    </svg>`;
+  function lineup(c,open) {
+    const {m,l,people,on} = c;
+    if (l.changes.length || !people.length) return '';
+    const keepers = people.slice().sort((a,b)=>Number(matchLineupIsGK(m,b))-Number(matchLineupIsGK(m,a)));
+    const count = on.slice(1).filter(Boolean).length, full = count === on.length-1;
+    const fields = people.filter(p=>p.id !== on[0]).map(p=>{
+      const picked = on.includes(p.id);
+      return `<button type="button" data-field="${esc(p.id)}" aria-pressed="${picked}"${!picked && full ? ' disabled' : ''}>${esc(name(p))}</button>`;
+    }).join('');
+    return `<details id="liveLineup"${open ? ' open' : ''}>
+      <summary>선발 설정 <b>${on.filter(Boolean).length} / ${on.length}</b></summary>
+      <label class="lm-keeper">골키퍼<select data-starter="0">${option('','선택',on[0])}${keepers.map(p=>option(p.id,name(p),on[0])).join('')}</select></label>
+      ${on.length > 1 ? `<h4>필드 선수 <small>${count} / ${on.length-1}</small></h4><div class="lm-slots">${fields}</div>` : ''}
+    </details>`;
+  }
+  function phaseTabs(l) {
+    const phase = l.phase || 'attack', set = L.setPiece(phase);
+    const tab = (key,label,active)=>`<button type="button" data-phase="${key}" aria-pressed="${active}">${label}</button>`;
+    const choices = Object.keys(L.phases).filter(L.setPiece);
+    return `<div class="lm-phases" role="group" aria-label="경기 상황">
+      <div>${tab('attack','공격 시',phase==='attack')}${tab('defense','수비 시',phase==='defense')}${tab('set','세트피스',set)}</div>
+      ${set ? `<div>${choices.map(k=>tab(k,L.phases[k],phase===k)).join('')}</div>` : ''}
+    </div>`;
+  }
+  function board(c,open,zoom) {
+    const {l, fmt, pos, on, byId} = c;
+    const style = t => `--x:${+t.x}%;--y:${+t.y}%`;
     const slots = pos.coords.map((t,i) => {
       const p = byId.get(on[i]);
-      return `<button type="button" class="lm-dot home${p ? '' : ' vacant'}" style="left:${t.x}%;top:${t.y}%" data-slot="${i}" aria-label="${esc(t.pos+' · '+(p ? name(p) : '선발 설정'))}">${esc(p ? p.num || p.name.slice(0,2) : t.pos)}${p ? '<span>'+esc(p.name)+'</span>' : ''}</button>`;
+      const role = i ? '필드 선수' : '골키퍼';
+      return `<button type="button" class="lm-dot home${p ? '' : ' vacant'}" style="${style(t)}" data-slot="${i}" aria-label="${esc(role+' · '+(p ? name(p) : '선발 설정'))}">${esc(p ? p.num || p.name.slice(0,2) : i ? '+' : 'GK')}${p ? '<span>'+esc(p.name)+'</span>' : ''}</button>`;
     }).join('');
     const opponents = pos.opp.map((t,i) =>
-      `<button type="button" class="lm-dot away" style="left:${+t.x}%;top:${+t.y}%" data-opp="${i}" aria-label="상대 ${esc(t.num)}" title="${esc(t.pos)}">${esc(t.num || t.pos)}</button>`).join('');
-    const lineup = !l.changes.length && people.length ? `<details id="liveLineup"${open ? ' open' : ''}>
-      <summary>선발 설정 <b>${on.filter(Boolean).length} / ${fmt}</b></summary>
-      <div class="lm-slots">${pos.coords.map((t,i) =>
-        `<label>${esc(t.pos)}<select data-starter="${i}">${option('','선택',on[i])}${people.map(p=>option(p.id,name(p),on[i])).join('')}</select></label>`).join('')}</div>
-    </details>` : '';
+      `<button type="button" class="lm-dot away" style="${style(t)}" data-opp="${i}" aria-label="상대 ${esc(t.num)}">${esc(t.num || t.pos)}</button>`).join('');
+    const forms = (id,keys,val) => `<select id="${id}">${!val ? option('','직접 배치','') : ''}${keys.map(k=>option(k,shape(k),val)).join('')}</select>`;
     return `<section class="lm-box lm-board">
-      <div class="lm-head"><h3>전술 보드</h3><label>상대 대형<select id="liveForm">
-      ${!pos.form ? option('','직접 배치','') : ''}${pos.keys.map(k=>option(k,shape(k),pos.form)).join('')}</select></label>
+      <div class="lm-head"><h3>전술 보드</h3>
+        <label class="lm-scale">토큰 크기<input type="range" id="liveSize" min="1" max="5" step="1" value="${+l.tokenSize || 3}"><output for="liveSize">${Math.round(L.scale(l)*100)}%</output></label>
+        ${mmCanLib() ? button('vault',savingBoard ? '저장 중…' : '보관함에 담기','primary',savingBoard) : ''}
+        ${button('zoom',zoom ? '축소' : '크게 보기')}
+        <div class="lm-forms"><label>우리 팀${forms('liveHomeForm',pos.ours,l.home ? '' : pos.us)}</label>
+        <label>상대 대형${forms('liveForm',pos.keys,pos.form)}</label></div>
+      </div>
+      ${phaseTabs(l)}
+      <div id="livePitch" style="--size:${L.scale(l)}" class="${fmt === 'futsal' ? 'lm-court' : ''}" aria-label="실시간 전술 보드">${fmt === 'futsal' ? court : ''}${slots}${opponents}
+        ${l.ball ? `<button type="button" class="lm-dot lm-ball" style="${style(l.ball)}" data-ball="0" aria-label="공">⚽</button>` : ''}
+      </div>
+      <div class="lm-key"><span>우리 팀</span><span>상대 팀</span><small>끌어서 이동 · 우리 선수는 눌러서 교체 준비 · 상대는 등번호 수정</small>
       ${pos.analysis ? button('import','상대 분석에서 가져오기') : ''}</div>
-      <div id="livePitch" aria-label="실시간 전술 보드">${slots}${opponents}</div>
-      <div class="lm-key"><span>우리 팀 · ${shape(pos.us)}</span><span>상대 팀</span><small>상대 선수를 끌어 이동 · 눌러서 등번호 수정</small></div>
-      ${lineup}</section>`;
+      ${lineup(c,open)}</section>`;
   }
   function subs(c) {
     const {m,l,byId,people,on} = c;
@@ -146,40 +236,51 @@ window.PSMatchLiveUI = (function (L) {
     root.hidden = !log;
     root.innerHTML = log ? `<details class="lm-box"${open ? ' open' : ''}><summary>실시간 기록 · ${states[m.live.status]} · ${+m.live.minutes}분 × ${+m.live.count}</summary>${timeline(m,m.live,false)}</details>` : '';
   }
-  function render(m, visible, player, readonly) {
+  function render(m, visible, player, readonly, preview) {
     clearInterval(timer);
     const host = $('matchLivePanel');
     const previous = current;
     current = null;
+    const same = previous && m && previous.m.id === m.id && previous.owner === scoutStore.owner();
+    if (!same || !visible || player) host.classList.remove('lm-zoom');
     host.classList.toggle('on', !!m && visible && !player);
     document.querySelector('[data-match-step="review"] > span').textContent = player ? '03' : '04';
     recap(m);
     if (!host.classList.contains('on')) { host.replaceChildren(); return; }
-    const fmt = fmtOf(m), l = m.live || L.create(fmt), pos = positions(m,fmt,l);
+    const fmt = fmtOf(m), l = preview || m.live || L.create(fmt), pos = positions(m,fmt,l);
     const people = tmOurs().filter(p => p.id && String(p.name || '').trim());
     const byId = new Map(people.map(p=>[p.id,p]));
     const done = l.status === 'finished';
     host.classList.toggle('lm-playing', !done && l.status !== 'ready');
-    const same = previous && previous.m.id === m.id && previous.owner === scoutStore.owner();
     const open = same && $('liveLineup') && $('liveLineup').open;
     const draft = same && ['liveOut','liveIn'].map(id => $(id) && $(id).value);
-    const c = current = {m,l,fmt,pos,people,byId,owner:scoutStore.owner(),on:L.lineup(l,pos.starters)};
+    const c = current = {m,l,fmt,pos,people,byId,readonly,owner:scoutStore.owner(),on:L.lineup(l,pos.starters)};
     host.innerHTML = `<div class="lm-top">${controls(m,l)}</div>
-      <div class="lm-columns">${board(c,open)}<div class="lm-side">
+      <div class="lm-columns">${board(c,open,host.classList.contains('lm-zoom'))}<div class="lm-side">
       ${done ? '' : subs(c)}
       <section class="lm-box"><div class="lm-head"><h3>경기 기록</h3><small>${L.label(l)} · ${+l.minutes}분</small></div>
       ${timeline(m,l,!readonly && !done)}</section></div></div>`;
-    $('livePitch').prepend(document.querySelector('#obPitch svg.mlb-lines').cloneNode(true));
+    if (fmt !== 'futsal') $('livePitch').prepend(document.querySelector('#obPitch svg.mlb-lines').cloneNode(true));
     if (draft) ['liveOut','liveIn'].forEach((id,i)=>{
       if ($(id) && draft[i] && Array.from($(id).options).some(o=>o.value === draft[i])) $(id).value = draft[i];
     });
     updatePair();
     if (readonly || done) {
       const scope = readonly ? host : host.querySelector('.lm-board');
-      scope.querySelectorAll('button,select,input').forEach(el=>{ if(el.dataset.lm !== 'review') el.disabled=true; });
+      scope.querySelectorAll('button,select,input').forEach(el=>{
+        if (el.dataset.phase || ['review','zoom'].includes(el.dataset.lm)) return;
+        if (!readonly && (el.dataset.lm === 'vault' || el.id === 'liveSize')) return;
+        el.disabled=true;
+      });
     }
     host.onclick = click;
     host.onchange = change;
+    host.oninput = e=>{
+      if (e.target.id !== 'liveSize' || !editable(c)) return;
+      const value = L.scale({tokenSize:+e.target.value});
+      $('livePitch').style.setProperty('--size',value);
+      e.target.nextElementSibling.textContent = Math.round(value*100)+'%';
+    };
     host.onpointerdown = drag;
     host.onkeydown = nudge;
     tick();
@@ -190,7 +291,7 @@ window.PSMatchLiveUI = (function (L) {
     if (b) b.disabled = !$('liveIn').value || !$('liveOut').value;
   }
   function editable(c) {
-    return !!c && current === c && c.owner === scoutStore.owner() && matchGet() === c.m && matchCanEditOne(c.m.id);
+    return !!c && !c.readonly && current === c && c.owner === scoutStore.owner() && matchGet() === c.m && matchCanEditOne(c.m.id);
   }
   function save(c) {
     const {m,l} = c;
@@ -207,64 +308,165 @@ window.PSMatchLiveUI = (function (L) {
     if (L.active(l) || l.status === 'break') l.shapes.push({...L.stamp(l,Date.now()),form});
     save(c);
   }
-  function move(c,i,xy) {
-    c.l.opp = c.pos.opp.slice();
-    c.l.opp[i] = {...c.l.opp[i],...xy};
-    c.l.form = '';
-    save(c);
+  function capture(c) {
+    const {m,l,fmt,pos,on,byId} = c;
+    const at = Date.now(), clock = L.time(Math.floor(L.elapsed(l,at)/1000));
+    const when = l.status === 'ready' ? states.ready : L.label(l)+' '+clock;
+    const format = fmt === 'futsal' ? '풋살' : pos.size.us+' 대 '+pos.size.them;
+    const phase = L.phases[l.phase || 'attack'];
+    const name = [String(m.opponent || '상대 팀').slice(0,10),when,(m.scoreUs || 0)+'–'+(m.scoreThem || 0),phase].join(' · ');
+    const players = pos.coords.map((t,i)=>{
+      const p = byId.get(on[i]);
+      return {x:t.x,y:t.y,team:'us',num:p ? p.num : '',name:p ? p.name : '',gk:i===0};
+    });
+    pos.opp.forEach((t,i)=>players.push({x:t.x,y:t.y,team:'op',num:t.num,name:'',gk:t.pos==='GK' || (!t.pos && i===0)}));
+    const portrait = getComputedStyle($('livePitch')).getPropertyValue('--portrait') === '1';
+    return {at,name,format,fmt,players,portrait,size:l.tokenSize,ball:l.ball,ref:mmRefOf(m)};
   }
+  function boardReady() {
+    return new Promise((resolve,reject)=>{
+      if (typeof parent.psMatchBoardReady !== 'function') return reject(new Error('board'));
+      const timeout = setTimeout(()=>reject(new Error('timeout')),12000);
+      parent.psMatchBoardReady(w=>{ clearTimeout(timeout); resolve(w); });
+    });
+  }
+  async function toVault(c,b) {
+    if (savingBoard || !mmCanLib() || !editable(c)) return;
+    const scene = capture(c), owner = c.owner, uid = mmMyUid();
+    const epoch = localStorage.getItem('ps_ws_switch_epoch_v1');
+    function guard(w) {
+      if (!uid || uid !== mmMyUid() || owner !== scoutStore.owner() || epoch !== localStorage.getItem('ps_ws_switch_epoch_v1') ||
+          !matchCanEditOne(c.m.id) || !mmCanLib() || !w.psVaultUnlocked() || w.document.body.classList.contains('ps-viewonly')) throw new Error('permission');
+    }
+    savingBoard = b.disabled = true;
+    b.textContent = '저장 중…';
+    try {
+      const w = await boardReady();
+      guard(w);
+      await w.libTurn(async()=>{
+        guard(w);
+        const list = await w.libGet();
+        guard(w);
+        const item = L.vaultItem(w.PSPhoneBoard,scene);
+        item.thumb = w.__snapToThumb(item.snap) || '';
+        w.stampCreator(item);
+        guard(w);
+        await w.libWrite([item,...list]);
+        guard(w);
+        w.libTouch();
+      });
+      toast('보관함에 작전판을 담았어요.');
+      mmLibStampAt = '';
+      if (matchGet() === c.m) matchRenderMeetings(c.m);
+    } catch (err) {
+      toast(err.message === 'permission' ? '보관함 편집 권한을 확인해 주세요.' : '보관함에 담지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      savingBoard = false;
+      const btn = $('matchLivePanel').querySelector('[data-lm="vault"]');
+      if (btn && current && editable(current) && mmCanLib()) {
+        btn.disabled = false;
+        btn.textContent = '보관함에 담기';
+      }
+    }
+  }
+  function zoom() {
+    const host = $('matchLivePanel'), on = host.classList.toggle('lm-zoom');
+    const b = host.querySelector('[data-lm="zoom"]');
+    b.textContent = on ? '축소' : '크게 보기';
+    host.scrollTop = 0;
+    b.focus({preventScroll:true});
+    if (!on) b.scrollIntoView({block:'center'});
+  }
+  // 세로 화면은 우리 골대가 아래로 오도록 경기장만 돌리고, 저장 좌표는 가로 기준을 유지한다.
+  function marker(token,c) {
+    const home = token.dataset.slot != null, ball = token.dataset.ball != null;
+    const index = +(ball ? 0 : home ? token.dataset.slot : token.dataset.opp);
+    const points = ball ? [c.l.ball] : home ? c.pos.coords : c.pos.opp, t = points[index];
+    const pitch = $('livePitch'), rect = pitch.getBoundingClientRect();
+    const portrait = getComputedStyle(pitch).getPropertyValue('--portrait') === '1';
+    const offset = (x,y)=>{
+      const a = t.x + (portrait ? -y : x), b = t.y + (portrait ? x : y);
+      if (ball) return {x:Math.min(97,Math.max(3,a)),y:Math.min(96,Math.max(4,b))};
+      return L.point(a,b);
+    };
+    function paint(p) {
+      token.style.setProperty('--x',p.x+'%');
+      token.style.setProperty('--y',p.y+'%');
+    }
+    function commit(xy) {
+      const next = points.slice();
+      next[index] = {...t,...xy};
+      if (ball) c.l.ball = xy;
+      else if (home) c.l.home = next;
+      else { c.l.opp = next; c.l.form = ''; }
+      save(c);
+    }
+    return {rect,offset,paint,commit,t};
+  }
+  document.addEventListener('keydown',e=>{
+    if (e.key !== 'Escape' || e.defaultPrevented || !current) return;
+    const panel = $('matchLivePanel');
+    if (panel.classList.contains('lm-zoom') && (panel.contains(e.target) || e.target === document.body)) zoom();
+  });
   function nudge(e) {
-    const i = e.target.dataset.opp, c = current;
-    if (i == null || !editable(c) || c.l.status === 'finished') return;
+    const token = e.target.closest('.lm-dot'), c = current;
+    if (!token || !editable(c) || c.l.status === 'finished') return;
     const delta = { ArrowUp:[0,-2], ArrowDown:[0,2], ArrowLeft:[-2,0], ArrowRight:[2,0] }[e.key];
     if (!delta) return;
     e.preventDefault();
-    const t = c.pos.opp[i];
-    move(c,i,L.point(t.x+delta[0],t.y+delta[1]));
-    $('livePitch').querySelector('[data-opp="'+i+'"]').focus({preventScroll:true});
+    const mark = marker(token,c);
+    mark.commit(mark.offset(...delta));
+    const attr = token.dataset.ball != null ? 'ball' : token.dataset.slot != null ? 'slot' : 'opp';
+    $('livePitch').querySelector(`[data-${attr}="${token.dataset[attr]}"]`).focus({preventScroll:true});
   }
   function drag(e) {
-    const token = e.target.closest('[data-opp]'), c = current;
+    const token = e.target.closest('.lm-dot'), c = current;
     if (!token || !editable(c) || c.l.status === 'finished') return;
-    const pitch = $('livePitch'), ctx = matchBoardBegin(c.m,pitch,e);
+    const ctx = matchBoardBegin(c.m,$('livePitch'),e);
     if (!ctx) return;
-    const rect = pitch.getBoundingClientRect(), i = +token.dataset.opp, t = c.pos.opp[i];
+    const mark = marker(token,c);
     let xy;
     function finish(ev) {
       if (ev.pointerId !== e.pointerId) return;
       token.onpointermove = token.onpointerup = token.onpointercancel = token.onlostpointercapture = null;
       const ok = xy && ev.type === 'pointerup' && matchBoardCurrent(ctx) && editable(c);
       matchBoardEnd(ctx);
-      if (ok) move(c,i,xy);
-      else { token.style.left = t.x+'%'; token.style.top = t.y+'%'; }
+      if (ok) mark.commit(xy);
+      else mark.paint(mark.t);
     }
     token.onpointermove = ev => {
       if (ev.pointerId !== e.pointerId) return;
       const dx = ev.clientX - e.clientX, dy = ev.clientY - e.clientY;
-      if (!xy && Math.hypot(dx,dy) < 3) return;
-      xy = L.point(t.x + 100*dx/rect.width,t.y + 100*dy/rect.height);
-      token.style.left = xy.x+'%'; token.style.top = xy.y+'%';
+      if (!xy && Math.hypot(dx,dy) < 4) return;
+      xy = mark.offset(100*dx/mark.rect.width,100*dy/mark.rect.height);
+      mark.paint(xy);
     };
     token.onpointerup = token.onpointercancel = token.onlostpointercapture = finish;
     try { token.setPointerCapture(e.pointerId); } catch (error) { finish(e); }
   }
   function change(e) {
     const c = current, el = e.target, v = el.value;
-    if (!editable(c) || c.l.status === 'finished') return;
-    const {l,m,pos} = c;
+    if (!editable(c)) return;
+    if (el.id === 'liveSize') {
+      c.l.tokenSize = +v;
+      if (c.l.status === 'finished') c.m.live.tokenSize = +v;
+      else c.m.live = c.l;
+      matchQueueSave();
+      return;
+    }
+    if (c.l.status === 'finished') return;
+    const {l,pos} = c;
     if (el.id === 'liveIn' || el.id === 'liveOut') return updatePair();
     if (el.id === 'liveForm' && pos.keys.includes(v)) return setShape(c,v);
-    if (el.dataset.starter != null && !l.changes.length) {
+    if (el.id === 'liveHomeForm' && pos.ours.includes(v)) {
+      l.homeForm = v;
+      delete l.home;
+    } else if (el.dataset.starter === '0' && !l.changes.length) {
       if (v && !c.byId.has(v)) return;
-      const i = +el.dataset.starter, starts = pos.starters.slice(), old = starts.indexOf(v);
-      if (v && old >= 0) starts[old] = starts[i];
-      starts[i] = v;
-      l.starters = starts;
-      const sq = matchReviewSquad(m);
-      sq.start.forEach(id=>{ if (!starts.includes(id)) sq.res.push(id); });
-      m.squad = {...m.squad, start:starts.filter(Boolean),res:sq.res.filter(id=>!starts.includes(id))};
-      matchSquadMirrorLegacy(m);
-      l.cards = l.cards.filter(card=>L.valid(l,card,c.people.map(p=>p.id)));
+      const starts = pos.starters.slice(), old = starts.indexOf(v);
+      if (v && old > 0) starts[old] = starts[0];
+      starts[0] = v;
+      commitLineup(c,starts);
     } else if (l.status !== 'ready') return;
     else if (el.id === 'liveAge' && Object.hasOwn(L.ages,v)) { l.age = v; l.minutes = L.ages[v]; }
     else if (el.id === 'liveCount') l.count = +v;
@@ -274,7 +476,7 @@ window.PSMatchLiveUI = (function (L) {
         return toast('구간당 시간을 1~90분으로 입력해 주세요.');
       }
       l.minutes = +v;
-      m.live = l;
+      c.m.live = l;
       matchQueueSave();
       $('liveTotal').textContent = '총 '+(l.count*l.minutes)+'분';
       return;
@@ -285,7 +487,8 @@ window.PSMatchLiveUI = (function (L) {
     const d = $('liveLineup');
     if (!d) return;
     d.open = true;
-    const el = d.querySelector('[data-starter="'+slot+'"]') || d.querySelector('select');
+    d.dataset.slot = slot;
+    const el = (slot && d.querySelector('[data-field]:not(:disabled)')) || d.querySelector('select');
     el.focus({preventScroll:true});
     el.scrollIntoView({block:'nearest'});
   }
@@ -293,7 +496,17 @@ window.PSMatchLiveUI = (function (L) {
     const b = e.target.closest('button'), c = current;
     if (!b || b.disabled || !c) return;
     const act = b.dataset.lm;
+    if (act === 'vault') return toVault(c,b);
+    if (act === 'zoom') return zoom();
     if (act === 'review') return document.querySelector('[data-match-step="review"]').click();
+    if (b.dataset.phase) {
+      const key = b.dataset.phase === 'set' ? c.l.lastSet || 'attackLeft' : b.dataset.phase;
+      if (c.readonly || c.l.status === 'finished') {
+        const preview = {...c.l,boards:{...c.l.boards}};
+        if (L.switchPhase(preview,key,c.pos)) render(c.m,true,false,c.readonly,preview);
+      } else if (editable(c) && L.switchPhase(c.l,key,c.pos)) save(c);
+      return;
+    }
     if (!editable(c)) return toast('경기 자료를 확인한 뒤 다시 시도해 주세요.');
     const {l,m,pos,byId,people} = c;
     if (l.status === 'finished' && act !== 'reopen') return;
@@ -303,6 +516,16 @@ window.PSMatchLiveUI = (function (L) {
         if (editable(c)) fn();
         else toast('경기 자료를 확인한 뒤 다시 시도해 주세요.');
       });
+    }
+    if (b.dataset.field && !l.changes.length) {
+      const id = b.dataset.field, starts = pos.starters.slice(), target = +$('liveLineup').dataset.slot;
+      if (!byId.has(id) || starts[0] === id) return;
+      const old = starts.indexOf(id);
+      const i = old > 0 ? old : target > 0 && !starts[target] ? target : starts.indexOf('',1);
+      if (i <= 0) return;
+      starts[i] = old > 0 ? '' : id;
+      commitLineup(c,starts);
+      return save(c);
     }
     if (b.dataset.opp != null) {
       const index = +b.dataset.opp;
@@ -394,7 +617,7 @@ window.PSMatchLiveUI = (function (L) {
     } else if (['start','pause','reopen'].includes(key)) {
       if (l.status === 'ready') {
         m.fmt = c.fmt;
-        l.starters = pos.starters.slice();
+        commitLineup(c,pos.starters.slice());
         l.form = pos.form;
         l.opp = pos.opp;
       }
@@ -406,5 +629,5 @@ window.PSMatchLiveUI = (function (L) {
     } else return;
     save(c);
   }
-  return {render,badge,recap};
+  return {render,badge,recap,resize};
 })(window.PSMatchLive);
