@@ -4222,7 +4222,7 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 <script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.480"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.480"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.480"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -4434,6 +4434,7 @@ function pitchViewSpan(v){v=normPitchView(v);
   if(state.fieldMode==="setpiece")return M2U(40);
   if(state.fieldMode==="halfmini")return CX+M2U(14);
   if(v==="q1")return L+PW*.25+M2U(2);
+  if(v==="half"&&state.livePitch)return CX+1;
   if(v==="half")return CX+M2U(2);
   if(v==="q3")return L+PW*.75+M2U(2);
   return W;}
@@ -4715,7 +4716,7 @@ function selectSpBall(i){ try{ if(!state.spMarks||!Array.isArray(state.spMarks.p
 function buildLines(){
   try{if(state.pitchN>1)window.__applyPitchN?.(state.pitchN);}catch(_){}
   if(!world)return;
-  var __lsig=getCss('--pline')+'|'+(state.lines===false?"off":"on")+'|'+(state.pitchSpec||"fifa")+'|'+(state.orientation||"h")+'|'+pitchViewKey()+'|'+(state.fieldMode||"standard")+'|'+(state.spFlip?1:0)+'|'+(document.documentElement.dataset.pitch||"");
+  var __lsig=(state.livePitch||'')+'|'+getCss('--pline')+'|'+(state.lines===false?"off":"on")+'|'+(state.pitchSpec||"fifa")+'|'+(state.orientation||"h")+'|'+pitchViewKey()+'|'+(state.fieldMode||"standard")+'|'+(state.spFlip?1:0)+'|'+(document.documentElement.dataset.pitch||"");
   if(world.querySelector("#lineLayer")&&world.__lineSig===__lsig)return;   /* 동일 상태 재빌드 생략(보드 전환 시 라인 깜빡임 방지) */
   world.__lineSig=__lsig;
   var __oldL=world.querySelector("#lineLayer");
@@ -4759,6 +4760,7 @@ function buildLines(){
     const goalGroup=el("g",{class:"pitch-goal","data-side":side<0?"left":"right","data-goal-depth":depth});
     goalGroup.appendChild(el("path",{class:"pitch-goal-bed",d:goalU+" Z",fill:PLN,opacity:".12",stroke:"none"}));
     goalGroup.appendChild(el("path",{class:"pitch-goal-frame",d:goalU,fill:"none",stroke:PLN,"stroke-width":3*LSF,opacity:".95","stroke-linecap":"round","stroke-linejoin":"round"}));
+    if(state.livePitch)goalGroup.innerHTML=PSMatchPitch.goal(base,CY,out,goalH,goalH);
     P.appendChild(goalGroup);
     if(!SP.futsal){const sx=base+dir*spotX,boxFront=side<0?L+paW:R-paW,cosT=Math.abs(boxFront-sx)/arcR;
     if(cosT<1){const dy=arcR*Math.sqrt(1-cosT*cosT),sweep=side<0?1:0;
@@ -4864,13 +4866,15 @@ function applyView(){
     if(a!=="full"){bx=pvWorldRight()?(W-hh):0;by=0;bw=hh;bh=H;}   /* 2.975 */else if(_spSmall){bx=_pr.L-M;by=_pr.T-M;bw=_pr.PW+2*M;bh=_pr.PH+2*M;}else{bx=0;by=0;bw=W;bh=H;}}
   else{world.setAttribute("transform",state.spFlip?`matrix(0 1 -1 0 ${H} 0)`:`matrix(0 -1 1 0 0 ${W})`);
     if(a!=="full"){var _far=pvWorldRight();if(state.spFlip){bx=0;by=_far?(W-hh):0;bw=H;bh=hh;}else{bx=0;by=_far?0:(W-hh);bw=H;bh=hh;}}   /* 2.975 — 상대 쪽 */else if(_spSmall){if(state.spFlip){bx=H-_pr.B-M;by=_pr.L-M;}else{bx=_pr.T-M;by=W-_pr.R-M;}bw=_pr.PH+2*M;bh=_pr.PW+2*M;}else{bx=0;by=0;bw=H;bh=W;}}
+  const _live=state.livePitch&&(state.pitchN||1)===1&&state.fieldMode==="standard"&&(a==="half"||a==="full");
+  if(_live)[bx,by,bw,bh]=PSMatchPitch.bounds(_pr,o==="v",state.spFlip,a==="half",pvWorldRight(),state.livePitch==="set");
   /* Multiple pitches use the same fixed world frame in every orientation. 3.340 — 새 배치(mpFit)면 카드를 감싼 틀(board-multipitch.js base) */
   if(window.PSMultiPitch)[bx,by,bw,bh]=PSMultiPitch.base([bx,by,bw,bh],a,window);   /* base 는 실패하면 받은 틀을 그대로 돌려준다 */
   BASEVB=[bx,by,bw,bh];
   try{window.__baseVB=BASEVB.slice();}catch(_){}
   /* 2.800 — 폰(사용자 «운동장이 최대한 커졌으면»): 세로 폰은 폭이 한계라 터치라인 쪽 카드 여백(M=30 단위 ≈ 15px)이 그대로 크기를 깎는다.
      그 여백만 8 단위(≈4px)로 줄인다 — 골대 쪽 여백·BASEVB(셸 참조)·다른 기기·하프·작은 규격·멀티피치는 그대로. 375px 폰: 터치라인 345 → 366px. */
-  try{ if(psBoardDevice()==="phone"&&a==="full"&&!_spSmall&&(state.pitchN||1)<=1){ var _tr=M-8; if(o==="v"){ bx+=_tr; bw-=2*_tr; } else { by+=_tr; bh-=2*_tr; } } }catch(_){}   // 셸(멀티피치 배치)에서 참조 — 라이브 viewBox는 예약공간·화면비로 계속 변하므로 기준으로 부적합
+  try{ if(!_live&&psBoardDevice()==="phone"&&a==="full"&&!_spSmall&&(state.pitchN||1)<=1){ var _tr=M-8; if(o==="v"){ bx+=_tr; bw-=2*_tr; } else { by+=_tr; bh-=2*_tr; } } }catch(_){}   // 셸(멀티피치 배치)에서 참조 — 라이브 viewBox는 예약공간·화면비로 계속 변하므로 기준으로 부적합
   // 운동장 카드는 그대로 두고, 스테이지 비율에 맞춰 viewBox를 좌우(또는 상하)로 대칭 확장 → 레터박스 여백을 작업영역으로
   let fx=bx,fy=by,fw=bw,fh=bh;
   var _ahExp=0;
@@ -4912,6 +4916,11 @@ function applyView(){
     _cr.setAttribute("y",-_EXT);_cr.setAttribute("height",H+_EXT*2);}}catch(_){}world.removeAttribute("clip-path");}catch(e){}})();   /* 클립은 라인·그리드 레이어에만 — 잔디 표면은 여백까지 자연스럽게 이어진다 */
   fy-=_topExt;fh+=_topExt;
   FILL_X=fx;FILL_Y=fy;FILL_W=fw;FILL_H=fh;{var _wb=worldBounds();window.__psBoardBox=[_wb.minX,_wb.minY,_wb.maxX-_wb.minX,_wb.maxY-_wb.minY];}   /* 3.320 — 토큰이 못 나가는 판(board-bounds.js) — 운동장 좌표(세로 보기는 worldBounds 가 돌려 놓는다) */
+  if(_live&&state.livePitch==="set")window.__psBoardBox=PSMatchPitch.limits(_pr,a==="half",pvWorldRight());
+  if(drawLayer){
+    if(_live&&a==="half")drawLayer.setAttribute("clip-path","url(#psHalfClip)");
+    else if(drawLayer.getAttribute("clip-path")==="url(#psHalfClip)")drawLayer.removeAttribute("clip-path");
+  }
   window.__pvBox=[bx,by,bw,bh];   /* 3.009 — 보여 줄 운동장 범위(여백 확장 전). 입체 보기의 틀 맞춤이 이것을 잰다 */
   const _vb=Math.round(fx)+" "+Math.round(fy)+" "+Math.round(fw)+" "+Math.round(fh);
   if(_vb!==_lastVB){svg.setAttribute("viewBox",_vb);_lastVB=_vb;}
@@ -5284,7 +5293,9 @@ function openTokenPhotoCrop(img,targets){
 }
 
 function makeToken(p,kind){
-  const g=el("g",{class:"token","data-id":p.id});if(PSPracticeBoard.goalTransform(p))g.setAttribute("data-goal-anchor","mouth");
+  const g=el("g",{class:"token","data-id":p.id});
+  if(state.livePitch&&pitchViewKey()==="half"&&(state.pitchN||1)===1&&(pvWorldRight()?p.x<CX:p.x>CX))g.style.display="none";
+  if(PSPracticeBoard.goalTransform(p))g.setAttribute("data-goal-anchor","mouth");
   let removable=false;
   const eq=equipKey(p.team);
   if(p.team==="img"&&p.src){const _bx=36;g.innerHTML='<rect x="'+(-_bx/2)+'" y="'+(-_bx/2)+'" width="'+_bx+'" height="'+_bx+'" fill="transparent"/><image href="'+esc(p.src)+'" x="'+(-_bx/2)+'" y="'+(-_bx/2)+'" width="'+_bx+'" height="'+_bx+'" preserveAspectRatio="xMidYMid meet" style="pointer-events:none"/>';removable=true;}
@@ -5333,9 +5344,11 @@ function makeToken(p,kind){
     if(!p.img){t.textContent=lab;g.appendChild(t);}
     if(p.name&&!p.img){
       const nmStr=p.name,_nk=_nameK(),_nt=(window.__nameStyle==="text");let w=16;for(const ch of nmStr){w+=(ch.charCodeAt(0)>0x2000?18.5:11.2);} w*=_nk;
+      const _goalTag=state.livePitch==="set"&&pitchViewKey()==="half"&&state.orientation==="v"&&p.pos==="GK"&&Math.abs(p.y-CY)<PR().PH*.15;
+      const nx=_goalTag?(state.ball&&state.ball.y>CY?-1:1)*(30+w/2):0;
       const h=27*_nk,_up=(window.__namePos==="above"),yy=(_up?-1:1)*((_shaperOn(p)?60:48)+(h-27)/2);   /* 2.986 — 쉐이퍼 부리(끝 46)가 아래를 볼 때 이름표에 가리지 않게 · 3.009 — 이름표 위치 «위»면 머리 위로(보드마다 · 사용자) · 3.010 — 크기가 커져도 토큰과 틈은 그대로 */
-      if(!_nt)g.appendChild(el("rect",{x:-w/2,y:yy-h/2,width:w,height:h,rx:9*_nk,fill:"rgba(18,22,30,.88)"}));   /* 3.010 — «글자만»이면 알약 없이 테두리 글자 */
-      const nm=el("text",{x:0,y:yy+0.5*_nk,"text-anchor":"middle","dominant-baseline":"central",fill:"#fff",
+      if(!_nt)g.appendChild(el("rect",{x:nx-w/2,y:(_goalTag?0:yy)-h/2,width:w,height:h,rx:9*_nk,fill:"rgba(18,22,30,.88)"}));   /* 3.010 — «글자만»이면 알약 없이 테두리 글자 */
+      const nm=el("text",{x:nx,y:(_goalTag?0:yy)+0.5*_nk,"text-anchor":"middle","dominant-baseline":"central",fill:"#fff",
         "font-size":String(Math.round(18*_nk*10)/10),"font-weight":_nt?"800":"700","font-family":window.__nameFF||"Pretendard,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"});
       if(_nt){nm.setAttribute("stroke","rgba(10,14,22,.86)");nm.setAttribute("stroke-width",String(Math.round(4.2*_nk*10)/10));nm.setAttribute("stroke-linejoin","round");nm.setAttribute("paint-order","stroke");}
       nm.textContent=nmStr;g.appendChild(nm);
@@ -5611,6 +5624,7 @@ function renderAnalysis(){
 }
 window.__renderAnalysis=renderAnalysis;
 function tokenItems(){
+  if(state.livePitch)PSMatchPitch.homeOnTop(state.players);
   const a=[];state.players.forEach(o=>a.push({o:o,kind:"player"}));state.equipment.forEach(o=>a.push({o:o,kind:"equip"}));
   if(state.ball){state.ball.team="ball";state.ball.id="ball";a.push({o:state.ball,kind:"ball"});}return a;
 }
@@ -7901,6 +7915,7 @@ function captureSnap(){var __cs={pitchSpec:state.pitchSpec||"fifa",players:dc(st
   try{var __lk=lookNow();for(var __k in __lk)__cs[__k]=__lk[__k];}catch(_){}   /* 2.929 — 보드 설정은 그 보드에 */
   if(state.gridM>0)__cs.gridM=state.gridM;   /* 2.989 — 이 판이 그리드였을 때의 넓이(m). 운동장으로 갔다 돌아와도 같은 넓이로 */
   if(window.__psMpFit&&state.pitchN>1)__cs.mpFit=1;   /* 3.340 — 운동장 여럿 새 배치(옛 판은 칸이 없어 예전 배치) */
+  if(state.livePitch)__cs.livePitch=state.livePitch;
   return __cs;}
 const BOARD_DEFAULT_KEY="cs_board_default_v1";
 function boardDefaultSnap(src){
@@ -8250,10 +8265,12 @@ function loadSnap(s,opts){s=s||{};opts=opts||{};sel=null;multiSel=[];state.playe
   state.ball=(s.ball===null)?null:{...(s.ball||{x:CX,y:CY})};state.drawings=dc(s.drawings||[]);
   var __lkc={};try{__lkc=lookApply(opts.keepLook?lookNow():lookOf(s));}catch(_){}   /* 2.929 — 보드 설정: 이 스냅의 것, 없으면 기본값(앞서 연 보드 값 아님) */
   try{if(document.body.classList.contains("comm-viewing")){if(!opts.keepLook&&window.__commPostShape==null)window.__commPostShape=tokShape;if(window.__commWantShape)tokShape=window.__commWantShape;}}catch(_){}   /* 3.087 — 커뮤니티 «보기»의 모양을 장면마다(board-comm-look.js) */
+  state.livePitch=s.livePitch==="set"?"set":s.livePitch==="match"?"match":null;
   state.pitchSpec=(s.pitchSpec&&PITCH_SPECS[s.pitchSpec])?s.pitchSpec:"fifa";state.gridM=(+s.gridM>0)?+s.gridM:0;   /* 2.989 */try{window.__syncPitchSpecUI&&window.__syncPitchSpecUI();}catch(_){}   /* 2.233 */
   try{if(world){buildTrainGrid();buildLines();buildGrid();}}catch(_){}   /* 2.235 — 복원된 규격으로 라인·그리드 즉시 재생성(서명에 규격 포함) · 2.989 모눈도 */
   state.orientation=s.orientation||"h";state.area=s.area||"full";state.pitchView=normPitchView(s.pitchView||((state.area||"full")==="half"?"half":"full"));state.fieldMode=s.fieldMode||"standard";state.spFlip=!!s.spFlip;state.halfSide=s.halfSide||"L";state.pvSide=(s.pvSide==="opp")?"opp":"own";
   try{ var _cwo=window.__commWantOrient; if(_cwo&&document.body.classList.contains("comm-viewing")){ state.orientation=_cwo; state.spFlip=false; } }catch(_){}   /* 3.067 — 커뮤니티 뷰어는 판 방향을 화면이 정한다. 재생이 장면마다 이 길로 올린 사람의 방향(가로)을 되살려, 폰 세로 화면에서 재생하면 판이 가로로 작아졌다 */
+  if(state.livePitch)buildLines();
   if(state.fieldMode==="setpiece")autoOrient=false;   /* 3.001 — 세트피스 판은 골이 위인 세로 판으로 만든 화면이다(setSpField 도 끈다). 저장된 세트피스를 다시 열 때 자동 방향(창 크기 변화)이 가로로 돌려 좁고 긴 판이 되던 것 */
 	  /* 2.929 — gridType·label·lines·tokenScale 은 위 lookApply 가 맡는다 */state.boardLocked=false;   /* 2.459 — '배치 고정' 문이 사라졌다: 켠 채 저장된 보드가 열리지 않는 자물쇠가 되지 않게 항상 풀고 연다 */
   state.pitchN=s.pitchN||1;window.__psMpFit=!!s.mpFit;   /* 새 보드도 사용자 저장 토큰 크기 우선 · 3.340 운동장 여럿 배치 표식(applyView 가 읽는다) */
@@ -16877,6 +16894,7 @@ try{PSBoardGuest.mount(window)}catch(_){}try{Promise.resolve(restoreLiveBoard())
     }catch(_){ return null; }
   }
   function apply(){
+    if(state.livePitch==="set"&&pitchViewKey()==="half")return;
     if(!autoOrient||window.__boardReady===false||document.getElementById("psEyeDialog"))return; /* 복원·선수 시점 중에는 원본 방향 유지 */
     var want=wantOrient(); if(!want||state.orientation===want)return;
     state.orientation=want;

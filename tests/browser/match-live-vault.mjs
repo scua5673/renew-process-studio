@@ -13,15 +13,28 @@ try{
   await sf.waitForFunction(()=>typeof matchLoad==='function'&&(matchLoad().matches||[]).some(m=>/가상 상대 FC/.test(m.opponent||'')),null,{timeout:30000});
   const mid=await sf.evaluate(()=>{const m=matchLoad().matches.find(x=>/가상 상대 FC/.test(x.opponent||''));setView('match');matchOpen(m.id);matchTab='prep';matchStage='prep';renderMatch();return m.id;});
   const bf=await board();
+  // 경기 저장 직후 동기화 중에는 편집이 잠긴다. 다음 동작은 현재 경기의 저장과 권한 확인이 끝난 뒤에 한다.
+  const settled=()=>sf.waitForFunction(id=>matchCurrent===id && !matchSaveTimer && !scoutStore.hasPending() && matchCanEditOne(id),mid,{timeout:10000});
+  await settled();
   await sf.click('[data-match-step="live"]');
+  // 보드 부팅과 경기 자료 확인이 모두 끝난 뒤 편집한다.
+  await sf.waitForFunction(()=>document.getElementById('liveProcessBoard')?.contentWindow?.__boardReady && matchCanEditOne(matchCurrent));
   await sf.click('[data-fmt="futsal"]');
+  await settled();
   await sf.click('[data-phase="set"]');
+  await settled();
   await sf.click('[data-phase="defenseRight"]');
+  await settled();
   await sf.waitForFunction(()=>document.getElementById('liveProcessBoard')?.contentWindow?.captureSnap?.().players.length===10);
   await sf.click('[data-swing="out"]');
+  await settled();
   await sf.selectOption('#liveAim','far');
+  await settled();
   await sf.click('[data-lm="start"]');
+  await settled();
+  await sf.waitForFunction(()=>matchGet()?.live?.status==='running',null,{timeout:5000});
   await sf.click('[data-lm="us"]');
+  await settled();
   await sf.click('[data-lm="zoom"]');
   await sf.waitForFunction(()=>{
     const frame=document.getElementById('liveProcessBoard'), w=frame.contentWindow;
@@ -36,6 +49,9 @@ try{
   assert.ok(item?.snap,await sf.textContent('#toast'));
   assert.ok(item.snap.ball && item.snap.players.length===10);
   assert.equal(item.snap.pitchSpec,'futsal');
+  assert.equal(item.snap.pitchView,'half');
+  assert.equal(item.snap.pvSide,'own');
+  assert.equal(item.snap.livePitch,'set');
   assert.ok(item.tags.includes('아웃스윙'));
   assert.equal(item.snap.drawings[0].pts.length,3);
   assert.match(item.name,/수비 오른쪽/);
@@ -45,6 +61,8 @@ try{
   await sf.click('#matchMeetCard .mmv-acts [data-mm-open]');
   await page.waitForFunction(()=>document.body.getAttribute('data-ps-app')==='design'&&!document.body.classList.contains('ps-me-wait'),null,{timeout:15000});
   await bf.waitForFunction(()=>window.__pitchSpec()==='futsal' && captureSnap().players.length===10);
+  assert.equal(await bf.locator('.lm-goal-net').count(),2);
+  assert.equal(await bf.evaluate(()=>captureSnap().pitchView),'half');
   const curve=await bf.evaluate(()=>captureSnap().drawings.find(d=>d.liveCorner));
   assert.deepEqual(curve.pts,item.snap.drawings[0].pts);
   await page.screenshot({path:path.join(SHOTS,'live-board-'+size+'.png')});

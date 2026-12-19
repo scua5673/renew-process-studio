@@ -1,9 +1,9 @@
 /* 경기 한 건의 시계와 교체. 화면 갱신은 읽기만 한다. 득실의 원본은 리뷰와 같은 m.goals. */
 (function (root, factory) {
-  const api = factory();
+  const api = factory(root ? root.PSMatchPitch : require('./match-live-pitch.js'));
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.PSMatchLive = api;
-})(typeof window === 'undefined' ? null : window, function () {
+})(typeof window === 'undefined' ? null : window, function (pitch) {
   'use strict';
   // 대회 규정에 맞게 바꿀 수 있는 구간당 시간
   const ages = { U8:15, U10:20, U12:25, U15:35, U18:40, adult:45 };
@@ -114,6 +114,12 @@
     attackLeft:'공격 왼쪽', attackRight:'공격 오른쪽', defenseLeft:'수비 왼쪽', defenseRight:'수비 오른쪽'
   };
   const setPiece = key => Object.hasOwn(phases,key) && key !== 'attack' && key !== 'defense';
+  const halfCourt = l=>setPiece(l.phase) && !l.fullCourt;
+  function livePoint(key,x,y) {
+    if (!setPiece(key)) return point(x,y);
+    const bound=(v,pad)=>Math.round(Math.max(-pad,Math.min(100+pad,v))*100)/100;
+    return {x:bound(x,4),y:bound(y,6)};
+  }
   const targets = {near:'니어 포스트',center:'중앙',far:'파 포스트',edge:'박스 밖'};
   function cornerPoint(key,x,y) {
     return {x:key.startsWith('defense') ? 100-x : x, y:key.endsWith('Right') ? 100-y : y};
@@ -148,12 +154,16 @@
       const kick = attacking && team.length>1;
       // 가까운 포스트·먼 포스트, 박스 바깥과 역습 대비 위치를 먼저 채운다.
       const spots = attacking ?
-        [[66,52],[79,65],[77,31],[69,85],[51,28],[48,70],[76,48],[62,73],[76,14]] :
-        [[84,22],[88,68],[84,46],[61,36],[71,68],[89,85],[39,40],[70,24],[89,33],[56,58]];
+        [[70,46],[85,66],[79,32],[78,85],[57,18],[57,72],[80,52],[68,73],[76,12]] :
+        [[85,20],[91,76],[84,44],[62,34],[71,61],[88,88],[56,51],[68,22],[90,32],[58,88]];
       const rows = Math.ceil((team.length-(kick?2:1))/5);
       return team.map((p,i)=>{
         if (!i) return {...p,...place(attacking ? 12 : 95,50)};
-        if (kick && i===team.length-1) return {...p,...place(89,8)};
+        if (kick && i===team.length-1) return {...p,...place(team.length<=5 ? 92 : 95,-5)};
+        if (team.length <= 5) {
+          const small=attacking ? [[86,32],[86,69],[69,48]] : [[91,19],[77,80],[80,53],[65,28]];
+          return {...p,...place(...small[i-1])};
+        }
         if (team.length <= 11) return {...p,...place(...spots[i-1])};
         const row = Math.floor((i-1)/5);
         const width = Math.min(5,team.length-(kick?2:1)-row*5);
@@ -162,16 +172,16 @@
         return {...p,...place(x,y)};
       });
     }
-    return {home:arrange(home,!defend),opp:arrange(opp,defend),form:'',ball:place(97,4),corner:{swing:'in',bend:3,aim:'center'}};
+    return {home:arrange(home,!defend),opp:arrange(opp,defend),form:'',ball:place(99,1.5),corner:{swing:'in',bend:3,aim:'center'}};
   }
   function switchPhase(l,key,pos) {
     const from = l.phase || 'attack';
     if (from === key || !Object.hasOwn(phases,key)) return false;
     const saved = l.boards || (l.boards = {});
-    saved[from] = {home:l.home,homeForm:l.homeForm,opp:pos.opp,form:pos.form,ball:l.ball,corner:l.corner,process:l.process};
+    saved[from] = {home:l.home,homeForm:l.homeForm,opp:pos.opp,form:pos.form,ball:l.ball,corner:l.corner,fullCourt:l.fullCourt,process:l.process};
     const base = saved.attack || saved[from];
     const next = saved[key] || (setPiece(key) ? setPlay(key,pos.coords,pos.opp) : base);
-    for (const k of ['home','homeForm','opp','form','ball','corner','process']) {
+    for (const k of ['home','homeForm','opp','form','ball','corner','fullCourt','process']) {
       if (next[k] == null) delete l[k];
       else l[k] = next[k];
     }
@@ -229,7 +239,7 @@
       const roster = new Map(base.players.map(p=>[p.id,p]));
       const players = saved.players.map(p=>{
         const slot = roster.get(p.id);
-        if (!slot) return p;
+        if (!slot) return {...p};
         roster.delete(p.id);
         return {...p,...slot,color:p.color};
       });
@@ -238,7 +248,18 @@
         drawings:base.drawings.concat(saved.drawings || [])};
       if (!api.editable(item)) delete item.phone;
     }
+    const s=item.snap;
+    pitch.homeOnTop(s.players);
+    s.livePitch=setPiece(scene.phase) ? 'set' : 'match';
+    if (s.livePitch==='set') {
+      s.area=s.pitchView=scene.fullCourt ? 'full' : 'half';
+      s.pvSide=scene.phase.startsWith('attack') ? 'opp' : 'own';
+      if (!scene.process?.namePos && s.pvSide==='own' && !scene.fullCourt) s.namePos='above';
+      s.orientation=!scene.fullCourt || scene.portrait ? 'v' : 'h';
+      s.halfSide='L';
+      s.spFlip=false;
+    }
     return item;
   }
-  return { cornerPoint, cornerTarget, targets, delivery, phases, setPiece, switchPhase, scale, vaultItem, ages, create, label, elapsed, time, stamp, active, clock, carry, goal, lineup, valid, prepare, execute, layout, point };
+  return { halfCourt, livePoint, cornerPoint, cornerTarget, targets, delivery, phases, setPiece, switchPhase, scale, vaultItem, ages, create, label, elapsed, time, stamp, active, clock, carry, goal, lineup, valid, prepare, execute, layout, point };
 });

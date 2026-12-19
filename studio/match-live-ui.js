@@ -81,6 +81,7 @@ window.PSMatchLiveUI = (function (L) {
         delete l.ball;
         delete l.corner;
         l.process = base.process;
+        delete l.fullCourt;
         l.phase = 'attack';
       }
       delete l.process;
@@ -182,7 +183,8 @@ window.PSMatchLiveUI = (function (L) {
       ${kick ? `<small>${kick.rightFoot ? '오른발' : '왼발'} · ${kick.inward ? '골문 쪽으로' : '골문 바깥으로'}</small>
         <label>낙하 지점<select id="liveAim">${k.target ? option('custom','직접 배치','custom') : ''}${Object.entries(L.targets).map(([v,t])=>option(v,t,k.aim)).join('')}</select></label>
         <label>휘어짐<input id="liveBend" type="range" min="1" max="5" value="${kick.bend}"></label>` : ''}
-      ${button('resetBall','코너로')}</div>`;
+      ${button('resetBall','코너로')}
+      ${button('court',L.halfCourt(l)?'전체 코트':'반 코트','lm-court-toggle')}</div>`;
   }
   function curve(l) {
     const k = L.delivery(l);
@@ -196,16 +198,18 @@ window.PSMatchLiveUI = (function (L) {
   }
   function goals(c) {
     const height=c.fmt==='futsal'?15:c.fmt==='8'?12:11;
-    const y=50-height/2;
+    const width=height*(c.fmt==='futsal' ? .5 : c.fmt==='8' ? .73 : .65);
     return `<svg class="lm-goals" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs><radialGradient id="phbGloss" cx="38%" cy="30%" r="70%"><stop stop-color="white" stop-opacity=".55"/><stop offset=".45" stop-color="white" stop-opacity=".08"/><stop offset="1" stop-opacity=".28"/></radialGradient></defs>
       ${[0,1].map(side=>`<g class="pitch-goal" transform="translate(${side*100} 0) scale(${side?-1:1} 1)">
-       <path d="M1 ${y} h-2.2 q-.55 0 -.55 .7 v${height-1.4} q0 .7 .55 .7 H1" fill="rgb(255 255 255 / .15)" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke"/>
+       ${PSMatchPitch.goal(1,50,-1,width,height)}
        <path d="M2.4 1 A1.4 2.1 0 0 1 1 3.1 M2.4 99 A1.4 2.1 0 0 0 1 96.9" fill="none" stroke="white" stroke-width="1" vector-effect="non-scaling-stroke"/></g>`).join('')}</svg>`;
   }
   function board(c,open,zoom) {
     const {l, fmt, pos, on, byId} = c;
-    const style = t => `--x:${+t.x}%;--y:${+t.y}%`;
+    const half=L.halfCourt(l), defend=l.phase?.startsWith('defense');
+    const view=L.setPiece(l.phase) ? 'lm-set'+(half ? ' lm-half'+(defend ? ' lm-own':'') : '')+(l.ball?.y>50 ? ' lm-right':'') : '';
+    const style = t => `--x:${+t.x}%;--y:${+t.y}%${half && (defend ? t.x>50 : t.x<50) ? ';display:none':''}`;
     const slots = pos.coords.map((t,i) => {
       const p = byId.get(on[i]);
       const role = i ? '필드 선수' : '골키퍼';
@@ -226,7 +230,7 @@ window.PSMatchLiveUI = (function (L) {
       </div>
       ${phaseTabs(l)}${cornerBar(l)}</div>
       <div class="lm-fast">
-      <div id="livePitch" style="--size:${L.scale(l)};--kick:${kick && !kick.inward ? 'rgb(99 236 255)' : 'rgb(255 214 72)'}" class="${fmt === 'futsal' ? 'lm-court' : ''}" aria-label="실시간 전술 보드"><div id="liveField">${goals(c)}${fmt === 'futsal' ? court : ''}${slots}${opponents}<div id="liveCurve">${curve(l)}</div>
+      <div id="livePitch" style="--size:${L.scale(l)};--kick:${kick && !kick.inward ? 'rgb(99 236 255)' : 'rgb(255 214 72)'}" class="${fmt === 'futsal' ? 'lm-court' : ''} ${view}" aria-label="실시간 전술 보드"><div id="liveField">${goals(c)}${fmt === 'futsal' ? court : ''}${slots}${opponents}<div id="liveCurve">${curve(l)}</div>
         ${kick ? `<button type="button" class="lm-dot lm-target" style="${style(kick.end)}" data-target="0" aria-label="낙하 지점"></button>` : ''}
         ${l.ball ? `<button type="button" class="lm-dot lm-ball" style="${style(l.ball)}" data-ball="0" aria-label="공">⚽</button>` : ''}
       </div></div></div>`;
@@ -340,7 +344,7 @@ window.PSMatchLiveUI = (function (L) {
     if (readonly || done) {
       const scope = readonly ? host : host.querySelector('.lm-board');
       scope.querySelectorAll('button,select,input').forEach(el=>{
-        if (el.dataset.phase || ['review','zoom','mode'].includes(el.dataset.lm)) return;
+        if (el.dataset.phase || ['review','zoom','mode','court'].includes(el.dataset.lm)) return;
         if (!readonly && (el.dataset.lm === 'vault' || el.id === 'liveSize')) return;
         el.disabled=true;
       });
@@ -393,7 +397,7 @@ window.PSMatchLiveUI = (function (L) {
     });
     pos.opp.forEach((t,i)=>players.push({x:t.x,y:t.y,team:'op',num:t.num,name:'',gk:t.pos==='GK' || (!t.pos && i===0)}));
     const portrait = getComputedStyle($('livePitch')).getPropertyValue('--portrait') === '1';
-    return {at,name,format,fmt,players,portrait,size:l.tokenSize,ball:l.ball,kick:L.delivery(l),process:l.process,ref:mmRefOf(m)};
+    return {at,name,format,fmt,players,portrait,phase:l.phase,fullCourt:l.fullCourt,size:l.tokenSize,ball:l.ball,kick:L.delivery(l),process:l.process,ref:mmRefOf(m)};
   }
   function boardReady() {
     return new Promise((resolve,reject)=>{
@@ -458,9 +462,10 @@ window.PSMatchLiveUI = (function (L) {
     const pitch = $('livePitch'), rect = $('liveField').getBoundingClientRect();
     const portrait = getComputedStyle(pitch).getPropertyValue('--portrait') === '1';
     const offset = (x,y)=>{
-      const a = t.x + (portrait ? -y : x), b = t.y + (portrait ? x : y);
-      if (ball || target) return {x:Math.min(97,Math.max(3,a)),y:Math.min(96,Math.max(4,b))};
-      return L.point(a,b);
+      const dx = t.x + (portrait ? -y : x), b = t.y + (portrait ? x : y);
+      const a = !L.halfCourt(c.l) ? dx : c.l.phase.startsWith('defense') ? Math.min(50,dx) : Math.max(50,dx);
+      if (ball || target) return {x:Math.min(100,Math.max(0,a)),y:Math.min(100,Math.max(0,b))};
+      return L.livePoint(c.l.phase,a,b);
     };
     function paint(p) {
       token.style.setProperty('--x',p.x+'%');
@@ -585,19 +590,26 @@ window.PSMatchLiveUI = (function (L) {
     if (act === 'vault') return toVault(c,b);
     if (act === 'zoom') return zoom();
     if (act === 'review') return document.querySelector('[data-match-step="review"]').click();
+    if (act==='court' && L.setPiece(c.l.phase)) {
+      const fullCourt=!c.l.fullCourt;
+      if (c.readonly || c.l.status==='finished') return render(c.m,true,false,c.readonly,{...c.l,fullCourt});
+      if (editable(c)) {c.l.fullCourt=fullCourt;save(c);}
+      return;
+    }
     if (b.dataset.phase) {
       const key = b.dataset.phase === 'set' ? c.l.lastSet || 'attackLeft' : b.dataset.phase;
       if (c.readonly || c.l.status === 'finished') {
         const preview = {...c.l,boards:{...c.l.boards}};
         if (L.switchPhase(preview,key,c.pos)) render(c.m,true,false,c.readonly,preview);
-      } else if (editable(c) && L.switchPhase(c.l,key,c.pos)) save(c);
+      } else if (!editable(c)) toast('경기 자료를 확인한 뒤 다시 시도해 주세요.');
+      else if (L.switchPhase(c.l,key,c.pos)) save(c);
       return;
     }
     if (!editable(c)) return toast('경기 자료를 확인한 뒤 다시 시도해 주세요.');
     const {l,m,pos,byId,people} = c;
     if (l.status === 'finished' && act !== 'reopen') return;
     if (L.setPiece(l.phase) && (b.dataset.swing || act==='resetBall')) {
-      if (act==='resetBall' || !l.ball) l.ball=L.cornerPoint(l.phase,97,4);
+      if (act==='resetBall' || !l.ball) l.ball=L.cornerPoint(l.phase,99,1.5);
       if (b.dataset.swing) l.corner={bend:3,aim:'center',...l.corner,swing:b.dataset.swing,control:null};
       else if (l.corner) l.corner.control=null;
       return save(c);

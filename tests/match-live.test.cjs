@@ -204,3 +204,58 @@ test('프로세스 보드의 그림과 도구는 상황별로 보존하고 새 �
   assert.equal(snap.players[0].color,'red');
   assert.equal(process.players[0].name,'선발');
 });
+
+test('세트피스는 골문 쪽 반 코트로 열고 코너 바깥 좌표와 각 상황의 보기 범위를 저장한다',()=>{
+  const tokens=Array.from({length:11},(_,i)=>({x:40,y:i*8,num:String(i+1)}));
+  const pos={coords:tokens,opp:tokens,form:'442'},l=L.create('11');
+  assert.equal(L.halfCourt(l),false);
+  for (const phase of Object.keys(L.phases).filter(L.setPiece)) {
+    assert.ok(L.switchPhase(l,phase,pos));
+    assert.equal(L.halfCourt(l),true);
+    const attacking=phase.startsWith('attack');
+    const kicker=(attacking?l.home:l.opp).at(-1);
+    assert.ok(phase.endsWith('Right') ? kicker.y>100 : kicker.y<0);
+    const outside=L.livePoint(phase,attacking?104:-4,kicker.y);
+    const scene={phase,fmt:'11',format:'11 대 11',players:[{team:'us',...outside}],ball:l.ball};
+    const snap=L.vaultItem(P,scene).snap;
+    assert.equal(snap.pitchView,'half');
+    assert.equal(snap.pvSide,attacking?'opp':'own');
+    assert.equal(snap.orientation,'v');
+    assert.ok(attacking ? snap.players[0].x>1080 : snap.players[0].x<30);
+    assert.equal(L.vaultItem(P,{...scene,fullCourt:true}).snap.pitchView,'full');
+    l.fullCourt=phase==='attackLeft';
+  }
+  L.switchPhase(l,'attackLeft',pos);
+  assert.equal(L.halfCourt(l),false);
+  L.switchPhase(l,'defenseLeft',pos);
+  assert.equal(L.halfCourt(l),true);
+});
+test('11인제·8인제·풋살의 반 코트와 골라인 밖 이동 범위는 좌우 대칭이다',()=>{
+  const pitch=require('../studio/match-live-pitch.js');
+  for (const [PW,PH] of [[1050,680],[650,480],[400,200]]) {
+    const r={CX:555,CY:370,PW,PH,L:555-PW/2,R:555+PW/2,T:370-PH/2,B:370+PH/2};
+    const left=pitch.bounds(r,false,false,true,false,true);
+    const right=pitch.bounds(r,false,false,true,true,true);
+    assert.ok(Math.abs(left[0]+right[0]+left[2]-1110)<.01);
+    assert.ok(left[2]<PW && left[3]>PH && left[0]<r.L);
+    const vertical=pitch.bounds(r,true,false,true,true,true);
+    assert.ok(Math.abs(vertical[1]-left[0])<.01);
+    const [x,y,w,h]=pitch.limits(r,true,true);
+    assert.ok(x===555 && x+w>r.R && y<r.T && y+h>r.B);
+  }
+});
+
+test('겹친 선수는 항상 우리 팀이 앞에 보이고 명단과 같은 팀 안의 순서는 유지한다',()=>{
+  const pitch=require('../studio/match-live-pitch.js');
+  const players=[{id:1,team:'blue',z:3},{id:2,team:'red',z:6},{id:3,team:'blue',z:1},{id:4,team:'red'}];
+  pitch.homeOnTop(players);
+  assert.deepEqual(players.map(p=>p.id),[1,2,3,4]);
+  assert.deepEqual(players.slice().sort((a,b)=>a.z-b.z).map(p=>p.id),[2,4,3,1]);
+  players[1].z=99;
+  pitch.homeOnTop(players);
+  assert.ok(players[2].z>players[1].z);
+  const item=L.vaultItem(P,{fmt:'11',format:'11 대 11',players:[{team:'us',num:'7',x:43,y:32},{team:'op',num:'2',x:43,y:32}]});
+  assert.ok(item.snap.players[0].z>item.snap.players[1].z);
+  const svg=P.docSVG(P.docFrom(item),P.SPECS['11']);
+  assert.ok(svg.indexOf('data-id="1"')>svg.indexOf('data-id="2"'));
+});

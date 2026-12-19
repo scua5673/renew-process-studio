@@ -179,6 +179,8 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "골문 바깥으로": "Away from goal",
   "낙하 지점": "Target",
   "휘어짐": "Curve",
+  "전체 코트": "Full pitch",
+  "반 코트": "Half pitch",
   "코너로": "Reset ball",
   "코너킥": "Corner",
   "프로세스 보드": "Process Board",

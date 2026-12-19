@@ -5,7 +5,7 @@ window.PSMatchLiveBoard = (function(L){
   const clone = v=>JSON.parse(JSON.stringify(v));
   let frame, active, mounted, timer, loading, last, observer, fit;
   function key(c) { return [c.owner,c.m.id,c.fmt,c.l.phase||'attack'].join('/'); }
-  function stamp(s) { return JSON.stringify([s.players,s.ball,s.kick,s.size,s.process]); }
+  function stamp(s) { return JSON.stringify([s.players,s.ball,s.kick,s.size,s.process,s.phase,s.fullCourt,s.portrait]); }
   function paint() {
     const a = active;
     if (!a || mounted !== frame || frame.hidden) return;
@@ -29,8 +29,10 @@ window.PSMatchLiveBoard = (function(L){
     if (JSON.stringify(prev)===JSON.stringify(sn)) return;
     const {c}=a, {pos,l}=c;
     const api=w.PSPhoneBoard, n=c.fmt==='futsal'?'5':c.fmt==='8'?'8':'11', sp=api.SPECS[n];
-    const point=(p,handle=false)=>{
+    const point=(p,kind)=>{
       const t=api.local(n,p.x,p.y);
+      if (kind==='token' && L.setPiece(l.phase)) return L.livePoint(l.phase,100-100*t.y/sp.h,100*t.x/sp.w);
+      const handle=kind==='control';
       const clamp=v=>Math.max(handle?-100:0,Math.min(handle?200:100,Math.round(100*v)/100));
       return {x:clamp(100-100*t.y/sp.h),y:clamp(100*t.x/sp.w)};
     };
@@ -43,7 +45,7 @@ window.PSMatchLiveBoard = (function(L){
         if (!p) return t;
         const edit=away && (!old || old.num!==p.num);
         if (!edit && !moved(p,old)) return t;
-        return {...t,...point(p),num:edit ? String(p.num||'') : t.num};
+        return {...t,...point(p,'token'),num:edit ? String(p.num||'') : t.num};
       });
     }
     const home=team(pos.coords,0,false), opp=team(pos.opp,home.length,true);
@@ -54,6 +56,10 @@ window.PSMatchLiveBoard = (function(L){
     }
     const kick=sn.drawings.find(d=>d.liveCorner), oldKick=prev.drawings.find(d=>d.liveCorner);
     let redraw=false;
+    if (L.setPiece(l.phase) && sn.pitchView!==prev.pitchView && ['half','full'].includes(sn.pitchView)) {
+      l.fullCourt=sn.pitchView==='full';
+      redraw=true;
+    }
     if (sn.ball && moved(sn.ball,prev.ball)) {
       l.ball=point(sn.ball);
       if (kick) { l.corner={...l.corner,control:null}; redraw=true; }
@@ -68,7 +74,7 @@ window.PSMatchLiveBoard = (function(L){
       if (moved(start,oldKick?.pts[0])) l.ball=point(start);
       const inside=ctrl && ctrl.x<(start.x+end.x)/2;
       const swing=inside!==l.phase.startsWith('defense') ? 'in' : 'out';
-      l.corner={...l.corner,swing,aim:'custom',target:point(end),control:ctrl ? point(ctrl,true) : null};
+      l.corner={...l.corner,swing,aim:'custom',target:point(end),control:ctrl ? point(ctrl,'control') : null};
       redraw=true;
     }
     // 경기 명단은 교체 카드로 관리한다. 추가 토큰·도구·유니폼·그림은 이 국면에만 속한다.
@@ -160,7 +166,7 @@ window.PSMatchLiveBoard = (function(L){
         if (!width || f!==frame) return;
         const factor=Math.min(1,width/800);
         const portrait=getComputedStyle(el('livePitch')).getPropertyValue('--portrait').trim()==='1';
-        const height=portrait ? 1360 : 664;
+        const height=active && L.halfCourt(active.c.l) ? 820 : portrait ? 1360 : 664;
         host.classList.toggle('lm-fit',factor<1);
         host.style.height=factor<1 ? Math.ceil(height*factor)+'px' : '';
         f.style.height=factor<1 ? height+'px' : '';
@@ -174,7 +180,7 @@ window.PSMatchLiveBoard = (function(L){
     }
     frame.hidden=!use;
     frame.inert=!o.canWrite();
-    if (use) paint();
+    if (use) {fit();paint();}
   }
   function dispose() {
     clearTimeout(timer);

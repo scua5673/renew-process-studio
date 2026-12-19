@@ -309,6 +309,7 @@
   }
   function docFrom(d){
     var n=String(d.phone.n),fr=Array.isArray(d.frames)&&d.frames.length>1?d.frames:null,s0=sceneFrom(n,fr?fr[0].snap:d.snap),doc={n:n,players:s0.players,ball:s0.ball,cones:s0.cones,lines:s0.lines};
+    if(d.snap.livePitch)doc.livePitch=true;
     if(s0.zones.length)doc.zones=s0.zones;
     if(d.type==='train'){doc.kind='train';if(MINS.indexOf(+d.minutes)>=0)doc.min=+d.minutes;var t0=d.trainings&&d.trainings[0];if(t0){if(t0.method)doc.method=String(t0.method);if(t0.coaching)doc.coaching=String(t0.coaching);}}
     if(d.phone.tok!=null&&tokOf({tok:d.phone.tok})!==TOK0)doc.tok=tokOf({tok:d.phone.tok});
@@ -494,7 +495,10 @@
     doc.lines.forEach(function(l){o+=lineSVG(l,sp);});
     o+='</g>'+ghostSVG(opt.ghost,doc,sp);
     doc.players.forEach(function(p){all.push({y:p.y,k:'p',o:p});});
-    all.sort(function(a,b){return a.y-b.y;});
+    all.sort(function(a,b){
+      if(doc.livePitch && (a.o.team==='us')!==(b.o.team==='us'))return a.o.team==='us'?1:-1;
+      return a.y-b.y;
+    });
     all=doc.cones.map(function(c,i){return {k:'c',o:c,i:i};}).concat(all);
     if(doc.ball)all.push({k:'b',o:doc.ball});
     all.forEach(function(it){

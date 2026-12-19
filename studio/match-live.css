@@ -318,6 +318,10 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
 #matchLivePanel #livePitch .lm-jersey svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 #matchLivePanel #livePitch .lm-jersey span{padding:2px 4px;border-radius:var(--r-1);background:rgb(18 22 30/.84);text-shadow:none}
 #matchLivePanel #livePitch .lm-dot:active{z-index:4}
+/* 상대를 끄는 동안에도 우리 팀의 등번호가 가리지 않게 한다. */
+#matchLivePanel #livePitch .lm-dot.away{z-index:0}
+#matchLivePanel #livePitch .lm-dot.home{z-index:1}
+#matchLivePanel #livePitch .lm-dot.home:is(:active,:focus-visible){z-index:3}
 @media(max-width:760px){
   #matchLivePanel .lm-board .lm-head{gap:5px}
   #matchLivePanel .lm-board .lm-head h3{font-size:var(--t-4)}
@@ -361,4 +365,34 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
   #matchLivePanel.lm-zoom .lm-process #liveStudio{grid-area:2/1/4;min-width:0}
   #matchLivePanel.lm-zoom .lm-process #liveStudio #liveProcessBoard{height:max(500px,100dvh - 144px)}
   #matchLivePanel.lm-zoom .lm-process #liveAfter{grid-area:4/1/5/-1}
+}
+
+/* 빠른 배치도 원본 보드와 같은 골라인 여백과 좌표를 쓴다. */
+#matchLivePanel #liveField{inset:5%}
+#matchLivePanel .lm-court-toggle{color:var(--ps-navy);background:var(--c-surface-2)}
+#matchLivePanel #livePitch.lm-set #liveField{inset:10.32% 8.33%}
+#matchLivePanel #livePitch.lm-half{
+  --portrait:1;aspect-ratio:1.24;overflow:hidden;max-width:100%;margin-inline:auto;
+  width:min(100%,90dvh);max-height:none;container-type:size
+}
+#matchLivePanel #livePitch.lm-half.lm-court{aspect-ratio:1}
+#matchLivePanel #livePitch.lm-half #liveField{inset:15.67% 10.32% auto;height:156.74%}
+#matchLivePanel #livePitch.lm-half.lm-own #liveField{top:auto;bottom:15.67%}
+#matchLivePanel #livePitch.lm-half #liveField :is(.mlb-lines,.lm-goals,.lm-path){
+  width:100cqh;height:100cqw;inset:50% auto auto 50%;transform:translate(-50%,-50%) rotate(-90deg)
+}
+#matchLivePanel #livePitch.lm-half.lm-own .lm-jersey span{top:auto;bottom:100%}
+#matchLivePanel #livePitch.lm-half.lm-own [data-slot="0"] span{top:50%;bottom:auto;left:112%;transform:translateY(-50%)}
+#matchLivePanel #livePitch.lm-half.lm-own.lm-right [data-slot="0"] span{left:auto;right:112%}
+#matchLivePanel #livePitch.lm-half .mlb-lines{clip-path:inset(0 0 0 49.85%)}
+#matchLivePanel #livePitch.lm-half.lm-own .mlb-lines{clip-path:inset(0 49.85% 0 0)}
+#matchLivePanel #livePitch.lm-half .lm-dot{left:var(--y);top:calc(100% - var(--x))}
+#matchLivePanel #livePitch.lm-half .lm-dot:is(.home,.away){width:clamp(19px,7.8cqw,46px)}
+#matchLivePanel #livePitch.lm-half .lm-dot span{max-width:15cqw;top:100%;font-size:clamp(.56rem,2.5cqw,var(--t-3))}
+@media(max-width:640px) and (orientation:portrait){
+  #matchLivePanel #livePitch.lm-set:not(.lm-half) #liveField{inset:8.33% 10.32%}
+  #matchLivePanel #livePitch.lm-half{width:100%}
+  #matchLivePanel .lm-corner .lm-court-toggle{order:-1;margin-left:auto}
+  #matchLivePanel .lm-corner strong{order:-2}
+  #matchLivePanel .lm-corner .lm-swing{margin-left:auto}
 }
