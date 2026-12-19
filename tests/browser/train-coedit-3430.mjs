@@ -25,7 +25,7 @@ const row=it=>fx.lib.set(WT+'|'+it.libId,{workspace_id:WT,lib_id:it.libId,type:i
 const animated=blk('웜업',10,1);
 animated.frames=[0,1].map(i=>({snap:{...animated.snap,players:[{...animated.snap.players[0],x:310+i*180}]},dur:4}));
 animated.animOn=false;
-row(item('co1','12월 1주 훈련','12월 훈련','train',[animated,blk('론도 4대2',15,2),blk('게임',20,3)]));
+row(item('co1','12월 1주 훈련','12월 훈련','train',[animated,blk('론도 4대2',15,2),{...blk('게임',20,3),overview:''}]));
 row(item('co2','코너킥 훈련','세트피스','train',[blk('코너',10,4)]));
 row(item('co3','12월 작전판','12월 훈련','board'));
 const browsers={};
@@ -55,14 +55,6 @@ try{
   /* 768 폭 보관함 문서는 예전부터 19px 넘친다(3.425 기록 691 > 672) — 줄 자체와 «함께 고침»이 화면 안인지만 본다 */
   assert.ok(c1.r<=c1.w+1&&c1.pill,'줄이 화면 안 '+JSON.stringify(c1));
   await page.screenshot({path:out+'/card-'+size+'.png'});
-  if(phone){console.log(JSON.stringify({ok:true,size,engine,gs,c1}));process.exit(0);}
-  assert.ok(c1.edit&&!c2.edit,'줄의 «편집» 단추 '+JSON.stringify({c1,c2}));
-  step='menu';
-  await f.evaluate(()=>{const c=[...document.querySelectorAll('#drillFiles .vcard')].find(c=>c.__libId==='co1');c.querySelector('.vc-more').click();});
-  await f.waitForSelector('#vMenu');
-  const mn=await f.evaluate(()=>[...document.querySelectorAll('#vMenu button')].map(b=>b.textContent));
-  assert.ok(mn.includes('편집')&&!mn.includes('제목 변경')&&!mn.some(t=>/공유 끄기|팀과 공유|^삭제|폴더 이동/.test(t)),'메뉴: 편집만 열린다 '+JSON.stringify(mn));
-  await f.evaluate(()=>{try{closeVMenu();}catch(_){document.getElementById('vMenu')?.remove();}});
   // 보기에서는 실제 입력 대신 텍스트를 읽고, 훈련을 바꿔도 내용이 갱신된다.
   step='read-view';
   await f.evaluate(()=>openLibDrawEditor('co1',true));
@@ -73,9 +65,16 @@ try{
   assert.equal(await f.locator('#trainingStrip .trdup').count(),0);
   assert.equal(await f.locator('#cmd-tool-row').isVisible(),false);
   assert.equal(await f.locator('#ps-command-dock').isVisible(),false);
+  assert.equal(await f.locator('#psPhoneBoardNotice').isVisible(),false);
   assert.equal(await f.locator('#epSquadRow').isVisible(),false);
   assert.equal(await f.locator('#epFields textarea').first().isVisible(),false);
   assert.ok((await f.locator('#epFields .ep-view-text').allTextContents()).includes('공을 돌린다.\n압박을 피해 전진한다. <훈련>'));
+  const beforeDrag=await f.evaluate(()=>JSON.stringify(state.players));
+  const token=await f.evaluate(()=>{const p=state.players[0],pt=document.getElementById('board').createSVGPoint();pt.x=p.x;pt.y=p.y;const q=pt.matrixTransform(document.getElementById('board').getScreenCTM());return {x:q.x,y:q.y};});
+  const frameBox=await page.locator('#fBoard').boundingBox();
+  await page.mouse.move(frameBox.x+token.x,frameBox.y+token.y);
+  await page.mouse.down();await page.mouse.move(frameBox.x+token.x+70,frameBox.y+token.y+40,{steps:5});await page.mouse.up();
+  assert.equal(await f.evaluate(()=>JSON.stringify(state.players)),beforeDrag,'보기에서는 선수 드래그로 내용을 바꾸지 않는다');
   await f.locator('#epViewPlayback [data-play]').click();
   await f.waitForFunction(()=>animPlaying&&!!animPauseState);
   await f.locator('#epViewPlayback [data-play]').click();
@@ -90,7 +89,19 @@ try{
 
   assert.equal(await f.locator('#epName + .ep-view-text').textContent(),'론도 4대2');
   await page.screenshot({path:out+'/read-view-'+size+'.png'});
+  await f.evaluate(()=>switchTraining(2));
+  assert.equal(await f.locator('#epRoNoMemo').count(),1);
+  await f.evaluate(()=>switchTraining(1));
+  assert.equal(await f.locator('#epRoNoMemo').count(),0);
   await f.evaluate(()=>closeEditor(false));
+  if(phone){console.log(JSON.stringify({ok:true,size,engine,gs,c1}));process.exit(0);}
+  assert.ok(c1.edit&&!c2.edit,'줄의 «편집» 단추 '+JSON.stringify({c1,c2}));
+  step='menu';
+  await f.evaluate(()=>{const c=[...document.querySelectorAll('#drillFiles .vcard')].find(c=>c.__libId==='co1');c.querySelector('.vc-more').click();});
+  await f.waitForSelector('#vMenu');
+  const mn=await f.evaluate(()=>[...document.querySelectorAll('#vMenu button')].map(b=>b.textContent));
+  assert.ok(mn.includes('편집')&&!mn.includes('제목 변경')&&!mn.some(t=>/공유 끄기|팀과 공유|^삭제|폴더 이동/.test(t)),'메뉴: 편집만 열린다 '+JSON.stringify(mn));
+  await f.evaluate(()=>{try{closeVMenu();}catch(_){document.getElementById('vMenu')?.remove();}});
   // ② 편집기
   step='open';
   await f.evaluate(async()=>{const d=((await libGet())||[]).find(x=>x.libId==='co1');window.__psVaultOpenItem(d,false);});

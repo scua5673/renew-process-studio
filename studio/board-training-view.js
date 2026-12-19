@@ -30,6 +30,10 @@ function syncEditorViewText(){
     var filled=Array.from(field.querySelectorAll("textarea,input.inp:not(.ep-flabel)")).some(function(el){return String(el.value||"").trim();});
     field.classList.toggle("ep-ro-empty",!filled&&!field.querySelector(".ep-check.on"));
   });
+  var panel=$("editorPanel"),anyMemo=!!modal.querySelector(".ep-field:not(.ep-ro-empty)");
+  var empty=$("epRoNoMemo");if(empty)empty.remove();
+  var head=panel.querySelector(".ep-memo-head");if(head)head.style.display=anyMemo?"":"none";
+  if(!anyMemo){empty=document.createElement("div");empty.id="epRoNoMemo";empty.textContent="작성된 훈련 메모가 없습니다.";panel.appendChild(empty);}
   modal.querySelectorAll('#epNameTop,#editorPanel input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=hidden]),#editorPanel textarea,#editorPanel select').forEach(function(el){
     var text=document.createElement("span");text.className="ep-view-text";
     if(el.id==="epNameTop"||el.id==="epName")text.classList.add("ep-view-title");

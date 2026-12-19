@@ -8,6 +8,13 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"이 훈련 보기":"View this training",
+"훈련 애니메이션":"Training animation",
+"▶ 애니메이션 재생":"▶ Play animation",
+"Ⅱ 일시정지":"Ⅱ Pause",
+"▶ 이어서 재생":"▶ Resume",
+"■ 정지":"■ Stop",
+
 "폴더 안으로 이동 중…":"Preparing to move into folder\u2026","✓ 놓으면 폴더 안으로 이동":"\u2713 Release to move into folder","폴더 안으로 이동 대기":"Waiting to move into folder","폴더 안으로 이동 준비 완료":"Ready to move into folder","상위 폴더로 꺼내기":"Move to parent folder","폴더 사이에 놓으면 순서 변경 · 폴더 가운데에서 1.5초 머무르면 안으로 이동 · 확인하면 저장":"Drop between folders to reorder \u00b7 Hold over a folder for 1.5 seconds to move inside \u00b7 Confirm to save","같은 이름의 폴더가 이미 있습니다":"A folder with this name already exists","안으로 이동":"Move inside","폴더 드래그":"Drag folder","폴더 순서 변경":"Reorder folder","폴더를":"Folder","폴더가 없습니다":"No folders","폴더":"Folder",
 "토큰 간 거리":"Token spacing",
 "토큰을 둘 이상 선택하고 하나를 끌면 사이 거리가 바로 바뀝니다":"Select two or more tokens and drag one to update the distance live",

@@ -3220,7 +3220,7 @@ function communityBoardReadOnly(){
 (function(){
   function stop(e){e.preventDefault();e.stopImmediatePropagation();}
   function guard(e){
-    if(!communityBoardReadOnly())return;
+    if(!communityBoardReadOnly()&&!document.querySelector("#editorModal.on.ep-ro"))return;
     var target=e.target,board=target&&target.closest&&target.closest("#boardStage");
     if(e.type==="keydown"){
       var key=String(e.key||"").toLowerCase();
