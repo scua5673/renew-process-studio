@@ -14,7 +14,7 @@ const VP={desktop:{viewport:{width:1280,height:860},deviceScaleFactor:1},ipad:{v
 assert.ok(VP,'PS_SIZE desktop · ipad · phone');
 SIZES.ce={engine,ctx:VP};
 const B='22222222-2222-4222-8222-222222222222',T0=Date.now()-3600e3;
-const blk=(name,min,x)=>({type:'train',name,minutes:min,sets:1,snap:{players:[{id:1,team:'blue',num:x,x:300+x*10,y:300}],equipment:[],drawings:[]},thumb:''});
+const blk=(name,min,x)=>({type:'train',name,overview:'공을 돌린다.\n압박을 피해 전진한다. <훈련>',minutes:min,sets:1,snap:{players:[{id:1,team:'blue',num:x,x:300+x*10,y:300}],equipment:[],drawings:[]},thumb:''});
 const item=(id,name,folder,type,trs)=>({libId:id,type,name,folder,createdBy:B,createdByName:'감독',savedAt:T0,editedAt:T0,tags:[],
   ...(type==='train'?{trainings:trs,snap:trs[0].snap,thumb:'',minutes:trs.reduce((a,t)=>a+t.minutes,0)}:{snap:{players:[],equipment:[],drawings:[]},thumb:''})});
 const fx=await startFixture();
@@ -60,10 +60,28 @@ try{
   const mn=await f.evaluate(()=>[...document.querySelectorAll('#vMenu button')].map(b=>b.textContent));
   assert.ok(mn.includes('편집')&&!mn.includes('제목 변경')&&!mn.some(t=>/공유 끄기|팀과 공유|^삭제|폴더 이동/.test(t)),'메뉴: 편집만 열린다 '+JSON.stringify(mn));
   await f.evaluate(()=>{try{closeVMenu();}catch(_){document.getElementById('vMenu')?.remove();}});
+  // 보기에서는 실제 입력 대신 텍스트를 읽고, 훈련을 바꿔도 내용이 갱신된다.
+  step='read-view';
+  await f.evaluate(()=>openLibDrawEditor('co1',true));
+  await f.waitForSelector('#editorModal.ep-ro.on');
+  assert.equal(await f.locator('#epName').isVisible(),false);
+  assert.equal(await f.locator('#epName + .ep-view-text').textContent(),'웜업');
+  assert.equal(await f.locator('#boardToolbar').isVisible(),false);
+  assert.equal(await f.locator('#trainingStrip .trdup').count(),0);
+  assert.equal(await f.locator('#cmd-tool-row').isVisible(),false);
+  assert.equal(await f.locator('#epSquadRow').isVisible(),false);
+  assert.equal(await f.locator('#epFields textarea').first().isVisible(),false);
+  assert.ok((await f.locator('#epFields .ep-view-text').allTextContents()).includes('공을 돌린다.\n압박을 피해 전진한다. <훈련>'));
+  await f.evaluate(()=>switchTraining(1));
+  assert.equal(await f.locator('#epName + .ep-view-text').textContent(),'론도 4대2');
+  await page.screenshot({path:out+'/read-view-'+size+'.png'});
+  await f.evaluate(()=>closeEditor(false));
   // ② 편집기
   step='open';
   await f.evaluate(async()=>{const d=((await libGet())||[]).find(x=>x.libId==='co1');window.__psVaultOpenItem(d,false);});
   await f.waitForFunction(()=>document.body.classList.contains('editing')&&document.getElementById('modalTitle').textContent==='함께 고치는 훈련'&&editorTrainings&&editorTrainings.length===3,null,{timeout:20000});
+  assert.equal(await f.locator('#epName').isVisible(),true);
+  assert.equal(await f.locator('.ep-view-text').count(),0);
   // ③ 그 사이 B 가 서버에서 고친다
   step='their-edit';
   const r1=fx.lib.get(WT+'|co1'),now1=Date.now(),it1=JSON.parse(JSON.stringify(r1.item));
