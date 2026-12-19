@@ -194,6 +194,7 @@
         var lk = doc.getElementById('bpLinkChip'), lt = lk ? String(lk.getAttribute('aria-label') || '').replace(/^보관함 연결:\s*/, '').trim() : '';
         if (lt) return '보관함 › ' + lt;
       } catch (_) {}
+      if (win.__matchSurface) return '실시간 기록';
       return '작업 보드';
     }
     function pageLabel() { try { var P = win.__psPages, bk = P && P.book; if (!bk || body.classList.contains('meet-mode')) return ''; var n = bk.count(), i = bk.idx(); return n > 1 ? (i + 1) + ' / ' + n : ''; } catch (_) { return ''; } }
@@ -233,12 +234,13 @@
         var L = mk('div', 'tb-g tb-l'), R = mk('div', 'tb-g tb-r');   // 3.309 — 가운데 덩어리(.tb-c)는 없다
         var brand = mk('button', 'tb-brand', '<span class="tb-logo">PS</span><span class="tb-where"></span><span class="tb-page"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>');   // 3.309 — 글은 paintBrand 가 textContent 로(자료 이름은 사용자 글)
         brand.type = 'button'; brand.id = 'tbBrand'; brand.title = '보드 메뉴 — 미팅 세트 · 보드 가져오기 · 새 보드'; brand.setAttribute('aria-haspopup', 'menu');
+        if (win.__matchSurface) brand.title = '팀 유니폼';
         L.appendChild(brand); adoptDoor(L);
         var tabs = mk('div', 'tb-tabs');
         if (g.tabs.length) { L.appendChild(mk('span', 'tb-sep')); g.tabs.forEach(function (t) { tabs.appendChild(t); }); L.appendChild(tabs); }
         if (g.add) { g.add.classList.add('tb-add'); g.add.setAttribute('aria-label', g.add.title || '페이지 추가'); L.appendChild(g.add); }
         // 메뉴에 들어갈 단추는 메뉴 창으로(누르면 메뉴를 닫고 원래 동작)
-        menu.innerHTML = ''; g.menu.forEach(function (b) { menu.appendChild(b); });
+        menu.innerHTML = ''; g.menu.forEach(function (b) { if (win.__matchSurface) b.hidden = true; menu.appendChild(b); });
         // 3.083 — «팀 유니폼»(board-kit.js 가 연다 — 사용자 «유니폼 설정을 더 쉽게 찾고»)
         var kit = doc.createElement('button'); kit.type = 'button'; kit.className = 'tb-kit'; kit.setAttribute('data-ps-kit-open', 'menu'); kit.setAttribute('role', 'menuitem'); kit.textContent = '팀 유니폼'; menu.appendChild(kit);
         brand.style.display = '';
@@ -272,7 +274,7 @@
         var g = sortStrip(strays), L = s.querySelector(':scope>.tb-l'), R = s.querySelector(':scope>.tb-r'), tabs = L && L.querySelector('.tb-tabs');
         if (tabs) g.tabs.forEach(function (t) { tabs.appendChild(t); });
         if (g.add && L) { g.add.classList.add('tb-add'); L.appendChild(g.add); }
-        g.menu.forEach(function (b) { menu.appendChild(b); });
+        g.menu.forEach(function (b) { if (win.__matchSurface) b.hidden = true; menu.appendChild(b); });
         g.other.forEach(function (n) { if (L) L.appendChild(n); });
         if (R) { g.right.forEach(function (n) { R.appendChild(n); }); var R0 = ['bpLinkChip', 'tbExport', 'boardManualSave', 'bpBoardSettings', 'vaultSave']; Array.prototype.slice.call(R.children).sort(function (a, b) { return R0.indexOf(a.id) - R0.indexOf(b.id); }).forEach(function (n) { R.appendChild(n); }); }
         if (saved) { saved.tabs = saved.tabs.concat(g.tabs); saved.menu = saved.menu.concat(g.menu); saved.other = saved.other.concat(g.other); saved.right = saved.right.concat(g.right); if (g.add) saved.add = g.add; }

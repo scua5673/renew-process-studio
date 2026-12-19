@@ -309,6 +309,7 @@
   }
   function docFrom(d){
     var n=String(d.phone.n),fr=Array.isArray(d.frames)&&d.frames.length>1?d.frames:null,s0=sceneFrom(n,fr?fr[0].snap:d.snap),doc={n:n,players:s0.players,ball:s0.ball,cones:s0.cones,lines:s0.lines};
+    if(d.snap.livePitch)doc.livePitch=true;
     if(s0.zones.length)doc.zones=s0.zones;
     if(d.type==='train'){doc.kind='train';if(MINS.indexOf(+d.minutes)>=0)doc.min=+d.minutes;var t0=d.trainings&&d.trainings[0];if(t0){if(t0.method)doc.method=String(t0.method);if(t0.coaching)doc.coaching=String(t0.coaching);}}
     if(d.phone.tok!=null&&tokOf({tok:d.phone.tok})!==TOK0)doc.tok=tokOf({tok:d.phone.tok});
@@ -461,8 +462,11 @@
   function at(P,k,more){return ' transform="translate('+P.x+' '+P.y+') scale('+r4(k)+')'+(more||'')+'"';}
   function nameW(s){var w=17.5;for(var i=0;i<s.length;i++)w+=s.charCodeAt(i)>0x2e7f?18:10.4;return r2(w);}
   /* 선수 = 큰 작전판의 유니폼 칩(그림자 · 원 · 유니폼 · 광택 · 번호 · 이름표). 번호 1 은 골키퍼 색(큰 작전판의 규칙) */
+  function jersey(num,team,gk,kit){
+    return tokSVG({id:'live',team:team,num:String(num),gk:gk},null,21,{kit:kit});
+  }
   function tokSVG(p,sp,r0,doc){
-    var side=p.team==='us'||p.team==='ne'?p.team:'op',gk=p.num==='1'&&side!=='ne',F=gk?gkOf(doc,side):kitOf(doc,side),P=proj(sp,p.x,p.y),num=esc(p.num),lt=light(F);
+    var side=p.team==='us'||p.team==='ne'?p.team:'op',gk=sp?p.num==='1'&&side!=='ne':p.gk,F=gk?gkOf(doc,side):kitOf(doc,side),P=sp?proj(sp,p.x,p.y):{x:0,y:0,s:1},num=esc(p.num),lt=light(F);
     var o='<g class="phb-tok'+(lt?' phb-light':'')+'" data-id="'+esc(p.id)+'"'+at(P,r0*P.s/21)+'><ellipse cx="3" cy="9" rx="23" ry="18" fill="rgba(0,0,0,.5)"/><circle r="21" fill="'+F+'" stroke="'+(lt?'#1c1f26':'#fff')+'" stroke-width="2.6"/>'+
       JERSEY.replace(/\{F\}/g,F).replace(/\{D\}/g,shade(F,0.84)).replace(/\{C\}/g,shade(F,0.62))+'<circle r="21" fill="url(#phbGloss)"/>'+
       '<text x="0" y="1" text-anchor="middle" dominant-baseline="central" fill="'+(lt?'#14161a':'#fff')+'" font-size="'+(p.num.length>1?18:22)+'" font-weight="800" font-family="'+FONT+'" stroke="'+(lt?'rgba(255,255,255,.5)':'rgba(0,0,0,.5)')+'" stroke-width=".8" paint-order="stroke" stroke-linejoin="round">'+num+'</text>';
@@ -491,7 +495,10 @@
     doc.lines.forEach(function(l){o+=lineSVG(l,sp);});
     o+='</g>'+ghostSVG(opt.ghost,doc,sp);
     doc.players.forEach(function(p){all.push({y:p.y,k:'p',o:p});});
-    all.sort(function(a,b){return a.y-b.y;});
+    all.sort(function(a,b){
+      if(doc.livePitch && (a.o.team==='us')!==(b.o.team==='us'))return a.o.team==='us'?1:-1;
+      return a.y-b.y;
+    });
     all=doc.cones.map(function(c,i){return {k:'c',o:c,i:i};}).concat(all);
     if(doc.ball)all.push({k:'b',o:doc.ball});
     all.forEach(function(it){
@@ -1227,6 +1234,6 @@
   function open(win){win=win||(typeof window!=='undefined'?window:null);var q=win&&(win.__psPhoneBoard||install(win));return q?q.open():false;}
 
   return {eqPut:eqPut,eqVal:eqVal,EQ:EQ,DRILLS:DRILLS,drillFill:drillFill,eqLine:eqLine,sceneDup:sceneDup,lineMid:lineMid,TAG:TAG,SPECS:SPECS,FORMS:FORMS,NUMS:NUMS,KIT:KIT,kitOf:kitOf,gkOf:gkOf,slotNum:slotNum,freeNum:freeNum,world:world,local:local,docNew:docNew,snapFor:snapFor,itemFor:itemFor,editable:editable,docFrom:docFrom,applyEdit:applyEdit,mine:mine,rosterPlan:rosterPlan,
-    hit:hit,tokOf:tokOf,TOKF:TOKF,proj:proj,unproj:unproj,pitchSVG:pitchSVG,docSVG:docSVG,lineSVG:lineSVG,ghostSVG:ghostSVG,
+    jersey:jersey,hit:hit,tokOf:tokOf,TOKF:TOKF,proj:proj,unproj:unproj,pitchSVG:pitchSVG,docSVG:docSVG,lineSVG:lineSVG,ghostSVG:ghostSVG,
     MAX_SCENES:MAX_SCENES,sceneCount:sceneCount,sceneAt:sceneAt,sceneGo:sceneGo,sceneAdd:sceneAdd,sceneDel:sceneDel,advance:advance,tween:tween,ease:ease,framesFor:framesFor,landscape:landscape,title:title,install:install,open:open};
 });
