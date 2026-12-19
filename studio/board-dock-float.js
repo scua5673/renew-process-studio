@@ -77,6 +77,9 @@
       // 3.232 — 좁아져 ps-dock-float가 꺼져도 감춘다. 남은 도크가 무대 여백 계산에 들어가면 padding이 무한히 늘어난다.
       (function () { var X = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map(function (i) { return ':not(#dfc' + i + ')'; }).join(''), B = 'html body.comm-viewing ';
         return [B + '#ps-command-dock' + X, B + '#ps-df-tray' + X, B + '#ps-df-opts' + X].join(',') + '{display:none!important}'; })(),
+      // 훈련 보기에는 그리기 도구를 숨기고 애니메이션 재생·내보내기만 남긴다.
+      (function () { var X = Array.from({length:20},function(_,i){return ':not(#dfr'+i+')';}).join(''), B = 'html body.editing:has(#editorModal.ep-ro) ';
+        return ['#cmd-tool-row','#drawPanel','#ps-df-tray','#ps-df-opts','#cmd-dock-handle','#animBar>:not(#animPlay):not(#animLoopBtn):not(#animGif):not(#animExport):not(#pngBtn)'].map(function(s){return B+s+X;}).join(',')+'{display:none!important}'; })(),
       P + '{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100vw - 24px)!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;grid-template-rows:none!important}',
       P + '>#floatBar{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;height:auto!important;width:auto!important;background:transparent!important;padding:0!important}',
       P + '>#animBar,' + P + ' #drawPanel,' + P + ' #cmd-tool-row{' + glass + 'height:auto!important;min-height:0!important;width:auto!important;max-width:calc(100vw - 24px)!important;padding:6px 10px!important;overflow-x:auto!important;overflow-y:visible!important}',

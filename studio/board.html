@@ -1214,6 +1214,20 @@
   #editorModal.ep-ro .ep-field-help{display:none!important;}
   #editorModal.ep-ro .ep-flabel{pointer-events:none;border:0!important;cursor:default;}
   #epRoNoMemo{padding:14px 2px;color:var(--txt-dim);font-size:var(--fs-sub);font-weight:var(--fw-body);line-height:1.55;}
+  /* 보관함 보기: 입력 양식 대신 문서, 편집 도구는 편집할 때만 표시한다. */
+  .ep-view-text{display:none;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-input{display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;color:var(--txt);min-width:0;}
+  html body #editorModal.ep-ro #editorPanel #epSquadRow:not(#_):not(#__){display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro #epRpe5{display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-title{font-size:18px;font-weight:700;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-field{padding:12px 0;border-bottom:1px solid var(--line);}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-fhd{margin-bottom:6px;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-fhd .ep-view-text{font-size:12px;font-weight:600;color:var(--txt-dim);}
+  body:not(.comm-viewing) #editorModal.ep-ro :is(#epSetPiece,.ep-memo-sub,.ep-ph-h>span,.ep-ph:not(.on),.ep-ph-g:not(:has(.ep-ph.on)),.ep-phases:not(:has(.ep-ph.on))){display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro :is(.ep-ph.on,.ep-check.on){pointer-events:none;border:0;background:transparent;cursor:default;opacity:1;}
+  body.editing:has(#editorModal.ep-ro) :is(#boardToolbar,#bench,#ps-dock,#alignBar,.sel-ctl,#hint,#pathLayer,.mp-handle,.resize-handle,.selection-handle,#sceneStrip .sc-add,#trainingStrip .tr-add,#trainingStrip .trdup,#trainingStrip .trx,#sceneStrip .scx){display:none!important;}
+  body.editing:has(#editorModal.ep-ro) #editorBoardWrap #boardStage{padding-bottom:0!important;}
   /* ── 커뮤니티 잠긴 뷰어 — 그리기 툴바·선수 도크 등 편집 크롬 전부 숨김 ── */
   body.comm-viewing #boardToolbar,
   body.comm-viewing #bench,
@@ -12990,7 +13004,7 @@ function renameTraining(i){ if(!editorTrainings||!editorTrainings[i])return;
     if(i===editorTrainIdx){ var _en=$("epName"); if(_en)_en.value=v; if(editorDraft)editorDraft.name=v; }
     renderTrainingTabs(); }); }catch(_){} }
 var _trDrag=-1;
-function reorderTraining(from,to){if(!editorTrainings||from<0||to<0||from>=editorTrainings.length||to>=editorTrainings.length||from===to)return;
+function reorderTraining(from,to){if(editorReadOnly||!editorTrainings||from<0||to<0||from>=editorTrainings.length||to>=editorTrainings.length||from===to)return;
   var cur=editorTrainings[editorTrainIdx];var moved=editorTrainings.splice(from,1)[0];editorTrainings.splice(to,0,moved);editorTrainIdx=editorTrainings.indexOf(cur);renderTrainingTabs();}
 function renderTrainingTabs(){var box=$("trainingStrip");if(!box)return;
   /* 1.541 — 손가락으로도 순서를 바꾼다(아이패드는 HTML5 드래그가 안 먹는다) */
@@ -12998,19 +13012,19 @@ function renderTrainingTabs(){var box=$("trainingStrip");if(!box)return;
   box.innerHTML="";box.classList.toggle("on",!!editorTrainings);if(!editorTrainings)return;
   editorTrainings.forEach(function(t,i){var b=document.createElement("button");b.type="button";b.className="tr-tab"+(i===editorTrainIdx?" on":"");
     var nm=(t.draft&&t.draft.name&&(""+t.draft.name).trim())?t.draft.name:("훈련 "+(i+1));b.appendChild(document.createTextNode(nm));
-    b.title=(i===editorTrainIdx?"편집 중인 훈련 · 끌어서 순서 변경 · 연필로 이름 변경":"이 훈련으로 전환 · 끌어서 순서 변경")+((t.frames&&t.frames.length>1)?(" · 애니메이션 "+t.frames.length+"장면"):"");b.onclick=function(){switchTraining(i);};
-    b.draggable=true;
+    b.title=(editorReadOnly?"이 훈련 보기":(i===editorTrainIdx?"편집 중인 훈련 · 끌어서 순서 변경 · 연필로 이름 변경":"이 훈련으로 전환 · 끌어서 순서 변경"))+((t.frames&&t.frames.length>1)?(" · 애니메이션 "+t.frames.length+"장면"):"");b.onclick=function(){switchTraining(i);};
+    b.draggable=!editorReadOnly;
     b.addEventListener("dragstart",function(e){_trDrag=i;try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(i));}catch(_){}b.classList.add("tr-dragging");});
     b.addEventListener("dragend",function(){_trDrag=-1;b.classList.remove("tr-dragging");[].forEach.call(box.querySelectorAll(".tr-tab"),function(t){t.classList.remove("tr-over");});});
     b.addEventListener("dragover",function(e){if(_trDrag<0)return;e.preventDefault();try{e.dataTransfer.dropEffect="move";}catch(_){}if(_trDrag!==i)b.classList.add("tr-over");});
     b.addEventListener("dragleave",function(){b.classList.remove("tr-over");});
     b.addEventListener("drop",function(e){e.preventDefault();b.classList.remove("tr-over");if(_trDrag>=0&&_trDrag!==i)reorderTraining(_trDrag,i);});
-    b.ondblclick=function(ev){ev.preventDefault();ev.stopPropagation();renameTraining(i);};
-    if(i===editorTrainIdx){var pn=document.createElement("span");pn.className="trdup";pn.title="훈련 이름 변경";pn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></svg>';pn.onclick=function(ev){ev.stopPropagation();renameTraining(i);};b.appendChild(pn);}
-    if(editorTrainings.length<TRAIN_MAX){var cp=document.createElement("span");cp.className="trdup";cp.title="이 훈련 복제";cp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';cp.onclick=function(ev){ev.stopPropagation();dupTraining(i);};b.appendChild(cp);}
-    if(editorTrainings.length>1){var x=document.createElement("span");x.className="trx";x.textContent="×";x.title="훈련 삭제";x.onclick=function(ev){ev.stopPropagation();delTraining(i);};b.appendChild(x);}
+    b.ondblclick=function(ev){ev.preventDefault();ev.stopPropagation();if(!editorReadOnly)renameTraining(i);};
+    if(!editorReadOnly&&i===editorTrainIdx){var pn=document.createElement("span");pn.className="trdup";pn.title="훈련 이름 변경";pn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></svg>';pn.onclick=function(ev){ev.stopPropagation();renameTraining(i);};b.appendChild(pn);}
+    if(!editorReadOnly&&editorTrainings.length<TRAIN_MAX){var cp=document.createElement("span");cp.className="trdup";cp.title="이 훈련 복제";cp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';cp.onclick=function(ev){ev.stopPropagation();dupTraining(i);};b.appendChild(cp);}
+    if(!editorReadOnly&&editorTrainings.length>1){var x=document.createElement("span");x.className="trx";x.textContent="×";x.title="훈련 삭제";x.onclick=function(ev){ev.stopPropagation();delTraining(i);};b.appendChild(x);}
     box.appendChild(b);});
-  if(editorTrainings.length<TRAIN_MAX){var add=document.createElement("button");add.type="button";add.className="tr-add";add.textContent="＋ 훈련";add.title="이 파일에 새 훈련을 추가";add.onclick=addTraining;box.appendChild(add);}
+  if(!editorReadOnly&&editorTrainings.length<TRAIN_MAX){var add=document.createElement("button");add.type="button";add.className="tr-add";add.textContent="＋ 훈련";add.title="이 파일에 새 훈련을 추가";add.onclick=addTraining;box.appendChild(add);}
   /* 1.704 — 훈련 구성(step 2)을 없앤 대신, 보관함 불러오기를 여기 작전판 안에 둔다(사용자 확정). 마법사에서만 노출.
      3.395 — 저장한 훈련을 다시 열어 고칠 때도(제보 1209cd3d). 보기 전용 · 세트피스는 빼고 */
   var _libOk=__trainingWizardActive||(!editorReadOnly&&!(editorDraft&&editorDraft.type==="setpiece"));
@@ -13198,7 +13212,7 @@ function renderSceneStrip(){const box=$("sceneStrip");if(!box)return;box.innerHT
     b.className="sc-tab"+(i===editorSceneIdx?" on":"");b.textContent="장면 "+(i+1);
     b.title=i===editorSceneIdx?"편집 중인 장면":"이 장면으로 전환";
     b.onclick=()=>switchScene(i);
-    if(i>0){const x=document.createElement("span");x.className="scx";x.textContent="×";x.title="장면 삭제";
+    if(i>0&&!editorReadOnly){const x=document.createElement("span");x.className="scx";x.textContent="×";x.title="장면 삭제";
       x.onclick=ev=>{ev.stopPropagation();delScene(i);};b.appendChild(x);}
     box.appendChild(b);});
   /* '＋ 팀 선수'는 도크 설정(⚙︎) → 구성 → 팀 선수 불러오기 로 이동 (app.html #ps-load-squad) */
@@ -13656,6 +13670,7 @@ function fillEditorPanel(){
     syncEpRosterUI();
   })();
   try{renderEpSquadLoad();}catch(_){}
+  syncEditorViewText();
 }
 /* 1.699/1.768 — 인원 블록에서 선수단(조)을 바로 올린다.
    A/B/C 행은 항상 유지하고, 실제 선수가 없는 조만 비활성화한다. */
@@ -13776,10 +13791,29 @@ async function openLibDrawEditor(libId, readOnly, opts){
   if(opts&&opts.play){ setTimeout(function(){ try{ if(!document.body.classList.contains("editing")||editorLibId!==libId)return;
     if(anim.frames.length>1&&!animPlaying){ animActive=0; try{loadSnap(anim.frames[0].snap||{},{skipPitch:true});renderTokens();renderDrawings();}catch(_){} try{renderAnimFrames();}catch(_){} playAnim(); } }catch(_){} },380); }
 }
+function syncEditorViewText(){
+  var modal=$("editorModal");if(!modal)return;
+  modal.querySelectorAll(".ep-view-text").forEach(function(el){el.remove();});
+  modal.querySelectorAll(".ep-view-input").forEach(function(el){el.classList.remove("ep-view-input");});
+  if(!editorReadOnly||document.body.classList.contains("comm-viewing"))return;
+  modal.querySelectorAll(".ep-field").forEach(function(field){
+    var filled=Array.from(field.querySelectorAll("textarea,input.inp:not(.ep-flabel)")).some(function(el){return String(el.value||"").trim();});
+    field.classList.toggle("ep-ro-empty",!filled&&!field.querySelector(".ep-check.on"));
+  });
+  modal.querySelectorAll('#epNameTop,#editorPanel input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=hidden]),#editorPanel textarea,#editorPanel select').forEach(function(el){
+    var text=document.createElement("span");text.className="ep-view-text";
+    if(el.id==="epNameTop"||el.id==="epName")text.classList.add("ep-view-title");
+    text.textContent=el.tagName==="SELECT"?(el.selectedOptions[0]?el.selectedOptions[0].textContent:""):el.value;
+    if(!String(text.textContent||"").trim())text.textContent="—";
+    el.classList.add("ep-view-input");el.insertAdjacentElement("afterend",text);
+  });
+  var rpe=$("epRpe5");if(rpe){var value=document.createElement("span");value.className="ep-view-text";value.textContent=String(editorDraft&&editorDraft.rpe!=null?editorDraft.rpe:5)+" / 10";rpe.insertAdjacentElement("afterend",value);}
+}
 function applyEditorReadOnly(d){
   var modal=$("editorModal");if(!modal)return;
   var done=$("editorDone"),copy=$("editorCopy"),cancel=$("editorCancel"),nameTop=$("epNameTop");
   modal.classList.toggle("ep-ro",editorReadOnly);
+  syncEditorViewText();
   if(done){done.style.display=editorReadOnly?"none":"";if(!editorReadOnly)done.textContent="변경 저장";}
   if(copy)copy.style.display=(!editorReadOnly&&editorLibId!=null)?"":"none";
   if(cancel)cancel.textContent=editorReadOnly?"닫기":"취소";
