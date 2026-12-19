@@ -46,7 +46,7 @@ test('The three public sessions can be found by number, coach, team and role',()
     TX.set({topic:'',age:'',any:true,n:12});
     const drill=require('../studio/club-training/'+code+'.json');
     const post=C.asPost(entry,drill),m=Detail.model(post,post);
-    assert.equal(m.source,'프로팀 훈련');
+    assert.equal(m.source,'프로세스 훈련');
     assert.ok(m.facts.some(x=>x.value===n+'명'));
     assert.ok(m.panels.description.some(x=>x.text===drill.method));
     assert.ok(m.panels.coaching.some(x=>x.text===drill.coaching));

@@ -7,6 +7,12 @@
   'use strict';
   function text(v){return typeof v==='string'?v.trim():typeof v==='number'?String(v):'';}
   function first(){for(var i=0;i<arguments.length;i++){var s=text(arguments[i]);if(s)return s;}return '';}
+  function sourceOf(post,fallback){
+    if(post.clubTraining||post.proc||fallback.curriculum)return '프로세스 훈련';
+    if(fallback.processIdea)return '프로세스 아이디어';
+    if(post.fifa)return 'FIFA 훈련';
+    return fallback.memberIdea?'회원 아이디어':'커뮤니티 공유 자료';
+  }
   function model(post,fallback){
     post=post||{};fallback=fallback||{};
     var it=post.item||{},tr=Array.isArray(it.trainings)&&it.trainings[0]||{},d=Object.assign({},it,tr);
@@ -15,20 +21,23 @@
     var panels={description:[],coaching:[],progressions:[]};
     function add(tab,label,value){value=text(value);if(value&&!panels[tab].some(function(row){return row.text===value;}))panels[tab].push({label:label,text:value});}
     add('description','소개',post.summary);
-    [['overview','훈련 목표'],['setup','공간과 배치'],['func','진행 방법']].forEach(function(p){add('description',p[1],d[p[0]]);});
+    [['overview',fallback.localPractice?'훈련 목적':'훈련 목표'],['setup','공간과 배치'],['func','진행 방법']].forEach(function(p){add('description',p[1],d[p[0]]);});
     add('description','훈련 방법',method);
     [['memo','훈련 메모'],['memoQuick','메모'],['playerTask','선수 과제'],['sessionCheck','훈련 점검'],['playerReflection','선수 돌아보기'],['evidence','관찰 기록'],['summaryLine','핵심 정리'],['coachReflection','코치 돌아보기'],['fourDs','훈련 설계']].forEach(function(p){add('description',p[1],d[p[0]]);});
     add('coaching','코칭 포인트',d.coaching);add('coaching','성공 기준',d.success);
     add('progressions','응용·발전',d.prog);add('progressions','난이도 조절',progress);add('progressions','다음 훈련',d.nextSession);
     var ages=Array.isArray(d.ages)?d.ages.map(text).filter(Boolean).join(' · '):first(d.ages,post.age,fallback.age);
     var authored=[text(d.setup),text(d.method),text(d.spDesc)].join('\n'),space=first(d.space,d.areaSize,d.dimensions),size=authored.match(/(?:크기|공간|규격)\s*[:：]?\s*(\d+(?:\.\d+)?\s*[×xX]\s*\d+(?:\.\d+)?)\s*m\b/);
+    // Keep the written team composition, including neutral players, GKs and rotations.
+    var setup=authored.match(/^크기 +(.+?) *· *인원 +(.+?) *· *(?:시간|횟수) /m);
+    if(!space&&setup)space=setup[1];
     if(!space&&size)space=size[1].replace(/\s*[×xX]\s*/,' × ')+' m';
-    var people=first(d.players,post.players,fallback.players),count=authored.match(/한 조\s*(\d+)\s*명|인원\s*[:：]?\s*(\d+)\s*명/);
+    var people=first(d.players,setup&&setup[2],post.players,fallback.players),count=authored.match(/한 조\s*(\d+)\s*명|인원\s*[:：]?\s*(\d+)\s*명/);
     if(!people&&count)people=count[1]||count[2];
     if(/^\d+$/.test(people))people+='명';
     var facts=[];if(ages)facts.push({label:'권장 연령',value:ages.replace(/,/g,' · ')});if(people)facts.push({label:'훈련 인원',value:people});if(+d.minutes>0)facts.push({label:'훈련 시간',value:d.minutes+'분'});if(space)facts.push({label:'훈련 공간',value:space});
     if(d.gk!=null&&text(d.gk)!=='')facts.push({label:'골키퍼',value:text(d.gk)+' GK'});
-    return {title:first(tr.name,it.name,post.title,'훈련 상세'),sessionTitle:text(post.title),author:first(post.owner_name,fallback.owner_name,'코치'),source:post.clubTraining?'프로팀 훈련':post.proc?'프로세스 훈련 세션':post.fifa?'FIFA 훈련 애니메이션':'커뮤니티 공유 자료',panels:panels,facts:facts};
+    return {title:first(tr.name,it.name,post.title,'훈련 상세'),sessionTitle:text(post.title),author:first(post.owner_name,fallback.owner_name,'코치'),source:sourceOf(post,fallback),panels:panels,facts:facts};
   }
   function escape(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var lastFocus=null;
@@ -42,7 +51,7 @@
       +(m.sessionTitle!==m.title?'<p class="cd-session">'+escape(m.sessionTitle)+'</p>':'')
       +'<div class="cd-tabs" role="tablist" aria-label="훈련 설명 탭">'+[['description','훈련 설명'],['coaching','코칭 포인트'],['progressions','응용·발전']].map(function(t,i){return '<button type="button" id="cd-tab-'+t[0]+'" role="tab" data-cd-tab="'+t[0]+'" aria-selected="'+!i+'" aria-controls="cd-panel-'+t[0]+'" tabindex="'+(i?-1:0)+'">'+t[1]+'</button>';}).join('')+'</div>'
       +Object.keys(m.panels).map(function(tab,i){return '<section class="cd-panel" id="cd-panel-'+tab+'" role="tabpanel" aria-labelledby="cd-tab-'+tab+'"'+(i?' hidden':'')+'>'+(m.panels[tab].length?m.panels[tab].map(function(row){return '<div class="cd-section"><h3>'+escape(row.label)+'</h3><p>'+escape(row.text)+'</p></div>';}).join(''):'<p class="cd-empty">아직 등록된 '+({description:'훈련 설명',coaching:'코칭 포인트',progressions:'응용·발전 내용'})[tab]+'이 없습니다.</p>')+'</section>';}).join('')
-      +((post.proc||post.fifa||post.clubTraining)?'':'<div class="cd-actions"><button type="button" id="cdReport">자료 신고</button>'+(post.mine?'<button type="button" id="cdDelete">내 자료 삭제</button>':'')+'</div>')+'</div>';
+      +((post.proc||post.fifa||post.clubTraining||fallback&&fallback.localPractice)?'':'<div class="cd-actions"><button type="button" id="cdReport">자료 신고</button>'+(post.mine?'<button type="button" id="cdDelete">내 자료 삭제</button>':'')+'</div>')+'</div>';
     host.querySelector('#cdCopy').onclick=function(){actions.copy(this);};
     var report=host.querySelector('#cdReport');if(report)report.onclick=function(){actions.report();report.disabled=true;report.textContent='신고 접수됨';};
     var del=host.querySelector('#cdDelete');if(del)del.onclick=function(){actions.remove();};

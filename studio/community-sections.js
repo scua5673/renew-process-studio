@@ -6,7 +6,7 @@
   'use strict';
 
   const groups = {
-    field: 'field', coach: 'field', training: 'field', fifa: 'field',
+    field: 'field', coach: 'field', ideas: 'field', training: 'field', fifa: 'field',
     read: 'read', proc: 'read', podcast: 'read',
     elmiha: 'elmiha', files: 'files', join: 'join', manager: 'join', profiles: 'join'
   };
@@ -63,13 +63,14 @@
       const selectedView = view === 'coach' ? 'field' : view;
       const isOverview = view === 'join';
       doc.body.classList.toggle('pr-overview', isOverview);
+      doc.body.classList.toggle('pr-field', activeGroup === 'field');
       for (const tab of tabs) {
         const selected = primary.contains(tab) ? tab.dataset.prTab === activeGroup : tab.dataset.prTab === selectedView;
         tab.setAttribute('aria-pressed', String(selected));
       }
       for (const nav of secondary) nav.hidden = nav.dataset.prGroup !== activeGroup;
-      share.hidden = selectedView !== 'field' && !(view === 'elmiha' && ownsNotes);
-      share.lastChild.textContent = view === 'elmiha' ? '전술노트 올리기' : '자료 공유하기';
+      share.hidden = selectedView !== 'field' && !(view === 'ideas' && options.canPublishIdeas()) && !(view === 'elmiha' && ownsNotes);
+      share.lastChild.textContent = view === 'elmiha' ? '전술노트 올리기' : view === 'ideas' ? '아이디어 올리기' : '자료 공유하기';
       search.hidden = isOverview || view === 'podcast';
       overview.hidden = !isOverview;
       list.hidden = isOverview || view === 'podcast';

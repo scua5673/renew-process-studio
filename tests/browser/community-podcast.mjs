@@ -67,7 +67,7 @@ try {
       tabRows: new Set([...item.children].map(el => el.offsetTop)).size
     }));
     assert.equal(layout.docWidth, layout.viewport);
-    assert.deepEqual(layout.labels, ['현장 자료', '읽고 듣기', '전술노트', '자료실', '참여']);
+    assert.deepEqual(layout.labels, ['훈련', '읽고 듣기', '전술노트', '자료실', '참여']);
     assert.equal(layout.tabRows, 1);
     const sources = await community.locator('#commReadSource button').evaluateAll(buttons => buttons.map(button => {
       const rect = button.getBoundingClientRect();

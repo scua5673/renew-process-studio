@@ -70,7 +70,7 @@ try{
       return {width:box.width,height:box.height,left:box.left,right:box.right,bottom:box.bottom};
     }));
     const fieldSearch=await c.locator('#commSearch').evaluate(input=>input.getBoundingClientRect().top);
-    assert.equal(sources.length,3,'the sources are directly accessible');
+    assert.equal(sources.length,4,'the sources are directly accessible');
     for(const source of sources)assert.ok(source.width>=44&&source.height>=44&&source.left>=0&&source.right<=geometry.vw+1&&source.bottom<=fieldSearch,'source fits above search: '+JSON.stringify(source));
     await c.locator('#upBtn').click();
     await c.waitForSelector('#upMenu:not([hidden])');
