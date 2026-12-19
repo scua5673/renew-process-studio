@@ -15,3 +15,15 @@ test('team and school years are saved independently in one session',()=>{const h
 test('all years clears a draft restriction and cancelled grade selection writes nothing',()=>{const h=setup();h.c.wksChooseSession(0);h.c.wksSessionYearToggle('3');h.c.wksChooseSession(0);assert.deepEqual(Array.from(h.c.__sessionTeamPick.schoolYears),[]);assert.equal(h.saves(),0);h.c.wksSessionYearToggle('1');h.c.wksSessionYearToggle('');h.c.wksConfirmSession();assert.equal(h.day.trainings[1].schoolYears,undefined);});
 test('legacy grade groups remain editable separately from new team and year choices',()=>{const h=setup();h.c.schedGroups=()=>['A팀','B팀','3학년'];h.c._fillEsc=String;assert.deepEqual(Array.from(h.c.schedTeamOptions()),['A팀','B팀']);const html=h.c.schedLegacyTeamButtons(['A팀']);assert.match(html,/기존 학년 이름 조/);assert.match(html,/wksFillGrp\('3학년'\)/);assert.doesNotMatch(html,/wksFillYear/);assert.equal(h.saves(),0);});
 test('3.266 — confirm on an empty day marks the day 훈련 so the week card says «훈련 ▾», not «일정 ＋»; 경기 days keep their kind',()=>{const h=setup();h.day.board.sched='';h.c.wksChooseSession(0);h.c.wksConfirmSession();assert.equal(h.day.board.sched,'훈련');const g=setup();g.day.board.sched='경기';g.c.wksChooseSession(0);g.c.wksConfirmSession();assert.equal(g.day.board.sched,'경기');});
+
+test('초등 훈련은 선수 등록 전과 고학년만 있는 기존 팀 모두 참여 학년 1~6을 지원한다',()=>{
+ for(const roster of [{meta:{level:'elem'},players:[]},{meta:{},players:[{schoolYear:5},{schoolYear:'6'}]}]){
+  const h=setup();h.data.set('scout_tool_v1',JSON.stringify(roster));h.c.wksChooseSession(0);
+  const grades=['1','2','3','4','5','6'];
+  for(const y of grades){assert.ok(h.sheet.innerHTML.includes('>'+y+'학년</button>'));h.c.wksSessionYearToggle(y);}
+  assert.equal(h.saves(),0);h.c.wksConfirmSession();
+  assert.deepEqual(Array.from(h.day.trainings[1].schoolYears),grades);
+  assert.equal(h.day.trainings[0].schoolYears,undefined);
+  assert.equal(h.data.get('scout_tool_v1'),JSON.stringify(roster));
+ }
+});

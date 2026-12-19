@@ -6,7 +6,7 @@ function load(seed){
   const win={localStorage:{getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v))},console};
   win.parent={PSSync:{push:()=>pushes.push(1)}};
   vm.runInNewContext(src,{window:win,globalThis:win,console,Date,JSON,Object,Array,String,Math});
-  return {R:win.PSRoutine,mem,pushes};
+  return {R:win.PSRoutine,mem,pushes,win};
 }
 const KEY='cs_team_notice_v1';
 
@@ -83,4 +83,11 @@ test('3.441 the module is loaded by both screens, precached, and the build agree
   assert.match(read('studio/scout.html'),/<script src="day-routine\.js\?v=3\.\d+"><\/script>/);
   assert.match(read('studio/idp.html'),/<script src="day-routine\.js\?v=3\.\d+"><\/script>/);
   assert.ok(read('sw.js').includes("'/studio/day-routine.js'"));
+});
+
+test('초등 고학년만 등록된 일과에서도 1~6학년을 선택하고 기존 조를 유지한다',()=>{
+  const {R,win}=load();
+  Object.assign(win,{PSTeamAudience:require('../studio/team-audience.js'),tmGroups:()=>['A팀'],tmGrpLabel:g=>g,
+    tmOurs:()=>[4,5,6].map(schoolYear=>({schoolYear})),ntcCanWrite:()=>true});
+  assert.deepEqual(Array.from(R.scoutOpts().groups,g=>g.k),['A팀','y:1','y:2','y:3','y:4','y:5','y:6']);
 });
