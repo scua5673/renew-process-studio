@@ -28,7 +28,7 @@
     if(/^\d+$/.test(people))people+='명';
     var facts=[];if(ages)facts.push({label:'권장 연령',value:ages.replace(/,/g,' · ')});if(people)facts.push({label:'훈련 인원',value:people});if(+d.minutes>0)facts.push({label:'훈련 시간',value:d.minutes+'분'});if(space)facts.push({label:'훈련 공간',value:space});
     if(d.gk!=null&&text(d.gk)!=='')facts.push({label:'골키퍼',value:text(d.gk)+' GK'});
-    return {title:first(tr.name,it.name,post.title,'훈련 상세'),sessionTitle:text(post.title),author:first(post.owner_name,fallback.owner_name,'코치'),source:post.proc?'프로세스 훈련 세션':post.fifa?'FIFA 훈련 애니메이션':'커뮤니티 공유 자료',panels:panels,facts:facts};
+    return {title:first(tr.name,it.name,post.title,'훈련 상세'),sessionTitle:text(post.title),author:first(post.owner_name,fallback.owner_name,'코치'),source:post.clubTraining?'프로팀 훈련':post.proc?'프로세스 훈련 세션':post.fifa?'FIFA 훈련 애니메이션':'커뮤니티 공유 자료',panels:panels,facts:facts};
   }
   function escape(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   var lastFocus=null;
@@ -42,7 +42,7 @@
       +(m.sessionTitle!==m.title?'<p class="cd-session">'+escape(m.sessionTitle)+'</p>':'')
       +'<div class="cd-tabs" role="tablist" aria-label="훈련 설명 탭">'+[['description','훈련 설명'],['coaching','코칭 포인트'],['progressions','응용·발전']].map(function(t,i){return '<button type="button" id="cd-tab-'+t[0]+'" role="tab" data-cd-tab="'+t[0]+'" aria-selected="'+!i+'" aria-controls="cd-panel-'+t[0]+'" tabindex="'+(i?-1:0)+'">'+t[1]+'</button>';}).join('')+'</div>'
       +Object.keys(m.panels).map(function(tab,i){return '<section class="cd-panel" id="cd-panel-'+tab+'" role="tabpanel" aria-labelledby="cd-tab-'+tab+'"'+(i?' hidden':'')+'>'+(m.panels[tab].length?m.panels[tab].map(function(row){return '<div class="cd-section"><h3>'+escape(row.label)+'</h3><p>'+escape(row.text)+'</p></div>';}).join(''):'<p class="cd-empty">아직 등록된 '+({description:'훈련 설명',coaching:'코칭 포인트',progressions:'응용·발전 내용'})[tab]+'이 없습니다.</p>')+'</section>';}).join('')
-      +((post.proc||post.fifa)?'':'<div class="cd-actions"><button type="button" id="cdReport">자료 신고</button>'+(post.mine?'<button type="button" id="cdDelete">내 자료 삭제</button>':'')+'</div>')+'</div>';
+      +((post.proc||post.fifa||post.clubTraining)?'':'<div class="cd-actions"><button type="button" id="cdReport">자료 신고</button>'+(post.mine?'<button type="button" id="cdDelete">내 자료 삭제</button>':'')+'</div>')+'</div>';
     host.querySelector('#cdCopy').onclick=function(){actions.copy(this);};
     var report=host.querySelector('#cdReport');if(report)report.onclick=function(){actions.report();report.disabled=true;report.textContent='신고 접수됨';};
     var del=host.querySelector('#cdDelete');if(del)del.onclick=function(){actions.remove();};
