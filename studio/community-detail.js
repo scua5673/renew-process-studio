@@ -21,7 +21,7 @@
     var panels={description:[],coaching:[],progressions:[]};
     function add(tab,label,value){value=text(value);if(value&&!panels[tab].some(function(row){return row.text===value;}))panels[tab].push({label:label,text:value});}
     add('description','소개',post.summary);
-    [['overview','훈련 목표'],['setup','공간과 배치'],['func','진행 방법']].forEach(function(p){add('description',p[1],d[p[0]]);});
+    [['overview',fallback.localPractice?'훈련 목적':'훈련 목표'],['setup','공간과 배치'],['func','진행 방법']].forEach(function(p){add('description',p[1],d[p[0]]);});
     add('description','훈련 방법',method);
     [['memo','훈련 메모'],['memoQuick','메모'],['playerTask','선수 과제'],['sessionCheck','훈련 점검'],['playerReflection','선수 돌아보기'],['evidence','관찰 기록'],['summaryLine','핵심 정리'],['coachReflection','코치 돌아보기'],['fourDs','훈련 설계']].forEach(function(p){add('description',p[1],d[p[0]]);});
     add('coaching','코칭 포인트',d.coaching);add('coaching','성공 기준',d.success);

@@ -15,7 +15,32 @@
     const grid = doc.getElementById('grid');
     const count = doc.getElementById('commCount');
     let posts = [], state = '', seq = 0, lastFetch = 0;
-    let practices=[], catalog='';
+    let practices=[], catalog='',kind='';
+    const choices=doc.getElementById('practiceKinds');
+    function drawKinds(items,others) {
+      const groups=['',...Practices.kinds];
+      if(others||kind==='공유 자료')groups.push('공유 자료');
+      choices.replaceChildren();
+      for(const key of groups) {
+        const total=key==='공유 자료'?others:key?items.filter(x=>x.r.kind===key).length:items.length+others;
+        const button=doc.createElement('button');
+        button.type='button';
+        button.textContent=key||'전체';
+        button.dataset.kind=key;
+        button.setAttribute('aria-pressed',String(kind===key));
+        const value=doc.createElement('span');
+        value.textContent=total;
+        button.appendChild(value);
+        button.disabled=!!key&&!total&&kind!==key;
+        button.onclick=()=>{
+          kind=key;
+          render(o.query());
+          const next=Array.from(choices.children).find(el=>el.dataset.kind===kind);
+          if(next)next.focus({preventScroll:true});
+        };
+        choices.appendChild(button);
+      }
+    }
     function readPractices() {
       catalog='loading';
       o.fetch('idea-practices.json').then(res=>{
@@ -73,9 +98,14 @@
       grid.textContent = '';
       const rows = posts.filter(p=>Field.match(q,[p.title,p.summary,p.age,p.owner_name]));
       const found = Practices.matches(practices,q,tx,Field);
-      o.drawTax([...rows.map(o.tax),...found.map(x=>x.meta)]);
-      const designed = found.filter(x=>tx.ok(x.meta));
-      const live = rows.filter(p=>tx.ok(o.tax(p)));
+      const eligible=found.filter(x=>tx.ok(x.meta));
+      const published=rows.filter(p=>tx.ok(o.tax(p)));
+      drawKinds(eligible,published.length);
+      const accept=x=>!kind||x.r.kind===kind;
+      const shared=!kind||kind==='공유 자료';
+      o.drawTax([...(shared?rows.map(o.tax):[]),...found.filter(accept).map(x=>x.meta)]);
+      const designed=eligible.filter(accept);
+      const live=shared?published:[];
       count.textContent = Field.join([live.length && '공유 자료 '+live.length+'개',
         catalog==='ready' && '훈련 '+designed.length+'개']);
       if (catalog==='error') status('훈련 목록을 불러오지 못했어요.',readPractices);

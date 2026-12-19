@@ -13,7 +13,7 @@
 <script src="community-sections.js"></script>
 <script src="letter-social.js"></script><script src="community-letters.js"></script><script src="community-articles.js"></script>
 <script src="community-field.js"></script>
-<script src="community-training-catalog.js"></script><script src="community-clubs.js"></script><script src="community-training.js"></script>
+<script src="community-training-catalog.js"></script><script src="club-training/catalog.js"></script><script src="community-clubs.js"></script><script src="community-training.js"></script>
 <script src="community-practices.js"></script><script src="community-ideas.js"></script>
 <link rel="stylesheet" href="community-training.css">
 <script src="community-manager.js"></script><script src="community-files.js"></script><script src="profile-career.js"></script><script src="profile-app.js"></script><script src="community-profiles.js"></script><script src="community-fifa.js"></script><!-- 3.071 — «FIFA» 칸의 목록 · 카드 --><script src="community-tax.js"></script><!-- 3.075 — 공통 분류 -->
@@ -457,6 +457,7 @@
         <div class="el-hero-tx"><b>엘미하의 전술노트</b><span>영상과 작전판으로 살펴보는 경기 장면</span></div>
         <a class="el-yt" id="elYt" href="https://www.youtube.com/@ELMIHA_TacticalNote" target="_blank" rel="noopener noreferrer" aria-label="엘미하의 전술노트 유튜브 채널 — 새 탭에서 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>유튜브 채널</a>
       </div>
+      <div id="practiceKinds" class="pr-src pt-collections pt-club-types" role="group" aria-label="훈련 형태" hidden></div>
       <details class="cl-topics" id="commTopics" open><summary>주제·대상 필터</summary><div class="tx-bar" id="txBar" hidden></div></details>
       <div class="comm-count" id="commCount"></div>
       <div class="grid" id="grid"></div>
@@ -803,7 +804,7 @@ function fieldPost(p,official){
     badge:function(host){TX.badge(host,meta);},open:function(){selectedPostId=p.id;openPost(p);}
   });
 }
-function render(){ cmStage('cmR'+String(tabF||'').slice(0,4));
+function render(){ $('practiceKinds').hidden=tabF!=='ideas'; cmStage('cmR'+String(tabF||'').slice(0,4));
   if(tabF==='podcast'||tabF==='join')return;
   if(tabF==='training'){renderTraining();return;}
   if(processTraining)processTraining.hide();
@@ -1473,7 +1474,7 @@ var libStore={
   get:function(k){if(!communityLibraryDataUnlocked())return Promise.reject(communityLibraryLockedError());return window.storage?window.storage.get(k).then(function(r){if(!communityLibraryDataUnlocked())throw communityLibraryLockedError();return r?JSON.parse(r.value):null;}):Promise.resolve(null);},
   set:function(k,v){if(!communityLibraryDataUnlocked())return Promise.reject(communityLibraryLockedError());return window.storage?window.storage.set(k,JSON.stringify(v)):Promise.resolve();}
 };
-var COPY_FIELDS=['method','spDesc','space','areaSize','dimensions','gk','name','focus','minutes','sets','rpe','tags','type','snap','scenes','frames','overview','setup','func','coaching','prog','memo','memoQuick','success','fourDs','playerTask','sessionCheck','playerReflection','evidence','summaryLine','coachReflection','nextSession','warmFor',
+var COPY_FIELDS=['players','method','spDesc','space','areaSize','dimensions','gk','name','focus','minutes','sets','rpe','tags','type','snap','scenes','frames','overview','setup','func','coaching','prog','memo','memoQuick','success','fourDs','playerTask','sessionCheck','playerReflection','evidence','summaryLine','coachReflection','nextSession','warmFor',
   'pages','book','slides','ages','gmPhases','gmPhaseNames'];   /* 3.042 — 미팅 자료의 슬라이드(올릴 때는 stripSlides) */   /* 3.039 — 작전판의 페이지 묶음 · 패턴북 표식. 올릴 때는 stripPages 를 거친 것으로 바꾼다 */
 function copyToLib(p,btn){
   if(p&&p.proc){procSave(p);return;}

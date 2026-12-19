@@ -115,16 +115,21 @@
   function clubPicture(drill) {
     const frame=drill.frames.find(f=>f.hold>=2.4&&f.hl.length>=2);
     const snap=frame.snap;
-    const xy=p=>[(p.x-250)/6.1,(p.y-179)/3.84];
+    const outline=snap.drawings[0].pts;
+    const xs=outline.map(p=>p.x),ys=outline.map(p=>p.y);
+    const left=Math.min(...xs),top=Math.min(...ys);
+    const xy=p=>[100*(p.x-left)/(Math.max(...xs)-left),100*(p.y-top)/(Math.max(...ys)-top)];
+    const players=snap.players.filter(p=>!p.coach);
     const passes=frame.hl.map(id=>xy(snap.players.find(p=>p.id===id)));
-    const layout={red:snap.players.map(xy),passes,lines:[]};
+    const layout={red:players.map(xy),passes,lines:[],
+      equipment:(snap.equipment||[]).filter(e=>/goal/.test(e.team)).map(e=>[e.team,...xy(e)])};
     for(const d of snap.drawings.slice(1)){
       const pts=d.pts.map(xy);
       if(d.closed&&pts.length>2)pts.push(pts[0]);
       layout.lines.push(pts);
     }
     const view=board(layout);
-    view.players.forEach((p,i)=>{p.num=snap.players[i].num;p.bib=snap.players[i].bib;});
+    view.players.forEach((p,i)=>{p.num=players[i].num;p.bib=players[i].bib;});
     return picture(view);
   }
 
@@ -139,11 +144,76 @@
     });
   }
 
+  const kinds=['워밍업','패스','론도','점유 게임','공격 전개','전환 게임','미니게임','마무리'];
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  // Separate converging shirts without moving them out of the exercise area.
+  function spacePlayers(players) {
+    for(let pass=0;pass<8;pass++) {
+      for(let i=0;i<players.length;i++)for(let j=0;j<i;j++) {
+        const a=players[i],b=players[j],d=distance(a,b);
+        if(d>=54)continue;
+        const n=(54-d)/2,x=d?(a.x-b.x)/d:1,y=d?(a.y-b.y)/d:0;
+        for(const [p,k] of [[a,n],[b,-n]]) {
+          p.x=Math.max(185,Math.min(925,p.x+k*x));
+          p.y=Math.max(143,Math.min(599,p.y+k*y));
+        }
+      }
+    }
+  }
+
+  // Keep the ball on the free side of the receiver, clear of the shirt.
+  function touch(p,players,from) {
+    let best,score=-Infinity;
+    for(let i=0;i<16;i++){
+      const a=Math.PI*i/8;
+      const b={x:p.x+36*Math.cos(a),y:p.y+36*Math.sin(a),scale:.72};
+      const clearance=Math.min(54,...players.filter(q=>q!==p).map(q=>distance(q,b)));
+      const room=Math.min(b.x-177,933-b.x,b.y-135,607-b.y);
+      const rank=clearance+Math.min(0,room)*3-distance(b,from)*.21;
+      if(rank>score){score=rank;best=b;}
+    }
+    return best;
+  }
+
+  // Each beat names a receiver (one-based, red / blue / neutral) or a
+  // target point. Moves are absolute positions. Repeating a receiver means
+  // carrying the ball. A restart clears the old ball before the next wave.
+  function timeline(r) {
+    const initial=board(r.board);
+    initial.drawings=initial.drawings.filter(d=>d.color!=='#fff6bc');
+    const start=point(r.board.passes[0]);
+    let owner=initial.players.findIndex(p=>distance(p,start)<1)+1;
+    spacePlayers(initial.players);
+    initial.ball=touch(initial.players[owner-1],initial.players,point([50,50]));
+    const frame=(snap,cap,who)=>({snap,cap,dur:.8,moveSpeed:1,hold:.4,hl:who?[100+who]:[]});
+    const frames=[{...frame(initial,'시작 위치',owner),__hold:.4}];
+    for(const step of r.motion) {
+      let prev=frames[frames.length-1];
+      const a=prev.snap;
+      if(step.restart) {
+        prev.dur=.3;
+        prev=frame({...a,ball:null},step.cue,0);
+        frames.push(prev);
+      }
+      const players=a.players.map((p,i)=>step.moves?.[i+1]?{...p,...point(step.moves[i+1])}:{...p});
+      spacePlayers(players);
+      const id=typeof step.to==='number'?step.to:0;
+      const ball=id?touch(players[id-1],players,step.restart?point([50,50]):a.ball):{...point(step.to),scale:.72};
+      const stride=Math.max(...players.map((p,i)=>distance(p,a.players[i])));
+      const flight=distance(a.ball,ball);
+      prev.dur=step.restart?.3:Math.round(100*Math.max(.64,stride/168,flight/(id?350:435)))/100;
+      if(id && !step.restart && id!==owner && flight>350)prev.curves={ball:{air:1}};
+      frames.push(frame({...a,players,ball},step.cue,id));
+      owner=id;
+    }
+    return frames;
+  }
+
   function post(r,tx) {
-    const snap=board(r.board);
+    const frames=timeline(r), snap=frames[0].snap;
     const phases=tx.subsOfPost(r);
     const drill={
-      type:'train',name:r.title,focus:tx.focusOfPost(r),snap,tags:[r.kind],
+      type:'train',name:r.title,focus:tx.focusOfPost(r),snap,frames,animIdx:0,overview:r.purpose,tags:[r.kind],
       ages:r.ages,players:r.players,minutes:r.minutes,space:r.space,
       gmPhases:phases.ids,gmPhaseNames:phases.names,
       setup:r.setup,method:r.method,playerTask:r.task,
@@ -151,12 +221,12 @@
       coaching:r.question,success:r.success,prog:r.prog
     };
     return {id:r.id,owner_name:'프로세스',localPractice:true,processIdea:true,
-      title:r.title,cat:r.cat,thumb:picture(snap),item:{...drill,trainings:[drill]}};
+      title:r.title,cat:r.cat,thumb:picture(board(r.board)),item:{...drill,trainings:[drill]}};
   }
 
   function matches(rows,q,tx,field) {
     const query=q.replace(/(\d)\s*v[s]?\s*(\d)/gi,'$1대$2');
-    return rows.filter(r=>field.match(query,[...tx.subsOfPost(r).names,r.title,r.task,r.kind,r.setup,r.method,
+    return rows.filter(r=>field.match(query,[...tx.subsOfPost(r).names,r.title,r.purpose,r.task,r.kind,r.setup,r.method,
       r.question,r.success,r.prog,r.space,r.players+'명',r.minutes+'분',...r.ages]))
       .map(r=>({r,meta:tx.fromCoach({...r,age:r.ages.join(',')},s=>String(s||'').split(','))}));
   }
@@ -167,7 +237,7 @@
     const entry=field.card(doc,{
       className:'idea-practice',title:r.title,context:field.join([r.kind,phase].filter(Boolean).flatMap(v=>v.split(' · ')).filter((v,i,a)=>a.indexOf(v)===i)),
       author:'프로세스',meta,age:r.ages.join(' · '),minutes:r.minutes,info:r.space,
-      summary:r.question,alt:r.setup,
+      summary:r.purpose,alt:r.setup,action:'애니메이션 보기',
       image:()=> 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(picture(board(r.board))),
       badge:host=>tx.badge(host,meta),open:()=>o.openPractice(post(r,tx))
     });
@@ -175,5 +245,5 @@
     return entry;
   }
 
-  return {unique,post,matches,card,clubPicture};
+  return {unique,post,matches,card,clubPicture,board,picture,kinds};
 });

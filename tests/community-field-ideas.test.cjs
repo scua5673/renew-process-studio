@@ -58,11 +58,11 @@ const Practices=require('../studio/community-practices');
 const practices=require('../studio/idea-practices.json');
 const Field=require('../studio/community-field');
 test('Process ideas are self-contained and searchable across phases and player counts',()=>{
-  assert.equal(practices.length,65);
+  assert.equal(practices.length,75);
   const first=practices[0];
   const mixed=practices.concat(first,{...first,id:'repost',method:'  '+first.method});
   assert.deepEqual(Practices.unique(mixed),practices);
-  assert.equal(new Set(practices.map(p=>p.title)).size,65);
+  assert.equal(new Set(practices.map(p=>p.title)).size,75);
   const existing=new Set(index.sessions.flatMap(s=>s.trainings.map(t=>t.name)));
   for(const s of require('../studio/fifa-packs/index.json').sessions){
     for(const t of require('../studio/fifa-packs/'+s.id+'.json').drills[0].trainings)existing.add(t.name);
@@ -109,5 +109,37 @@ test('the first two arrows remain readable on all diagrams and shirt numbers mat
     const actual=require('node:fs').readFileSync(require.resolve(file+'.svg'),'utf8').trim();
     assert.equal(actual,Practices.clubPicture(require(file+'.json')));
     assert.doesNotMatch(actual,/NaN|undefined|<image/);
+  }
+});
+
+test('every idea has one category, an editable timeline and a complete vault round trip',()=>{
+  const Import=require('../studio/board-vault-import');
+  assert.deepEqual(new Set(practices.map(r=>r.kind)),new Set(Practices.kinds));
+  assert.equal(new Set(practices.map(r=>r.purpose)).size,practices.length);
+  for(const r of practices){
+    const post=Practices.post(r,TX);
+    const {frames,snap}=post.item;
+    assert.equal(post.item.overview,r.purpose);
+    assert.ok(Detail.model(post,post).panels.description.some(x=>x.label==='훈련 목적'&&x.text===r.purpose));
+    assert.ok(frames.length>=5,r.id);
+    assert.deepEqual(snap,frames[0].snap);
+    assert.ok(frames.some(f=>f.snap.ball && Math.hypot(f.snap.ball.x-snap.ball.x,f.snap.ball.y-snap.ball.y)>60),r.id);
+    assert.ok(frames.some(f=>f.snap.players.some((p,i)=>Math.hypot(p.x-snap.players[i].x,p.y-snap.players[i].y)>40)),r.id);
+    for(const f of frames){
+      assert.ok(f.cap&&f.dur>0);
+      assert.equal(f.snap.players.length,r.players);
+      assert.ok(!f.snap.drawings.some(l=>l.dash));
+      if(f.snap.ball)assert.ok(Number.isFinite(f.snap.ball.x+f.snap.ball.y));
+      for(const [i,p] of f.snap.players.entries()){
+        assert.equal(p.id,snap.players[i].id);
+        assert.ok(p.x>=185&&p.x<=925&&p.y>=143&&p.y<=599,r.id);
+        for(const q of f.snap.players.slice(i+1))assert.ok(Math.hypot(q.x-p.x,q.y-p.y)>47,r.id);
+      }
+    }
+    const pack=Import.cleanPack({type:'process-studio-drillpack',drills:[post.item]});
+    const [copy]=pack.drills;
+    assert.deepEqual(copy.frames,frames);
+    assert.equal(copy.trainings[0].overview,r.purpose);
+    assert.equal(copy.method,r.method);
   }
 });

@@ -10,6 +10,7 @@ test('Public drill links open training and reject arbitrary paths',()=>{
   const sections=require('../studio/community-sections');
   assert.equal(sections.initial('?club=PS001','read'),'training');
   assert.equal(sections.initial('?club=all','field'),'training');
+  for (const group of ['game','rondo']) assert.equal(sections.initial('?club='+group,'field'),'training');
   assert.equal(sections.initial('?club=../../other','field'),'field');
 });
 test('Club drills are distinct from member posts and the 314-drill training catalog',()=>{
@@ -63,4 +64,36 @@ test('The three public sessions can be found by number, coach, team and role',()
   }
   assert.equal(C.matches([b],{club:'리버풀'},TX).length,0);
   assert.equal(C.matches([b],{kind:'1대1'},TX).length,0);
+});
+test('Club groups are disjoint, searchable and contain distinct public drills',()=>{
+  const ids=new Set(), titles=new Set();
+  for(const [group,n] of [['rondo',60],['game',74]]){
+    const entries=C.matches(C.catalog,{group},TX);
+    assert.equal(entries.length,n);
+    for(const row of entries){
+      const {code,theme,club,title,sourceId}=row;
+      assert.ok(theme && title);
+      assert.ok(!titles.has(club+' '+title));
+      titles.add(club+' '+title);
+      if(sourceId){
+        assert.match(sourceId,/^[\w-]{11}$/);
+        assert.ok(!ids.has(sourceId));
+        ids.add(sourceId);
+      }
+      assert.deepEqual(C.matches(C.catalog,{q:code,club,theme,group},TX),[row]);
+      const d=require('../studio/club-training/'+code+'.json');
+      const p=C.asPost(row,d),m=Detail.model(p,p);
+      assert.ok(m.panels.description.some(x=>x.text===d.method));
+      assert.ok(m.panels.coaching.some(x=>x.text===d.coaching));
+      assert.ok(m.panels.progressions.some(x=>x.text===d.prog));
+      assert.ok(d.frames.length>1);
+      for(const f of d.frames){
+        const players=f.snap.players.filter(t=>!t.coach);
+        assert.equal(players.length,row.players,code);
+        assert.ok(players.every(t=>/^#[0-9a-f]{6}$/i.test(t.bib)),code);
+      }
+    }
+  }
+  assert.equal(titles.size,C.catalog.length);
+  assert.equal(ids.size,120);
 });
