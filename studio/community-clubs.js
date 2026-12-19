@@ -37,7 +37,7 @@
     return {
       id: 'club-'+entry.code, owner_name:'프로세스', clubTraining:true,
       title:drill.name, cat:entry.cat, age:entry.age, players:entry.players,
-      summary:entry.question, item:{ ...drill, trainings:[drill] }
+      summary:entry.question, item:{ ...drill, trainings:drill.trainings?.length ? drill.trainings : [drill] }
     };
   }
 

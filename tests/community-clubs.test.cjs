@@ -90,7 +90,12 @@ test('Club groups are disjoint, searchable and contain distinct public drills',(
       for(const f of d.frames){
         const players=f.snap.players.filter(t=>!t.coach);
         assert.equal(players.length,row.players,code);
-        assert.ok(players.every(t=>/^#[0-9a-f]{6}$/i.test(t.bib)),code);
+        // Players in their team uniforms have no bib override.
+        for(const t of players){
+          const uniform=t.gk?f.snap.gkColors:f.snap.teamColors;
+          if(!t.bib)assert.ok(['PS016','PS018'].includes(code),code);
+          assert.match(t.bib || uniform[t.team],/^#[0-9a-f]{6}$/i,code);
+        }
       }
     }
   }
