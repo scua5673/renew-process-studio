@@ -41,6 +41,9 @@
       win.tokenTransform = function (p) {
         var text = tt.apply(this, arguments);
         if (!st.auth || !p || !TURN.test(p.team) || !forced()) return text;
+        // goalTransform already places the mouth in world coordinates. Its
+        // 90 degrees is the goal's own rotation, not the shirt correction.
+        if (p.anchor === 'mouth' && +p.mouthWidth > 0) return text;
         return retarget(text, now(), up(st.auth.o, st.auth.f));
       };
     }

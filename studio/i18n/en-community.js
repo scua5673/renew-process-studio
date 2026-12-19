@@ -106,6 +106,7 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "빌드업":"Build-up",
   "21분 35초":"21m 35s"
 },{
+  "작전판 따라 보기 · {}":"Board walkthrough · {}",
   "{}화 · {} · {}":"Episode {} · {} · {}",
   "{}화 · {}":"Episode {} · {}",
   "{}화 재생":"Play episode {}",
@@ -166,6 +167,7 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "인스타그램 릴스 보기 ↗":"Watch on Instagram ↗",
   "조건 초기화":"Reset filters",
   "훈련 목적":"Training objective",
+  "준비물":"Equipment",
   "애니메이션 보기":"Watch animation",
   "공유 자료":"Shared resources",
   "점유 게임":"Possession game",

@@ -31,7 +31,7 @@ test('돌려 세운 보기에서만 — 가짜 창', () => {
   const cls = new Set();
   const win = { document: { readyState: 'complete', body: { classList: { contains: c => cls.has(c) } } },
     loadSnap() {}, renderInterp() {},
-    tokenTransform: p => 'translate(' + p.x + ',' + p.y + ') rotate(90)' + (p.rot ? ' rotate(' + p.rot + ')' : '') };
+    tokenTransform: p => require('../studio/board-practice').goalTransform(p) || 'translate(' + p.x + ',' + p.y + ') rotate(90)' + (p.rot ? ' rotate(' + p.rot + ')' : '') };
   global.state = { orientation: 'v', spFlip: false };
   try {
     G.install(win);
@@ -41,6 +41,8 @@ test('돌려 세운 보기에서만 — 가짜 창', () => {
     cls.add('comm-viewing'); win.__commWantOrient = 'v';       // 커뮤니티 폰 뷰어
     assert.equal(win.tokenTransform(goal), 'translate(1,2) rotate(90)');
     assert.equal(win.tokenTransform(cone), 'translate(1,2) rotate(90)');
+    const anchored = { ...goal, anchor: 'mouth', mouthWidth: 52, mouthDepth: 16 };
+    assert.equal(win.tokenTransform(anchored), require('../studio/board-practice').goalTransform(anchored));
     cls.clear(); win.__commWantOrient = null;
     win.loadSnap({ orientation: 'v', __ao: ['h', false] });   // 보관함 폰 보기
     assert.equal(win.tokenTransform(goal), 'translate(1,2) rotate(90)');
