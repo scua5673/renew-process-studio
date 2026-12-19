@@ -72,6 +72,7 @@ try{
   assert.equal(await f.locator('#boardToolbar').isVisible(),false);
   assert.equal(await f.locator('#trainingStrip .trdup').count(),0);
   assert.equal(await f.locator('#cmd-tool-row').isVisible(),false);
+  assert.equal(await f.locator('#ps-command-dock').isVisible(),false);
   assert.equal(await f.locator('#epSquadRow').isVisible(),false);
   assert.equal(await f.locator('#epFields textarea').first().isVisible(),false);
   assert.ok((await f.locator('#epFields .ep-view-text').allTextContents()).includes('공을 돌린다.\n압박을 피해 전진한다. <훈련>'));
