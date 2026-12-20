@@ -34,6 +34,21 @@ function harness(options={}){
   };
 }
 
+test('editing an IDP log preserves legacy learning progress, notes and unknown fields on reload',()=>{
+  const h=harness(), legacy={completed:{scan:42},notes:{scan:'고개 들기'},choices:{scan:'1'},termKnown:{pass:true},
+    cur:{done:{lesson1:7}},custom:{local:'keep'}};
+  const raw=JSON.stringify({...JSON.parse(h.initial),learning:legacy});
+  h.local.set(h.key,raw);h.c._docSeenRaw=raw;
+  vm.runInContext(section('  function blank(){','  var viewing=myKey();'),h.c);
+  h.c.doc=h.c.load(h.key);
+  assert.deepEqual(copy(h.c.doc.learning),legacy);
+  h.c.doc.log['2026-12-20']={memo:'가상 훈련'};h.c.save();h.run(250);
+  const reloaded=h.c.load(h.key);
+  assert.deepEqual(copy(reloaded.learning),legacy);
+  assert.equal(reloaded.log['2026-12-20'].memo,'가상 훈련');
+  assert.deepEqual(h.writes.map(w=>w.key),[h.key]);
+});
+
 test('debounced IDP save persists the latest input once and preserves other fields',()=>{
   const h=harness();h.c.doc.log['2026-09-12']={memo:'first'};h.c.save();h.c.doc.log['2026-09-12'].memo='last';h.c.save();
   assert.equal(h.pending(250),1);h.run(250);assert.equal(h.writes.length,1);
