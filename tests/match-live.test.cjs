@@ -293,3 +293,34 @@ test('교체 뒤의 골은 득점 순간의 명단과 시각을 보존하고 같
   assert.equal(L.credit({side:'them'},'who',c),false);
   assert.equal(L.credit({side:'us',who:a.name},'assist',a),false);
 });
+
+test('실점 당시 번호를 보존하며 상대 득점자와 도움에 우리 팀 ID를 붙이지 않는다',()=>{
+  const l=L.create('futsal'),m={goals:[]};
+  l.opp=[{num:0},{num:'27'},{num:'8'},{num:'08'},{num:'GK'}];
+  L.clock(l,'start',100);
+  L.goal(m,l,'them',122100,'away');
+  const g=m.goals[0];
+  l.opp[1].num='9';
+  assert.deepEqual(g.live.numbers,['0','8','27']);
+  assert.ok(L.credit(g,'who',{id:'player',num:27}));
+  for(const num of ['027','27','x','1234','-1','1.2','']) assert.equal(L.credit(g,'assist',{num}),false);
+  assert.ok(L.credit(g,'assist',{num:'100'}));
+  assert.equal(L.credit(g,'who',{num:'100'}),false);
+  assert.deepEqual([g.who,g.assist,g.whoId,g.assistId],['27','100',undefined,undefined]);
+  L.credit(g,'assist',null,true);
+  assert.equal(g.assistNone,true);
+  L.credit(g,'assist',{num:'0'});
+  assert.equal(g.assist,'0');
+  assert.equal(g.assistNone,undefined);
+  assert.equal(g.live.seconds,122);
+});
+
+test('2D 골대는 양쪽 포스트에서 바깥으로만 뻗고 규격별 깊이와 폭을 유지한다',()=>{
+  const pitch=require('../studio/match-live-pitch.js');
+  for(const [depth,height] of [[2,7.32],[1.5,5.7],[1,3]]) for(const side of [-1,1]){
+    const goal=pitch.goal(5,34,side,depth,height);
+    const [,dx,dy]=goal.match(/scale\((\S+) ([^)]+)\)/);
+    assert.ok(Math.abs(+dx*28-depth*side)<1e-9 && Math.abs(+dy*100-height)<1e-9);
+    assert.match(goal,/class="pitch-goal-frame" d="M0 -50H28V50H0"/);
+  }
+});
