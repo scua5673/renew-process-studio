@@ -41,6 +41,10 @@
     const trs = o.trainings || [];
     const entry = make('article', 'field-card '+o.className);
     entry.setAttribute('aria-label',o.title);
+    if(o.courseKey){
+      entry.dataset.courseKey=o.courseKey;
+      entry.openCourse=()=>o.open(entry,selected,action,true);
+    }
     const picture = make('div','field-picture');
     const copy = make('div','field-copy');
     const foot = make('div','field-foot foot');
@@ -72,6 +76,7 @@
     const info = join([o.age,players(o.meta),number && number+'개 훈련',
       minutes > 0 && Number.isFinite(minutes) && minutes+'분',o.info]);
     if (info) copy.appendChild(make('div','field-facts',info));
+    if(o.courseKey)copy.appendChild(make('div','ct-meta',join([o.courseLabel||o.context,minutes>0?minutes+'분':number&&number+'단계'])));
     if (o.summary) copy.appendChild(make('div','field-summary',o.summary));
     if (trs.length) {
       const picker = make('div','field-pick');
