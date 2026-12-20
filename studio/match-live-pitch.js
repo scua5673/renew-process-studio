@@ -5,17 +5,15 @@
   if(root)root.PSMatchPitch=api;
 })(typeof window==='undefined'?null:window,function(){
   'use strict';
-  // 골문 너비를 100으로 두고 양쪽 포스트, 뒤 지지대와 그물을 같은 좌표로 그린다.
-  function goal(base,cy,side,width,height){
-    const net=[];
-    for(let i=-40;i<=40;i+=10)net.push('M0 '+i+'L35 '+i*.92);
-    for(let i=1;i<4;i++)net.push('M'+(i*9)+' '+(-50+i)+'v'+(100-i*2));
-    return `<g transform="translate(${base} ${cy}) scale(${side*width/100} ${height/100})" pointer-events="none" stroke-linejoin="round" fill="none">
-      <path d="M1 -50L37 -46V46L1 50Z" fill="rgb(10 27 38)" fill-opacity=".46" stroke="rgb(12 43 48)" stroke-width="5" opacity=".86"/>
-      <path class="lm-goal-net" d="${net.join(' ')}" stroke="white" stroke-opacity=".74" stroke-width="1.6"/>
-      <path class="pitch-goal-frame" d="M0 -50L36 -46V46L0 50" stroke="white" stroke-width="4"/>
-      <path d="M0 -50V50" stroke="white" stroke-width="5"/>
-      <g fill="white" stroke="rgb(30 54 65)" stroke-width="1.6"><circle cy="-50" r="5.2"/><circle cy="50" r="5.2"/></g>
+  // 평면도에서 골라인은 그대로 두고 두 포스트부터 바깥으로 규격에 맞는 그물을 그린다.
+  function goal(base,cy,side,depth,height){
+    const mesh='M9 -50V50 M19 -50V50 M0 -37.5H28 M0 -25H28 M0 -12.5H28 M0 0H28 M0 12.5H28 M0 25H28 M0 37.5H28';
+    return `<g transform="translate(${base} ${cy}) scale(${side*depth/28} ${height/100})" pointer-events="none" fill="none" stroke="white">
+      <rect x="0" y="-50" width="28" height="100" fill="white" fill-opacity=".12" stroke="none"/>
+      <path class="lm-goal-net" d="${mesh}" stroke-opacity=".46" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+      <path class="pitch-goal-frame" d="M0 -50H28V50H0" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M0 -50V50" stroke-width="2" stroke-opacity=".74"/>
+      <g fill="white" stroke="none"><circle cy="-50" r="3.1"/><circle cy="50" r="3.1"/></g>
     </g>`;
   }
   // 반 코트는 11인제 고정 크기 대신 실제 규격의 경계에서 잰다. 선수 좌표는 그대로 둔다.

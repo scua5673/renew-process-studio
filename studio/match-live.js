@@ -65,10 +65,18 @@
     }
     return rows;
   }
-  function goal(m, l, side, now, id) {
+  function shirt(value) {
+    const n=String(value ?? '').trim();
+    return /^\d{1,3}$/.test(n) ? String(Number(n)) : '';
+  }
+  function opponentNumbers(tokens) {
+    return [...new Set((tokens || []).map(t=>shirt(t?.num)).filter(Boolean))].sort((a,b)=>a-b);
+  }
+  function goal(m, l, side, now, id, opponents=l?.opp) {
     if (!active(l) || !['us','them'].includes(side)) return false;
     const live = stamp(l, now);
     if (side==='us' && l.starters) live.on=lineup(l,l.starters).filter(Boolean);
+    if (side==='them') live.numbers=opponentNumbers(opponents);
     m.goals.push({id, side, min:live.min, who:'', note:'', live});
     return true;
   }
@@ -78,11 +86,20 @@
     return id ? id===p.id : !!g[key] && g[key]===String(p.name).trim();
   }
   function credit(g,key,p,unassisted=false) {
-    if (!g || g.side==='them' || !['who','assist'].includes(key)) return false;
+    if (!g || !['who','assist'].includes(key)) return false;
     const other=key==='who' ? 'assist' : 'who';
-    if (p && (!String(p.name || '').trim() || credited(g,other,p))) return false;
-    g[key]=p ? String(p.name).trim() : '';
-    if (p && p.id) g[key+'Id']=p.id;
+    const away=g.side==='them';
+    if (away) {
+      const num=shirt(p?.num);
+      // 이전 경기 리뷰처럼 상대 득점자를 이름으로 직접 적은 경우도 유지한다.
+      const text=key==='who' && p?.scorerText?.trim();
+      if (p && (text ? !/\p{L}/u.test(text) : !num || num===shirt(g[other]))) return false;
+      g[key]=text || num;
+    } else {
+      if (p && (!String(p.name || '').trim() || credited(g,other,p))) return false;
+      g[key]=p ? String(p.name).trim() : '';
+    }
+    if (!away && p && p.id) g[key+'Id']=p.id;
     else delete g[key+'Id'];
     if (key==='assist') {
       if (unassisted && !p) g.assistNone=true;
@@ -284,5 +301,5 @@
     }
     return item;
   }
-  return { halfCourt, livePoint, cornerPoint, cornerTarget, targets, delivery, phases, setPiece, switchPhase, scale, vaultItem, ages, create, label, elapsed, time, stamp, active, clock, carry, goal, credit, credited, lineup, valid, prepare, execute, layout, point };
+  return { halfCourt, livePoint, cornerPoint, cornerTarget, targets, delivery, phases, setPiece, switchPhase, scale, vaultItem, ages, create, label, elapsed, time, stamp, active, clock, carry, goal, shirt, opponentNumbers, credit, credited, lineup, valid, prepare, execute, layout, point };
 });
