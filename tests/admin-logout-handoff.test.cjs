@@ -33,7 +33,7 @@ function appHarness(ready=false,search='?account=logout&layout=mobile'){
  function node(tag='div'){const n={tag,children:[],style:{},className:'',classList:{remove(){},toggle(){}},setAttribute(){},appendChild(x){this.children.push(x);return x;},contains(){return false;},querySelector(){return null;},set innerHTML(v){this.children=[];},get innerHTML(){return '';}};nodes.push(n);return n;}
  const wrap=node(),location={origin:'https://synthetic.invalid',pathname:'/studio/app.html',search,hash:'#safe'};const win={location};win.top=win;
  const c=vm.createContext({window:win,document:{getElementById:id=>id==='psAcctWrap'?wrap:null,createElement:node,addEventListener(){}},location,URLSearchParams,history:{replaceState(...args){calls.history.push(args);}},externalSwitchFrozen:false,
-  getSess:()=>session,dataUnlocked:()=>ready,ensureCSS(){},setTimeout(){},ensureDisplayName(){},activeWsObj:()=>null,getDisplayName:()=>'',meta:()=>({last:0}),pendingInfo:()=>({count:0}),activeWs:()=>'',wsList:()=>[],navigator:{onLine:true},isAdminEmail:()=>false,esc:String,div(){},signOut(){calls.logout++;}});
+  getSess:()=>session,dataUnlocked:()=>ready,ensureCSS(){},setTimeout(){},ensureDisplayName(){},activeWsObj:()=>null,getDisplayName:()=>'',meta:()=>({last:0}),pendingInfo:()=>({count:0}),activeWs:()=>'',wsList:()=>[],navigator:{onLine:true},esc:String,div(){},signOut(){calls.logout++;}});
  vm.runInContext(menuCode,c);return{c,win,wrap,nodes,calls,setReady:v=>ready=v,buttons:()=>wrap.children.flatMap(x=>x.children).filter(n=>n.tag==='button'),logout:()=>nodes.filter(n=>n.tag==='button'&&n.textContent==='로그아웃').at(-1)};
 }
 test('handoff query opens the existing menu, consumes only its parameter, and never signs out automatically',()=>{
@@ -57,4 +57,32 @@ test('a frozen app cannot claim the administrator handoff',()=>{
 test('administrator controls describe a handoff rather than completed logout',()=>{
  const controls=admin.match(/<button[^>]+onclick="signOut\(\)"[^>]*>[\s\S]*?<\/button>/g)||[];assert.equal(controls.length,2);for(const button of controls)assert.match(button,/>앱에서 로그아웃<\/button>/);
  assert.match(sync,/function boot\(\)\{\s*consumeHash\(\);\s*consumeAccountAction\(\);/);
+});
+
+test('account menu asks only on open, uses the server grant and refreshes on reopen',async()=>{
+ const h=appHarness(true,''), c=h.c;
+ const click=()=>h.wrap.children[0].onclick({stopPropagation(){}});
+ const admin=()=>h.buttons().find(b=>b.textContent.includes('관리자 페이지'));
+ let requests=0, granted=true;
+ c.rpc=async name=>{requests++;assert.equal(name,'ps_whoami');return [{uid:session.uid,is_admin:granted}];};
+ c.renderUI();assert.equal(requests,0);assert.equal(admin().style.display,'none');
+ click();await new Promise(setImmediate);assert.equal(admin().style.display,'');
+ c.renderUI();await new Promise(setImmediate);assert.equal(requests,1);assert.equal(admin().style.display,'');
+ click();granted=false;click();assert.equal(admin().style.display,'none');
+ await new Promise(setImmediate);assert.equal(requests,2);assert.equal(admin().style.display,'none');
+ assert.doesNotMatch(sync,/@gmail\.com/i);
+});
+test('account menu denies stale, mismatched, malformed and failed grants without breaking logout',async()=>{
+ for(const result of ['switch','error','wrong-id','not-boolean','empty']){
+  const h=appHarness(true,''),c=h.c;
+  c.rpc=async()=>{
+   if(result==='switch')c.getSess=()=>({uid:'other'});
+   if(result==='error')throw Error('offline');
+   if(result==='empty')return [];
+   return [{uid:result==='wrong-id'?'other':session.uid,is_admin:result==='not-boolean'?'true':true}];
+  };
+  c.renderUI();h.wrap.children[0].onclick({stopPropagation(){}});await new Promise(setImmediate);
+  assert.equal(h.buttons().find(b=>b.textContent.includes('관리자 페이지')).style.display,'none',result);
+  assert.ok(h.logout());
+ }
 });
