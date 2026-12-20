@@ -2,7 +2,7 @@
    · 점수 칸 바로 아래 큰 «＋ 득점» · «＋ 실점» — 한 번 누르면 장면이 생기고 점수가 오른다(득실 장면 접이가 닫혀 있으면 연다).
      마지막 장면은 «↶ 되돌리기»로 지운다(그 쪽의 마지막 것). 예전엔 «득실 장면» 접이를 열고 안쪽의 흐린 «＋ 득점»을 찾아야 했다.
    · 장면 줄의 득점자는 고르개 대신 등번호 칩 한 번 — 경기 명단(선발 · 리저브)이 있으면 그 선수만, 없으면 선수단 전체.
-     칩에 없는 선수는 «다른 선수»로 예전 고르개를 연다. 고른 뒤엔 그 칩 하나만 남고(▾), 누르면 다시 펼친다. 실점 줄은 그대로(상대 득점자는 글로).
+     칩에 없는 선수는 «다른 선수»로 예전 고르개를 연다. 고른 뒤엔 그 칩 하나만 남고(▾), 누르면 다시 펼친다. 상대 득점자와 어시스트는 실점 당시의 등번호로 고른다.
    · 시간은 숫자 옆 «전반» · «후반» 칩 — 전반은 빈 칸에 1′ 부터, 후반은 46′ 부터 두고 숫자를 고치면 된다(안 눌러도 된다).
    기존 이름과 함께 득점자 ID, 어시스트 이름과 ID를 같은 득점 장면에 저장한다. matchRenderGoals 는 scout.html 의 function 선언(window 속성)이라 감싼다.
    scout.html 은 크기 예산이 거의 차서(tests/report-fixes-3117) 여기서 더한다. */
@@ -54,7 +54,21 @@
 
   // 득점 줄의 고르개 → 등번호 칩(값은 예전처럼 select 에 넣고 change 로 저장)
   function chipsFor(win, m, row, ro, g) {
-    var sel = row.querySelector('select.mgl-who'); if (!sel || row.classList.contains('them')) return;
+    if (g.side==='them') {
+      var input=row.querySelector('input.mgl-who'), box=document.createElement('div');
+      box.className='mgq-chips mgq-opponent';
+      ['who','assist'].forEach(function(key){
+        var b=document.createElement('button'), label=win.PSMatchLiveUI.goalLabel(g,key);
+        b.type='button'; b.className='mgq-assist'; b.disabled=!!ro; b.dataset.oppRole=key;
+        b.textContent=key==='who' ? (label ? '득점자 · '+label : '등번호 선택') :
+          label ? '어시스트 · '+label : g.assistNone ? '도움 없음' : '＋ 어시스트';
+        b.onclick=function(){if (!ro && canEdit(win)) win.PSMatchLiveUI.goalPlayers(m,g,key);};
+        box.appendChild(b);
+      });
+      input.replaceWith(box);
+      return;
+    }
+    var sel = row.querySelector('select.mgl-who'); if (!sel) return;
     var who = String(sel.value || ''), ps = chipPlayers(win, m);
     var wrap = document.createElement('div'); wrap.className = 'mgq-chips' + (who ? ' picked' : '');
     ps.list.forEach(function (p) {
