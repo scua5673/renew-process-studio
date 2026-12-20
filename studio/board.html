@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="board-scout-import.css">
 <script src="team-photos.js"></script>
 <script src=vault-folder-move.js></script>
+<script src="vault-reels.js" defer></script>
 <script src="vault-examples.js" defer></script><!-- 3.001 — 빈 보관함 첫 화면의 예시(종류마다 하나). 못 받아도 첫 화면은 옛 모양 그대로 -->
 <title>코치 보드 · 작전판 & 훈련 설계</title>
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
@@ -4220,10 +4221,10 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.483"></script>
+<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.485"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.483"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.485"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -4761,7 +4762,10 @@ function buildLines(){
     const goalGroup=el("g",{class:"pitch-goal","data-side":side<0?"left":"right","data-goal-depth":depth});
     goalGroup.appendChild(el("path",{class:"pitch-goal-bed",d:goalU+" Z",fill:PLN,opacity:".12",stroke:"none"}));
     goalGroup.appendChild(el("path",{class:"pitch-goal-frame",d:goalU,fill:"none",stroke:PLN,"stroke-width":3*LSF,opacity:".95","stroke-linecap":"round","stroke-linejoin":"round"}));
-    if(state.livePitch)goalGroup.innerHTML=PSMatchPitch.goal(base,CY,out,goalH,goalH);
+    if(state.livePitch){
+      goalGroup.setAttribute("data-goal-depth",goalD);
+      goalGroup.innerHTML=PSMatchPitch.goal(base,CY,out,goalD,goalH);
+    }
     P.appendChild(goalGroup);
     if(!SP.futsal){const sx=base+dir*spotX,boxFront=side<0?L+paW:R-paW,cosT=Math.abs(boxFront-sx)/arcR;
     if(cosT<1){const dy=arcR*Math.sqrt(1-cosT*cosT),sweep=side<0?1:0;
@@ -19367,6 +19371,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
           var _vn=document.createElement("button");_vn.type="button";_vn.id="vaultNoteTab";_vn.textContent="개인 노트";_vn.setAttribute("role","tab");_vn.setAttribute("aria-selected","false");_vn.title="개인 노트 열기";
           _vn.onclick=function(){try{parent.postMessage({source:"board",type:"vaultSection",section:"notes"},location.origin);}catch(_){}};
           _vs.appendChild(_vf);_vs.appendChild(_va);_vs.appendChild(_vg);_vs.appendChild(_vn);_vh.insertBefore(_vs,$id("dfCount"));
+          window.PSVaultReels?.mount(_vs);
         }}catch(_){}
       var nb=$id("dfNew");if(nb){var n2=nb.cloneNode(true);n2.textContent="＋ 만들기";n2.id="dfNew";nb.parentNode.replaceChild(n2,nb);n2.addEventListener("click",openCreateMenu);}
       var sb=$id("dfSearch");if(sb)sb.placeholder="보관함 검색 — 이름·#태그";

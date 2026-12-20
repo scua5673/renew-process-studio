@@ -546,3 +546,23 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
   #lmGoalPlayers .lm-credit{padding-top:6px}
   #lmGoalPlayers .lm-credit button{display:flex;align-items:center;gap:8px;padding:4px 10px}
 }
+
+#lmGoalPlayers.lm-opponent header time{color:rgb(255 204 194)}
+#lmGoalPlayers .lm-numbers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#lmGoalPlayers [data-shirt]{font-size:1.2rem;font-variant-numeric:tabular-nums;min-height:50px;padding:0}
+#lmGoalPlayers [data-shirt][aria-pressed=true],#lmGoalPlayers [data-shirt]:active:not(:disabled){
+  border-color:rgb(180 55 48);background:rgb(255 228 223);color:rgb(139 40 34)
+}
+#lmGoalPlayers .lm-custom-number{display:flex;gap:8px;margin:0 0 8px}
+#lmGoalPlayers .lm-custom-number input{
+  min-width:0;flex:1;font:inherit;font-size:16px;line-height:1.25;padding:10px 14px;
+  background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-line-2);border-radius:12px
+}
+#lmGoalPlayers .lm-custom-number button{background:var(--c-surface-2);padding-inline:22px}
+#lmGoalPlayers .lm-number-error{color:var(--c-danger,#c24a46);font-size:var(--t-4);margin:4px 0}
+#lmGoalPlayers .lm-number-error:empty{display:none}
+#matchView .mgq-opponent .mgq-assist{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:480px){
+  #lmGoalPlayers .lm-numbers{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  #lmGoalPlayers [data-shirt]{min-height:44px;font-size:1.05rem}
+}
