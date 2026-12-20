@@ -72,12 +72,13 @@
   }
   function create(options){
     var doc=options.doc,host=doc.getElementById('grid'),count=doc.getElementById('commCount'),win=doc.defaultView;
-    var list=null,loading=null,error=false,cache={},selected=null,query='',order='old',seq=0,listY=0,lastNumber=0,focusFor=0;
+    var list=null,preview=null,loading=null,error=false,cache={},selected=null,query='',order='old',seq=0,listY=0,lastNumber=0,focusFor=0;
+    var split=win.communitySplit,pane=split.detail,scope=host.closest('.comm-shell');
     var history=readHistory({storage:function(){return win.localStorage;},owner:options.owner}),readerOwner=history.owner(),readSnapshot='';
     var social=win.PSLetterSocial?win.PSLetterSocial.create({window:win,fetch:options.fetch,config:options.config,session:options.session,active:options.active,onUpdate:function(){if(!selected)paint(true);}}):null;
     var deep=null;try{deep=new URLSearchParams(win.location.search);var dn=Number(deep.get('letter'));if(Number.isInteger(dn)&&dn>0&&dn<=999)selected=dn;}catch(_){}
     function active(){return options.active();}
-    function status(message,retry){host.innerHTML='<div class="pl-status" role="status"><p>'+esc(message)+'</p>'+(retry?'<button type="button" data-letter-retry>다시 시도</button>':'')+(selected?' <button type="button" data-letter-back>레터 전체 목록</button>':'')+'</div>';if(count)count.textContent='';}
+    function status(message,retry){var target=selected||preview?pane:host;target.innerHTML='<div class="pl-status" role="status"><p>'+esc(message)+'</p>'+(retry?'<button type="button" data-letter-retry>다시 시도</button>':'')+(selected?' <button type="button" data-letter-back>레터 전체 목록</button>':'')+'</div>';if(count&&target===host)count.textContent='';}
     function get(file){return options.fetch('letters/'+file,{credentials:'omit',redirect:'error'}).then(function(r){if(!r.ok)throw Error('Letter request failed');return r.json();});}
     function load(){
       if(loading)return loading;
@@ -89,22 +90,29 @@
     function paint(force){
       if(!active())return;
       var who=history.owner();
-      if(who!==readerOwner){readerOwner=who;selected=null;focusFor=0;seq++;}
+      if(who!==readerOwner){readerOwner=who;selected=preview=null;split.reset();focusFor=0;seq++;}
       var seen=new Set(history.list(who)),snapshot=who+':'+Array.from(seen).join(',');
       force=force||snapshot!==readSnapshot;readSnapshot=snapshot;
       doc.body.classList.add('pr-letters');
       if(!list){status(error?'레터 목록을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.':'레터를 불러오는 중…',error);if(!error)load();return;}
-      if(selected){if(host.querySelector('[data-letter-reader="'+selected+'"]'))return;read(selected,false);return;}
-      if(!force&&host.querySelector('.pl-list'))return;
+      if(!force&&host.querySelector('.pl-list')&&(!selected||pane.querySelector('[data-letter-reader]')))return;
       var shown=select(list,query,order,social&&social.stats());
       if(count)count.textContent='레터 '+shown.length+'개'+(query?' · 전체 '+list.length+'개':'')+' · 읽음 '+shown.filter(function(d){return seen.has(d.number);}).length+'개';
       host.innerHTML='<div class="pl-shelf"><div class="pl-shelf-head"><h2>프로세스 레터</h2><label class="pl-order">정렬<select id="plOrder" aria-label="레터 정렬"><option value="old"'+(order==='old'?' selected':'')+'>1호부터</option><option value="new"'+(order==='new'?' selected':'')+'>최신호부터</option><option value="readers"'+(order==='readers'?' selected':'')+'>많이 읽은 순</option><option value="likes"'+(order==='likes'?' selected':'')+'>좋았어요 순</option></select></label></div>'
         +'<div class="pl-list">'+(shown.length?shown.map(function(d){var read=seen.has(d.number);return '<button type="button" class="pl-row'+(read?' is-read':'')+'" data-letter="'+d.number+'" aria-label="'+esc(d.number+'호 · '+d.title)+(read?' · 읽음':'')+'"><span class="pl-card-head"><span class="pl-number">'+nn(d.number)+'호</span>'+(read?'<span class="pl-read"><span aria-hidden="true">✓</span> 읽음</span>':'')+'</span><span class="pl-row-copy"><strong>'+esc(d.title)+'</strong><span>'+esc(d.sub)+'</span></span><span class="pl-row-meta">읽은 사람 <b data-letter-readers="'+d.number+'">—</b> · 좋았어요 <b data-letter-likes="'+d.number+'">—</b></span><span class="pl-card-foot"><span>글 '+array(d.pieces).length+'편'+(d.training?' · 훈련 '+array(d.training.exercises).length+'개':'')+'</span><span class="pl-card-action">레터 읽기 <span aria-hidden="true">→</span></span></span></button>';}).join(''):'<div class="pl-status"><p>검색에 맞는 레터가 없어요.</p><button type="button" data-letter-clear>검색 지우기</button></div>')+'</div></div>';
-      if(social)social.mount(host,null);
+      if(social&&!selected)social.mount(scope,null);
       host.querySelector('#plOrder').onchange=function(){order=this.value;paint(true);};
+      var n=selected||(!split.phone.matches&&shown.length?shown[0].number:null);
+      if(!n){pane.replaceChildren();split.select(null,false);return;}
+      if(pane.querySelector('[data-letter-reader="'+n+'"]')){
+        split.select(host.querySelector('[data-letter="'+n+'"]'),false);
+      }else read(n,false,!selected);
     }
-    function read(n,focus){
-      var ticket=++seq,who=history.owner();selected=n;lastNumber=n;
+    function read(n,focus,automatic){
+      var ticket=++seq,who=history.owner();
+      selected=automatic?null:n;preview=automatic?n:null;
+      if(!automatic)lastNumber=n;
+      split.select(host.querySelector('[data-letter="'+n+'"]'),!automatic);
       /* 3.262 — 누른 레터를 받는 사이 셸이 다시 그리면(게시글 도착 · 같은 검색어 input) paint 가 같은 호를 focus 없이 다시 읽어
          누른 쪽 ticket 을 앞질렀다 — 제목 초점이 사라졌다(community-process 가끔 실패). 초점 요청은 호에 붙여 둔다. */
       if(focus)focusFor=n;else if(focusFor!==n)focusFor=0;
@@ -113,30 +121,50 @@
       return pending.then(function(d){
         if(!d||d.number!==n||!Array.isArray(d.pieces)||!d.title)throw Error('Invalid letter');
         cache[n]=d;
-        if(ticket!==seq||selected!==n||!active())return;
+        if(ticket!==seq||!active())return;
         if(who!==history.owner()){paint(true);return;}
-        host.innerHTML=article(d,{social:win.PSLetterSocial,relatedEpisode:options.relatedEpisode&&options.relatedEpisode(n)});if(social)social.mount(host,d);if(count)count.textContent='레터 '+n+'호 · 글 '+d.pieces.length+'편'+(d.training?' · 관련 훈련 '+d.training.exercises.length+'개':'');
-        history.mark(n,who);
-        if(deep&&deep.has('training')){var k=Number(deep.get('training'));deep=null;if(Number.isInteger(k)&&k>=0){var play=host.querySelector('[data-training="'+k+'"]');if(play)options.openTraining(n,k,play);}}
-        if(focusFor===n){focusFor=0;host.scrollIntoView({block:'start'});host.querySelector('.pl-title h1').focus({preventScroll:true});}
+        pane.innerHTML=article(d,{social:win.PSLetterSocial,relatedEpisode:options.relatedEpisode&&options.relatedEpisode(n)});
+        var intro=pane.querySelector('.pl-intro');
+        if(intro){
+          win.PSCommunitySplit.exercises(intro,d);
+          if(intro.querySelector('video')){
+            var actions=pane.querySelector('.pl-title .pl-social');
+            intro.after(pane.querySelector('.pl-toc'));
+            if(actions)intro.after(actions);
+          }
+        }
+        if(social)social.mount(scope,automatic?null:d);
+        if(!automatic){
+          history.mark(n,who);
+          readSnapshot=who+':'+history.list(who).join(',');
+          var row=host.querySelector('[data-letter="'+n+'"]');
+          if(row&&!row.classList.contains('is-read')){
+            row.classList.add('is-read');
+            var seen=doc.createElement('span');seen.className='pl-read';seen.textContent='✓ 읽음';row.querySelector('.pl-card-head').append(seen);
+            row.setAttribute('aria-label',row.getAttribute('aria-label')+' · 읽음');
+            if(count)count.textContent=count.textContent.replace(/읽음 \d+개/,'읽음 '+host.querySelectorAll('.pl-row.is-read').length+'개');
+          }
+        }
+        if(deep&&deep.has('training')){var k=Number(deep.get('training'));deep=null;if(Number.isInteger(k)&&k>=0){var play=pane.querySelector('[data-training="'+k+'"]');if(play)options.openTraining(n,k,play);}}
+        if(focusFor===n){focusFor=0;pane.scrollTop=0;pane.querySelector('.pl-title h1').focus({preventScroll:true});}
       }).catch(function(){if(ticket===seq&&active())status('레터 본문을 불러오지 못했어요. 다시 시도해 주세요.',true);});
     }
-    function back(){if(social)social.stop();selected=null;focusFor=0;seq++;paint(true);var b=host.querySelector('[data-letter="'+lastNumber+'"]');if(b)b.focus({preventScroll:true});win.scrollTo(0,listY);}
+    function back(){if(social)social.stop();selected=preview=null;split.reset();focusFor=0;seq++;paint(true);var b=host.querySelector('[data-letter="'+lastNumber+'"]');if(b)b.focus({preventScroll:true});win.scrollTo(0,listY);}
     function refresh(){var who=history.owner();if(who!==readerOwner||who+':'+history.list(who).join(',')!==readSnapshot)paint(false);}
-    host.addEventListener('click',function(e){
+    scope.addEventListener('click',function(e){
       if(!active())return;
-      var b=e.target.closest('button');if(!b||!host.contains(b))return;
+      var b=e.target.closest('button');if(!b||!scope.contains(b))return;
       if(b.hasAttribute('data-letter')){listY=win.scrollY;read(+b.dataset.letter,true);}
       else if(b.hasAttribute('data-letter-back'))back();
       else if(b.hasAttribute('data-letter-jump')){var target=doc.getElementById(b.dataset.letterJump);if(target){target.scrollIntoView({block:'start',behavior:'auto'});target.tabIndex=-1;target.focus({preventScroll:true});}}
-      else if(b.hasAttribute('data-letter-retry')){if(selected)read(selected,true);else load();}
+      else if(b.hasAttribute('data-letter-retry')){if(selected||preview)read(selected||preview,!!selected,!selected);else load();}
       else if(b.hasAttribute('data-letter-clear')){var q=doc.getElementById('commSearch');q.value='';q.dispatchEvent(new win.Event('input',{bubbles:true}));q.focus();}
       else if(b.hasAttribute('data-letter-play'))options.openTraining(+b.dataset.letterPlay,+b.dataset.training,b);
       else if(b.hasAttribute('data-article-podcast')&&options.openPodcast)options.openPodcast(+b.dataset.articlePodcast);
     });
     win.addEventListener('storage',function(e){if(e.key===null||e.key===READ_PREFIX+history.owner()||e.key==='ps_sync_session')refresh();});
     win.addEventListener('focus',refresh);
-    return {render:function(q){q=String(q||'');var changed=q!==query;query=q;if(changed){if(social)social.stop();selected=null;focusFor=0;seq++;}paint(changed);},open:function(n){listY=win.scrollY;return read(n,true);},refresh:refresh,count:function(){return list?list.length:null;},isReading:function(n){return active()&&selected===n;}};
+    return {leave:function(){seq++;if(social)social.stop();},render:function(q){q=String(q||'');var changed=q!==query;query=q;if(changed){if(social)social.stop();selected=preview=null;split.reset();focusFor=0;seq++;}paint(changed);},open:function(n){listY=win.scrollY;return read(n,true);},refresh:refresh,count:function(){return list?list.length:null;},isReading:function(n){return active()&&selected===n;}};
   }
   return {create:create,indexRead:indexRead,select:select,article:article,esc:esc,rich:rich,href:href,readHistory:readHistory,podcastAction:podcastAction};
 });

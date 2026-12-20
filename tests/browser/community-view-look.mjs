@@ -40,9 +40,9 @@ try{
   await c.waitForSelector('#grid .card');
   const open=async()=>{
     if(await c.evaluate(()=>getComputedStyle(document.getElementById('commPreview')).display!=='none')){
-      await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
+      await c.click('#grid .card .field-open'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
       await c.waitForSelector('#cpOpen'); await c.click('#cpOpen');
-    }else{ await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn'); }
+    }else{ await c.click('#grid .card .field-open'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn'); }
     await c.waitForSelector('#cvMask.on');
     const v=await (await c.waitForSelector('#cvFrame')).contentFrame();
     await v.waitForFunction(()=>!!document.getElementById('commLookBtn')&&!!document.getElementById('commPlayControls')&&!document.documentElement.classList.contains('comm-boot'));

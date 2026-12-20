@@ -47,12 +47,10 @@ try {
   await community.locator('#commPodcast').waitFor();
   assert.equal(await tab.getAttribute('aria-pressed'), 'true');
   assert.equal(await community.locator('.podcast-episode').count(), 7);
-  assert.equal(await community.locator('.podcast-episode:not([hidden])').count(), 3);
+  assert.equal(await community.locator('.podcast-episode:not([hidden])').count(), 7);
+  if (mobile) await community.locator('.podcast-episode [data-select]').first().click();
   const feature = community.locator('.podcast-feature');
   assert.match(await feature.locator('h3').innerText(), /부드러움보다 강한 것은 없다/);
-  await community.getByRole('button', { name: '회차 더 보기', exact: true }).click();
-  assert.equal(await community.locator('.podcast-episode:not([hidden])').count(), 6);
-  await community.getByRole('button', { name: '목록 접기', exact: true }).click();
   assert.equal(await community.locator('#upBtn').isVisible(), false);
   assert.equal(await community.locator('#commSearch').isVisible(), false);
   assert.equal(await community.locator('.comm-shell').isVisible(), false);
@@ -89,23 +87,24 @@ try {
   const reader = community.locator('.podcast-reader');
   const mini = page.locator('.podcast-mini');
   await reader.getByRole('heading', { name: '첫 훈련에서 양말과 신발끈을 점검한 이유' }).waitFor();
-  assert.equal(await feature.isVisible(), false, 'reading gets its own screen');
+  assert.equal(await feature.isVisible(), true, 'playback and article share the right pane');
   assert.ok(await reader.locator('.podcast-read-body p').count() > 6, 'the full episode article is in the app');
   assert.equal(await reader.getByRole('link', { name: '공식 글 보기 ↗' }).getAttribute('href'),
     'https://processfootball.com/podcast/john-wooden-coaching/');
-  await frame.evaluate(() => window.scrollTo(0, 320));
-  await frame.waitForFunction(() => window.scrollY > 100);
+  await reader.evaluate(e => e.scrollTop = 420);
+  await frame.waitForFunction(() => document.querySelector('.podcast-reader').scrollTop > 100);
   assert.ok(Math.abs(await community.locator('#commHeader').evaluate(header => header.getBoundingClientRect().top)) < 1,
     'the community header stays pinned in episode articles');
-  await frame.evaluate(() => window.scrollTo(0, 0));
+  assert.equal(await frame.evaluate(()=>window.scrollY),0);
   assert.equal(await activeAudio.evaluate(audio => audio.paused), false);
   await mini.waitFor();
   const progress = mini.getByRole('progressbar', { name: '팟캐스트 재생 진행률' });
   assert.ok(Number(await progress.getAttribute('aria-valuenow')) > 0, 'mini player shows the real playback position');
+  await reader.evaluate(e => e.scrollTop = 0);
+  await reader.getByRole('button', { name: '팟캐스트 공유' }).click();
   await reader.getByRole('button', { name: '회차 공유' }).click();
   assert.equal(await tab.evaluate(() => window.lastCopiedLink), fx.base + '/studio/app.html?podcast=7');
-  await reader.locator('[data-podcast-read-close]').click();
-  assert.equal(await reader.isVisible(), false);
+  assert.equal(await reader.isVisible(), true);
 
   async function assertAdvancing() {
     const currentTime = await activeAudio.evaluate(audio => audio.currentTime);
@@ -136,7 +135,7 @@ try {
   await feature.getByRole('button', { name: '일시정지', exact: true }).waitFor();
   assert.equal(await mini.isVisible(), false);
 
-  await community.getByRole('button', { name: '회차 더 보기', exact: true }).click();
+  if (mobile) await community.locator('#csList').click();
   const next = community.locator('[data-episode="2"]');
   await next.locator('[data-select]').click();
   assert.match(await feature.locator('h3').innerText(), /티아고 알칸타라/);
@@ -181,7 +180,7 @@ try {
   assert.match(await original.getAttribute('href'), /^https:\/\/www\.frontiersin\.org\/.*10\.3389\/fspor\.2025\.1592536\/full$/);
   assert.equal(await sourceLinks.getByRole('link', { name: 'CC BY 4.0 ↗', exact: true }).getAttribute('href'), 'https://creativecommons.org/licenses/by/4.0/');
   assert.ok((await original.boundingBox()).height >= 44, 'the original link is tappable');
-  assert.equal(await community.locator('#commSearch').isVisible(), false, 'list controls are out of the reading view');
+  assert.equal(await community.locator('#commSearch').isVisible(), !mobile, 'search stays in the catalog');
   assert.equal(await community.locator('.pl-resource-practice').getByRole('heading', { name: '훈련장에서 해보기' }).isVisible(), true);
   await community.locator('[data-resource-back]').click();
   assert.equal(await community.locator('#commSearch').isVisible(), true);
@@ -211,7 +210,7 @@ try {
     return !audio.paused && audio.currentTime > 0;
   });
   await feature.getByRole('button', { name: '글로 읽기', exact: true }).click();
-  await reader.getByRole('heading', { name: /세스크 파브레가스/ }).waitFor();
+  assert.match(await reader.locator('#podcastReadTitle').textContent(), /세스크 파브레가스/);
   await mini.waitFor();
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
   console.log('Podcast reader, continued playback, mini player, responsive tabs and guest share links passed.');

@@ -28,11 +28,11 @@ try{
     assert.equal(geometry.sourceButtons.length,5);
     for(const button of geometry.sourceButtons)assert.ok(button.left>=0&&button.right<=geometry.vw&&button.hit>=43.9&&button.height>=44&&!button.overflow,'every source remains readable and tappable: '+JSON.stringify(button));
     assert.equal(new Set(geometry.sourceButtons.map(b=>b.top)).size,1,'all five tabs fit in one row');
-    assert.ok(geometry.card.width>=260,'letter cards retain enough width for natural titles');
-    assert.equal(geometry.columns,mode.width<=767?1:geometry.vw<=1100?2:3,'letters form responsive cards');
+    assert.ok(geometry.card.width>=Math.max(220,geometry.grid.width-1),'letter cards retain enough width for natural titles');
+    assert.equal(geometry.columns,1,'one vertical catalog beside the reader');
     if(mode.size==='phone')assert.equal(geometry.font,'16px','phone input does not trigger Safari zoom');
     await c.locator('[data-letter="30"]').evaluate(card=>card.scrollIntoView({block:'start'}));
-    await c.waitForFunction(()=>window.scrollY>300);
+    await c.waitForFunction(()=>document.getElementById('csCatalog').scrollTop>300);
     const pinned=await c.evaluate(()=>{
       const header=document.getElementById('commHeader');
       const tab=document.getElementById('prTabField');
@@ -44,7 +44,7 @@ try{
     assert.ok(Math.abs(pinned.top)<1&&pinned.title>=0&&pinned.canSwitch,'the community title and tabs stay above the scrolled content');
     assert.ok(pinned.target>=pinned.bottom-1,'jumped-to content clears the header');
     assert.ok(pinned.search<pinned.top,'the search and submenus leave room for reading');
-    await c.evaluate(()=>window.scrollTo(0,0));
+    await c.evaluate(()=>document.getElementById('csCatalog').scrollTop=0);
     await page.screenshot({path:path.join(out,`${mode.size}-${mode.width}-${mode.dark?'dark':'light'}.png`)});
     await c.locator('#commSearch').fill('__없는_훈련_검증__');
     await c.waitForSelector('#grid .pl-status');
@@ -56,6 +56,25 @@ try{
     assert.equal(await c.locator('.pl-row').first().getAttribute('data-letter'),'1');
     await c.locator('[data-letter="3"]').click();await c.waitForSelector('[data-letter-reader="3"]');
     assert.equal(await c.evaluate(()=>document.documentElement.scrollWidth),geometry.vw,'reader does not overflow');
+    const area=await c.evaluate(()=>{
+      const rect=id=>document.getElementById(id).getBoundingClientRect();
+      return {list:rect('csCatalog').right,detail:rect('csPane').left,width:rect('csPane').width,buttons:document.querySelectorAll('.cs-films-nav button').length};
+    });
+    assert.equal(area.buttons,3);
+    assert.match(await c.locator('#csDetail video').getAttribute('src'),/\/media\/issue-03\/ex1\.mp4$/);
+    if(mode.size==='phone'){
+      assert.ok(area.list===0&&area.width>=geometry.vw-22);
+      await c.click('#csList');
+      assert.equal(await c.locator('#csCatalog').isVisible(),true);
+      await c.click('[data-letter="3"]');
+    }else{
+      assert.ok(area.detail>area.list && area.width>area.list,'catalog stays on the left');
+      await c.click('#csNext');await c.waitForSelector('[data-letter-reader="4"]');
+      assert.equal(await c.locator('.pl-row[aria-current=true]').getAttribute('data-letter'),'4');
+      await c.click('#csPrev');await c.waitForSelector('[data-letter-reader="3"]');
+    }
+    await c.click('.cs-films-nav button:nth-child(2)');
+    assert.match(await c.locator('#csDetail video').getAttribute('src'),/\/ex2\.mp4$/);
     await page.screenshot({path:path.join(out,`reader-${mode.size}-${mode.width}-${mode.dark?'dark':'light'}.png`)});
     await c.locator('[data-letter-jump="pl-training"]').click();
     assert.equal(await c.locator('.pl-play').count(),3);
@@ -87,9 +106,9 @@ try{
       await c.locator('#commFiltBtn').click();await c.locator('#commFiltSheet:not([hidden])').waitFor();
       await c.locator('#commFiltSheet .ps-fsheet-x').click();
       await page.setViewportSize({width:1100,height:mode.height});
-      await c.waitForFunction(()=>document.getElementById('commTopics').open);
-      assert.equal(await c.locator('#commSearch').evaluate(e=>e.parentElement.classList.contains('top')),true,'search remains above sources after widening');
-      assert.equal(await c.locator('#commTopics').evaluate(e=>e.open),true,'desktop topic controls reopen');
+      await c.waitForFunction(()=>!document.getElementById('commFiltBtn'));
+      assert.equal(await c.locator('#commSearch').evaluate(e=>e.parentElement.id),'csSearch','search stays in the catalog after widening');
+      assert.equal(await c.locator('#commTopics').evaluate(e=>e.open),false,'topic controls leave room for the list');
     }
     const errors=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));
     assert.deepEqual(errors,[],'no page errors');
