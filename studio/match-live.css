@@ -490,3 +490,59 @@ body:has(#matchLivePanel.lm-zoom) #toast{z-index:10001}
   #matchLivePanel:not(.lm-zoom) .lm-side{grid-template-columns:repeat(2,minmax(0,1fr))}
   #matchLivePanel:not(.lm-zoom) [data-lm="zoom"]{background:rgb(255 211 72);color:rgb(20 33 61);border-color:transparent}
 }
+
+/* 득점 버튼을 누른 시각은 고정하고, 선수 두 명을 같은 자리에서 고른다. */
+#lmGoalPlayers{
+  box-sizing:border-box;width:min(560px,100vw - 24px);max-width:none;max-height:min(720px,94dvh);
+  padding:0;margin:auto;color:var(--c-ink);background:var(--c-surface);border:none;border-radius:20px;
+  font:inherit;box-shadow:0 20px 70px rgb(8 20 42/.32);overflow:hidden;overscroll-behavior:contain
+}
+#lmGoalPlayers[open]{display:flex;flex-direction:column}
+#lmGoalPlayers::backdrop{background:rgb(10 21 42/.48)}
+#lmGoalPlayers *{box-sizing:border-box}
+#lmGoalPlayers button,#matchView .mgq-assist{
+  min-width:0;border:1px solid var(--c-line-2);border-radius:12px;font:inherit;font-size:var(--t-5);
+  font-weight:700;color:var(--c-ink);background:var(--c-surface);padding:0 12px;min-height:44px;
+  touch-action:manipulation;cursor:pointer;box-shadow:none
+}
+#lmGoalPlayers button:disabled{opacity:.37;cursor:default}
+#lmGoalPlayers button:focus-visible{outline:3px solid rgb(248 191 29);outline-offset:1px}
+#lmGoalPlayers header,#lmGoalPlayers footer{display:flex;align-items:center;gap:10px;padding:12px 20px}
+#lmGoalPlayers header{background:rgb(20 33 61);color:white}
+#lmGoalPlayers h2{font-size:var(--t-6);margin:0;letter-spacing:-.02em;color:inherit}
+#lmGoalPlayers time{font-variant-numeric:tabular-nums;color:rgb(168 243 205);font-size:var(--t-5);font-weight:750}
+#lmGoalPlayers header button{margin-left:auto;background:rgb(255 255 255/.12);border:none;color:inherit;width:44px;font-size:1.4rem}
+#lmGoalPlayers .lm-credit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:16px 20px 0}
+#lmGoalPlayers .lm-credit button{display:grid;text-align:left;gap:4px;padding:10px 14px;color:var(--c-muted)}
+#lmGoalPlayers .lm-credit span{font-size:var(--t-3)}
+#lmGoalPlayers .lm-credit b{color:var(--c-ink);font-size:var(--t-6);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lmGoalPlayers .lm-credit [aria-pressed=true]{border-color:var(--c-ink);background:var(--c-surface-2);color:var(--c-ink);box-shadow:inset 0 0 0 1px currentColor}
+#lmGoalPlayers section{padding:16px 20px 8px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#lmGoalPlayers h3,#lmGoalPlayers summary{font-size:var(--t-4);font-weight:700;color:var(--c-muted);margin:0 0 10px}
+#lmGoalPlayers summary{cursor:pointer;line-height:40px;margin:6px 0 0}
+#lmGoalPlayers .lm-players{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#lmGoalPlayers .lm-players button{display:flex;align-items:center;gap:7px;min-height:50px;padding:6px 8px}
+#lmGoalPlayers .lm-players button[aria-pressed=true]{border-color:rgb(43 143 103);color:var(--c-ok);background:rgb(49 182 136/.1)}
+#lmGoalPlayers .lm-players b{background:rgb(20 33 61);color:white;border-radius:50%;min-width:28px;line-height:28px;font-size:var(--t-4)}
+#lmGoalPlayers .lm-players span{overflow-wrap:anywhere}
+#lmGoalPlayers .lm-players button:active:not(:disabled){background:var(--c-surface-2)}
+#lmGoalPlayers footer{border-top:1px solid var(--c-line)}
+#lmGoalPlayers footer [data-close]{margin-left:auto;background:rgb(20 33 61);color:white;min-width:90px}
+#matchView .mgq-chips .mgq-assist{min-height:34px;font-size:var(--t-4);background:var(--c-surface-2);border-radius:18px}
+#matchLivePanel .lm-event button[data-lm^="players-"]{background:var(--c-surface-2);color:var(--c-ink);white-space:nowrap}
+@media(max-width:530px){
+  #lmGoalPlayers .lm-players{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #lmGoalPlayers :is(header,section,footer,.lm-credit){padding-inline:12px}
+  #lmGoalPlayers .lm-players button{padding:6px;gap:5px;font-size:var(--t-4)}
+  #lmGoalPlayers footer{gap:6px}
+  #lmGoalPlayers footer button{padding-inline:8px;font-size:var(--t-4)}
+  #lmGoalPlayers footer [data-close]{min-width:70px}
+}
+@media(max-width:355px){
+  #lmGoalPlayers .lm-players{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:500px){
+  #lmGoalPlayers :is(header,footer){padding-block:4px}
+  #lmGoalPlayers .lm-credit{padding-top:6px}
+  #lmGoalPlayers .lm-credit button{display:flex;align-items:center;gap:8px;padding:4px 10px}
+}

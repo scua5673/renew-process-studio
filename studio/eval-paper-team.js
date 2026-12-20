@@ -37,15 +37,19 @@
     if (hit >= 0) list[hit] = paper; else list.unshift(paper);
     return list.slice(0, MAX);
   }
-  /* 경기 명단에서 센다 — 선발 · 리저브 · 득점(득점자는 이름으로 적혀 있다). 출전 분은 팀 기록에 없다 */
+  /* 경기 명단에서 센다 — 선발 · 리저브 · 득점과 도움(예전 기록은 이름으로 비교). 출전 분은 팀 기록에 없다 */
   function matchStats(matches, pid, name, from, to, squadOf) {
-    var o = { total: 0, start: 0, res: 0, goals: 0 };
+    var o = { total: 0, start: 0, res: 0, goals: 0, assists: 0 };
     (matches || []).forEach(function (m) {
       var d = String((m && m.date) || ''); if (!m || d < from || d > to) return;
       o.total++;
       var sq = squadOf(m) || {};
       if ((sq.start || []).indexOf(pid) >= 0) o.start++; else if ((sq.res || []).indexOf(pid) >= 0) o.res++;
-      (Array.isArray(m.goals) ? m.goals : []).forEach(function (g) { if (g && g.side === 'us' && name && String(g.who || '').trim() === name) o.goals++; });
+      (Array.isArray(m.goals) ? m.goals : []).forEach(function (g) {
+        if (!g || g.side !== 'us') return;
+        if (g.whoId ? g.whoId===pid : name && String(g.who || '').trim()===name) o.goals++;
+        if (g.assistId ? g.assistId===pid : name && String(g.assist || '').trim()===name) o.assists++;
+      });
     });
     return o;
   }

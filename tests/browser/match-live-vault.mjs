@@ -21,28 +21,45 @@ try{
   await sf.waitForFunction(()=>document.getElementById('liveProcessBoard')?.contentWindow?.__boardReady && matchCanEditOne(matchCurrent));
   await sf.click('[data-fmt="futsal"]');
   await settled();
-  // 저장 대기가 끝나도 WebKit의 보드 교체와 스크롤은 진행 중일 수 있다.
-  // 풋살의 10개 토큰을 확인하고, 움직이는 화면에서 좌표에 의존하지 않도록 키보드로 상황을 연다.
+  // 동기화와 보드 크기 변경 중에는 포커스나 스크롤 위치가 바뀐다. 편집 가능 여부를
+  // 확인한 프레임에서 보이는 버튼을 한 번만 실행한다. 포인터 입력은 match-live에서 검사한다.
+  const choose=selector=>sf.waitForFunction(({id,selector})=>{
+    const b=document.querySelector(selector);
+    if(matchCurrent!==id || !matchCanEditOne(id) || !b || b.disabled || !b.getClientRects().length) return false;
+    b.click();
+    return true;
+  },{id:mid,selector},{timeout:10000});
   await sf.waitForFunction(()=>{
     const w=document.getElementById('liveProcessBoard')?.contentWindow;
     return matchGet()?.fmt==='futsal' && w?.captureSnap?.().players.length===10 &&
       w.document.querySelectorAll('.token[data-id]').length===10 && matchCanEditOne(matchCurrent);
   });
-  await sf.locator('[data-phase="set"]:enabled').press('Enter');
+  await choose('[data-phase="set"]');
   await sf.waitForSelector('[data-phase="set"][aria-pressed="true"]');
   await settled();
-  await sf.click('[data-phase="defenseRight"]');
+  await choose('[data-phase="defenseRight"]');
   await sf.waitForSelector('[data-phase="defenseRight"][aria-pressed="true"]');
   await settled();
-  await sf.click('[data-swing="out"]');
+  await choose('[data-swing="out"]');
+  await sf.waitForSelector('[data-swing="out"][aria-pressed="true"]');
   await settled();
+  assert.equal(await sf.evaluate(()=>matchGet().live.corner.swing),'out');
   await sf.selectOption('#liveAim','far');
   await settled();
   await sf.click('[data-lm="start"]');
   await settled();
   await sf.waitForFunction(()=>matchGet()?.live?.status==='running',null,{timeout:5000});
   await sf.click('[data-lm="us"]');
+  const picker=sf.locator('#lmGoalPlayers[open]');
   await settled();
+  await choose('#lmGoalPlayers[open] [data-person="vp01"]');
+  await picker.locator('[data-role="assist"][aria-pressed="true"]').waitFor();
+  await settled();
+  assert.equal(await sf.evaluate(()=>matchGet().goals[0].whoId),'vp01');
+  await choose('#lmGoalPlayers[open] [data-person="vp02"]');
+  await picker.waitFor({state:'hidden'});
+  await settled();
+  assert.deepEqual(await sf.evaluate(()=>{const g=matchGet().goals[0];return [g.whoId,g.assistId];}),['vp01','vp02']);
   if (size==='ipad') {
     await sf.waitForSelector('#matchLivePanel.lm-wide');
   } else await sf.click('[data-lm="zoom"]');
@@ -83,6 +100,7 @@ try{
   }
   await sf.click('[data-lm="zoom"]');
   if(size==='ipad') assert.ok((await page.locator('#fScout').boundingBox()).width < page.viewportSize().width);
+  assert.equal(await sf.evaluate(()=>matchGet().live.corner.swing),'out');
   await sf.click('[data-lm="vault"]');
   await sf.waitForFunction(()=>!document.querySelector('[data-lm="vault"]').disabled);
   const item=await bf.evaluate(async id=>(await libGet()).find(d=>d.matchRef?.mid===id),mid);
