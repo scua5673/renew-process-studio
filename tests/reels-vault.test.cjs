@@ -83,3 +83,36 @@ test('file-backed video rejected by WebKit is restored from bytes under its owne
  assert.equal(await out.text(),'demo')
  assert.equal(await storage('second',()=>true).read('movie','PS006'),undefined)
 })
+
+test('reels require both the designated account and its current server admin grant',async()=>{
+ const {createHash,webcrypto}=require('node:crypto')
+ const source=fs.readFileSync(require.resolve('../studio/sync.js'),'utf8')
+ const body=source.slice(source.indexOf('async function reelsAdmin()'),source.indexOf('window.PSSync={reelsAdmin:'))
+ const owner='test-owner',other='another-admin'
+ const digest=createHash('sha256').update('ps-reels-owner/v1:'+owner).digest('hex')
+ const fixture=body.replace(/key!=='[a-f0-9]{64}'/,"key!=='"+digest+"'")
+ assert.notEqual(fixture,body)
+ let id=other,unlocked=true,calls=0
+ let grant=()=>[{uid:id,is_admin:true}]
+ const gate=vm.runInNewContext(fixture+'\nreelsAdmin',{
+  window:{crypto:webcrypto},TextEncoder,getSess:()=>id?{uid:id}:null,
+  dataUnlocked:()=>unlocked,rpc:name=>{assert.equal(name,'ps_whoami');calls++;return grant()}
+ })
+ assert.equal(await gate(),false)
+ assert.equal(calls,0,'other accounts do not need an admin lookup')
+ id=owner
+ assert.equal(await gate(),true)
+ grant=()=>[{uid:other,is_admin:true}]
+ assert.equal(await gate(),false)
+ grant=()=>[{uid:id,is_admin:false}]
+ assert.equal(await gate(),false)
+ grant=()=>{throw Error('unavailable')}
+ assert.equal(await gate(),false)
+ grant=()=>{id=other;return [{uid:owner,is_admin:true}]}
+ assert.equal(await gate(),false)
+ id=owner
+ grant=()=>{unlocked=false;return [{uid:owner,is_admin:true}]}
+ assert.equal(await gate(),false)
+ id=null
+ assert.equal(await gate(),false)
+})
