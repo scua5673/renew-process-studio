@@ -6000,15 +6000,6 @@ function daysMomentMinutes(days){               // day 목록을 분 단위로 �
   return b;
 }
 function weekMomentMinutes(){ return daysMomentMinutes(week); }
-/* 1.699 — 국면 배분(게임모델 4국면) → 주제 배분(BTHEME 7주제)으로 교체.
-   1.700 — 시간(분)은 빼고 그 주제로 **훈련을 몇 번 했는지(회)**만 센다(사용자). 항목 하나당 1회.
-   이 팀이 실제로 스케줄에 다는 건 BTHEME(공격·수비·전환·세트피스·회복·피지컬·IDP)라, 그 기준으로 센다.
-   막대·범례 색은 주제 점 색을 그대로 써서 주제 시트와 눈으로 이어진다. */
-function themeBucket(label){   // 문자열 → BTHEME 주제명(정확히 일치)일 때만, 아니면 null
-  if(!label) return null;
-  var s=(''+label).trim();
-  return BTHEME.some(function(t){return t[0]===s;}) ? s : null;
-}
 /* ══ 2.136 · 이번 주 몇 번이었나 ════════════════════════════════════
    ⚠ **훈련 = 세션 수**다(새벽·오전·오후·저녁). 2.130 부터 하루에 네 번까지 넣을 수 있으니
       "몇 번 훈련했나"를 날로 세면 틀린다. 대신 몇 **날**에 나눠 했는지를 작게 붙인다.
