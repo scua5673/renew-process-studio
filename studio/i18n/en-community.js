@@ -229,6 +229,7 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "프로세스 · 훈련 · 빌드업":"Process · Drill · Build-up",
   "원문 보기 ↗":"View original ↗",
   "관련 훈련 →":"Related drill →",
+  "작전판을 준비하고 있어요":"Loading the board…",
   "파브레가스의 빌드업":"Fàbregas on Build-up",
   "팟캐스트 1화 · 21:35":"Podcast episode 1 · 21:35",
   "팟캐스트 듣기":"Play podcast",

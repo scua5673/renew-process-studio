@@ -187,6 +187,10 @@
 
   function mount(win) {
     var doc = win.document, body = doc.body;
+    // A community post has its own detail panel outside the board. The wide
+    // editor layout must never reserve space for or float a second panel there.
+    var query = new URLSearchParams(win.location && win.location.search);
+    if (query.get('community_view') === '1' && query.has('post')) return;
     if (!body || doc.getElementById('ps-create-frame-css')) return;
     var st = doc.createElement('style'); st.id = 'ps-create-frame-css'; st.textContent = css(); doc.head.appendChild(st);
     // 보관함 띠의 종류: 보기 · 편집에서는 제목이 항목 이름이라 글로 알 수 없다 — 보드가 아는 것(패턴북 · 미팅 화면 · 연 항목의 type)을 먼저

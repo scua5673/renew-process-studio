@@ -114,6 +114,48 @@ try{
     await shot('practices');await cardShot('.idea-practice','practices');
     await c.click('#practiceKinds [data-kind="프로팀 훈련"]');
     assert.equal(await c.locator('.idea-practice').count(),130);
+    if(mode.size==='desktop'){
+      // A 1677px window gives the embedded board 1016px. This is where
+      // the editor used to float a second text panel over the right goal.
+      await page.setViewportSize({width:1677,height:884});
+      const loaded=[];
+      const track=req=>{
+        const u=new URL(req.url());
+        if(u.searchParams.get('community_view')==='1')loaded.push(u.searchParams.get('post'));
+      };
+      page.on('request',track);
+      let resume;
+      const hold=new Promise(resolve=>{resume=resolve;});
+      await context.route('**/community-detail.css*',async route=>{await hold;await route.fallback();},{times:1});
+      const select=code=>c.locator('[data-practice="'+code+'"] .field-open').click();
+      await select('PS024');
+      await c.waitForSelector('#cvMask.on #cvWait');
+      assert.equal(await c.locator('#cvFrame').evaluate(f=>getComputedStyle(f).opacity),'0');
+      await c.frameLocator('#cvFrame').locator('#cdPlayerStyle').waitFor({state:'attached'});
+      await page.waitForTimeout(550);
+      assert.equal(await c.locator('#cvWait').isVisible(),true,'a slow stylesheet keeps the incomplete board covered');
+      resume();
+      await c.waitForSelector('#cvMask.on #cvFrame:not([aria-busy])');
+      const v=await(await c.locator('#cvFrame').elementHandle()).contentFrame();
+      const visible=await v.evaluate(()=>({
+        width:innerWidth, editor:getComputedStyle(document.getElementById('editorPanel')).display,
+        toolbar:document.getElementById('boardPageStrip').getClientRects().length,
+        field:document.getElementById('boardStage').clientWidth,
+        ready:!document.documentElement.classList.contains('comm-boot')
+      }));
+      assert.ok(visible.width>=1000 && visible.field>visible.width-50 && visible.ready,JSON.stringify(visible));
+      assert.equal(visible.editor,'none');
+      assert.equal(visible.toolbar,0);
+      assert.equal(await c.locator('#cvWait').isVisible(),false);
+      await select('PS024');
+      await c.click('#csPrev');
+      await c.waitForSelector('#cvMask.on #cvFrame[src*="PS088"]:not([aria-busy])');
+      await c.click('#cvClose');
+      await c.waitForSelector('#cvMask:not(.on)',{state:'attached'});
+      page.off('request',track);
+      assert.deepEqual(loaded,['club-PS024','club-PS088'],'one board load per new selection');
+      await page.setViewportSize({width:mode.width,height:900});
+    }
     await c.fill('#commSearch','PS088');
     // The shared feed and practice catalog can finish while the chosen board is in flight.
     let repainted=false;
