@@ -58,7 +58,7 @@ try{
       assert.ok(geometry.cardWidth>0&&geometry.height>0&&geometry.titleWidth>0&&geometry.titleHeight>0,'positive card/title geometry: '+selector);
       assert.equal(geometry.width,geometry.scroll,'document fits: '+selector);
       assert.ok(geometry.left>=0&&geometry.right<=geometry.width+1,'card fits: '+selector);
-      assert.equal(geometry.titleSize,'20px','title hierarchy: '+selector);
+      assert.equal(geometry.titleSize,'14px','title hierarchy: '+selector);
       assert.ok(!geometry.titleClamp||geometry.titleClamp==='none','titles remain fully visible: '+selector);
       return geometry;
     };
@@ -89,10 +89,9 @@ try{
     assert.equal(await c.locator('#grid .field-card').count(),0);
     await c.fill('#commSearch','');
     if(mode.size==='desktop'){
-      for(const view of ['list','large','cards']){
-        await c.locator('#commViewSeg [data-v="'+view+'"]').click();
-        assert.equal(await c.locator('#grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),{list:1,large:2,cards:3}[view]);
-      }
+      assert.equal(await c.locator('#commViewSeg').isVisible(),false);
+      assert.equal(await c.locator('#grid').evaluate(el=>getComputedStyle(el).display),'block');
+      await c.locator('#commTopics summary').click();
       await c.locator('#txBar .tx-tile').first().click();
       const attacking=await c.locator('.idea-practice').count();
       assert.ok(attacking>0&&attacking<205);

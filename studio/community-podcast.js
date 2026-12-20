@@ -63,7 +63,7 @@
     let mini;
     let readings;
     let openArticle;
-    let allEpisodes = false;
+    let inView = true;
 
     function mount() {
       host.innerHTML = `
@@ -96,17 +96,11 @@
           </section>
           <header class="podcast-collection"><h3 id="podcastEpisodesTitle">회차 목록</h3><span>최신순</span></header>
           <ol class="podcast-episodes" id="podcastEpisodes" aria-labelledby="podcastEpisodesTitle" reversed>${episodes.map(row).join('')}</ol>
-          <button type="button" class="podcast-more" data-episodes-expand aria-expanded="false" aria-controls="podcastEpisodes">회차 더 보기</button>
           <p class="podcast-credit">Google NotebookLM으로 제작한 AI 오디오입니다.</p>
         </div>
-        <section class="podcast-reader" id="podcastReader" aria-labelledby="podcastReadTitle" hidden>
-          <header class="podcast-reader-nav">
-            <button type="button" data-podcast-read-close>${icon('back')}팟캐스트</button>
-            <button class="podcast-icon" type="button" data-podcast-share="episode" aria-label="회차 공유">${icon('share')}</button>
-          </header>
-          ${shareFeedback()}
+        <section class="podcast-reader" id="podcastReader" aria-labelledby="podcastReadTitle">
           <article class="podcast-article">
-            <p data-article-meta></p>
+            <div class="podcast-film"></div>
             <h3 id="podcastReadTitle" lang="ko" translate="no"><span data-article-title></span></h3>
             <p class="podcast-read-status" role="status"></p>
             <div class="podcast-read-body" lang="ko" translate="no"></div>
@@ -118,10 +112,17 @@
       ui = {
         list: select('.podcast-list'), reader: select('.podcast-reader'), rows: [...host.querySelectorAll('.podcast-episode')],
         feature: select('.podcast-feature'), play: select('[data-feature-play]'), read: select('[data-podcast-read]'),
-        expand: select('[data-episodes-expand]'), error: select('.podcast-error'),
+        error: select('.podcast-error'),
         seek: select('.podcast-seek'), range: select('.podcast-seek input'),
         share: select('.podcast-share'), shareToggle: select('[data-share-toggle]')
       };
+      ui.reader.prepend(ui.feature);
+      ui.feature.append(ui.share);
+      ui.feature.prepend(ui.shareToggle);
+      if(root.IntersectionObserver)new root.IntersectionObserver(entries=>{
+        inView=entries[0].isIntersecting;
+        updateMini();
+      }).observe(ui.feature);
       episodes.forEach(episode => {
         const audio = select(`[data-audio-episode="${episode.number}"]`);
         players.set(episode, audio);
@@ -150,7 +151,7 @@
         if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = Math.min(audio.duration, Number(ui.range.value));
       });
       const requested = Number(new URLSearchParams(root.location.search).get('podcast'));
-      selectEpisode(episodes.find(episode => episode.number === requested) || episodes[0]);
+      selectEpisode(episodes.find(episode => episode.number === requested) || episodes[0],!!requested);
 
       host.addEventListener('click', event => {
         const button = event.target.closest('button');
@@ -161,18 +162,12 @@
           selectEpisode(episode);
           if (data.rowPlay) togglePlayback(episode);
           ui.play.focus({ preventScroll: true });
-          ui.feature.scrollIntoView({ block: 'nearest' });
+          ui.reader.scrollTop=0;
         } else if (button === ui.play) {
           togglePlayback(selected);
         } else if (button === ui.read) {
-          showReader();
-        } else if (button.hasAttribute('data-podcast-read-close')) {
-          showList();
-          ui.read.focus({ preventScroll: true });
-        } else if (button === ui.expand) {
-          allEpisodes = !allEpisodes;
-          renderRows();
-          if (!allEpisodes) ui.expand.scrollIntoView({ block: 'nearest' });
+          if (!select('.podcast-read-body').childElementCount) showReader();
+          select('.podcast-article').scrollIntoView({block:'start'});
         } else if (button === ui.shareToggle) {
           ui.share.hidden = !ui.share.hidden;
           ui.shareToggle.setAttribute('aria-expanded', String(!ui.share.hidden));
@@ -182,15 +177,12 @@
       });
     }
 
-    function renderRows() {
-      const others = ui.rows.filter(row => Number(row.dataset.episode) !== selected.number);
-      const visible = allEpisodes ? others : others.slice(0, 3);
-      ui.rows.forEach(row => { row.hidden = !visible.includes(row); });
-      ui.expand.textContent = allEpisodes ? '목록 접기' : '회차 더 보기';
-      ui.expand.setAttribute('aria-expanded', String(allEpisodes));
-    }
-
-    function selectEpisode(episode) {
+    function selectEpisode(episode,open=true) {
+      const row = ui.rows.find(r=>Number(r.dataset.episode)===episode.number);
+      root.communitySplit.select(row,open);
+      ui.reader.scrollTop=0;
+      ui.share.hidden=true;
+      ui.shareToggle.setAttribute('aria-expanded','false');
       selected = episode;
       select('[data-feature-meta]').textContent = `${episode.number}화 · ${episode.topic} · ${episode.duration}`;
       select('[data-feature-speaker]').textContent = episode.speaker;
@@ -198,7 +190,7 @@
       const status = ui.share.querySelector('.podcast-share-status');
       status.textContent = '';
       ui.share.querySelector('.podcast-share-link').hidden = true;
-      renderRows();
+      showReader();
       refreshPlayback();
     }
 
@@ -260,7 +252,7 @@
     }
 
     function updateMini() {
-      const featureVisible = active && !host.hidden && ui.reader.hidden && active === selected &&
+      const featureVisible = active && !host.hidden && inView && active === selected &&
         (!shellFrame || shell.document.body.dataset.psApp === 'community');
       if (!active || featureVisible) {
         if (mini) mini.hidden = true;
@@ -304,7 +296,7 @@
         if (shellFrame) shell.__psShowApp('community');
         root.document.getElementById('prTabPodcast').click();
         selectEpisode(active);
-        showList();
+
         ui.play.focus({ preventScroll: true });
       });
       if (shellFrame) {
@@ -334,38 +326,27 @@
     async function showReader() {
       const episode = selected;
       openArticle = episode;
-      ui.list.hidden = true;
-      ui.reader.hidden = false;
-      select('[data-article-meta]').textContent = `${episode.number}화 · ${episode.topic}`;
+      const film=select('.podcast-film');
+      film.replaceChildren();
       select('[data-article-link]').href = episode.url;
       select('[data-article-title]').textContent = episode.label;
       const content = select('.podcast-read-body');
       const status = select('.podcast-read-status');
       content.replaceChildren();
       status.textContent = '글을 불러오는 중이에요.';
-      ui.reader.querySelector('.podcast-share-status').textContent = '';
-      ui.reader.querySelector('.podcast-share-link').hidden = true;
-      ui.reader.querySelector('[data-podcast-read-close]').focus({ preventScroll: true });
-      root.scrollTo(0, 0);
       updateMini();
       try {
         const article = (await readCatalog())[episode.slug];
-        if (openArticle !== episode) return;
+        if (openArticle !== episode || host.hidden) return;
         select('[data-article-title]').textContent = article.title;
         // The catalog contains the checked-in article markup from the official site.
         content.innerHTML = article.body + `<div class="podcast-attribution">${article.attribution}</div>`;
+        const link = content.querySelector('.podcast-attribution a[href]');
+        if (link) root.PSCommunitySplit.youtube(film,link.href);
         status.textContent = '';
       } catch (_) {
         if (openArticle === episode) status.textContent = '글을 불러오지 못했어요. 공식 글을 열거나 다시 시도해 주세요.';
       }
-    }
-
-    function showList() {
-      openArticle = null;
-      ui.reader.hidden = true;
-      ui.list.hidden = false;
-      root.scrollTo(0, 0);
-      updateMini();
     }
 
     async function share(button) {
@@ -402,6 +383,8 @@
       setVisible(visible) {
         host.hidden = !visible;
         if (visible && !ui) mount();
+        else if (visible) selectEpisode(selected,false);
+        else if (ui) {openArticle=null;select('.podcast-film').replaceChildren();}
         updateMini();
       },
       playEpisode(number) {
@@ -409,7 +392,7 @@
         const episode = episodes.find(item => item.number === number);
         if (!episode) return;
         selectEpisode(episode);
-        showList();
+
         if (players.get(episode).paused) togglePlayback(episode);
         ui.play.focus({ preventScroll: true });
       }

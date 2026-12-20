@@ -1,12 +1,7 @@
 body.pr-podcast #wrap#wrap#wrap .comm-shell,
 body.pr-podcast #wrap#wrap#wrap #upBtn,
 body.pr-podcast #wrap#wrap#wrap #commSearch,
-body.pr-podcast #wrap#wrap#wrap #commFiltBtn,
-body.pr-podcast #wrap#wrap#wrap .cl-heading-copy p,
-body.pr-podcast #wrap#wrap#wrap:has(.podcast-reader:not([hidden])) .top { display: none; }
-
-body.pr-podcast #wrap#wrap#wrap .cl-heading { margin-bottom: var(--sp-2); }
-
+body.pr-podcast #wrap#wrap#wrap #commFiltBtn {display:none}
 .comm-podcast {
   --podcast-cover: rgb(21 39 69);
   --podcast-cover-tint: rgb(41 63 101);
@@ -287,7 +282,3 @@ body.fmdark .comm-podcast {
   background: var(--c-line);
 }
 .podcast-mini-track span { display: block; width: 0; height: 100%; background: var(--c-act); }
-
-@media (max-width: 540px) {
-  html.ps-page-community body.pr-podcast #wrap#wrap#wrap { padding-top: var(--sp-4); }
-}

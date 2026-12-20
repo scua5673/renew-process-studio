@@ -34,14 +34,14 @@
         meta,age:c.age,minutes:c.minutes,info:c.space,action:'애니메이션 보기',
         image:()=>'training-thumbs/'+c.code+'.webp',badge:host=>tx.badge(host,meta),
         open:async(el,_,btn)=>{
-          const ticket=++opening;
+          const ticket=++opening, selection=doc.defaultView.communitySplit.token();
           btn.disabled=true;
           btn.textContent='불러오는 중…';
           try {
             const res=await o.fetch('club-training/'+c.code+'.json');
             if(!res.ok)throw Error('missing');
             const post=Clubs.asPost(c,await res.json());
-            if(ticket===opening&&el.isConnected&&o.active())o.openPractice({...post,processIdea:true});
+            if(ticket===opening&&doc.defaultView.communitySplit.current(selection)&&el.isConnected&&o.active())o.openPractice({...post,processIdea:true});
             btn.textContent='애니메이션 보기 →';
           } catch (err) { btn.textContent='다시 불러오기'; }
           finally { btn.disabled=false; }

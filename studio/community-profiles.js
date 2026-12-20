@@ -200,6 +200,7 @@
     if(!doc.getElementById('ps-profiles-css')){var st=doc.createElement('style');st.id='ps-profiles-css';st.textContent=CSS;doc.head.appendChild(st);}
     var diag=null;function note(e){diag=e;}
     function active(){return options.active();}
+    var split=win.communitySplit,pane=split&&split.detail,scope=pane?host.closest('.comm-shell'):host;
     function now(){return options.now?options.now():Date.now();}
     function me(){try{var s=D.sess();return s&&s.uid&&s.at?s:null;}catch(e){note(e);return null;}}
     function say(m){try{D.toast(m);}catch(e){note(e);}}
@@ -208,8 +209,10 @@
     /* 3.442 — 같은 내용이면 갈아 끼우지 않는다. 셸의 profilesTab · 칸의 render()(글 목록을 다 받았을 때 · 찾기)가 겹쳐 오는데, 그때마다 통째로 바꾸면
        누르는 사이(down ↔ up) 단추가 새 요소가 되어 click 이 사라지고, 올리기 창에 적던 글도 지워진다(3.434 경기 목록과 같은 뿌리).
        #grid 는 다른 칸도 쓴다 — 넣어 둔 뿌리 하나가 그대로 있을 때만 건너뛴다(칸을 떠나면 잊는다). */
-    var putHTML='',putRoot=null;
+    var currentQuery='',putHTML='',putRoot=null;
     function put(html){
+      if(pane)host.classList.toggle('cs-editing',mode==='edit'||mode==='up');
+      if(pane&&mode!=='view'){pane.replaceChildren();split.list();}
       if(html===putHTML&&putRoot&&host.firstChild===putRoot&&host.lastChild===putRoot)return;
       host.innerHTML=html;putHTML=html;putRoot=host.firstChild||null;
     }
@@ -238,33 +241,43 @@
       return loading;
     }
     function loadFull(id){
-      var r=byOwner(id),s=me();if(!r||r.full)return;
+      var r=byOwner(id),s=me();if(!r||r.full||r.fetching)return;r.fetching=true;
       get('/rest/v1/ps_comm_profiles?select='+LIST_COLS+',body,photo&owner=eq.'+encodeURIComponent(id),s&&s.at).then(function(x){if(!x.ok)throw Error('one');return x.json();}).then(function(x){
         var f=rowsRead(x)[0];if(!f)throw Error('gone');
         r.body=f.body;r.photo=f.photo;r.jobs=f.jobs;r.lic=f.lic;r.full=true;
       }).catch(function(e){note(e);r.full=true;r.failed=true;}).then(function(){if(active()&&mode==='view'&&sel===id)paint();});
     }
     function paint(){
-      if(!host)return;
+      if(!host||!active())return;
       doc.body.classList.add('pr-profiles');
       if(mode==='edit')return;
+      var text=options.query?options.query():'';if(currentQuery!==text){currentQuery=text;if(mode==='view')mode='';}
       if(missing)return status('프로필 칸을 준비하고 있습니다. 만들기와 PDF는 지금도 쓸 수 있습니다.',false,true);
       if(error&&!rows)return status('프로필을 불러오지 못했습니다.',true,true);
       if(!rows){status('불러오는 중…');load();return;}
       var s=me();
-      if(mode==='view'){
-        var r=byOwner(sel);if(!r){mode='';return paint();}
-        if(!r.full)loadFull(sel);
-        put(viewHTML(r,{login:!!s,own:!!(s&&s.uid===r.owner),contact:contacts[sel]||'',loading:!r.full}));if(count)count.textContent='';return;
+      if(!pane&&mode==='view'){
+        var single=byOwner(sel);if(!single){mode='';return paint();}
+        if(!single.full)loadFull(sel);
+        put(viewHTML(single,{login:!!s,own:!!(s&&s.uid===single.owner),contact:contacts[sel]||'',loading:!single.full}));
+        if(count)count.textContent='';
+        return;
       }
       if(mode==='up'){put(formHTML(locals,upSeed));if(count)count.textContent='';return;}
       var q=options.query?options.query():'',shown=order(select(rows,{kind:filter.kind,region:filter.region,year:filter.year,q:q},now()),now()),all=select(rows,null,now());
       var fresh=shown.filter(function(r){return isNew(r,now());}).length;
       put(listHTML({filter:filter,shown:shown,any:all.length>0,years:yearsOf(rows,now()),mine:mine,login:!!s,local:locals.length,now:now()}));
+      var r=mode==='view'&&byOwner(sel);
+      if(pane&&!r&&!split.phone.matches&&shown.length){r=shown[0];sel=r.owner;mode='view';if(!r.full)loadFull(sel);}
+      if(r){
+        if(mode==='view'&&!r.full&&!r.fetching)loadFull(r.owner);
+        pane.innerHTML=viewHTML(r,{login:!!s,own:!!(s&&s.uid===r.owner),contact:mode==='view'?contacts[sel]||'':'',loading:mode==='view'&&!r.full});
+        split.select(Array.from(host.querySelectorAll('.pp-card')).find(b=>b.dataset.ppOpen===r.owner),false);
+      }else if(pane)split.select(null,false);
       if(count)count.textContent=!all.length?'':fresh?'프로필 '+shown.length+'개 · 이번 주 새로 '+fresh:'프로필 '+shown.length+'개';
     }
-    function focusTop(){try{var h=host.querySelector('h1,h2');if(h&&mode==='view')h.focus({preventScroll:true});win.scrollTo(0,0);}catch(e){note(e);}}
-    function go(m,id){mode=m;sel=id||'';paint();focusTop();}
+    function focusTop(){try{var h=scope.querySelector('h1,h2');if(h&&mode==='view')h.focus({preventScroll:true});win.scrollTo(0,0);}catch(e){note(e);}}
+    function go(m,id){mode=m;sel=id||'';paint();if(pane&&m==='view')split.select(host.querySelector('.pp-card[aria-current=true]'),true);focusTop();}
     function needLogin(msg){say(msg);}
     function startUp(){
       if(!me())return needLogin('로그인하면 프로필을 올릴 수 있습니다');
@@ -335,12 +348,12 @@
         win.PSPdfExport.open({title:P.title(p)+' — PDF',html:P.docHTML(p),fname:r.name+'_프로필',land:false,note:false,pages:{sel:'.a4',land:function(){return false;}}});
       }).catch(function(e){note(e);say('한 장으로 열지 못했습니다');});
     }
-    host.addEventListener('click',function(e){
+    scope.addEventListener('click',function(e){
       if(!active())return;
-      var b=e.target.closest('button');if(!b||!host.contains(b))return;
+      var b=e.target.closest('button');if(!b||!scope.contains(b))return;
       var a=function(n){return b.getAttribute(n);};
       if(b.hasAttribute('data-pp-retry'))load(true),status('불러오는 중…');
-      else if(b.hasAttribute('data-pp-kind')){filter.kind=a('data-pp-kind');paint();}
+      else if(b.hasAttribute('data-pp-kind')){filter.kind=a('data-pp-kind');mode='';paint();}
       else if(b.hasAttribute('data-pp-open')){contacts[a('data-pp-open')]=contacts[a('data-pp-open')]||'';go('view',a('data-pp-open'));}
       else if(b.hasAttribute('data-pp-back'))back();
       else if(b.hasAttribute('data-pp-edit'))startEdit();
@@ -357,13 +370,13 @@
     });
     host.addEventListener('change',function(e){
       if(!active())return;var t=e.target;
-      if(t.hasAttribute&&t.hasAttribute('data-pp-region')){filter.region=t.value;paint();}
-      else if(t.hasAttribute&&t.hasAttribute('data-pp-year')){filter.year=t.value;paint();}
+      if(t.hasAttribute&&t.hasAttribute('data-pp-region')){filter.region=t.value;mode='';paint();}
+      else if(t.hasAttribute&&t.hasAttribute('data-pp-year')){filter.year=t.value;mode='';paint();}
     });
     host.addEventListener('submit',function(e){var f=e.target;if(!active()||!f.hasAttribute||!f.hasAttribute('data-pp-form'))return;e.preventDefault();submit(f);});
     return {
       render:function(){if(mode==='edit'&&host.querySelector('.pp-edit iframe')){doc.body.classList.add('pr-profiles');return;}if(mode==='edit')mode='';paint();},
-      leave:function(){if(mode==='edit'){flushEdit();mode='';}doc.body.classList.remove('pr-profiles');seq++;putHTML='';putRoot=null;},
+      leave:function(){if(pane)host.classList.remove('cs-editing');if(mode==='edit'){flushEdit();mode='';}doc.body.classList.remove('pr-profiles');seq++;putHTML='';putRoot=null;},
       open:function(m){if(m==='edit')startEdit();else if(m==='up')startUp();else go('');},
       state:function(){return {mode:mode,sel:sel,filter:filter,rows:rows?rows.length:null,mine:mine?{owner:mine.owner,hidden:mine.hidden,live:live(mine,now())}:null,locals:locals.length,busy:busy,error:error,missing:missing,diag:diag?String(diag&&diag.message||diag):''};}
     };
