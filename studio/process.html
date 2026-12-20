@@ -2609,10 +2609,6 @@ const WEEK_PATTERN = {
   4:[4,3,2,1],
   5:[5,4,3,2,1],
 };
-function blocksFrom(tpl){
-  return tpl.map(b=>({phase:b[0],theme:b[1],fmt:b[2]||'',dur:b[3]||PHASE_DUR[b[0]]||15,desc:''}));
-}
-
 
 let weeksMap = {0: blankWeek() };   // 첫 실행 = 빈 주 (데모 데이터 없음)
 let wk = 0;                       // 보고 있는 주 (0=이번 주, +n=n주 후, -n=n주 전)
@@ -5558,12 +5554,6 @@ window.wkbdMeetDel=function(di,mi){if(schedEditBlocked()){schedBlockNotice();ret
 window.boardDrawForMeet=function(di,mi){var b=dayBoard(week[di]);var md=(b.meetsData&&b.meetsData[mi])||null;window.__boardCapTarget={di:di,meet:true,mi:mi};closeSheet();try{parent.postMessage({source:'process',type:'openDrillEditor',edit:true,name:(b.meets&&b.meets[mi])||'',minutes:(md&&md.minutes)||'',snap:(md&&md.snap)||null},'*');}catch(_){}};
 window.dmGoDraw=function(di,ti){var nm=((document.getElementById('dmName')||{}).value||'').trim();var mn=parseInt((document.getElementById('dmMin')||{}).value)||0;window.__boardCapTarget={di:di,ti:ti,name:nm||'드릴',minutes:mn};closeSheet();try{parent.postMessage({source:'process',type:'openBoard',snap:null},'*');}catch(_){}};
 window.dmSaveNameOnly=function(di,ti){var nm=((document.getElementById('dmName')||{}).value||'').trim();if(!nm){try{toast&&toast('드릴 이름을 입력하세요');}catch(_){}return;}var mn=parseInt((document.getElementById('dmMin')||{}).value)||0;wkbdSetTrainItem(di,ti,{name:nm,minutes:mn});};
-function wkbdSetTrainTheme(di,ti,val){
-  if(schedEditBlocked()){ schedBlockNotice(); return; }   /* 1.516 — 편집 잠금 전수 적용 */
-  var b=dayBoard(week[di]); if(!b.trainThemes) b.trainThemes=['','','','',''];
-  b.trainThemes[ti]=val; try{save();}catch(_){}
-  syncViews(); closeSheet();
-}
 
 /* ---------- 주기화 배너 (장기 D-day → 이번 주 매크로 단계) ---------- */
 function renderPhaseBanner(){
@@ -5945,18 +5935,6 @@ function bindAimsInput(){
   if(!inp) return;
   inp.addEventListener('input',()=>{ curTr().note=inp.value; if(!curSession.draft) renderWeek(); });
 }
-function setSessTheme(theme){
-  const tr=curTr();
-  const prev=tr.aims;
-  tr.aims = (tr.aims===theme)? '' : theme;
-  // 국면 단일화: 세션 국면을 따라가던 블록은 함께 갱신 (블록을 개별 지정했으면 그대로 둠)
-  if(tr.aims && tr.aims!=='리커버리'){
-    (tr.blocks||[]).forEach(b=>{ if(b.theme===prev || (!prev && b.theme==='공격')) b.theme=tr.aims; });
-  }
-  if(tr.aims==='리커버리'){ tr.load={rec:true}; tr.fitness=undefined; }
-  else { const Lx=getLoad(tr); if(Lx&&Lx.rec){ tr.load=null; tr.fitness=undefined; } }
-  renderSession(); if(!curSession.draft) renderWeek();
-}
 
 /* ───────── 골든 스레드 B — 주간·월간·연간 국면 배분 (게임모델 4국면 × 분) ─────────
    블록의 phase2(2축 국면 모델)를 게임모델 4국면으로 집계. 새 taxonomy 없이
@@ -6030,32 +6008,6 @@ function themeBucket(label){   // 문자열 → BTHEME 주제명(정확히 일�
   if(!label) return null;
   var s=(''+label).trim();
   return BTHEME.some(function(t){return t[0]===s;}) ? s : null;
-}
-function daysThemeCount(days){
-  var b={};
-  BTHEME.forEach(function(t){ b[t[0]]=0; }); b['미분류']=0;
-  /* 1.702 — '주제를 정한 날' 하나당 1회로 센다(사용자: 공격 2·수비 2·전환 1인데 배분이 안 맞음).
-     주간보드는 주제를 '하루 단위'(day.board.theme, 주제 시트)로 단다. 예전엔 드릴 항목이 있는 날만
-     항목 수만큼 세서, 주제만 정하고 드릴을 안 넣은 날이 통째로 빠졌다(드릴 2개인 전환 날만 잡힘).
-     이제 코치가 그 날에 붙인 주제 = 배분. 드릴 focus·개수는 배분에 영향 없음. 경기·휴무 날은 제외. */
-  function hasTrain(day,bd){
-    var any=false;
-    (day.trainings||[]).forEach(function(tr){ if((tr.blocks||[]).length) any=true; });
-    if(bd.trains&&bd.trains.some(function(x){return (''+(x==null?'':x)).trim()!=='';})) any=true;
-    if(bd.trainData&&bd.trainData.length) any=true;
-    return any;
-  }
-  (days||[]).forEach(function(day){
-    if(!day) return;
-    var bd=day.board||{};
-    /* 1.976 — 경기 날도 배분에 '경기'로 센다(사용자: "경기도 추가해서 배분 잘해줘") — 주간 리듬(경기·회복·훈련 주제)이 한 막대에 보이게. 휴무만 제외 */
-    if(day.match||bd.sched==='경기'){ b['경기']=(b['경기']||0)+1; return; }
-    if(bd.sched==='OFF') return;                       // 휴무 제외
-    var theme=(''+(bd.theme||'')).trim();
-    if(theme){ var k=themeBucket(theme)||theme; if(b[k]==null)b[k]=0; b[k]+=1; }   // 주제 정한 날 → 그 주제 1회
-    else if(hasTrain(day,bd)){ b['미분류']+=1; }                                   // 주제 없이 훈련만 있는 날 → 미분류 1회
-  });
-  return b;
 }
 /* ══ 2.136 · 이번 주 몇 번이었나 ════════════════════════════════════
    ⚠ **훈련 = 세션 수**다(새벽·오전·오후·저녁). 2.130 부터 하루에 네 번까지 넣을 수 있으니
@@ -6242,17 +6194,6 @@ function renderMix(){
   try{ renderWeekSummary(); }catch(_){}
   renderTopicMix(document.getElementById('mixStack'), document.getElementById('mixLegend'), daysTopicCount(week||[]));   /* 2.308 — 한 줄로 */
 
-}
-/* 1.933 — 국면별 배분: 팀 게임모델(cs_gamemodel_v1)의 국면(모멘트) 순서·색으로, 이번 주 훈련 칩(trainData.gmPhases)의 세부 국면 선택 횟수를 국면 단위로 합산 */
-function daysPhaseCount(days){
-  var model=null; try{ model=JSON.parse(localStorage.getItem('cs_gamemodel_v1')||'null'); }catch(_){}
-  var COL={ao:'#2E7D63',do:'#C24A46',dt:'#B5762B',at:'#3A6DF0',set:'#8A63D2',ic:'#B5762B'};
-  var order=[], colOf={}, phaseToM={};
-  if(model&&Array.isArray(model.moments))model.moments.forEach(function(m){ var nm=m.name||m.key||''; if(!nm)return; order.push(nm); colOf[nm]=COL[m.cat||m.key]||'hsl(215 10% 62%)'; (m.phases||[]).forEach(function(ph){ if(ph&&ph.id)phaseToM[ph.id]=nm; }); });
-  var b={}; order.forEach(function(k){b[k]=0;});
-  (days||[]).forEach(function(day){ if(!day)return; day=schedViewDay(day); var bd=null; try{bd=dayBoard(day);}catch(_){} if(!bd)return;   /* 2.878 — 지금 보기(조)로 본 하루 */
-    (bd.trainData||[]).forEach(function(td){ if(!td||!Array.isArray(td.gmPhases))return; td.gmPhases.forEach(function(id){ var k=phaseToM[id]; if(!k)return; b[k]=(b[k]||0)+1; }); }); });
-  return {order:order,colOf:colOf,b:b,hasModel:!!(model&&Array.isArray(model.moments)&&model.moments.length)};
 }
 /* ══ 2.308 · 배분도 한 줄로 ═══════════════════════════════════════════════════════
    사용자: "주제 배분 국면 배분도 통합해줘". 2.306 이 **입력**을 한 줄로 합쳤으니 **출력**도 따라가야 맞다 —

@@ -1971,7 +1971,6 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
      model.evals = [{at:'YYYY-MM-DD', scores:{[phaseId]:1..10}}] (오래된 → 최신). 최신 = 지금.
      · 국면(모멘트) 점수 = 하위 단계 평균 · 전체 = 국면 평균
      · 추세 = 최신 − 직전 스냅샷
-     · 훈련 연결 = 일정(process_coach_v1) 최근 28일 훈련 중 이 단계의 원칙(gmTags) 이 붙은 세션 수
      · '훈련 →' = 일정으로 이동(원칙 태그로 세션을 짠다) */
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function evTodayYmd(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -1981,25 +1980,6 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
   function evAvg(arr){ var a=arr.filter(function(x){return typeof x==='number';}); if(!a.length)return null; return Math.round(a.reduce(function(s,x){return s+x;},0)/a.length*10)/10; }
   function evMomentAvg(ev,m){ return evAvg((m.phases||[]).map(function(ph){return evScore(ev,ph.id);})); }
   function evTotal(ev){ return evAvg((model.moments||[]).map(function(m){return evMomentAvg(ev,m);})); }
-  /* 최근 28일 훈련에서 원칙 태그 집계 */
-  var _evTrainCache=null;
-  function evTrainCounts(){
-    if(_evTrainCache)return _evTrainCache;
-    var counts={};
-    try{
-      var raw=((window.PSSchedule&&PSSchedule.raw)?PSSchedule.raw():localStorage.getItem('process_coach_v1')); var doc=raw?PSSafe.sched(JSON.parse(raw)):null; var weeks=doc&&doc.weeks;
-      if(weeks&&typeof weeks==='object'){
-        var now=new Date(); now.setHours(0,0,0,0); var from=new Date(now); from.setDate(from.getDate()-28);
-        var anchor=null; try{ anchor=window.PSSchedule&&PSSchedule.anchor&&PSSchedule.anchor(); }catch(_){}
-        if(!anchor){ anchor=new Date(now); anchor.setDate(anchor.getDate()-((anchor.getDay()+6)%7)); }
-        Object.keys(weeks).forEach(function(wk){ var arr=weeks[wk]; if(!Array.isArray(arr))return;
-          arr.forEach(function(day,di){ if(!day||!Array.isArray(day.trainings))return;
-            var d=new Date(anchor); d.setDate(d.getDate()+(+wk)*7+di); if(d<from||d>now)return;
-            day.trainings.forEach(function(t){ if(!gmSesActive(t,day))return; (t&&t.gmTags||[]).forEach(function(g){ counts[g]=(counts[g]||0)+1; }); }); }); });
-      }
-    }catch(_){}
-    _evTrainCache=counts; return counts;
-  }
   function evCanEdit(){ try{ return !(window.PSPerms&&PSPerms.canEdit&&!PSPerms.canEdit('gamemodel')); }catch(_){ return true; } }
   function evEnsureToday(){ var l=evList(), t=evTodayYmd(), last=evLatest();
     if(last&&last.at===t)return last;
@@ -2007,7 +1987,7 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
     l.push(nv); return nv; }
   var _evViewAt=null;   /* 보고 있는 스냅샷 날짜(null=최신) */
   function renderEval(){
-    var host=document.getElementById('gmEval'); if(!host)return; host.innerHTML=''; _evTrainCache=null;
+    var host=document.getElementById('gmEval'); if(!host)return; host.innerHTML='';
     if(true)return;   /* 1.902 — 국면 평가 섹션을 게임모델 화면에서 뗐다(사용자: 여긴 게임모델을 만드는 페이지지 평가하는 페이지가 아니다). 평가는 팀 홈 국면 평가 카드(scout.html, 같은 evals 데이터)에서. 데이터·함수는 그대로 */
     var list=evList(), latest=evLatest();
     var view=(_evViewAt&&list.filter(function(e){return e.at===_evViewAt;})[0])||latest;

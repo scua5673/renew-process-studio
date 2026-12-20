@@ -106,6 +106,22 @@ try{
     assert.ok((await frame.locator('.cg-card').innerText()).includes(GOAL));
     await page.screenshot({path:path.join(out,engine+'-coach-goal.png')});
     result.cases.push('coach-proposes-goal-into-pub-mirror-only');
+
+    // The active IDP report must work independently of the old roster print dialog.
+    await frame.evaluate(()=>{
+      window.print=()=>{window.__printedReport={
+        active:document.body.classList.contains('rep'),
+        text:document.getElementById('report').textContent
+      };};
+    });
+    await frame.locator('[data-sq-pdf]:visible, #repBtn:visible').first().click();
+    page.once('dialog',dialog=>dialog.accept('가상 IDP 인쇄'));
+    await frame.locator('[data-rep="all"]').click();
+    await frame.waitForFunction(()=>!!window.__printedReport);
+    const report=await frame.evaluate(()=>window.__printedReport);
+    assert.ok(report.active&&report.text.includes(docA.profile.name)&&report.text.includes(docA.qgoal.goals[0].t));
+    assert.deepEqual(await raw(page,'cs_idp_v1_'+A),before,'printing leaves the player document untouched');
+    result.cases.push('coach-prints-existing-player-goal');
     await context.close();
   }
   /* ── 2) 선수: 목표 탭에 코치 목표 → «내 목표로» ── */

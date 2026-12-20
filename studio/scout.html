@@ -11625,10 +11625,6 @@ function tmRole(){ try{ if(window.PSPerms&&PSPerms.role)return PSPerms.role(); }
 var TM_ADD_FAIL="선수 저장 확인이 끝나지 않았어요 — 화면을 닫지 말고 저장 상태를 확인해 주세요";
 function tmCanApprove(){ var r=tmRole(); return r==="admin"||r==="executive"; }
 function tmProposalOf(pid){ return (data.statusProposals||[]).find(function(x){return x.pid===pid;}); }
-function tmMyName(){
-  try{ var h=localStorage.getItem("ps_comm_handle"); if(h)return h; }catch(_){}
-  var r=tmRole(); return r==="staff"?"코칭스태프":r;
-}
 function renderTmApprovals(){
   var box=document.getElementById("tmApprovals"); if(!box)return;
   var ps=(data.statusProposals||[]).filter(function(p){return data.players.some(function(x){return x.id===p.pid;});});
@@ -13571,29 +13567,6 @@ function matchDropStaleAuto(state,alive){
     return false;
   });
   return state.matches.length!==before;
-}
-/* ── 같은 날짜·상대 경기 병합(1.484) — "일정에서 불러왔더니 중복" 제보.
-   규칙: 내용 점수가 있는 경기가 승자. 내용 있는 경기가 2개 이상이면 자동 병합하지 않는다(수동 판단 영역).
-   패자의 sourceId는 승자가 비어 있으면 이어받고, 묘비(hiddenSched)를 남겨 병합이 되살리지 못하게 한다. ── */
-function matchContentScore(m){
-  var s=0;
-  try{
-    if([m.attack,m.defense,m.attackTransition,m.defenseTransition,m.setPlay,m.briefing]
-      .some(function(v){return !!String(v==null?"":v).trim();}))s+=4;
-    if(m.scoreUs!==""||m.scoreThem!=="")s+=4;
-    if(m.live)s+=4;
-    if(m.oppPB&&m.oppPB.boards&&Object.keys(m.oppPB.boards).length)s+=3;
-    if(m.phaseBoards&&m.phaseBoards.boards&&Object.keys(m.phaseBoards.boards).length)s+=3;
-    if(m.planReview&&Object.keys(m.planReview).length)s+=2;
-    if((m.fifaPlans||[]).some(function(p){return !!(p&&(p.text||p.reviewStatus));}))s+=2;
-    if(m.reviewGood||m.reviewImprove)s+=2;
-    if((m.squadIds||[]).length||(m.startingIds||[]).length||(m.boardLinks||[]).length)s+=2;
-    if(matchPhaseReviewHas(m))s+=2;
-    if(m.lineup&&Array.isArray(m.lineup.starters)&&m.lineup.starters.length)s+=2;
-    if(m.venue)s+=1;
-    if((m.competition||"")&&m.competition!=="팀 일정")s+=1;
-  }catch(_){}
-  return s;
 }
 /* 경기 화면도 일정의 mid/날짜를 실제로 수정한다. process.html과 같은 문서 계약으로
    표시 시각을 찍되, scheduleRev(마지막 서버 확정 번호)는 로컬에서 올리지 않는다. */
@@ -16147,32 +16120,6 @@ var AV_CLB={ok:"가능",rest:"조절",rehab:"재활",injury:"부상",out:"불참
 /* 2.684 — 선수가 일지에 적은 «참여했나요»는 팀 출석과 **연동하지 않는다**(사용자: 사유 어긋남을 보이지 않게). 아래 함수가 늘 빈 값을 돌려
    «선수 일지 n명 · 어긋난 날 n» 요약과 칸의 선수 답 표시가 통째로 사라진다(2.538 의 «일지 없으면 화면에 없다» 규칙 그대로). 되살리려면 AV_SELF_OFF=false. */
 var AV_SELF_OFF=true;
-/* ══ 2.539 · 선수가 쓴 주간 회고를 코치가 본다 ═════════════════════════════
-   선수가 쓰는 것 중 **제일 값진 게 «이번 주 잘된 것 / 고칠 것»** 인데(doc.weekly),
-   코치에게 가는 길이 없었다 — 명단에서 한 명씩 IDP 를 열어야만 보였다. 48명이면 48번이다.
-   그래서 다음 주를 짤 때 쓸 수 있는 재료가 매주 그대로 묻혔다.
-   ⚠ 출석 탭 밑에 둔다. 여기가 이미 «선수들이 어떻게 지내나»를 보는 화면이 됐다
-      (코치가 찍은 것 → 선수가 적은 것 → 선수가 쓴 말, 한 화면에서 점점 선수 목소리로).
-   ⚠ 안 쓴 사람을 세지 않는다. 쓴 것만 보인다 — 빈칸은 독촉이 아니다. */
-function avWeekMonday(off){
-  var d=new Date(); d.setHours(0,0,0,0);
-  d.setDate(d.getDate()-((d.getDay()+6)%7)-7*(off||0));
-  return stYmd(d);
-}
-function avRetros(wkKey){
-  var out=[];
-  try{
-    tmOurs().filter(function(p){ return p.manual===true||String(p.name||"").trim(); }).forEach(function(p){
-      var uid=""; try{ uid=avUidOf(p.id); }catch(_){ } if(!uid)return;
-      var d=null; try{ d=JSON.parse(localStorage.getItem(IDP_PRIV_PREFIX+uid)||"null"); }catch(_){ }
-      var w=(d&&d.weekly&&d.weekly[wkKey])||null; if(!w)return;
-      var g=String(w.good||"").trim(), b=String(w.better||"").trim();
-      if(!g&&!b)return;
-      out.push({nm:String(p.name||"선수").trim(), grp:String(p.grp||""), good:g, better:b, at:+w.at||0});
-    });
-  }catch(_){ }
-  return out.sort(function(a,b){ return b.at-a.at; });
-}
 /* 2.939 — 폰 두 덩어리는 폭으로 고르므로, 폭이 600px 경계를 넘으면(회전·창 크기) 보고 있는 명단을 다시 그린다 */
 try{ var _avMq=window.matchMedia&&matchMedia("(max-width:600px)"),_avMqOn=function(){ try{ var v=$("availView"); if(v&&v.offsetParent!==null&&!avPickerState)renderAvail(); }catch(_){} };
   if(_avMq){ if(_avMq.addEventListener)_avMq.addEventListener("change",_avMqOn); else if(_avMq.addListener)_avMq.addListener(_avMqOn); } }catch(_){}
@@ -20506,7 +20453,6 @@ try{ var _cin=$("ciNew"); if(_cin)_cin.onclick=function(){
 }; }catch(_){}
 
 /* ===== IDP — 선수 개인 발전 계획 (프로필 1장 + 레이더 평가표 1장, 면담용) ===== */
-let idpCur=null;
 const IDP_CATCOL={tac:"#3A6DF0",tech:"#2E7D63",fit:"#C24A46",psy:"#8E80B5",att:"#C99250"};
 function idpCatAvgs(pl,p){
   const byCat=attrsByCat();
@@ -20536,31 +20482,6 @@ function idpGoalsStrip(idp){
 function idpEvalDocHTML(pl,p){
   const today=new Date().toLocaleDateString("ko-KR");
   return `<div class="ev-doc"><div class="ev-doc-h"><div class="ev-doc-t">평가표 · ${esc(pl.name||"선수")}</div><div class="ev-doc-m">${esc(p.name)} 기준 · ${today}</div></div>${idpRadarSVG(pl,p)}${evalSheetHTML(pl,p,{coreOnly:false})}<div class="ev-legend">● 현재 레벨 · ○ 미달 · 파란 테두리 = 목표 · 점선 레이더 = 포지션 목표</div></div>`;
-}
-function renderIDPBody(){
-  const out=$("idpOut"); const pl=player(idpCur); if(!out||!pl)return;
-  const p=pos(pl.posId)||data.positions[0];
-  if(!p){out.innerHTML='<div class="card"><div class="list-empty">먼저 <b>기준 설정</b>에서 포지션을 만들고, 이 선수의 포지션을 지정하세요.</div></div>';return;}
-  const idp=pl.idp=pl.idp||{};
-  const goals=`<div class="idp-goals">`
-    +`<div class="card idp-goal"><label>단기 목표 (이번 블록·한 달)</label><textarea data-g="short" placeholder="측정 가능한 한두 가지">${esc(idp.short||"")}</textarea></div>`
-    +`<div class="card idp-goal"><label>시즌 목표</label><textarea data-g="season" placeholder="시즌 끝까지 도달할 목표">${esc(idp.season||"")}</textarea></div>`
-    +`<div class="card idp-goal"><label>실행 계획 (훈련·역할)</label><textarea data-g="action" placeholder="목표를 위한 드릴·역할·약속">${esc(idp.action||"")}</textarea></div>`
-    +`<div class="card idp-goal"><label>면담 메모</label><textarea data-g="talk" placeholder="선수와 나눈 이야기·다음 점검일">${esc(idp.talk||"")}</textarea></div>`
-    +`</div>`;
-  out.innerHTML=`<div class="idp-top"><section class="pg-resume">${resumePageHTML(pl)}</section>${goals}</div>`+`<div class="idp-sheets"><section class="pg-eval">${idpEvalDocHTML(pl,p)}</section></div>`;
-  out.querySelectorAll(".idp-goal textarea").forEach(t=>{t.oninput=()=>{idp[t.dataset.g]=t.value;save();};});
-}
-function idpPrint(){
-  const pl=player(idpCur); if(!pl){toast("선수를 선택하세요");return;}
-  const p=pos(pl.posId)||data.positions[0]; if(!p){toast("포지션을 먼저 지정하세요");return;}
-  const idp=pl.idp||{};
-  const build=ink=>{
-    const evalHTML=`<div class="ev-doc"><div class="ev-doc-h"><div class="ev-doc-t">평가표 · ${esc(pl.name||"선수")}</div></div>${idpRadarSVG(pl,p)}${evalSheetHTML(pl,p,{coreOnly:false,ink:!!ink})}${idpGoalsStrip(idp)}</div>`;
-    const body=`<section class="pg-resume">${resumePageHTML(pl)}</section><section class="pg-eval">${evalHTML}</section>`;
-    return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(pl.name||"선수")}_IDP</title><style>${SCOUT_DOC_CSS}${ink?SCOUT_INK_CSS:""}</style></head><body>${body}</body></html>`;
-  };
-  printStandalone(build(false),build);
 }
 
 /* 새 기기는 IDB/서버 명단을 확인하기 전까지 화면 거울이 비어 있다.

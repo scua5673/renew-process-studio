@@ -82,7 +82,24 @@ test('⑥ pages that read the schedule document themselves normalise it too',()=
     const raw=(src.match(/(?<!PSSafe\.sched\()JSON\.parse\(\(*(?:\(window\.PSSchedule&&PSSchedule\.raw\)\?PSSchedule\.raw\(\):)?localStorage\.getItem\(["']process_coach_v1["']\)\)*\|\|["']null["']\)/g)||[]);
     assert.deepEqual(raw,[],name+' parses the schedule without PSSafe.sched');
   }
-  assert.equal((gm.match(/var doc=raw\?PSSafe\.sched\(JSON\.parse\(raw\)\):null;/g)||[]).length,2,'gamemodel.html week readers');
+  const readers=['gmTrainCount','lmCoverCounts'];
+  assert.equal((gm.match(/localStorage\.getItem\(['"]process_coach_v1['"]\)/g)||[]).length,readers.length,'check every gamemodel schedule reader');
+  // Check that both readers access weeks on the normalised document, including the storage fallback.
+  for(const name of readers){
+    const source=cut(gm,'  function '+name+'(){','\n  }')+'\n  }';
+    for(const shared of [true,false]){
+      const events=[];
+      const context={
+        GM_TRAIN_WEEKS:4,
+        localStorage:{getItem(key){events.push(key);return '{"weeks":{}}';}},
+        PSSchedule:shared?{raw(){events.push('shared');return '{"weeks":{}}';}}:null,
+        PSSafe:{sched(doc){events.push(JSON.stringify(doc));return {get weeks(){events.push('weeks');return null;}};}}
+      };
+      context.window=context;
+      vm.runInNewContext(source+'\n'+name+'();',context);
+      assert.deepEqual(events,[shared?'shared':'process_coach_v1','{"weeks":{}}','weeks'],name);
+    }
+  }
   assert.ok(!/var doc=raw\?JSON\.parse\(raw\):null; var weeks=doc&&doc\.weeks/.test(gm));
 });
 test('byte budgets hold',()=>{

@@ -5749,7 +5749,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
   function attrLabel(id){ var set=activeSet(), nm=null;
     set.groups.forEach(function(g){ g.items.forEach(function(it){ if(it[0]===id)nm=it[1]; }); });
     return nm||DEFAULT_LB[id]||id; }
-  function goalTr(cur){ return (cur&&cur.tId)?(doc.trainings||[]).filter(function(t){return t.id===cur.tId;})[0]:null; }
   /* 체크 순간 즉각 피드백 토스트 */
   var _gtT=null;
   function gToast(msg){ var el=document.getElementById('gtoast');
@@ -9275,16 +9274,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
   var _prCandsOpen=false;
   function prItems(){ var p=doc&&doc.propose; return (p&&Array.isArray(p.items))?p.items.filter(function(x){return x&&String(x.t||'').trim();}).slice(0,2):[]; }
   function prWrite(items){ if(ro())return; items=items.slice(0,2); if(items.length)doc.propose={items:items,at:Date.now()}; else delete doc.propose; save(); try{psAct('a_propose');}catch(_){} }
-  function prCands(){   /* 후보는 사전 어휘만(새 어휘 0): 셀프평가 '훈련에서'(=키우는 중) + 유형 지도 '배우는 중' */
-    var out=[],seen={};
-    function add(t,src){ t=String(t||'').trim().slice(0,24); if(!t||seen[t])return; seen[t]=1; out.push({t:t,src:src}); }
-    try{ var ev=doc.selfEval||{},set=activeSet(),gs=evalGroups(ev,set),lv=ev.levels||{};
-      gs.forEach(function(g){ (g.items||[]).forEach(function(it){ if(out.length<2&&+(lv[it[0]]||0)===2)add(it[1],'훈련에서 되는 중'); }); });
-    }catch(_){}
-    try{ var st=archSt(); Object.keys(st).forEach(function(k){ if(out.length>=4||st[k]!==1)return;
-      var a=null; try{a=window.PS_ARCH&&PS_ARCH.get(k);}catch(_){} var nm=(a&&(a.name||a.label))||''; if(nm)add(nm+' 유형','배우는 중'); }); }catch(_){}
-    return out.slice(0,4);
-  }
   function bindPropose(){
     var card=wrap.querySelector('.pr-card'); if(!card)return;
     try{ bindReacts(); }catch(_){}
@@ -9314,7 +9303,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
      ⚠ 펼침은 화면 상태라 저장하지 않는다(`window.__gfOpen`) — 새로 열면 다시 접힌다.
      ⚠ **층 4(역할·팀 기준)는 새로 만들지 않는다** — 2.044 의 `.g-rest`('자세히') 접힘이 이미 그 일을 한다.
         하나 더 만들면 한 화면에 접힘이 둘이 된다. */
-  function gfOpen(id){ try{ return !!(window.__gfOpen&&window.__gfOpen[id]); }catch(_){ return false; } }
   function bindFoldRows(){
     [].forEach.call(wrap.querySelectorAll('[data-gfold]'),function(b){
       b.onclick=function(){ var k=b.dataset.gfold;
