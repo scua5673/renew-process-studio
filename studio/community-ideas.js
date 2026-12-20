@@ -129,6 +129,9 @@
     function render(q) {
       if (!catalog) readPractices();
       if (!state || state === 'offline' || (state === 'ready' && Date.now()-lastFetch>60000)) refresh();
+      // Other sources finish independently. Keep the selected club card (and its pending
+      // open action) connected across a repaint, but never keep a filtered-out card.
+      const current = grid.querySelector('.idea-club[data-practice][aria-current="true"]');
       grid.textContent = '';
       const rows = posts.filter(p=>Field.match(q,[p.title,p.summary,p.age,p.owner_name]));
       const found = [...clubIdeas(q,tx), ...Practices.matches(practices,q,tx,Field)];
@@ -145,7 +148,10 @@
       if (catalog==='error') status('훈련 목록을 불러오지 못했어요.',readPractices);
       if (state === 'error') status('공유 자료를 불러오지 못했어요.',refresh);
       live.forEach(p => grid.appendChild(o.postCard(p,true)));
-      designed.forEach(item=>grid.appendChild(item.club?clubCard(item):Practices.card(o,Field,item)));
+      designed.forEach(item=>{
+        if (item.club && current && current.dataset.practice === item.club.code) grid.appendChild(current);
+        else grid.appendChild(item.club ? clubCard(item) : Practices.card(o,Field,item));
+      });
       if (!grid.children.length) status(state==='loading'||catalog==='loading'?'훈련을 불러오는 중…':'조건에 맞는 훈련이 없어요. 검색어나 인원, 경기 국면을 바꿔 보세요.');
     }
     return {render,refresh,find:id=>posts.find(p=>p.id===id)};
