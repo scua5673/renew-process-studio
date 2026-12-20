@@ -1,16 +1,17 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>보관함 · 릴스 작업실</title><link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173"><link rel="stylesheet" href="reels.css"></head>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>보관함</title><link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173"><link rel="stylesheet" href="reels.css"></head>
 <body><div id="reels" hidden><div class="pstudio">
 <div class="shell">
 <header class="brandbar">
-  <div class="word">PROCESS<span>STUDIO</span></div>
-  <button data-act="leave" class="leave"><i data-i="back"></i>보관함</button><nav aria-label="보관함"><b><i data-i="reels"></i>릴스 작업실</b></nav>
+  <button data-act="leave" class="leave"><i data-i="return"></i>보관함</button>
+  <span class="vault-sub"></span>
+  <nav class="vault-tabs" aria-label="보관함"></nav>
   <button data-act="connect" class="admin" aria-label="영상 연결"><i data-i="camera"></i><span>영상 연결</span></button>
   <button data-act="review" class="small-top" aria-label="릴스 미리보기"><i data-i="view"></i></button>
   <button data-act="complete" class="small-top done">완료</button>
 </header>
 <div class="layout">
 <aside class="shelf">
-  <div class="shelf-title"><h2>훈련 목록 <span>130</span></h2><button data-act="connect" aria-label="영상 연결" data-tooltip="영상 연결"><i data-i="plus"></i></button><button data-act="exit" class="close-list" aria-label="목록 닫기"><i data-i="x"></i></button></div>
+  <div class="shelf-title"><h2>훈련 목록 <span>130</span></h2><button data-act="exit" class="close-list" aria-label="목록 닫기"><i data-i="x"></i></button></div>
   <label class="search"><i data-i="search"></i><input type="search" aria-label="팀 또는 훈련 검색" placeholder="팀 또는 훈련 검색"></label>
   <div class="filters"><button data-act="filter" data-v="전체" aria-pressed="true">전체</button><button data-act="filter" data-v="론도" aria-pressed="false">론도</button><button data-act="filter" data-v="게임 형태" aria-pressed="false">게임</button></div>
   <select class="statusFilter" aria-label="작업 상태"><option value="">모든 상태</option><option>편집 중</option><option>수정 완료</option><option>미완료</option></select><div class="items"></div><div class="example-count"></div>
@@ -65,6 +66,6 @@
 <input class="movies" type="file" accept="video/mp4,video/quicktime,video/*" multiple hidden><div class="shade" hidden></div><div class="overlay" hidden></div>
 <div class="notice" role="status" hidden></div>
 </div>
-</div></div><p id="welcome" role="status">프로세스 스튜디오 보관함에서 관리자 계정으로 열어 주세요.</p>
+</div></div><p id="welcome" role="status"></p>
 <script src="club-training/catalog.js"></script>
 <script src="reels-times.js"></script><script src="reels-core.js"></script><script src="reels.js"></script></body></html>
