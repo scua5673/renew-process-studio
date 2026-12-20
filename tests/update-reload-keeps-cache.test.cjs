@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const app=fs.readFileSync(path.join(__dirname,'../studio/app.html'),'utf8');
 const sync=fs.readFileSync(path.join(__dirname,'../studio/sync.js'),'utf8');
 function cut(src,from,to){const a=src.indexOf(from),b=src.indexOf(to,a+from.length);assert.ok(a>=0&&b>a,from);return src.slice(a,b);}
-const code=cut(app,'function psReloadWorkspaceSeal(){','function psFlushAllPending(){')+'\n'+cut(app,'function psUpdateStatus(','</script>');
+const code=cut(app,'function psReloadWorkspaceSeal(){','function psFlushAllPendingReady(')+'\n'+cut(app,'function psUpdateStatus(','</script>');
 const tick=()=>new Promise(r=>setImmediate(r));
 function fixture(flush){
   const local=new Map([['ps_active_ws','team-a'],['ps_cache_owner_v1','owner-a']]),session=new Map(),seen=[];

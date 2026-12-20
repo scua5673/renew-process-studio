@@ -14,6 +14,37 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const raw=x=>JSON.stringify(x);
 function section(text,start,end){const a=text.indexOf(start),b=text.indexOf(end,a+start.length);assert.ok(a>=0&&b>a,start);return text.slice(a,b);}
 function fn(name){return section(sync,'function '+name+'(','\nfunction ');}
+
+test('구 팀 명단은 한 번만 옮기고, 선수단 사본이나 행 동기화 중인 명단은 다시 가져오지 않는다',()=>{
+  const scout=fs.readFileSync(path.join(__dirname,'../studio/scout.html'),'utf8');
+  const migration=[
+    section(scout,'const TM_ALIAS=','\n'),
+    section(scout,'function tmNorm(','\nfunction '),
+    section(scout,'function tmOurs(','\nfunction '),
+    section(scout,'function tmMigrate(','let tmGrpFilter=')
+  ].join('\n');
+  const player={name:'가상 선수',pos:'ST',num:'9',foot:'R'};
+  function load(savedPlayer,active){
+    const source=raw({name:'가상 팀',players:[savedPlayer]});
+    const data={positions:[{id:'forward',name:'CF'}],players:[]};
+    let saves=0;
+    const ctx={data,itemsPI:()=>({active:()=>active}),posAbbr:x=>x,uid:()=>'pl1',plSeedLv:()=>({}),
+      localStorage:{getItem:key=>key==='cs_squad_v1'?source:null},save(){saves++;}};
+    vm.runInNewContext(migration,ctx);
+    ctx.tmMigrate();ctx.tmMigrate();
+    return {data,saves};
+  }
+  const {data,saves}=load(player,false);
+  assert.equal(saves,1);
+  assert.equal(data.meta.teamName,'가상 팀');
+  assert.equal(data.players.length,1);
+  assert.deepEqual(clone(data.players[0]),{id:'pl1',name:player.name,num:'9',foot:'R',type:'ours',posId:'forward',levels:{},memo:''});
+  for(const result of [load({...player,id:'pl1'},false),load(player,true)]){
+    assert.equal(result.saves,0);
+    assert.equal(result.data.players.length,0);
+  }
+});
+
 const code=[
   sync.match(/^var BLOB_KEYS=.*$/m)[0],
   fn('cacheOwner'),fn('dataUnlocked'),

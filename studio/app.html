@@ -594,27 +594,9 @@ function psSafeToReload(why){
   }catch(_){ why.r='check_error'; return false; }
   return true;
 }
-/* ⚠ 2.395 — 새로고침 **전에 반드시** 각 화면의 지연 저장을 밀어낸다(사용자: 업데이트되면 입력이 사라짐).
-   경기 입력은 320ms, 메모는 400ms **지연 저장**이라 그 사이에 새로고침하면 그 타이핑이 사라진다 —
-   2.388 의 자동 업데이트가 만든 **데이터 손실**이었다.
-   각 화면이 `psFlushPending()` 창구를 연다(scout·note). 셸은 전부 부르고 **한 박자 쉰 뒤** 새로고침한다.
-   ⚠ '안전한가'만 보면 부족하다. 손을 뗀 뒤에도 **아직 안 쓰인 것이 남아 있을 수 있다.** */
-function psFlushAllPending(){
-  var any=false;
-  try{
-    var fr=document.querySelectorAll('iframe');
-    for(var i=0;i<fr.length;i++){
-      try{
-        var w2=fr[i].contentWindow; if(!w2)continue;
-        if(w2.psHasPending&&w2.psHasPending())any=true;
-        if(w2.psFlushPending)w2.psFlushPending();
-      }catch(_){}
-    }
-  }catch(_){}
-  return any;
-}
-/* 2.733 — 워크스페이스 전환은 "저장 호출"이 아니라 모든 iframe의 실제 IDB 착지까지 기다린다.
-   하나라도 실패하거나 타이머가 남으면 Promise를 거부해 stash·wipe가 시작되지 않게 한다. */
+/* ⚠ 2.395 · 2.733 — 새로고침이나 팀 전환 전에 각 화면의 지연 저장과 IDB 기록이 끝나야 한다.
+   예전 화면은 psFlushPending()을 호출한 뒤 공유 저장을 기다린다.
+   저장에 실패하거나 지연 입력이 남아 있으면 전환을 중단한다. */
 /* 2.903 — track(선택)은 전환 진단용이다. 아직 안 끝난 화면을 track.pending에 두고,
    실패한 화면 id를 오류의 psFrame에 붙인다. 결과·순서는 바꾸지 않는다. */
 function psFlushAllPendingReady(track){

@@ -10862,8 +10862,6 @@ function tmNorm(pos){const k=(pos||"").toUpperCase();return TM_ALIAS[k]||k;}
 const TM_BASE={LDM:"DM",RDM:"DM",LCM:"CM",RCM:"CM"};
 function tmBase(k){k=tmNorm(k);return TM_BASE[k]||k;}
 function tmFormKey(pos,inForm){var k=tmNorm(pos);if(TM_DEF[k]&&inForm[k])return k;var b=tmBase(k);return (TM_DEF[b]&&inForm[b])?b:k;}
-function tmGet(){try{const v=localStorage.getItem(TM_KEY);if(v){const o=JSON.parse(v);if(o&&Array.isArray(o.players)){o.players.forEach(pl=>{if(pl&&pl.pos)pl.pos=tmNorm(pl.pos);});return o;}}}catch(_){}return {name:"",players:[]};}
-function tmSave(sq){try{localStorage.setItem(TM_KEY,JSON.stringify(sq));}catch(_){}}
 /* 제대로 된 세로 피치 (보드 스타일) */
 /* th(선택): 스카우팅 보드가 운동장 색을 바꿀 때만 넘긴다. 안 넘기면 지금까지와 똑같이 그린다
    — 팀 화면·리포트·PDF 가 같은 함수를 쓰므로 기본 동작을 건드리지 않는다. */

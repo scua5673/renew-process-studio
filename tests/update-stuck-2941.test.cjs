@@ -48,6 +48,26 @@ test('다른 출처 iframe 은 저장 확인에서 건너뛴다',async()=>{
   const track={};assert.equal(await c.psFlushAllPendingReady(track),true);
   assert.deepEqual(Object.keys(track.pending||{}),[]);
 });
+test('예전 화면의 지연 저장을 실행하고 공유 저장이 끝날 때까지 업데이트를 기다린다',async()=>{
+  const calls=[];
+  let finish, pending=false;
+  const saved=new Promise(resolve=>{finish=resolve;});
+  const frame={
+    psFlushPending(){calls.push('flush');},
+    PSStorage:{sharedReady(){calls.push('shared');return saved;}},
+    psHasPending(){calls.push('pending');return pending;}
+  };
+  const c={document:{querySelectorAll:()=>[{id:'fScout',contentWindow:frame}]}};
+  c.window=c;vm.runInNewContext(flushCode,c);
+  const ready=c.psFlushAllPendingReady();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls,['flush','shared']);
+  finish();
+  assert.equal(await ready,true);
+  assert.deepEqual(calls,['flush','shared','pending']);
+  pending=true;
+  await assert.rejects(c.psFlushAllPendingReady(),e=>e.psCode==='frame_pending'&&e.psFrame==='fScout');
+});
 test('보드는 손을 떼면 남은 «끄는 중» 표시를 지운다',()=>{
   const board=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
   assert.match(board,/function up\(\)\{ window\.__psPtrDown=0; setTimeout\(function\(\)\{ try\{ if\(!window\.__psPtrDown\)document\.body\.classList\.remove\("token-drag"\); \}catch\(_\)\{\} \},0\); \}/);

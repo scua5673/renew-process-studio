@@ -9516,7 +9516,6 @@ function bkStagesOf(frames){
   return out;
 }
 function bkStageIndex(frames){ var st=bkStagesOf(frames),of=[]; st.forEach(function(s,k){ for(var i=s.from;i<=s.to;i++)of[i]=k; }); return {stages:st,of:of}; }
-function bkStageAt(frames,i){ var m=bkStageIndex(frames); return m.stages.length?(m.of[i]==null?0:m.of[i]):-1; }
 /* 지금 장면부터 새 단계 — 첫 장면·이미 시작인 장면에서는 나눌 것이 없다 */
 function bkStageSplit(frames,i,name){ if(!Array.isArray(frames)||!(i>0)||i>=frames.length||!frames[i])return false; if(typeof frames[i].sg==="string")return false; frames[i].sg=bkText(name,20); return true; }
 /* 앞 단계와 합치기 — 이름표만 뗀다(장면은 그대로) */

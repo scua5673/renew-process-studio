@@ -6,7 +6,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 const require=createRequire(import.meta.url),pw=require(process.env.PS_PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const worker=fs.readFileSync(path.join(root,'sw.js'),'utf8'),client=fs.readFileSync(path.join(root,'studio/update-client.js'),'utf8'),app=fs.readFileSync(path.join(root,'studio/app.html'),'utf8');
-const barrier=app.slice(app.indexOf('function psReloadWorkspaceSeal(){'),app.indexOf('function psFlushAllPending(){'))+app.slice(app.indexOf('function psUpdateStatus('),app.indexOf('</script>',app.indexOf('function psUpdateStatus(')));
+const barrier=app.slice(app.indexOf('function psReloadWorkspaceSeal(){'),app.indexOf('function psFlushAllPendingReady('))+app.slice(app.indexOf('function psUpdateStatus('),app.indexOf('</script>',app.indexOf('function psUpdateStatus(')));
 let release='4.001',fail=false;
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');res.setHeader('Cache-Control','no-store');
