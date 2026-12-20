@@ -42,6 +42,7 @@
     const host = doc.getElementById('grid');
     const count = doc.getElementById('commCount');
     const win = doc.defaultView;
+    const split = win.communitySplit, pane = split.detail;
     const lettersByIssue = new Map();
     let catalog, pending, catalogError = false, kind, query, reading, listY = 0;
 
@@ -61,13 +62,14 @@
     }
 
     function status(message, action = '') {
-      count.textContent = '';
-      host.innerHTML = '<div class="pl-status" data-resource-status role="status"><p>' + esc(message) + '</p>' + action + '</div>';
+      if(!reading)count.textContent = '';
+      const target=reading?pane:host;
+      target.innerHTML = '<div class="pl-status" data-resource-status role="status"><p>' + esc(message) + '</p>' + action + '</div>';
     }
 
     function paint() {
       if (!options.active()) return;
-      if (reading) {
+      if (reading && host.querySelector('[data-resource]')) {
         paintReader();
         return;
       }
@@ -80,6 +82,7 @@
       const inCategory = catalog.filter(item => item.kind === kind);
       const shown = inCategory.filter(item => `${item.title} ${item.summary} ${item.source}`.toLowerCase().includes(query));
       if (!shown.length) {
+        split.reset();
         status(inCategory.length ? '검색에 맞는 아티클이 없어요.' : kind === 'translation' ? '공개된 해외 번역 글이 여기에 모입니다.' : '공개된 자료 요약이 여기에 모입니다.',
           inCategory.length ? '<button type="button" data-resource-clear>검색 지우기</button>' : '');
         return;
@@ -92,6 +95,8 @@
         + '<span class="pl-resource-facts"><span class="pl-resource-source">' + esc(item.source) + '</span>'
         + '<span class="pl-resource-open">아티클 읽기 <span aria-hidden="true">→</span></span></span></button>'
       ).join('') + '</div>';
+      if (reading) paintReader();
+      else if (!split.phone.matches) open(shown[0],false);
     }
 
     async function bodyFor(item) {
@@ -107,8 +112,9 @@
       return { lead: original.lead, paragraphs: original.points, source: original.source, url: original.src_url };
     }
 
-    function open(item) {
-      const reader = { item, focus: true };
+    function open(item,focus=true) {
+      const reader = { item, focus };
+      split.select(host.querySelector('[data-resource="'+item.id+'"]'),focus);
       reading = reader;
       paintReader();
       bodyFor(item).then(body => { reader.body = body; })
@@ -127,13 +133,13 @@
         status('아티클 본문을 불러오는 중이에요.', back);
         return;
       }
-      if (host.querySelector('[data-resource-reader]')) return;
+      if (pane.querySelector('[data-resource-reader]')) return;
       const licenseUrl = href(item.license?.url);
       const licenseName = item.license?.name;
       const licenseLink = licenseUrl && typeof licenseName === 'string' && licenseName.trim()
         ? '<a href="' + esc(licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(licenseName) + ' ↗</a>' : '';
       count.textContent = '';
-      host.innerHTML = '<article class="pl-reader pl-resource-reader" data-resource-reader><div class="pl-reader-bar">' + back + '</div>'
+      pane.innerHTML = '<article class="pl-reader pl-resource-reader" data-resource-reader><div class="pl-reader-bar">' + back + '</div>'
         + '<header class="pl-title"><span class="pl-kicker">' + labels[item.kind] + '</span><h1 tabindex="-1">' + esc(item.title) + '</h1>'
         + '<p class="pl-resource-summary">' + esc(item.summary) + '</p><p class="pl-resource-source">' + esc(body.source) + '</p>'
         + '<div class="pl-resource-actions"><a href="' + esc(href(body.url)) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>'
@@ -143,12 +149,12 @@
         + (hasText(item.credit) ? '<footer class="pl-resource-credit">' + esc(item.credit) + '</footer>' : '') + '</article>';
       if (focus) {
         reading.focus = false;
-        host.scrollIntoView({ block: 'start' });
-        host.querySelector('.pl-title h1').focus({ preventScroll: true });
+        pane.scrollTop=0;
+        pane.querySelector('.pl-title h1').focus({ preventScroll: true });
       }
     }
 
-    host.addEventListener('click', event => {
+    host.closest('.comm-shell').addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button || !options.active()) return;
       if (button.dataset.resource) {
@@ -156,7 +162,7 @@
         if (item) { listY = win.scrollY; open(item); }
       } else if (button.hasAttribute('data-resource-back')) {
         const id = reading?.item.id;
-        reading = null;
+        reading = null;split.reset();
         paint();
         win.scrollTo(0, listY);
         if (id) host.querySelector(`[data-resource="${id}"]`)?.focus({ preventScroll: true });
@@ -175,7 +181,7 @@
 
     return {
       render(nextKind, nextQuery) {
-        if (nextKind !== kind || nextQuery !== query) reading = null;
+        if (nextKind !== kind || nextQuery !== query) { reading = null; split.reset(); }
         kind = nextKind;
         query = nextQuery;
         paint();

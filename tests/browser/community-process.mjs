@@ -35,7 +35,7 @@ try{
   assert.equal(await c.locator('.pl-read').count(),0,'listing does not mark unopened letters read');
   assert.equal(await c.locator('#txBar').isVisible(),false,'training age/topic filters must not hide letters');
   assert.equal(await c.locator('#commViewSeg').isVisible(),false,'the letter catalog has one clear list view');
-  assert.ok(!bodies.some(x=>/^\d+\.json$/.test(x)),'opening the list does not load 46 full bodies');
+  assert.ok(bodies.filter(x=>/^\d+\.json$/.test(x)).every(x=>Number.parseInt(x)===1),'only the first preview may load automatically');
   const geometry=await c.evaluate(()=>({vw:innerWidth,doc:document.documentElement.scrollWidth,rows:[...document.querySelectorAll('.pl-row')].map(e=>({left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))}));
   assert.equal(geometry.doc,geometry.vw);assert.ok(geometry.rows.every(r=>r.left>=0&&r.right<=geometry.vw+1));
   const shot=n=>page.screenshot({path:path.join(SHOTS,`process-letters-${engine}-${size}-${n}.png`)});
@@ -48,11 +48,11 @@ try{
   assert.equal((await ids())[0],1,'return visits start at issue 1 and retain reading history');
   await c.selectOption('#plOrder','new');assert.equal((await ids())[0],46);
   await c.selectOption('#plOrder','old');assert.equal((await ids())[0],1);
-  await c.fill('#commSearch',letter(3).title);await c.waitForFunction(()=>document.querySelectorAll('.pl-row').length===1);
   /* 3.262 — 본문을 받는 사이 셸이 같은 검색어로 다시 그려도(input · 게시글 도착) 누른 레터의 제목에 초점이 간다 */
   let release3;hold3=new Promise(resolve=>release3=resolve);
+  await c.fill('#commSearch',letter(3).title);await c.waitForFunction(()=>document.querySelectorAll('.pl-row').length===1);
   assert.deepEqual(await ids(),[3]);await c.click('[data-letter="3"]');
-  await c.waitForFunction(()=>/불러오는 중/.test(document.getElementById('grid').textContent));
+  await c.waitForFunction(()=>/불러오는 중/.test(document.getElementById('csDetail').textContent));
   await c.evaluate(()=>document.getElementById('commSearch').dispatchEvent(new Event('input',{bubbles:true})));
   hold3=null;release3();await c.waitForSelector('[data-letter-reader="3"]');
   assert.equal(await c.locator('.pl-title h1').textContent(),letter(3).title);
