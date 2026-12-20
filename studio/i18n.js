@@ -3,7 +3,7 @@
    언어를 한국어로 돌리면 새로고침 없이 그대로 돌아온다. 사용법 · 용어는 studio/i18n/GLOSSARY.md.
 
    사전
-   · 기본: app.html 의 DICT(원문 → [ja,en,zh,es,pt]) · RULES([정규식, ja,en,zh,es,pt]) — window.PS_I18N_BASE={D,R}
+   · 기본: i18n-base.js 의 DICT(원문 → [ja,en,zh,es,pt]) · RULES([정규식, ja,en,zh,es,pt]) — window.PS_I18N_BASE={D,R}
    · 덧붙임: window.PS_I18N_EXTRA = { "한국어 원문": {en:"…"} } · window.PS_I18N_RULES_EXTRA = [ [정규식, {en:"… $1 …"}] ]
      파일은 studio/i18n/en-<영역>.js(shell · board · team · schedule · idp · gamemodel · community · note · common).
      영어일 때만 <script> 로 받는다(한국어 사용자는 받지 않는다): 셸은 common + shell, iframe 은 주소로 영역을 정해

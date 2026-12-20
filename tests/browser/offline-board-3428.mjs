@@ -17,6 +17,13 @@ const CTX={
   chromium:{viewport:{width:1280,height:800},deviceScaleFactor:1,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'},
   webkit:{viewport:{width:1100,height:820},deviceScaleFactor:1,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'}
 }[engine];
+// PS_PREVIOUS_DIST replays the same flow across two packaged releases on one local origin.
+const previous=process.env.PS_PREVIOUS_DIST;
+const candidate=path.join(root,'dist');
+let site=previous?path.resolve(previous):root;
+const readBuild=dir=>JSON.parse(fs.readFileSync(path.join(dir,'sw-manifest.json'),'utf8')).build;
+const from=previous&&readBuild(site), to=previous&&readBuild(candidate);
+if(previous)assert.ok(from&&to&&from!==to,'use distinct packaged releases');
 const fx=await startFixture();
 const now=Date.now(),NAME='오프라인 시험 훈련';
 const it={libId:'LOFF1',type:'train',name:NAME,folder:'',tags:[],savedAt:now,createdBy:A,snap:{players:[{id:1,team:'blue',x:420,y:300,num:'7'}],equipment:[],drawings:[]}};
@@ -31,8 +38,8 @@ const server=http.createServer((req,res)=>{
     const p=http.request({host:api.hostname,port:api.port,path:req.url,method:req.method,headers:{...req.headers,host:api.host}},r=>{res.writeHead(r.statusCode,r.headers);r.pipe(res);});
     p.on('error',()=>{try{res.writeHead(502);res.end();}catch(_){ res.destroy(); }});req.pipe(p);return;
   }
-  const file=path.resolve(root,'.'+decodeURIComponent(u.pathname));
-  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);return res.end('');}
+  const file=path.resolve(site,'.'+decodeURIComponent(u.pathname)+(u.pathname.endsWith('/')?'index.html':''));
+  if(!file.startsWith(site+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);return res.end('');}
   let c=fs.readFileSync(file);
   if(u.pathname==='/studio/app.html')c=Buffer.from(c.toString().replace(/(window\.PS_SYNC=\{url:")[^"]+("[,}])/,(_,a,b)=>a+base+b));
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(c);
@@ -76,6 +83,7 @@ try{
   // ── 인터넷이 있을 때 한 번 연다: 서비스 워커가 앱 파일을 받고, 보관함 훈련이 기기에 온다 ──
   step='online';
   let page=await open();
+  if(previous)assert.equal(await page.evaluate(()=>window.PS_BUILD),from);
   await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration();if(!(r&&r.active))return false;const k=(await caches.keys()).find(n=>/^process-/.test(n));if(!k)return false;const c=await caches.open(k);return !!(await c.match('/studio/board.html'))&&!!(await c.match('/studio/offline-cover.js'))&&!!(await c.match('/studio/scout.html'));},null,{timeout:120000,polling:1000});
   await page.waitForFunction(()=>window.PSSync&&PSSync.state().kind==='ok'&&!PSSync.pending().count,null,{timeout:45000});
   await page.waitForTimeout(16500);   // 닫을 때 지우기는 연 지 15초 뒤부터(sync.js wipeAllowedNow)
@@ -130,13 +138,51 @@ try{
   await bf.evaluate(()=>{const v=document.getElementById('vPssSkip')||[...document.querySelectorAll('button')].find(b=>/^(나중에|담지 않기|취소)$/.test((b.textContent||'').trim())&&b.offsetParent);if(v)v.click();});
   await shot('4-draw');
   step='offline-reopen';
+  // Close with a local edit. Only the installer goes online during the upgrade.
+  // The board must recover the drawing before it can reach the fixture server.
+  if(previous){
+    await page.close({runBeforeUnload:false});
+    step='upgrade-install';
+    offline=false;
+    if(engine==='chromium')await ctx.setOffline(false);
+    page=await ctx.newPage();
+    await page.goto(base+'/manifest.json');
+    site=candidate;
+    await page.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update();});
+    const expected='process-'+to;
+    let stats;
+    for(let i=0;i<120&&!stats;i++){
+      stats=await page.evaluate(async name=>{
+        const reg=await navigator.serviceWorker.getRegistration(), active=reg&&reg.active;
+        if(!active||active.state!=='activated'||!(await caches.has(name)))return null;
+        const cache=await caches.open(name),info=await cache.match('/__ps_sw_install__');
+        if(!info)return null;
+        const ch=new MessageChannel();
+        const reply=new Promise(resolve=>{
+          const timer=setTimeout(()=>resolve(''),1000);
+          ch.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data.release);};
+        });
+        active.postMessage({type:'ps-release-query'},[ch.port2]);
+        try{return (await reply)===name?await info.json():null;}finally{ch.port1.close();}
+      },expected);
+      if(!stats)await page.waitForTimeout(400);
+    }
+    assert.equal(stats?.release,expected);
+    assert.ok(stats.manifest&&stats.reused>0&&stats.fetched>0);
+    console.log(JSON.stringify({from,to,stats}));
+    offline=true;
+    if(engine==='chromium')await ctx.setOffline(true);
+    step='upgrade-reopen';
+  }
   // 선택 파일 하나만 없는 기기. 팀 탭은 다시 열되 이미 연 작전판을 다시 띄우면 안 된다.
-  assert.equal(await page.evaluate(async()=>{
-    const cache=await caches.open('process-'+window.PS_BUILD);
+  assert.equal(await page.evaluate(async version=>{
+    const cache=await caches.open('process-'+(version||window.PS_BUILD));
     return cache.delete('/studio/scout.html',{ignoreSearch:true});
-  }),true);
+  },to),true);
   await page.close({runBeforeUnload:false});
   page=await open();bf=await board(page);
+  if(previous)assert.equal(await page.evaluate(()=>window.PS_BUILD),to);
+  assert.ok(await bf.evaluate(()=>window.PSBoardScoutImport&&window.__ksInit&&window.__startFormInit));
   await bf.waitForFunction(n=>state.drawings.length===n+1,n0,{timeout:20000}).catch(()=>{});
   const kept=await bf.evaluate(()=>state.drawings.map(d=>JSON.stringify(d.pts||d)));
   assert.ok(kept.includes(drawn),'③ 인터넷 없이 그려 «저장»한 그림이 다시 열어도 남는다: saved='+saved+' kept='+kept.length);
