@@ -1,0 +1,53 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const vm=require('node:vm')
+const fs=require('node:fs')
+const engine=require('../studio/reels-core.js')
+const catalog=require('../studio/club-training/catalog.js')
+const c={window:{}}
+vm.runInNewContext(fs.readFileSync(require.resolve('../studio/reels-times.js'),'utf8'),c)
+const times=c.window.PSReelTimes
+const get=k=>engine.copy(require('../studio/club-training/'+k+'.json'))
+test('every reel resolves to a single training and all its playable scenes',()=>{
+ const ids=Object.keys(times)
+ assert.equal(ids.length,130)
+ let total=0
+ for(const k of ids){
+  assert.equal(catalog.filter(x=>x.code===k).length,1)
+  const d=get(k)
+  assert.equal(d.tags[0],k)
+  assert.ok(d.type==='train'&&d.communityCopy)
+  const sections=engine.timeline(d,times[k])
+  assert.equal(sections.length,times[k].sections.length)
+  for(const [j,{frames,ticks}] of sections.entries()){
+   assert.equal(frames.length+1,times[k].sections[j].length)
+   assert.ok(ticks.every((t,i)=>Number.isFinite(t)&&(!i||t>ticks[i-1])))
+   for(const f of frames){
+    assert.ok(f.snap.players.length&&f.snap.ball&&f.snap.equipment.length&&f.snap.drawings.length)
+    assert.equal(f.snap.orientation,'h')
+   }
+   total+=frames.length
+  }
+ }
+ assert.equal(total,2383)
+})
+test('remove one zone in one section, preserve subsequent sections and public source',()=>{
+ const doc=get('PS010'),src=engine.copy(doc),line={kind:'line',index:0}
+ engine.remove(doc,0,0,'part',line)
+ engine.normalize(doc)
+ assert.equal(doc.frames[0].snap.drawings.length,src.frames[0].snap.drawings.length-1)
+ assert.deepEqual(doc.trainings[1],src.trainings[1])
+ assert.deepEqual(get('PS010'),src)
+})
+test('single-frame player moves, ball follows its owner, GK and N are independent',()=>{
+ const doc=get('PS024'),[a,b]=engine.parts(doc)[0].frames
+ const g=a.snap.players.find(p=>p.num==='GK')
+ const n=a.snap.players.find(p=>p.num==='N')
+ assert.ok(n&&g)
+ const other=engine.copy(b),x=g.x,y=g.y
+ a.snap.ball.x=x;a.snap.ball.y=y+10
+ engine.move(doc,0,0,'once',{kind:'shirt',id:g.id},8,-3)
+ assert.equal(g.x,x+8);assert.equal(a.snap.ball.y,y+7)
+ assert.deepEqual(b,other)
+ assert.equal(n.num,'N')
+})

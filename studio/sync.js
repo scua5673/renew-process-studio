@@ -10958,7 +10958,16 @@ var GMP_CFG={key:GMP_KEY,max:(typeof PERSONAL_MAXLEN==='number'?PERSONAL_MAXLEN:
 function gmPersonalGet(){ return pdGet(GMP_CFG); }
 function gmPersonalSave(raw,options){ return pdSave(GMP_CFG,raw,options); }
 
-window.PSSync={signIn:signIn,signOut:signOut,syncNow:syncNow,session:getSess,dataUnlocked:dataUnlocked,keys:KEYS,state:syncState,   /* 2.625 상태 한 줄 */
+/* The vault must check the authenticated account, not a team role. */
+function reelsAdmin(){
+  var s=getSess();
+  if(!s||!s.uid||!dataUnlocked())return Promise.resolve(false);
+  return rpc('ps_whoami',{}).then(function(result){
+    var row=Array.isArray(result)?result[0]:result,current=getSess();
+    return !!(row&&row.is_admin===true&&row.uid===s.uid&&current&&current.uid===s.uid&&dataUnlocked());
+  }).catch(function(){return false;});
+}
+window.PSSync={reelsAdmin:reelsAdmin,signIn:signIn,signOut:signOut,syncNow:syncNow,session:getSess,dataUnlocked:dataUnlocked,keys:KEYS,state:syncState,   /* 2.625 상태 한 줄 */
   sourceSuspension:workspaceSourceSuspension,
   confirmedValue:syncConfirmedValue,
   reportSharedView:reportSharedView,
