@@ -84,7 +84,8 @@ test('래칫 — 영역마다 번역 안 된 글이 늘지 않고 앱 전체 비
 test('배선 — 셸만 번역기를 싣고(자식 화면 0바이트) · 영어 사전은 미리 받지 않는다 · «학습» 끄기',()=>{
   const app=fs.readFileSync(path.join(root,'studio/app.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
   assert.match(app,/<script src="storage\.js"><\/script>\n<script src="learning-off\.js"><\/script><script src="i18n\.js"><\/script>/,'storage.js 바로 뒤(출처 막이 다음 · 셸 처리기 앞)');
-  assert.match(app,/window\.PS_I18N_BASE=\{D:DICT,R:RULES\};/,'기본 사전만 app.html 에');
+  assert.ok(app.includes('<script src="i18n-base.js"></script>'),'기본 사전은 셸이 싣는다');
+  assert.ok(sw.includes("'/studio/i18n-base.js'"),'기본 사전은 오프라인에서도 쓴다');
   assert.ok(!/function wrapDialogs|function trStr/.test(app),'걷기 코드는 i18n.js 로 옮겼다');
   for(const f of ['board','process','scout','idp','gamemodel','community','note','scouting','terms','playbook','analysis'])
     assert.ok(!/"i18n\.js|i18n\/en-/.test(fs.readFileSync(path.join(root,'studio/'+f+'.html'),'utf8')),f+'.html 은 그대로');

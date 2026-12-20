@@ -1,5 +1,5 @@
 // 영어 번역 재기 — node scripts/i18n-coverage.mjs [--missing <영역>] [--write-baseline] [--json] [--base-only]
-// --base-only 는 studio/i18n/en-*.js 없이 app.html 의 기본 사전만으로 잰다(전 · 후 견주기).
+// --base-only 는 studio/i18n/en-*.js 없이 i18n-base.js 의 기본 사전만으로 잰다(전 · 후 견주기).
 // 영역마다(그리고 전체) 뽑힌 한국어 글 중 영어가 있는 수. 기준(tests/i18n-baseline.json)은 --write-baseline 으로 다시 적는다.
 import fs from 'node:fs';
 import path from 'node:path';

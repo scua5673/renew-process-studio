@@ -12,7 +12,7 @@ function cut(from,to){ const a=src.indexOf(from); assert.ok(a>0,'start marker: '
 const plain=o=>JSON.parse(JSON.stringify(o));
 const c=vm.createContext({Object,Array,JSON,Number,Math,String});
 vm.runInContext(cut('/* ══ 2.985 · 패턴북 순수 함수 ══','/* ══ 2.985 · 패턴북 순수 함수 끝 ══ */')
-  +';this.api={BK_GROUPS,bkText,bkStagesOf,bkStageIndex,bkStageAt,bkStageSplit,bkStageMerge,bkStageRename,bkStageNote,bkFrameRemoved,bkFrameCopy,bkSeqName,bkCounts,bkCaption,bkStageShown,bkCapFrames,bkSeqsFromBoard};',c);
+  +';this.api={BK_GROUPS,bkText,bkStagesOf,bkStageIndex,bkStageSplit,bkStageMerge,bkStageRename,bkStageNote,bkFrameRemoved,bkFrameCopy,bkSeqName,bkCounts,bkCaption,bkStageShown,bkCapFrames,bkSeqsFromBoard};',c);
 const B=c.api;
 const snap=x=>({players:[{id:1,team:'blue',num:8,x,y:300}],equipment:[],drawings:[],ball:null});
 const fr=(x,o)=>Object.assign({snap:snap(x),dur:1},o||{});
@@ -26,7 +26,15 @@ test('a stage is a label on the scene where it starts — the first scene always
   assert.deepEqual(stages(f),[['빌드업',0,1],['전진',2,3],['단계 3',4,4]],'an empty label still starts a stage and is numbered');
   assert.equal(B.bkStagesOf(f)[1].note,'8번이 받는 순간 풀백이 출발');
   assert.deepEqual(plain(B.bkStageIndex(f).of),[0,0,1,1,2]);
-  assert.equal(B.bkStageAt(f,3),1); assert.equal(B.bkStageAt([],0),-1);
+  // Read the current stage through the same interface as board-patternbook.js.
+  const live={window:{},anim:{frames:f},animActive:3,animPlaying:false,bkStageIndex:B.bkStageIndex};
+  vm.runInNewContext(cut('window.__bkStage={','window.__bkSig='),live);
+  const stage=()=>live.window.__bkStage.list().cur;
+  assert.equal(stage(),1);
+  live.animActive=-1;
+  assert.equal(stage(),-1,'no scene selected');
+  live.anim.frames=[];live.animActive=0;
+  assert.equal(stage(),-1,'empty sequence');
 });
 
 test('split · merge · rename · note change labels only — the scene array keeps its length and order',()=>{

@@ -62,7 +62,7 @@ test('season counts every topic moment once per day — the row cannot say «85�
 });
 
 test('cockpit week, playbook week and the schedule all ask PSSchedule for minutes and moments',()=>{
-  const ck=part(SC,'function ckWeekPhase(wk){','function ckWeekPhasePanel(');
+  const ck=part(SC,'function ckWeekPhase(wk){','function ckReviewDone(');
   assert.ok(/PSS\.sesMin\(day,tr\)/.test(ck)&&/PSS\.sesMoments\(tr,pm\)/.test(ck),'콕핏 «이번 주 · 분»');
   const pb=part(PB,'function readWeek(){','/* ── 보관함 드릴');
   assert.ok(/PS\.sesMin\(day,tr\)/.test(pb)&&/PS\.sesMoments\(tr,pmap\)/.test(pb),'플레이북 «이번 주»');

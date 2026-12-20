@@ -2,7 +2,7 @@
 // 뽑는 것: HTML 글 노드 · 번역기(i18n.js)가 보는 속성 · JS 글 리터럴(' " `)에서 화면에 닿을 한글 글.
 //   · `${…}` · '…'+값+'…' 은 구멍({})이 든 «틀»로 적는다 — 틀은 규칙(PS_I18N_RULES_EXTRA)이 있어야 번역된다.
 //   · JS 글 안의 HTML 조각은 태그로 잘라 글 노드와 같은 단위로 만든다.
-// 안 뽑는 것: 주석 · 정규식 · 객체 키 · 비교(=== 'x' · case 'x') · <style> · app.html 의 사전 블록.
+// 안 뽑는 것: 주석 · 정규식 · 객체 키 · 비교(=== 'x' · case 'x') · <style> · i18n-base.js.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -216,8 +216,7 @@ export function scanHtml(html,add){
       const close=new RegExp('</'+name+'\\s*>','i'),rest=html.slice(i),e=rest.search(close);
       const body=e<0?rest:rest.slice(0,e);
       if(name==='script'&&!/\bsrc\s*=/.test(tag)&&!/type\s*=\s*["']?(application\/(ld\+)?json|text\/template)/i.test(tag)){
-        /* app.html 의 번역 사전 블록은 원문이 아니라 사전이다 */
-        if(!/var DICT = \{/.test(body))scanJs(body,add);
+        scanJs(body,add);
       }
       i=e<0?n:i+e;
     }
@@ -229,6 +228,7 @@ export function scanHtml(html,add){
 export function extractAll(){
   const files={};
   for(const rel of sourceFiles()){
+    if(rel==='studio/i18n-base.js')continue;
     const src=fs.readFileSync(path.join(root,rel),'utf8'),set=new Set();
     const add=s=>{if(s.length<=400)set.add(s);};
     if(rel.endsWith('.html'))scanHtml(src,add);else scanJs(src,add);
@@ -245,13 +245,12 @@ export function byArea(files){
   return areas;
 }
 
-/* 사전 읽기: app.html 의 DICT · RULES + studio/i18n/en-*.js */
+/* 사전 읽기: i18n-base.js 의 DICT · RULES + studio/i18n/en-*.js */
 export function loadDictionaries({packs:usePacks=true}={}){
-  const app=fs.readFileSync(path.join(root,'studio/app.html'),'utf8');
-  const a=app.indexOf('var DICT = {'),b=app.indexOf('window.PS_I18N_BASE',a);
-  if(a<0||b<0)throw new Error('app.html DICT block not found');
-  const ctx={};vm.createContext(ctx);
-  vm.runInContext(app.slice(a,b)+';this.D=DICT;this.R=RULES;',ctx);
+  const base={window:{}};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'studio/i18n-base.js'),'utf8'),base);
+  const ctx=base.window.PS_I18N_BASE;
+  if(!ctx||!ctx.D||!Array.isArray(ctx.R))throw new Error('Invalid base dictionary');
   const win={};const packs={};
   const dir=path.join(root,'studio/i18n');
   for(const f of usePacks&&fs.existsSync(dir)?fs.readdirSync(dir).sort():[]){

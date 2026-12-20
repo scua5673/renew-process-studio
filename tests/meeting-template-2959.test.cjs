@@ -5,7 +5,7 @@ const path=require('path');
 const vm=require('vm');
 
 /* 2.959 — 보관함 › 만들기 › 미팅: 새 미팅은 기본 9장(우리 11 + 상대 11 + 공)으로 시작한다. */
-const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 const J=x=>JSON.parse(JSON.stringify(x));
 const TITLES=['BEST 11','하이블록','미드블록','로우블록','빌드업','전진·전개','침투·마무리','코너킥 수비','코너킥 공격'];
 

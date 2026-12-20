@@ -5,7 +5,7 @@
    지운 페이지는 그 객체 그대로 기록이 들고 있다가(사본 없음) 제자리에 다시 끼운다. 식별자는 WeakMap · 기록에만(저장본에 없음).
    실제 판은 tests/browser/board-page-undo-3271.mjs. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const history=require('../studio/board-page-history.js'),source=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8'),clone=x=>JSON.parse(JSON.stringify(x));
+const history=require('../studio/board-page-history.js'),source=require('./fixtures/board-source.cjs'),clone=x=>JSON.parse(JSON.stringify(x));
 function cut(a,b){const i=source.indexOf(a),j=source.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return source.slice(i,j);}
 // board.html 의 페이지 묶음을 흉내 낸다: 판(canvas)은 지금 페이지의 사본, capture 가 페이지 객체에 담는다(같은 객체를 고친다).
 function harness(names=['A','B','C']){

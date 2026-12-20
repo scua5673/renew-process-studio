@@ -1,7 +1,7 @@
 'use strict';
 /* 2.970 — 미팅: 한 장의 토큰 이름 → 모든 장 · 세로형 먼저 · BEST 11 운동장 전체 · 슬라이드 MP4(장면 슬라이드는 장면대로) */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const source=require('./fixtures/board-source.cjs');
 const slice=(a,b)=>{const i=source.indexOf(a);assert.ok(i>=0,a);const j=source.indexOf(b,i+a.length);assert.ok(j>i,b);return source.slice(i,j);};
 const J=x=>JSON.parse(JSON.stringify(x));
 

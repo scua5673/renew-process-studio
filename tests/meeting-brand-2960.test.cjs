@@ -6,7 +6,7 @@ const vm=require('vm');
 
 /* 2.960 — 미팅의 «맨 위 문구»는 미팅 전체의 머리글. 사용자 «맨 위 문구는 쓰면 다른 페이지도 전부 적용시켜줘».
    저장 자리(slide.pageBrand · slide.textStyles.brand)는 그대로 — 쓸 때 모든 슬라이드에 같이 적는다(옛 판·PDF·PPT 가 장마다 읽는다). */
-const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 
 test('the side panel field writes the top line to every slide and says so',()=>{
   assert.match(src,/ed\.querySelector\("#ksBrand"\)\.addEventListener\("input",function\(e\)\{var f=frames\(\)\[idx\(\)\];if\(f\)\{var _bv=e\.target\.value;frames\(\)\.forEach\(function\(s\)\{s\.pageBrand=_bv;\}\);ovRender\(\);\}/);

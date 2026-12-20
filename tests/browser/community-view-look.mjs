@@ -127,6 +127,17 @@ try{
   assert.equal(L.lookdef,lkOpen,'커뮤니티 보기는 기기 기본 보드 모양(cs_board_lookdef_v1)을 쓰지 않는다 — '+JSON.stringify({lk0,lkOpen,frames0,writes:await page.evaluate(()=>window.__lkW||[])}));
   console.log(JSON.stringify({lookdefBeforeViewer:lk0,lookdefAtOpen:lkOpen}));
   assert.equal(L.docW,L.vw,'가로로 넘치지 않는다');
+  if(!phone){
+    // 기본 1280px 검사에 더해 왼쪽 메뉴를 넓히는 첫 너비에서도 PC 보기와 설정을 유지한다.
+    const setting=L.setting;
+    await close();
+    await page.setViewportSize({width:1440,height:900});
+    v=await open(); L=await look(v);
+    assert.deepEqual([L.tilt,L.shape,L.tiltOpts,L.setting],[true,'circle',['평면','3D*'],setting],
+      '넓은 메뉴 옆에서도 3D 선택지와 이전 보기를 유지한다');
+    assert.equal(L.lookdef,lkOpen,'넓은 메뉴에서도 보드 기본 모양을 바꾸지 않는다');
+    assert.equal(L.docW,L.vw,'넓은 메뉴에서도 가로로 넘치지 않는다');
+  }
   const errs=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));
   assert.deepEqual(errs,[],'페이지 오류 없음');
   console.log(JSON.stringify({engine,size,passed:true}));

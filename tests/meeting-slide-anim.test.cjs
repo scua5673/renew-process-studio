@@ -2,7 +2,7 @@
 /* 2.935 — 미팅 슬라이드마다 장면(애니메이션). 사용자 «미팅자료 만들 때 페이지별 애니메이션도» · «PDF 로 내보내도 재생».
    편집 = 장면 줄이 지금 슬라이드의 장면 · 발표 = 장면부터 넘긴다 · PDF = 장면 1→2→3 스토리보드 · PPT = 움직이는 GIF. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const src=fs.readFileSync(require.resolve('../studio/board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 const part=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return src.slice(i,j);};
 const dc=v=>JSON.parse(JSON.stringify(v));
 

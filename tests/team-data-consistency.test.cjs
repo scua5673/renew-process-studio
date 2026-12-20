@@ -67,7 +67,7 @@ function harness(opt={}){
     scheduleHeld:()=>false,scheduleWriteAllowed:()=>true,scheduleStructureRepair(){},
     syncMaxLen:()=>MAXLEN,psCount:v=>{try{return JSON.parse(v).players.length;}catch{return 0;}},isItemKey:()=>false,
     importApproved:()=>false,importApprovalGet:()=>null,importApprovalClear(){},pushHold:()=>!!opt.hold,
-    rescueStash(){},rescuePrepared:()=>true,conflictNote(){},syncDiagnostic:(stage,e)=>errors.push({stage,message:String(e),code:e.psCode}),
+    rescueStash(){},syncDiagnostic:(stage,e)=>errors.push({stage,message:String(e),code:e.psCode}),
     BASE:'https://synthetic.invalid',hj:()=>({}),prefBuild:x=>x,KV_PUSH_BYTES:1e6,KV_PUSH_ROWS:15,
     kvInFilter:ks=>'k=in.('+ks.join(',')+')',blobOff:false,
     schedStrip:async value=>hooks.strip?hooks.strip(value):{v:value,blobs:[]},blobCacheSet:async()=>{},blobEnsure:async()=>true,

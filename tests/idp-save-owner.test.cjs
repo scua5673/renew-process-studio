@@ -34,6 +34,27 @@ function harness(options={}){
   };
 }
 
+test('editing an IDP log preserves legacy learning, roles, proposals and weekly routines on reload',()=>{
+  const h=harness(), legacy={completed:{scan:42},notes:{scan:'고개 들기'},choices:{scan:'1'},termKnown:{pass:true},
+    cur:{done:{lesson1:7}},custom:{local:'keep'}};
+  const fields={
+    learning:legacy,
+    role:{identity:'미드필더',phases:{ao:{me:'패스 길 열기',rate:3}},next:'받기 전 시야 확인'},
+    propose:{items:[{id:'p1',t:'왼발 패스',extra:{source:'player'}}]},
+    rtDay:{0:[{t:'07:00',s:'스트레칭'}],6:[{t:'19:00',s:'경기 복기'}]},rtAt:123456789
+  };
+  const raw=JSON.stringify({...JSON.parse(h.initial),...fields});
+  h.local.set(h.key,raw);h.c._docSeenRaw=raw;
+  vm.runInContext(section('  function blank(){','  var viewing=myKey();'),h.c);
+  h.c.doc=h.c.load(h.key);
+  for(const [key,value] of Object.entries(fields))assert.deepEqual(copy(h.c.doc[key]),value,key);
+  h.c.doc.log['2026-12-20']={memo:'가상 훈련'};h.c.save();h.run(250);
+  const reloaded=h.c.load(h.key);
+  for(const [key,value] of Object.entries(fields))assert.deepEqual(copy(reloaded[key]),value,key);
+  assert.equal(reloaded.log['2026-12-20'].memo,'가상 훈련');
+  assert.deepEqual(h.writes.map(w=>w.key),[h.key]);
+});
+
 test('debounced IDP save persists the latest input once and preserves other fields',()=>{
   const h=harness();h.c.doc.log['2026-09-12']={memo:'first'};h.c.save();h.c.doc.log['2026-09-12'].memo='last';h.c.save();
   assert.equal(h.pending(250),1);h.run(250);assert.equal(h.writes.length,1);

@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path');
-const board=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const board=require('./fixtures/board-source.cjs');
 
 /* 3.017 — 사용자 «토큰 크기가 다른 작업물들 불러올 때 막 변경되는데 변경되지 않게 · 작업물마다 보드 설정 했던 것들 전부 각각 저장되게» */
 test('3.017 moving between pages of one work keeps the board settings; opening a work uses its own',()=>{

@@ -109,3 +109,38 @@ test('배포 열차 · 승격 PR 실기기 점검 칸',()=>{
   assert.match(ops,/release-guard\.mjs` 가 지금 사이트의 목록과 견준다/);
   assert.match(tpl,/## 승격 PR\(`staging` → `main`\)만 — 실기기 점검 \(필수\)/); assert.match(tpl,/release-guard\.mjs/);
 });
+
+test('a fresh install serves local scripts and styles used by the main screens without a second request',async()=>{
+  const h=swHarness({});
+  await h.install();
+  h.ctx.fetch=async req=>{throw Error('unexpected network request: '+req.url);};
+  for(const name of ['app','board','scout','process','idp','community','note','gamemodel']){
+    const page='/studio/'+name+'.html', src=R(page.slice(1)).replace(/<!--[\s\S]*?-->/g,'');
+    const deps=new Set();
+    for(const m of src.matchAll(/<(?:link|script)\b[^>]*?\b(?:src|href)=["']?([^"' >]+\.(?:js|css)(?:\?[^ "'>]+)?)(?=["' >])/gi)){
+      const u=new URL(m[1],h.ctx.self.location.origin+page);
+      if(u.origin===h.ctx.self.location.origin)deps.add(u.href);
+    }
+    assert.ok(deps.size,name);
+    for(const url of deps){
+      const pathname=new URL(url).pathname;
+      assert.ok(fs.existsSync(path.join(root,pathname)),pathname);
+      assert.equal(await (await h.ctx.cacheFirst({url})).text(),h.body(pathname),url);
+    }
+  }
+});
+
+test('legacy icon URLs keep the same bytes offline without duplicate downloads',async()=>{
+  const h=swHarness({});
+  await h.install();
+  const icons=vm.runInContext('LEGACY_ICONS',h.ctx);
+  assert.equal(icons.size,6);
+  h.ctx.fetch=async()=>{throw Error('offline');};
+  for(const [old,canonical] of icons){
+    assert.deepEqual(fs.readFileSync(path.join(root,old)),fs.readFileSync(path.join(root,canonical)));
+    assert.ok(!h.fetched.includes(old),old);
+    assert.equal(h.fetched.filter(x=>x===canonical).length,1);
+    const url=h.ctx.self.location.origin+old+'?v=legacy';
+    assert.equal(await (await h.ctx.cacheFirst({url})).text(),h.body(canonical));
+  }
+});

@@ -1,0 +1,117 @@
+/* PROCESS STUDIO 1.1 · 바깥 메뉴 전용. 저장 상태 줄과 업데이트 알림에는 적용하지 않는다. */
+@layer studio-design {
+  /* 권한에 따라 문구가 갱신되는 순간에도 WebKit의 누름과 뗌이 같은 버튼에 도착해야 한다. */
+  #appSeg button[data-team-hub] > span { pointer-events: none; }
+
+  .appbar, #appSeg, #teamNav, #teamSub, #teamBottom, #psSideFold, #gearPop {
+    background-color: var(--c-surface) !important;
+    border-color: var(--c-line) !important;
+  }
+  .appbar, #appSeg, #teamNav, #teamSub, #teamBottom {
+    box-shadow: none !important;
+  }
+  #teamNav .tn-seg, #teamSub .tn-sub {
+    background: transparent !important;
+  }
+  #teamNav .tn-seg, #teamSub .tn-sub,
+  #appSeg button, #teamNav .tn-seg button, #teamSub .tn-sub button, #teamBottom button {
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  #appSeg button, #teamNav .tn-seg button, #teamSub .tn-sub button, #teamBottom button {
+    color: var(--c-muted) !important;
+    background-color: transparent !important;
+    text-shadow: none !important;
+    font-weight: 500 !important;
+    letter-spacing: -.015em !important;
+  }
+  #appSeg button.on, #teamNav .tn-seg button.on, #teamSub .tn-sub button.on, #teamBottom button.on {
+    color: var(--pui-signal) !important;
+    font-weight: 700 !important;
+  }
+  #teamNavName .tn-name {
+    font-weight: 700 !important;
+    letter-spacing: -.025em !important;
+    color: var(--c-ink) !important;
+  }
+  #teamNav .tn-seg button.on, #teamBottom button.on {
+    box-shadow: inset 0 -2px var(--pui-signal) !important;
+    border-radius: 0 !important;
+  }
+  #teamSub .tn-sub button.on, #appSeg button.on {
+    background-color: var(--pui-selected) !important;
+    border-radius: var(--r-1) !important;
+  }
+  #gearPop {
+    border-radius: var(--r-card) !important;
+    box-shadow: var(--sh-3) !important;
+  }
+  /* 커뮤니티의 목록 옆 작전판이 768px 아래로 줄면 PC에서도 3D 선택이 사라진다.
+     1440px부터 메뉴를 넓혀 본문에 최소 1240px을 남긴다. */
+  @media (min-width: 1440px) and (min-height: 760px) and (hover: hover) and (pointer: fine) {
+    body:not(.ps-side-folded) {
+      --ps-side-w: 200px !important;
+    }
+    .appbar {
+      width: var(--ps-side-w) !important;
+      padding: var(--sp-3) !important;
+      background: var(--pui-quiet) !important;
+      gap: var(--sp-1) !important;
+    }
+    #psBrand {
+      justify-content: flex-start !important;
+      padding-inline: var(--sp-2) !important;
+      margin-bottom: var(--sp-4) !important;
+    }
+    #psBrand .wm {
+      white-space: nowrap !important;
+      font-size: clamp(15px, 1.2vw, 17px) !important;
+      letter-spacing: -.04em !important;
+      color: var(--c-ink) !important;
+    }
+    #psBrand .wm :is(.logo-pro,.logo-studio,.logo-cess) {
+      display: inline !important;
+      font-size: inherit !important;
+      color: inherit !important;
+      font-weight: 700 !important;
+    }
+    #psBrand .wm .logo-cess { font-weight: 300 !important; }
+    #appSeg { width: 100% !important; background: transparent !important; gap: var(--sp-1) !important; }
+    #appSeg button, .appbar .gearbtn, #psSupportOpen, #psAcctWrap .acct-btn {
+      width: 100% !important;
+      min-height: 42px !important;
+      flex-direction: row !important;
+      justify-content: flex-start !important;
+      align-items: center !important;
+      text-align: left !important;
+      gap: var(--sp-3) !important;
+      padding-inline: var(--sp-3) !important;
+      font-size: var(--t-5) !important;
+      border-radius: var(--r-1) !important;
+    }
+    #appSeg button span, .appbar .gearbtn :is(span,.lbl):not(.ps-updot),
+    #psAcctWrap .acct-btn span:not(.ava), #psSupportOpen span {
+      font-size: inherit !important;
+      font-weight: inherit !important;
+      color: inherit !important;
+      letter-spacing: inherit !important;
+    }
+    #teamNav .tn-seg button {
+      font-size: var(--t-5) !important;
+      padding-inline: var(--sp-4) !important;
+    }
+    #teamSub .tn-sub button { font-size: var(--t-4) !important; }
+    .appbar :is(.gearbtn, #psSupportOpen, #appSeg button, .acct-btn) svg {
+      width: 18px !important;
+      height: 18px !important;
+      margin: 0 !important;
+      color: inherit !important;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+    #psAcctWrap .ava { margin: 0 !important; }
+    #appSeg button:not(.on) { color: var(--c-ink) !important; }
+    #appSeg button:enabled:hover { background-color: var(--pui-selected) !important; }
+    #psAcctWrap, .ps-instwrap, .ps-updwrap, .appbar .gear { width: 100% !important; }
+  }
+}

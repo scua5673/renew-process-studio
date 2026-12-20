@@ -1,0 +1,84 @@
+/* PROCESS STUDIO 1.1 · 기존 화면에서 쓰는 컴포넌트. 기본값과 다크 테마는 vendor/tokens.css를 따른다.
+   구형 화면의 ID별 !important 규칙과 함께 쓸 수 있도록 표시 속성만 한 레이어에 모은다. */
+@layer studio-design {
+  body {
+    --pui-fill: var(--ps-navy, var(--c-act));
+    --pui-on-fill: #fff;
+    --pui-signal: var(--c-act);
+    --pui-quiet: color-mix(in srgb, var(--c-surface) 56%, var(--c-surface-2));
+    --pui-selected: color-mix(in srgb, var(--c-ink) 7%, var(--c-surface));
+    --pui-danger: color-mix(in srgb, var(--c-bad) 76%, var(--c-ink));
+  }
+  body.fmdark {
+    --pui-fill: var(--ps-navy, #5070b5);
+    --pui-signal: var(--c-ink);
+    --pui-danger: color-mix(in srgb, var(--c-bad) 80%, var(--c-ink));
+  }
+
+  /* 상태를 색으로만 알리는 컨트롤과 저장·오류 안내는 각 화면의 규칙을 유지한다. */
+  :is(#pwAddMenu, #matchAdd, #attrEditBtn, #addTeam, #upBtn, #teamForm .actions .primary,
+      #pfApp .pf-top .pf-btn.pri, .ps-page-terms #mSave, .ew #ewHere):enabled:not([aria-disabled="true"]) {
+    background-color: var(--pui-fill) !important;
+    color: var(--pui-on-fill) !important;
+    border-color: transparent !important;
+    border-radius: var(--r-control) !important;
+    font-weight: 600 !important;
+    letter-spacing: -.015em !important;
+    box-shadow: none !important;
+  }
+  :is(.pw-season-chip, .pw-filter-toggle, #matchImport, #tmEtcBtn, #nTitle,
+      .vsort, .pt-fields select, #pfApp .pf-top .pf-btn:not(.pri), .av-today):not(.on):not(:disabled) {
+    background-color: var(--c-surface) !important;
+    color: var(--c-ink) !important;
+    border-color: var(--c-line-2) !important;
+    border-radius: var(--r-control) !important;
+    font-weight: 600 !important;
+  }
+  :is(.pw-search, #matchListQ, #commSearch, .vx-main input[type="search"],
+      #teamForm input[type="text"], #teamForm textarea, #vaultBar #dfSearch, #pfApp .pf-search) {
+    background-color: var(--c-surface) !important;
+    color: var(--c-ink) !important;
+    border-color: var(--c-line-2) !important;
+    border-radius: var(--r-control) !important;
+  }
+  :is(.pw-search, #matchListQ, #commSearch, #vaultBar #dfSearch, #teamForm :is(input,textarea)):focus-within {
+    border-color: var(--pui-signal) !important;
+    box-shadow: 0 0 0 1px var(--pui-signal) !important;
+  }
+  :is(#appSeg, #teamNav, #teamSub, #teamBottom, #prSeg, #pwTeam, #pwScout, #pfApp, #vaultBar,
+      .vault-head, .vx-tree, #teamForm, .ps-page-terms, .ew) :is(button,a,input,select,textarea):focus-visible {
+    outline: 2px solid var(--c-act) !important;
+    outline-offset: 2px !important;
+  }
+
+  /* 한 줄 선택기. 기존 탭의 role, 키보드 이동, 숨김 규칙과 터치 영역은 그대로 둔다. */
+  :is(.pw-view, #grpChips, .av-vseg, .mgrp-seg, .sq-scope, .vault-section-seg,
+      #nModeSeg, .vviewseg, .comm-section-nav, #prSrc, .pt-collections, #pfApp .pf-seg) {
+    background-color: var(--c-surface-2) !important;
+    border-color: transparent !important;
+    border-radius: var(--r-control) !important;
+    box-shadow: none !important;
+  }
+  :is(.pw-view, #grpChips, .av-vseg, .mgrp-seg, .sq-scope, .vault-section-seg,
+      #nModeSeg, .vviewseg, .comm-section-nav, #prSrc, .pt-collections, #pfApp .pf-seg) button:enabled {
+    color: var(--c-muted) !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    border-radius: var(--r-1) !important;
+    font-weight: 500 !important;
+    box-shadow: none !important;
+  }
+  :is(.pw-view, #grpChips, .av-vseg, .mgrp-seg, .sq-scope, .vault-section-seg,
+      #nModeSeg, .vviewseg, .comm-section-nav, #prSrc, .pt-collections, #pfApp .pf-seg)
+      button:is(.is-on, .primary, .on, .active, [aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) {
+    background-color: var(--c-surface) !important;
+    color: var(--pui-signal) !important;
+    font-weight: 700 !important;
+    box-shadow: var(--sh-1) !important;
+  }
+  @media (pointer: coarse), (max-width: 767px) {
+    :is(.pw-search input, #matchListQ, #commSearch, #vaultBar #dfSearch, #teamForm input[type="text"], #teamForm textarea) {
+      font-size: var(--t-6) !important;
+    }
+  }
+}

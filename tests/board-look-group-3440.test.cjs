@@ -128,7 +128,7 @@ test('한 장짜리 보드(페이지 묶음이 없다)에 가져오면 표식 �
 });
 
 test('연결 — board.html 은 네 군데로 잇고, 모듈은 페이지 묶음보다 먼저 실린다 · 서비스워커 목록',()=>{
-  const html=fs.readFileSync(path.join(root,'studio/board.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  const html=require('./fixtures/board-source.cjs'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
   const tag=html.indexOf('<script src="board-look-group.js"></script>');
   assert.ok(tag>0&&tag<html.indexOf('window.__psPagesInit=1'),'페이지 묶음 스크립트보다 앞');
   for(const s of ['PSLookGroup.on(pages[idx]);','PSLookGroup.keep(pages,i,keep)','PSLookGroup.same(p,pages[idx])','PSLookGroup.load(window,snap)'])assert.equal(html.split(s).length,2,s);

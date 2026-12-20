@@ -6,7 +6,7 @@ const vm=require('vm');
 
 /* 2.998 — 사용자 «패턴북 지도에서 드래그로 이동할 수 있게». 국면 지도에서 시퀀스를 끌어 다른 국면·세부 국면 칸에 놓으면 그 자리로 가고,
    같은 칸 안에서는 차례가 바뀐다. 자리 정하기와 줄 세우기는 bkPlace(순수 함수) 하나가 맡고, book.place 는 그 줄을 페이지에 옮겨 담기만 한다. */
-const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 function cut(from,to){ const a=src.indexOf(from); assert.ok(a>0,'start marker: '+from); const b=src.indexOf(to,a+from.length); assert.ok(b>a,'end marker: '+to); return src.slice(a,b); }
 const c=vm.createContext({Object,Array,JSON,Number,Math,String});
 vm.runInContext(cut('/* ══ 2.985 · 패턴북 순수 함수 ══','/* ══ 2.985 · 패턴북 순수 함수 끝 ══ */')

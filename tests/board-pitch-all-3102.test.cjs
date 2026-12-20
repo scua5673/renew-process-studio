@@ -55,7 +55,7 @@ test('meeting slides: the slide list shape (frames on the slide)',()=>{
 });
 
 test('wiring: human pitch changes go through _viewScenesMatch("pitch"); pages are reachable; offline cache; CI',()=>{
-  const b=read('studio/board.html'),w=read('studio/board-tweaks.js');
+  const b=require('./fixtures/board-source.cjs'),w=read('studio/board-tweaks.js');
   assert.match(b,/if\(e\.isTrusted\|\|window\.__psUserClick\)\{ try\{_viewScenesToast\(_viewScenesMatch\("pitch"\),"피치를"\);\}catch\(_\)\{\} \}/,'pitch buttons (people only)');
   assert.match(b,/if\(!_silent\)\{try\{boardSaveLive\(\);\}catch\(_\)\{\}try\{_viewScenesSoon\("pitch","피치 색을"\);\}catch\(_\)\{\}\}/,'colour picker (people only)');
   assert.match(b,/^function _viewScenesMatch\(kind\)\{/m,'a function declaration — a window property board-tweaks wraps');

@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>커뮤니티 · 훈련 공유</title>
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
+<link rel="stylesheet" media="screen" href="design-system.css">
 <script src="storage.js"></script>
 <script src="community-detail.js?v=3.490"></script>
 <script src="community-youtube.js"></script>
@@ -357,6 +358,7 @@
 :root{--blue:var(--ps-color-action,#14213D);--blue-soft:var(--ps-color-action-soft,#E9EDF5);--accent-blue:var(--ps-color-action,#14213D);}
 @media (min-width:768px){ .btn.primary{box-shadow:var(--dv2-sh-btn-accent);} }
 </style>
+<link rel="stylesheet" media="screen" href="design-views.css">
 </head>
 <body>
 <div id="wrap">
@@ -548,7 +550,6 @@ function catOf(k){
 }
 var AGES=['U8','U10','U12','U15','U18','성인'];
 var PLAYERS=[['solo','개인(1명)'],['small','2~4명'],['mid','5~8명'],['large','9~12명'],['team','팀(13명+)']];
-function plLabel(k){for(var i=0;i<PLAYERS.length;i++)if(PLAYERS[i][0]===k)return PLAYERS[i][1];return k;}
 function plInRange(v,rk){var n=parseInt(v,10);if(!n)return false;
   if(rk==='solo')return n===1; if(rk==='small')return n>=2&&n<=4; if(rk==='mid')return n>=5&&n<=8; if(rk==='large')return n>=9&&n<=12; if(rk==='team')return n>=13; return false;}
 
@@ -574,10 +575,6 @@ function communityLibraryRawDataUnlocked(){
 }
 function communityLibraryDataUnlocked(){return !__communityLibraryForcedLock&&communityLibraryRawDataUnlocked();}
 function communityLibraryLockedError(){var e=new Error('보관함이 잠겨 있습니다');e.name='PSLibraryLockedError';e.psLibraryLocked=true;return e;}
-function myName(){
-  try{var p=window.parent;if(p&&p!==window&&p.PSSync&&p.PSSync.displayName){var n=p.PSSync.displayName();if(n)return n;}}catch(_){}
-  try{return (localStorage.getItem('ps_display_name')||'').trim();}catch(_){return '';}
-}
 function base(){var c=cfg();return c?String(c.url).replace(/\/+$/,''):null;}
 
 /* ── 커뮤니티 아이디(핸들) — 처음 올릴 때 한 번 만들고, 게시물에 @아이디로 표시 ── */
@@ -1976,11 +1973,6 @@ function procUrl(kind,s,k,src){
   if(kind==='pack')return b+s.nn+'.json';
   if(kind==='thumb')return b+'thumbs/'+s.nn+'-'+Math.floor(_prNum(k,1,6,1))+'.svg'+(s.rev?('?v='+s.rev):'');
   return b+'index.json';
-}
-function procMatch(s,group,q){
-  if(group&&group!=='all'&&s.group!==group)return false;
-  if(q){ var hay=[s.session,s.theme,s.letter].concat(s.trainings.map(function(t){return t.name;})).join(' ').toLowerCase(); if(hay.indexOf(q)<0)return false; }
-  return true;
 }
 /* 팩 → 뷰어가 받는 글(item). 코치가 보관함 카드를 올릴 때와 같은 칸만 고른다. dep = {fields, snap(sn), trainings(d), frames(fr)} — 올리기가 쓰는 함수 그대로.
    목록의 그 세션이 아니면(호 번호 · 훈련 수) 받지 않는다. 팩 안의 그림(thumb)은 넘기지 않는다. */

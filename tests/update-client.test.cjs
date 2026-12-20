@@ -14,6 +14,19 @@ function fixture(){
   const api=create(w);
   return {api,w,events,docEvents,swEvents,records,regEvents,reg,worker,set(o){if(o.active)active=o.active;if(o.published)published=o.published;if('registerFailure'in o)registerFailure=o.registerFailure;if('updateFailure'in o)updateFailure=o.updateFailure;if('fetchFailure'in o)fetchFailure=o.fetchFailure;if('uid'in o)uid=o.uid;},get checks(){return checks;},get registrations(){return registrations;},get reloads(){return reloads;}};
 }
+test('a redundant installing worker reports one failure and keeps the current document',async()=>{
+ const f=fixture();
+ let stateChanged;
+ f.reg.installing={state:'installing',addEventListener(type,fn){
+   assert.equal(type,'statechange');stateChanged=fn;
+ }};
+ await f.api.start();
+ assert.equal(f.records.length,0);
+ f.reg.installing.state='redundant';
+ stateChanged();stateChanged();
+ assert.deepEqual(f.records.map(r=>[r.name,r.error_code]),[['update_install_failed','sw_redundant']]);
+ assert.equal(f.reloads,0);
+});
 test('installed current version does not reload; published alone never permits reload',async()=>{
  const f=fixture();await f.api.start();assert.equal(f.reloads,0);f.set({published:'4.003'});await f.api.check(true);assert.equal(f.reloads,0);assert.ok(f.records.some(e=>e.name==='update_available'));
  f.set({active:'4.003'});await f.api.reconcile();assert.equal(f.reloads,1);

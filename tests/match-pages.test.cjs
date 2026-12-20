@@ -19,7 +19,7 @@ function declaration(name){
 }
 const implementation=[
   declaration('MB2_STD_PHASES'),declaration('MB2_DEFAULT_PHASES'),declaration('OB_PHASE_LABEL'),
-  part('function mb2Ensure(m){','/* 중복 병합'),
+  part('function mb2Ensure(m){','function renderMatchChips(){'),
   part('function mb2Cur(m){','/* 2.013 — 선발'),
   part('function mb2PageContext(m){','function mb2Draw(m){'),
   part('function obEnsure(m){','function obCur(m){'),

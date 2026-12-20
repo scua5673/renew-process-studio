@@ -18,7 +18,7 @@ test('unset and invalid group overrides retain legacy schedules',()=>{
 });
 test('group OFF setter never removes another group or its training',()=>{
  const c=audienceContext({window:{},week:[{trainings:[{grp:['B']}],groupKinds:{B:'훈련'}}],schedEditBlocked:()=>false,save(){},syncViews(){}});
- vm.runInContext(part(processSource,'function wksSetGroupKind(','function wksGroupDays('),c);
+ vm.runInContext(part(processSource,'function wksSetGroupKind(','function wksGroupSummary('),c);
  c.wksSetGroupKind(0,'A','OFF');assert.equal(c.week[0].groupKinds.B,'훈련');assert.equal(c.week[0].trainings.length,1);c.wksSetGroupKind(0,'A','');assert.equal(c.week[0].groupKinds.A,undefined);assert.equal(c.week[0].groupKinds.B,'훈련');
 });
 test('opponent input uses value immediately and contenteditable still uses text',()=>{

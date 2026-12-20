@@ -16,6 +16,18 @@ function extract(name){
 const names=['matchLoad','matchPruneDeadShells','matchDropStaleAuto','matchHasContent','matchPhaseReviewHas','matchPhaseReviewRowHas','scheduleText','scheduleMatchSlots','scheduleHasMatch','scheduleOpponent','scheduleMatchTime','scheduleMid','scheduleSlotSourceId','scheduleSlotAltSourceId'];
 const code=names.map(extract).join('\n');
 const shell=(sid,extra={})=>({id:'mt-'+sid,competition:'팀 일정',opponent:'상대 미정',date:'2026-10-03',time:'',formation:'4-1-2-3',prepPublished:false,fifaMode:'simple',kind:'official',execution:0,reviewPublished:false,createdAt:1,updatedAt:1,sourceId:sid,...extra});
+test('schedule deduplication preserves drawing-only records and games with different source IDs',()=>{
+  const c=vm.createContext({});
+  vm.runInContext([extract('matchHasContent'),extract('matchDedupeBySource')].join('\n'),c);
+  const drawn=(id,type)=>shell('sched:one',{id,phaseBoards:{boards:{p:{drawings:[{type,x:10,y:20}]}}}});
+  const a=drawn('a','ball'),b=drawn('b','arrow'),other=shell('sched:two');
+  const state={matches:[shell('sched:one'),a,b,other]};
+  const expected=JSON.stringify([a,b,other]);
+  assert.equal(c.matchDedupeBySource(state),true);
+  assert.equal(JSON.stringify(state.matches),expected);
+  assert.equal(c.matchDedupeBySource(state),false);
+  assert.equal(JSON.stringify(state.matches),expected);
+});
 function harness({pending,matches,weeks}){
   const docs={process_coach_v1:weeks===undefined?{anchorMonday:'2026-09-28',weeks:{0:[{d:'월'},{d:'화'},{d:'수'},{d:'목'},{d:'금'},{d:'토',mid:'mDEAD',off:true,board:{sched:'OFF'}},{d:'일',mid:'mLIVE',match:{opp:'가상 FC'},board:{sched:'경기'}}]}}:weeks,
     cs_team_matches_v1:{version:1,matches}};

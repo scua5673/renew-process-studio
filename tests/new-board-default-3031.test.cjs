@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path');
 const R=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const board=R('studio/board.html'),scout=R('studio/scout.html');
+const board=require('./fixtures/board-source.cjs'),scout=R('studio/scout.html');
 const notes=require('../studio/release-notes.js');
 
 /* 3.031 — 오류 제보 88a82188 후속 «처음엔 새 보드가 초기화됐는데 시간이 좀 지나고 누르니 초기화가 안 되고 선수는 그대로 남아 있다».

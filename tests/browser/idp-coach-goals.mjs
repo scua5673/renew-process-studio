@@ -20,7 +20,8 @@ const COACH='fixture-goal-coach',WID='fixture-goal-team',A='fixture-goal-a';
 const players=[{id:'p-a',name:'가상 선수 A',num:'8',posId:'cm',levels:{},profile:{},meetings:[]}];
 const positions=[{id:'cm',name:'CM',req:{},role:{}}];
 const at=Date.parse('2026-09-09T14:00:00+09:00');
-const docA={v:1,profile:{name:'가상 선수 A'},selfEval:{levels:{}},trainings:[{title:'가상 개인 슈팅',days:['수'],time:'19:00',items:[]}],log:{},
+const docA={v:1,profile:{name:'가상 선수 A'},selfEval:{levels:{ps_t_scan:4,ps_k_pass:3,ps_p_speed:2}},
+  trainings:[{title:'가상 개인 슈팅',days:['수'],time:'19:00',items:[]}],log:{},
   rtDay:{0:[{t:'07:00',s:'가상 아침 러닝'}],2:[{t:'06:30',s:'가상 스트레칭'}]},rtAt:at,
   qgoal:{start:'2026-09-07',theme:'전진',goals:[{id:'g1',t:'가상 기존 목표',sc:{}}],at}};
 const documents={
@@ -106,6 +107,24 @@ try{
     assert.ok((await frame.locator('.cg-card').innerText()).includes(GOAL));
     await page.screenshot({path:path.join(out,engine+'-coach-goal.png')});
     result.cases.push('coach-proposes-goal-into-pub-mirror-only');
+
+    // The active IDP report must work independently of the old roster print dialog.
+    await frame.evaluate(()=>{
+      window.print=()=>{window.__printedReport={
+        active:document.body.classList.contains('rep'),
+        radarPoints:document.querySelectorAll('#report svg.rp2-radar circle').length,
+        text:document.getElementById('report').textContent
+      };};
+    });
+    await frame.locator('[data-sq-pdf]:visible, #repBtn:visible').first().click();
+    page.once('dialog',dialog=>dialog.accept('가상 IDP 인쇄'));
+    await frame.locator('[data-rep="all"]').click();
+    await frame.waitForFunction(()=>!!window.__printedReport);
+    const report=await frame.evaluate(()=>window.__printedReport);
+    assert.ok(report.active&&report.text.includes(docA.profile.name)&&report.text.includes(docA.qgoal.goals[0].t));
+    assert.ok(report.radarPoints>=3,'the printed report plots the player assessment');
+    assert.deepEqual(await raw(page,'cs_idp_v1_'+A),before,'printing leaves the player document untouched');
+    result.cases.push('coach-prints-existing-player-goal');
     await context.close();
   }
   /* ── 2) 선수: 목표 탭에 코치 목표 → «내 목표로» ── */
@@ -128,6 +147,7 @@ try{
     const g=d.qgoal.goals.find(x=>x.fromCoach);
     assert.equal(g.t,GOAL);assert.equal(g.owner,'both');assert.equal(g.due,'2026-10-31');
     assert.ok(d.qgoal.goals.some(x=>x.t==='가상 기존 목표'),'existing goal kept');
+    assert.deepEqual(d.selfEval.levels,docA.selfEval.levels,'adopting a goal preserves player ratings');
     assert.ok((await page.locator('.cg-card').innerText()).includes('내 목표 ✓'));
     await page.locator('#layers [data-l="goal"]').click();
     assert.equal(await page.locator('[data-cg-adopt]').count(),0,'adopt only once');

@@ -7,7 +7,7 @@ const vm=require('vm');
 /* 2.987 — 세로 폰의 보드 탭 · 폰에서 여는 보관함 작전판: 페이지가 둘 이상이면 페이지 띠가 페이지 고르개가 된다.
    띠는 원래 그 자리(52px)에 있었지만 번진 운동장 배경에 덮여 다른 페이지로 넘어갈 길이 없었다(2.985 는 패턴북에서만 올렸다).
    폰은 편집 도구가 없는 화면(2.086)이라 띠도 고르기만 한다. 한 페이지·눕힌 폰·아이패드·데스크톱은 그대로다. */
-const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 function cut(from,to){ const a=src.indexOf(from); assert.ok(a>0,'start marker: '+from); const b=src.indexOf(to,a+from.length); assert.ok(b>a,'end marker: '+to); return src.slice(a,b); }
 
 function phoneNav({book=false,phone=true,width=375,broken=false}={}){

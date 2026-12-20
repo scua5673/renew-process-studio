@@ -3,7 +3,7 @@
    기본 = 예전 기본에서 사다리 두 칸 아래(÷1.55). 사다리는 아래로 두 칸 늘었을 뿐이라 «＋» 두 번이면 예전 크기, 그 위는 예전 그대로.
    예전 기본 그대로인 옛 보드는 새 기본으로 읽고, 이 판부터 저장하는 스냅엔 tokV:2 를 붙여 다시 옮기지 않는다. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const source=require('./fixtures/board-source.cjs');
 const slice=(a,b)=>{const i=source.indexOf(a);assert.ok(i>=0,a);const j=source.indexOf(b,i+a.length);assert.ok(j>i,b);return source.slice(i,j);};
 const J=x=>JSON.parse(JSON.stringify(x));
 
@@ -73,7 +73,7 @@ test('phones shrink the ball with the players, so it stays one step bigger there
 });
 
 test('3.009 the name label can sit above the head — a per-board look setting',()=>{
-  const fs=require('fs'),path=require('path');const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+  const fs=require('fs'),path=require('path');const src=require('./fixtures/board-source.cjs');
   assert.match(src,/function lookKeys\(\)\{return \[[^\]]*"namePos"[^\]]*\]/,'saved with the board look');
   assert.match(src,/case "namePos":return "below";/,'below stays the default');
   assert.match(src,/case "namePos":return v==="below"\|\|v==="above";/);
@@ -82,7 +82,7 @@ test('3.009 the name label can sit above the head — a per-board look setting',
   assert.match(src,/grassTone:s\.grassTone,namePos:s\.namePos,/,'a new page keeps it');
 });
 test('3.010 name label size and style — per-board look settings, flat and 3D',()=>{
-  const fs=require('fs'),path=require('path');const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+  const fs=require('fs'),path=require('path');const src=require('./fixtures/board-source.cjs');
   assert.match(src,/function lookKeys\(\)\{return \[[^\]]*"nameSize","nameStyle"[^\]]*\]/,'saved with the board look');
   assert.match(src,/case "nameSize":return "m"; case "nameStyle":return "auto";/,'defaults: normal size, the old look');
   assert.match(src,/case "nameSize":return \/\^\(s\|m\|l\|xl\)\$\/\.test\(v\); case "nameStyle":return v==="auto"\|\|v==="pill"\|\|v==="text";/);   /* 3.087 — «아주 크게» */

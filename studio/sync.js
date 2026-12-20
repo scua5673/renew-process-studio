@@ -210,14 +210,6 @@ function purgeCopies(){ var n=0; try{ for(var i=localStorage.length-1;i>=0;i--){
   if(k.indexOf('ps_rescue_')===0||k.indexOf('ps_sync_conflict_')===0||k===CONFKEY||k==='ps_sync_conf_seen'){ localStorage.removeItem(k); n++; } } }catch(_){}
   return n; }
 function conflictList(){ if(!dataUnlocked())return [];try{ return JSON.parse(localStorage.getItem(CONFKEY)||'[]')||[]; }catch(_){ return []; } }
-function conflictNote(k){
-  if(COPIES_OFF)return;
-  try{
-    var a=conflictList().filter(function(x){ return x.k!==k; });
-    a.push({k:k,at:Date.now()});
-    localStorage.setItem(CONFKEY,JSON.stringify(a.slice(-20)));
-  }catch(_){}
-}
 function conflictClear(k){
   try{
     localStorage.setItem(CONFKEY,JSON.stringify(conflictList().filter(function(x){ return x.k!==k; })));
@@ -2312,9 +2304,6 @@ function currentValueForKey(k){
   var v=null;try{v=localStorage.getItem(k);}catch(_){}
   return Promise.resolve(v);
 }
-function outboxMarkCurrent(wid,key,source){
-  return currentValueForKey(key).then(function(v){return outboxMark(wid,key,hash(v),source);});
-}
 function outboxMarkRows(wid,rows,m,ownerUid,guard){
   if(!rows||!rows.length)return Promise.resolve();
   if(typeof guard==='function'&&!guard())return Promise.reject(syncIssue('sync_workspace_changed','team_outbox_owner','동기화 대기 등록 중 계정이나 팀이 바뀌었습니다'));
@@ -3587,19 +3576,6 @@ function rescueStash(k,oldVal,newVal){
       try{ chip('⚠ '+keyLabel(k)+' 가 '+before+' → '+after+' 로 줄었어요 — 눌러서 되돌리기', rescueOpen); }catch(_){}
     }
   }catch(_){}
-}
-/* 1.647 — 서버본으로 되돌리기 전에 구조선이 실제로 남았는지 확인한다.
-   rescueStash는 용량 제한·브라우저 quota 때문에 저장하지 못해도 예외를 밖으로
-   내보내지 않는다. 그 상태에서 서버본을 적용하면 "되돌리기 가능"이라는 약속과 달리
-   이 기기 원문을 잃는다. 원문과 목록 둘 다 되읽힌 때만 덮어쓰기를 허용한다. */
-function rescuePrepared(k,oldVal,newVal){
-  if(COPIES_OFF)return true;   /* 2.674 — 사본 없이 서버본을 그대로 받는다 */
-  if(oldVal==null||oldVal===newVal)return true;
-  try{
-    rescueStash(k,oldVal,newVal);
-    if(localStorage.getItem('ps_rescue_'+k)!==String(oldVal))return false;
-    return rescueList().some(function(x){return x&&x.k===k;});
-  }catch(_){return false;}
 }
 /* 되돌리기 창 — 무엇이 언제 몇 개에서 몇 개로 줄었는지 보이고, 한 줄씩 되돌린다 */
 function rescueOpen(){

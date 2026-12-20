@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const history=require('../studio/board-page-history.js'),source=fs.readFileSync(require.resolve('../studio/board.html'),'utf8'),clone=x=>JSON.parse(JSON.stringify(x));
+const history=require('../studio/board-page-history.js'),source=require('./fixtures/board-source.cjs'),clone=x=>JSON.parse(JSON.stringify(x));
 function cut(a,b){const i=source.indexOf(a),j=source.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return source.slice(i,j);}
 function harness(){let pages=[{name:'A',snap:{players:[{id:'A',x:10}]}},{name:'B',snap:{players:[{id:'B',x:50}]}}],idx=0,canvas=clone(pages[0].snap),safe=true,scope='owner|live';const undo=[],redo=[];
  const api={get:()=>({pages,idx}),set:(p,i)=>{pages=p;idx=i;},go:i=>{pages[idx].snap=clone(canvas);idx=i;canvas=clone(pages[i].snap);},stacks:()=>[undo,redo]},controller=history.create(api,{safe:()=>safe,scope:()=>scope});

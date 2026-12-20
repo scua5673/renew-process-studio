@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const source=require('./fixtures/board-source.cjs');
 function part(start,end){const a=source.indexOf(start),b=source.indexOf(end,a+start.length);assert.ok(a>=0&&b>a,start);return source.slice(a,b);}
 const pitchMarkup=part('id="pitchSeg"','</div></div>');
 const htmlPitch=(source.match(/<html\b[^>]*\bdata-pitch="([^"]*)"/)||[])[1]||'';

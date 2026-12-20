@@ -61,7 +61,7 @@ test('psEachSnapAll (3.122) still swaps eachOther for a no-op and puts the guard
 });
 
 test('every board caller looks __psPages up when it runs (so the guard is the one it calls)',()=>{
-  const B=read('studio/board.html');
+  const B=require('./fixtures/board-source.cjs');
   // squadSpreadAll · _tokPropAll · zOrderItems · psEachSnapAll · applyNamesAllScenes
   assert.ok((B.match(/window\.__psPages\.eachOther\(function\(snap,frames\)/g)||[]).length>=3);
   assert.match(B,/function squadSpreadAll\(opts,uid0,sq\)\{[\s\S]{0,1600}window\.__psPages\.eachOther\(function\(snap,frames\)/);

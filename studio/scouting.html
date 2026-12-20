@@ -13,6 +13,7 @@
 <script src="/vendor/qrcode.js"></script><!-- 2.617 -->
 <script src="profile-sheet.js"></script><!-- 2.617 — 프로필 한 장(A4) · scout.html 과 공용 --><script src="pdf-export.js"></script><!-- 3.094 — PDF 내보내기 창 -->
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
+<link rel="stylesheet" media="screen" href="design-system.css">
 <style>
 /* 스카우팅 v1 — 후보 선수 DB. 토큰은 에디터형 리디자인 정본(피그마 핸드오프 §3) 값 그대로, 새 색 없음 */
 :root{
@@ -416,6 +417,7 @@ body.sc-points-only .pt-empty{padding:28px 16px!important;border:1px dashed var(
 #scStoreState{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--surface);color:var(--text);font-size:14px;text-align:center}#scStoreState[hidden]{display:none}.sc-pending .sc-main,.sc-pending .sc-ptset,.sc-pending .sc-pteval{visibility:hidden}
 body.sc-eval-only{height:auto;overflow:auto;background:transparent}body.sc-eval-only .sc-top,body.sc-eval-only .sc-band,body.sc-eval-only .sc-main,body.sc-eval-only .sc-fab,body.sc-eval-only #ptSet{display:none!important}body.sc-eval-only #ptEval{position:static;height:auto;min-height:0;background:transparent}body.sc-eval-only #ptEvalClose{display:none}body.sc-eval-only .sc-pteval-body{padding:8px 0}body.sc-eval-only #ptEval>.sc-meet-top{padding:0 0 10px}
 </style>
+<link rel="stylesheet" media="screen" href="design-views.css">
 </head>
 <body>
 <script>try{var _t=localStorage.getItem('cs_theme');if(_t==='dark'||(_t==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.body.classList.add('fmdark');}catch(_){}</script>

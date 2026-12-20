@@ -41,7 +41,7 @@ test('맥 판정', ()=>{
 });
 
 test('작전판이 이 모듈을 읽고, 앱이 오프라인에도 싣는다', ()=>{
-  const html=fs.readFileSync(path.join(root,'studio/board.html'),'utf8');
+  const html=require('./fixtures/board-source.cjs');
   assert.ok(html.includes('<script src="board-import-safe.js"></script>'));
   // board.html 본문이 감쌀 대상을 그대로 가지고 있다 — 이름이나 글이 바뀌면 이 모듈도 고친다
   assert.ok(/async function openBoardImport\(\)/.test(html),'openBoardImport 는 함수 선언(window 속성)');
@@ -101,7 +101,7 @@ test('3.440 — 한 장뿐인 작업 보드의 첫 장에 선수만 있어도 �
   assert.deepEqual(calls,[[2,true],[2,false],[2,true],[2,true]],'선수만 · 빈 장 · 그림 · 장면 둘');
   assert.equal(said.length,4);assert.match(said[0],/«여러 장» 2페이지를 가져왔습니다/);
   // board.html — 둘째 인자가 있으면 첫 장을 걷지 않는다. 패턴북의 «작전판에서 가져오기»는 인자 하나(빈 첫 시퀀스를 걷는 예전 동작 그대로)
-  const html=fs.readFileSync(path.join(root,'studio/board.html'),'utf8');
+  const html=require('./fixtures/board-source.cjs');
   assert.ok(html.includes('append:function(arr,k){'));
   assert.ok(html.includes('if(at===1&&!k&&_bkBlank(pages[0])){ pages.splice(0,1); at=0; }'));
   assert.ok(html.includes('try{ n=p.append(seqs); }catch(_){ n=0; }'),'패턴북 쪽은 그대로');

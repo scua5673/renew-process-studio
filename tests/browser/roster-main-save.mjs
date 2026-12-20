@@ -43,10 +43,14 @@ try{
    currentValueForKey:async k=>(await storage.get(k))?.value??null,outboxMarkForOwner:()=>true,syncNow:()=>{},sleep:ms=>new Promise(r=>setTimeout(r,ms)),fixtureDiagnostics:[],fixtureEvents:[]});
  },{uid,wid});
  await page.addScriptTag({content:syncHelpers+'\n'+barriers+'\nwindow.addEventListener("storage",function(e){if(e.key!=="scout_tool_v1")return;fixtureEvents.push(e.newValue);'+eventBody+'\n});'});
- await frame.evaluate(async()=>{
+ const legacyIdp={short:'첫 터치',season:'전진 패스',action:'주 2회',talk:'면담 기록',extra:{source:'legacy'}};
+ const proposals=[{pid:'p0',to:'rest',by:'가상 코치',at:1700000000000}];
+ await frame.evaluate(async({legacyIdp,proposals})=>{
   data.players=Array.from({length:69},(_,i)=>({id:'p'+i,name:'Synthetic '+i,grp:i<26?'A':i<44?'B':'',type:'ours',posId:'pos_CB',levels:{},profile:{},memo:'current record '+i}));
+  data.players[0].idp=legacyIdp;
+  data.statusProposals=proposals;
   data.meta.evalMode='fifa';scMainMigrationPending=false;await psSaveSharedAsync(KEY,JSON.stringify(data));await psSaveSharedAsync(PDKEY,'{}');await scoutStore.ready(true);
- });
+ },{legacyIdp,proposals});
  await page.evaluate(()=>flushWorkspaceFrames());
  const before=await frame.evaluate(async()=>({main:JSON.parse(localStorage.getItem(KEY)).players.length,idb:JSON.parse((await storage.get(KEY)).value).players.length}));assert.deepEqual(before,{main:69,idb:69});
 
@@ -84,6 +88,12 @@ try{
  await frame.evaluate(async()=>{storage.set=fixtureSet;await scoutStore.ready(true);});await page.evaluate(()=>flushWorkspaceFrames());
  assert.equal(await frame.evaluate(async()=>localStorage.getItem(KEY)===(await storage.get(KEY)).value),true);
  assert.equal(await frame.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).players[0].memo),'latest edit awaiting durable confirmation');
+ // Re-read the durable copy after the retry, including fields from the old roster IDP editor.
+ const restored=await frame.evaluate(async()=>{
+  const roster=JSON.parse((await storage.get(KEY)).value);
+  return {idp:roster.players.find(p=>p.id==='p0').idp,proposals:roster.statusProposals};
+ });
+ assert.deepEqual(restored,{idp:legacyIdp,proposals});
 
  // A synchronous mirror rejection used to remain in store_ready forever,
  // even after a guarded pull restored this exact authored body. Recovery is

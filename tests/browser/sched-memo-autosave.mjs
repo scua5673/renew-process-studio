@@ -7,17 +7,38 @@ import {startFixture,openApp,ready,SIZES,SHOTS,WT} from '../fixtures/team-app.mj
 const engine=process.env.PS_BROWSER_ENGINE||'chromium';
 if(engine==='chromium')SIZES.ipad.engine='chromium';
 const fx=await startFixture(),browsers={},DI=1;
-const serverTr=()=>JSON.parse(fx.db.get(WT+'|process_coach_v1').v).weeks[0][DI].trainings[0];
+const row=fx.db.get(WT+'|process_coach_v1'),seed=JSON.parse(row.v),day=seed.weeks[0][DI];
+day.board={...day.board,sched:'훈련',trains:['가상 패스 훈련'],trainSlot:[day.trainings[0].slot],
+  trainThemes:['공격'],trainData:[{minutes:15,gmPhases:['fixture-phase']}]};
+const serverDay=()=>JSON.parse(fx.db.get(WT+'|process_coach_v1').v).weeks[0][DI];
+const serverTr=()=>serverDay().trainings[0];
+row.v=JSON.stringify(seed);
 const until=async(fn,ms,label)=>{const t0=Date.now();for(;;){const v=await fn();if(v)return v;if(Date.now()-t0>ms)assert.fail(label);await new Promise(r=>setTimeout(r,250));}};
 try{
   const {page,context,logs}=await openApp(fx,'ipad',{browsers});
-  const openSched=async()=>{
-    await page.locator('#appSeg [data-team-hub]').click();await page.locator('#teamNav [data-team-key="training"]').click();
+  const openSched=async(refreshLabel=false)=>{
+    const hub=page.locator('#appSeg [data-team-hub]');
+    if(refreshLabel){
+      // WebKit에서는 누름과 뗌 사이에 팀 운영 문구가 다시 그려지면 클릭이 사라질 수 있다.
+      await hub.evaluate(button=>{
+        window.hubPress={refreshes:0,clicks:0};
+        button.addEventListener('mousedown',()=>{
+          window.hubPress.refreshes++;
+          window.dispatchEvent(new Event('ps-sync-state'));
+        },{once:true});
+        button.addEventListener('click',()=>window.hubPress.clicks++);
+      });
+      const label=await hub.locator('span').boundingBox();
+      assert.ok(label&&label.width&&label.height,'팀 운영 글자 표시');
+      await page.mouse.click(label.x+label.width/2,label.y+label.height/2);
+      assert.deepEqual(await page.evaluate(()=>window.hubPress),{refreshes:1,clicks:1},'문구 갱신 중 첫 클릭 한 번으로 진입');
+    }else await hub.click();
+    await page.locator('#teamNav [data-team-key="training"]').click();
     const f=await (await page.waitForSelector('#fProcess',{state:'attached'})).contentFrame();
     await f.waitForFunction(()=>typeof week!=='undefined'&&week&&week[1]&&week[1].trainings.length===1&&document.querySelectorAll('.wks-day').length===7&&window.__psFillAutosave,null,{timeout:30000});
     await page.waitForTimeout(500);return f;};
   const openMemo=async f=>{
-    await f.locator('.wks-day').nth(DI).getByRole('button',{name:/세션 채우기/}).first().tap();
+    await f.locator('.wks-day').nth(DI).getByRole('button',{name:'＋ 채우기',exact:true}).tap();
     const note=f.locator('#wfNote');await note.waitFor();await note.scrollIntoViewIfNeeded();await note.tap();
     await f.waitForFunction(()=>document.activeElement&&document.activeElement.id==='wfNote');
     await f.evaluate(()=>{const n=document.getElementById('wfNote');n.__same=1;n.setSelectionRange(n.value.length,n.value.length);});return note;};
@@ -57,7 +78,7 @@ try{
   }
   // ── ② «완료» 없이 새로고침 → 기기 · 서버
   await page.reload({waitUntil:'domcontentloaded'});await ready(page);
-  f=await openSched();
+  f=await openSched(true);
   assert.equal((await model(f)).note,want2,'새로고침 뒤 기기에 남는다');
   await until(()=>serverTr().note===want2,30000,'서버에 올라간다 — 지금 '+JSON.stringify(serverTr().note));
   // ── ③ 끊긴 동안: 장소 + 메모 → 1.2초 → 기기엔 남고 서버는 아직 → 다시 이어지면 올라간다
@@ -76,6 +97,11 @@ try{
   f=await openSched();m=await model(f);
   assert.equal(m.note,want3,'끊긴 동안 쓴 글이 새로고침 뒤 기기에 남는다');assert.equal(m.place,'Field B');
   await until(()=>serverTr().note===want3&&serverTr().place==='Field B',30000,'다시 이어지면 서버에 올라간다 — 지금 '+JSON.stringify(serverTr()));
+  // 메모와 장소를 고쳐도 기존 훈련 주제와 국면이 기기와 서버에 그대로 남는다.
+  for(const board of [await f.evaluate(di=>week[di].board,DI),serverDay().board]){
+    assert.deepEqual(board.trainThemes,day.board.trainThemes);
+    assert.deepEqual(board.trainData[0].gmPhases,day.board.trainData[0].gmPhases);
+  }
   // ── ④ 숨는 순간(visibilitychange) — 0.6초를 기다리지 않고 바로
   await openMemo(f);await page.keyboard.type('!',{delay:10});
   await f.evaluate(()=>{Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'));delete document.visibilityState;});

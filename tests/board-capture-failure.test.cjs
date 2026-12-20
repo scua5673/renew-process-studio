@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const src=fs.readFileSync(require.resolve('../studio/board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 const code=src.slice(src.indexOf('function _boardLiveWriteNow(recovery){'),src.indexOf('function boardSaveLive(){'));
 function harness(){
  const writes=[],messages=[],owner={id:'coach-test'};
