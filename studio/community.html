@@ -9,6 +9,7 @@
 <script src="storage.js"></script>
 <script src="community-detail.js?v=3.409"></script>
 <script src="community-youtube.js"></script>
+<script src="community-split.js"></script>
 <script src="community-podcast.js"></script>
 <script src="community-sections.js"></script>
 <script src="letter-social.js"></script><script src="community-letters.js"></script><script src="community-articles.js"></script>
@@ -364,6 +365,7 @@
         <h1 id="clTitle">커뮤니티<span>.</span></h1>
         <p>자료를 찾아, 내 현장으로.</p>
       </div>
+      <button id="csList" type="button" aria-expanded="true">목록</button>
       <button class="fab" id="upBtn" title="작전판 · 훈련 올리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>자료 공유하기</button>
     </div>
     <nav class="pr-seg" id="prSeg" aria-label="커뮤니티 메뉴">
@@ -375,6 +377,7 @@
     </nav>
   </header>
   <div class="top">
+    <div id="csSteps" hidden><span id="csPosition"></span><button id="csPrev" type="button" aria-label="이전 항목">‹</button><button id="csNext" type="button" aria-label="다음 항목">›</button></div>
     <div id="prSrc" class="comm-section-tools" data-pr-group="field">
       <nav id="commFieldSource" class="comm-source-nav" aria-label="자료 출처">
         <button type="button" id="prTabMember" data-pr-tab="field" aria-pressed="true">회원 아이디어</button>
@@ -400,13 +403,13 @@
         <button type="button" data-article-kind="summary" aria-pressed="false">자료 요약</button>
       </div>
     </div>
-    <span class="sub" id="prSub">작전판·훈련·경기 분석 탐색</span>
-  </div>
-  <section id="commOverview" hidden></section>
   <nav class="comm-section-nav" data-pr-group="join" aria-label="참여 메뉴" hidden>
     <button type="button" class="ps-btn-text" id="prTabManager" data-pr-tab="manager" aria-pressed="false">내가 감독이라면</button>
     <button type="button" class="ps-btn-text" id="prTabProfiles" data-pr-tab="profiles" aria-pressed="false">선수·코치 찾기</button>
   </nav>
+    <span class="sub" id="prSub">작전판·훈련·경기 분석 탐색</span>
+  </div>
+  <section id="commOverview" hidden></section>
   <section id="commPodcast" class="comm-podcast" aria-labelledby="podcastTitle" hidden></section>
   <div class="comm-shell">
     <aside class="comm-nav" aria-label="커뮤니티 탐색">
@@ -432,7 +435,8 @@
         <div class="nav-items" id="catChips"></div>
       </div>
     </aside>
-    <main class="comm-list">
+    <main class="comm-list" id="csCatalog">
+      <div id="csSearch"></div>
       <div class="bar">
         <input class="comm-search" id="commSearch" type="search" placeholder="제목·작성자·내용 검색" aria-label="커뮤니티 검색">
         <div class="filters">
@@ -462,6 +466,7 @@
       <div class="comm-count" id="commCount"></div>
       <div class="grid" id="grid"></div>
     </main>
+    <section id="csPane" aria-label="선택한 자료"><div id="csDetail"></div></section>
     <aside class="comm-preview" id="commPreview" aria-label="선택한 커뮤니티 자료 미리보기">
       <div class="cp-empty"><b>자료를 선택하세요</b>목록에서 내용을 고르면 여기서 크게 확인할 수 있어요.</div>
     </aside>
@@ -471,9 +476,10 @@
 <div class="mask" id="mask"><div class="modal" id="modal"></div></div>
 <div class="cv-mask" id="cvMask" aria-hidden="true">
   <div class="cv-shell" role="dialog" aria-modal="true" aria-label="커뮤니티 훈련 상세보기">
-    <div class="cv-head"><div class="cd-heading"><small class="cd-kicker">TRAINING LIBRARY</small><b id="cvTitle">훈련 상세</b></div><i></i><button class="cv-x" id="cvClose" aria-label="상세보기 닫기">×</button></div>
+    <div class="cv-head"><div class="cd-heading"><small class="cd-kicker">TRAINING LIBRARY</small><b id="cvTitle">훈련 상세</b></div><i></i><button type="button" id="csGrow">크게 보기</button><button class="cv-x" id="cvClose" aria-label="상세보기 닫기">×</button></div>
     <div class="pr-cvtabs" id="prCvTabs" role="group" aria-label="이 글의 훈련" hidden></div><!-- 2.999 — 프로세스 훈련 세션 · 3.002 — 훈련이 둘 이상인 코치 글: 훈련 고르기 -->
     <iframe class="cv-frame" id="cvFrame" title="커뮤니티 훈련 읽기 전용 보기"></iframe>
+    <div id="csVideo"></div>
     <div id="cdBody"></div>
   </div>
 </div>
@@ -1098,7 +1104,7 @@ function cpAnimGeneric(box,frames,p){
   }
   _cpaT.push(setTimeout(step,700));
 }
-function openPost(p){ cmStage('cmOpen');
+function openPost(p){ var selection=split.token(); cmStage('cmOpen');
   /* 조회수 + 전체 페이로드 확보 → 커뮤니티 내부 읽기 전용 상세보기 */
   if(p.col||p.clubTraining||p.localPractice){}   /* 칼럼 작전판과 프로세스 훈련 설계는 서버 글이 아니다 */
   else if(p.proc){ if(!p.item){procOpen(p,null);return;} }   /* 2.999 — 프로세스 세션: 원본은 팩(procEnsure), 조회수 표 없음 */
@@ -1133,6 +1139,7 @@ function openPost(p){ cmStage('cmOpen');
     return false;
   }
   function go(){
+    if(!split.current(selection))return;
     if(p.item&&p.item.type==='match'){openMatchDetail(p);return;}
     if(p.item&&p.item.type==='teamdoc'){openTeamdocDetail(p);return;}
     if(!hasUsableItem(p.item)){openDetail(p,{sourceMissing:true});return;}
@@ -1148,13 +1155,13 @@ function openPost(p){ cmStage('cmOpen');
   fetch(base()+'/rest/v1/ps_community?id=eq.'+encodeURIComponent(p.id)+'&select=item',{headers:hd()})
     .then(function(r){return r.ok?r.json():[];})
     .then(function(j){ p.item=(j&&j[0]&&j[0].item)||{}; go(); })
-    .catch(function(){ openDetail(p,{loadFailed:true}); });
+    .catch(function(){ if(split.current(selection))openDetail(p,{loadFailed:true}); });
 }
 var cvMask=$('cvMask'),cvFrame=$('cvFrame'),cvPost=null,cvOpenSeq=0;
 function closeCommunityViewer(){
   cvOpenSeq++;
   if(window.PSCommunityDetail)PSCommunityDetail.close(document);
-  cvMask.classList.remove('on');cvMask.setAttribute('aria-hidden','true');document.body.style.overflow='';
+  split.exit();cvMask.classList.remove('on');cvMask.setAttribute('aria-hidden','true');document.body.style.overflow='';
   try{cvFrame.onload=null;cvFrame.src='about:blank';}catch(_){}cvPost=null;
   try{procCv=null;var _pt=$('prCvTabs');if(_pt){_pt.hidden=true;_pt.innerHTML='';}}catch(_){}   /* 2.999 */
 }
@@ -1171,7 +1178,8 @@ function openCommunityViewer(post,fallback){
   cvFrame=fresh;cvPost=requestPost;
   /* 2.579 — 폰에서 안쪽 머리줄을 감추므로 바깥 머리에 글 제목을 올린다(«훈련 상세» 대신) */
   try{ var _hb=cvMask.querySelector('.cv-head b'); if(_hb){ if(!_hb.dataset.d)_hb.dataset.d=_hb.textContent; _hb.textContent=(post&&post.title)||_hb.dataset.d; } }catch(_){}
-  cvMask.classList.add('on');cvMask.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  var inline=split.inline(fallback||requestPost);
+  cvMask.classList.add('on');cvMask.setAttribute('aria-hidden','false');if(!inline)document.body.style.overflow='hidden';
   if(window.PSCommunityDetail)PSCommunityDetail.mount(document,requestPost,fallback,{
     copy:function(btn){copyToLib(fallback||requestPost,btn);},
     report:function(){window.__commAction('report',requestPost.id);toast('신고가 접수됐어요');},
@@ -2010,9 +2018,9 @@ function fifaRender(){ var F=window.PSCommFifa,grid=$('grid'); if(!grid)return;
 /* 3.072 — 애니메이션 카드: 팩을 받아 코치 글과 같은 읽기 전용 뷰어로(훈련 고르기 줄 · 재생). «보관함에 담기»는 copyToLib(서버 숫자 없음) */
 var fifaIx=0,fifaPosts={};
 function fifaFind(id){ return (typeof id==='string'&&Object.prototype.hasOwnProperty.call(fifaPosts,id))?fifaPosts[id]:null; }
-function fifaOpen(e,card,k){ if(card)card.setAttribute('aria-busy','true');
+function fifaOpen(e,card,k){ var selection=split.token(); if(card)card.setAttribute('aria-busy','true');
   PSCommFifa.loadPost(e,{fields:COPY_FIELDS,snap:stripSnap,trainings:stripTrainings,frames:stripFrames},fetch.bind(window))
-    .then(function(p){ if(card)card.removeAttribute('aria-busy'); p.__k=+k||0; fifaPosts[p.id]=p; if(tabF==='fifa')openPost(p); },   /* 3.074 — 카드에서 고른 훈련부터 */
+    .then(function(p){ if(card)card.removeAttribute('aria-busy'); p.__k=+k||0; fifaPosts[p.id]=p; if(tabF==='fifa'&&split.current(selection))openPost(p); },   /* 3.074 — 카드에서 고른 훈련부터 */
       function(){ if(card)card.removeAttribute('aria-busy'); toast('애니메이션을 불러오지 못했어요 — 다시 눌러 주세요'); }); }
 /* 3.075 · 공통 분류(community-tax.js) — 코치 자료 · 프로세스 · FIFA 같은 고르개, 엘미하는 고르개 없음. 3.091 — 카드를 누르면 미리보기 창 없이 바로 뷰어 */
 var TX=window.PSCommTax||null;
@@ -2075,7 +2083,8 @@ var articleKind='letter', articleShelf=null;
 var articleKinds=$('commArticleKinds');
 articleKinds.addEventListener('click',function(event){
   var button=event.target.closest('[data-article-kind]');if(!button||button.dataset.articleKind===articleKind)return;
-  articleKind=button.dataset.articleKind;
+  if(procLetters)procLetters.leave();
+  split.reset();articleKind=button.dataset.articleKind;
   articleKinds.querySelectorAll('button').forEach(function(item){
     item.classList.toggle('on',item===button);item.setAttribute('aria-pressed',String(item===button));
   });
@@ -2196,6 +2205,7 @@ function procSave(p){
   if(IN_SHELL){ try{ window.parent.location.hash=hash; return; }catch(_){} }
   try{ location.href='app.html'+hash; }catch(_){}
 }
+var split=window.communitySplit=PSCommunitySplit.mount(closeCommunityViewer);
 var podcastTab=PSCommunityPodcast.create($('commPodcast'));
 var sections=PSCommunitySections.mount({document:document,navigate:procSetTab,canPublishIdeas:canPublishIdeas});
 function openRelatedPodcast(number){
@@ -2204,6 +2214,9 @@ function openRelatedPodcast(number){
 }
 function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   t=PSCommunitySections.route(t);if(t===tabF&&!boot)return;
+  if(t==='join')t='manager';
+  if(procLetters&&tabF==='proc')procLetters.leave();
+  split.enter(t);
   var wasFifa=tabF==='fifa';
   if(PSCommunitySections.group(t)!==PSCommunitySections.group(tabF))searchF=$('commSearch').value='';
   document.body.classList.toggle('pr-podcast',t==='podcast');
@@ -2261,61 +2274,7 @@ fetchPosts();
 </script>
 <link rel="stylesheet" href="ui-grammar.css?v=3.054"><!-- 2.206 — 문서 마지막 스타일시트: 본문 안 <style> 블록보다 뒤여야 토큰이 이긴다 -->
 <script>
-/* 2.594 — 커뮤니티 폰 머리줄 한 줄 */
-(function(){
-  var mq=window.matchMedia('(max-width:767px)');
-  var top=document.querySelector('.top'), bar=document.querySelector('.comm-list .bar'), q=document.getElementById('commSearch'), filters=document.querySelector('.comm-list .filters');
-  var age=document.getElementById('ageSel'), pl=document.getElementById('plSel');
-  if(!top||!bar||!q||!filters)return;
-  [].forEach.call(document.querySelectorAll('.comm-nav .nav-sec'),function(s,i){ if(i<2)s.classList.add('ps-ph-hide'); });
-  var btn=document.createElement('button'); btn.type='button'; btn.id='commFiltBtn'; btn.setAttribute('aria-label','필터'); btn.innerHTML='필터<span class="n" hidden></span>';
-  var sheet=document.createElement('div'); sheet.className='ps-fsheet'; sheet.id='commFiltSheet'; sheet.hidden=true;
-  sheet.innerHTML='<div class="ps-fsheet-bd" data-close="1"></div><div class="ps-fsheet-pn" role="dialog" aria-label="필터">'+
-    '<div class="ps-fsheet-h"><b>필터</b><button type="button" class="ps-fsheet-x" data-close="1">닫기</button></div>'+
-    '<div class="ps-fsheet-sec"><div class="ps-fsheet-lb">탐색</div><div class="ps-fsheet-row" id="cfsSort"></div></div>'+
-    '<div class="ps-fsheet-sec"><div class="ps-fsheet-lb">콘텐츠 유형</div><div class="ps-fsheet-row" id="cfsType"></div></div>'+
-    '<div class="ps-fsheet-sec"><div class="ps-fsheet-lb">연령 · 인원</div><div class="ps-fsheet-row sel" id="cfsSel"></div></div>'+
-    '<button type="button" class="ps-fsheet-reset" id="cfsReset">필터 지우기</button></div>';
-  document.body.appendChild(sheet);
-  var cfsSort=sheet.querySelector('#cfsSort'), cfsType=sheet.querySelector('#cfsType'), cfsSel=sheet.querySelector('#cfsSel');
-  function mirror(box,attr){
-    box.innerHTML='';
-    [].forEach.call(document.querySelectorAll('.comm-nav ['+attr+']'),function(o){
-      var b=document.createElement('button'); b.type='button'; b.textContent=o.textContent; b.className=o.classList.contains('on')?'on':'';
-      b.onclick=function(){ o.click(); sync(); };
-      box.appendChild(b);
-    });
-  }
-  function sync(){ mirror(cfsSort,'data-sort-nav'); mirror(cfsType,'data-type-nav'); badge(); }
-  function count(){ var n=0, elm=document.body.classList.contains('pr-elm'); try{ if(typeof sort!=='undefined'&&sort!=='new')n++; if(!elm&&typeof typeF!=='undefined'&&typeF!=='all')n++; }catch(_){} if(!elm&&age&&age.value)n++; if(!elm&&pl&&pl.value)n++; return n; }   /* 3.042 — 엘미하 칸은 탐색만 센다 */
-  function badge(){ var n=count(), s=btn.querySelector('.n'),label=document.body.classList.contains('pr-elm')?'정렬':'필터'; btn.firstChild.nodeValue=label;btn.setAttribute('aria-label',label);s.textContent=String(n);s.hidden=!n; }
-  function open(){ sync(); sheet.hidden=false; }
-  function close(){ sheet.hidden=true; badge(); }
-  btn.onclick=open;
-  sheet.addEventListener('click',function(e){ if(e.target.getAttribute('data-close'))close(); });
-  sheet.querySelector('#cfsReset').onclick=function(){
-    var s0=document.querySelector('.comm-nav [data-sort-nav="new"]'), t0=document.querySelector('.comm-nav [data-type-nav="all"]');
-    if(age){ age.value=''; if(age.onchange)age.onchange.call(age); } if(pl){ pl.value=''; if(pl.onchange)pl.onchange.call(pl); }
-    if(t0)t0.click(); if(s0)s0.click(); sync();
-  };
-  if(age)age.addEventListener('change',badge); if(pl)pl.addEventListener('change',badge);
-  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('[data-sort-nav],[data-type-nav],#prSeg button'))setTimeout(badge,0); },true);
-  function place(){
-    if(q.parentNode!==top)top.insertBefore(q,top.firstChild);
-    var topics=document.getElementById('commTopics');if(topics)topics.open=!mq.matches;
-    if(mq.matches){
-      if(btn.parentNode!==top)top.insertBefore(btn,q.nextSibling);
-      if(age&&age.parentNode!==cfsSel){ cfsSel.appendChild(age); if(pl)cfsSel.appendChild(pl); }
-    }else{
-      btn.remove();
-      if(age&&age.parentNode===cfsSel){ filters.insertBefore(age,filters.firstChild); if(pl)filters.insertBefore(pl,age.nextSibling); }
-      close();
-    }
-    badge();
-  }
-  place();
-  if(mq.addEventListener)mq.addEventListener('change',place); else if(mq.addListener)mq.addListener(place);
-})();
+PSCommunitySplit.filters();
 </script>
 <script>
 /* 2.598 — 데스크톱 고르개 둘: 탐색(정렬)·콘텐츠 유형 */
@@ -2422,5 +2381,6 @@ html body.pr-elm:not(.pr-elm-own) .fab:not(#_):not(#__),html body.pr-elm:not(.pr
 <link rel="stylesheet" href="community-cards.css">
 <link rel="stylesheet" href="community-podcast.css">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
+<link rel="stylesheet" href="community-split.css">
 </body>
 </html>

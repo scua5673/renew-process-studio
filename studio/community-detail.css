@@ -79,6 +79,9 @@ html.ps-page-board.cd-player body.comm-viewing #commPlayControls{bottom:12px}
   html.ps-page-board.cd-player body.comm-viewing #commLook{top:auto;bottom:22px;right:max(10px,env(safe-area-inset-right))}
   html.ps-page-board.cd-player body.comm-viewing #commLook #commLookBtn{background:var(--c-ink)}
   html.ps-page-board.cd-player body.comm-viewing #commLook #commLookPop{top:auto;bottom:44px}
+  @media(max-height:460px){
+    html.ps-page-board.cd-player body.comm-viewing #commLook #commLookPop{max-height:calc(100dvh - 76px);overflow-y:auto}
+  }
   html.ps-page-board.cd-player body.comm-viewing #commPlayControls{left:10px;transform:none}
   html.ps-page-board.cd-player body.comm-viewing #commPlayControls:active{transform:scale(.98)}
   @media(max-width:345px){html.ps-page-board.cd-player body.comm-viewing #commLook #commLookBtn .cl-now{display:none}}   /* 좁은 폰: 재생 중 «일시정지 · 정지»와 겹치지 않게 알약은 «보기»만 */

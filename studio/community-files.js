@@ -92,18 +92,26 @@
     var doc=options.doc,host=doc.getElementById('grid'),count=doc.getElementById('commCount'),selected='',query='',listY=0,bound=false;
     if(!doc.getElementById('ps-files-css')){var st=doc.createElement('style');st.id='ps-files-css';st.textContent=CSS;doc.head.appendChild(st);}
     function win(){return doc.defaultView;}
+    var split=win()&&win().communitySplit,pane=split?split.detail:host;
     function paint(focus){
       if(!options.active())return;
       doc.body.classList.add('pr-files');
       var f=selected&&find(LIST,selected);
       if(selected&&!f)selected='';
+      var shown=select(LIST,query);
+      if(split){
+        if(count)count.textContent='자료 '+shown.length+'개';
+        if(host.dataset.filesQuery!==query||!host.querySelector('.pf-board')){host.innerHTML=listHTML(shown,query);host.dataset.filesQuery=query;}
+        if(!f&&!split.phone.matches)f=shown[0];
+        if(!f){split.reset();return;}
+        split.select(host.querySelector('[data-file-open="'+f.id+'"]'),!!selected);
+      }
       if(f){
-        if(count)count.textContent='';
-        host.innerHTML=postHTML(f);
-        if(focus){var h=host.querySelector('h1');if(h&&h.focus)h.focus({preventScroll:true});if(win()&&win().scrollTo)win().scrollTo(0,0);}
+        if(count&&!split)count.textContent='';
+        if(!pane.querySelector('[data-file-post="'+f.id+'"]'))pane.innerHTML=postHTML(f);
+        if(focus){var h=pane.querySelector('h1');if(h&&h.focus)h.focus({preventScroll:true});if(win()&&win().scrollTo)win().scrollTo(0,0);}
         return;
       }
-      var shown=select(LIST,query);
       if(count)count.textContent='자료 '+shown.length+'개';
       host.innerHTML=listHTML(shown,query);
     }
@@ -137,10 +145,10 @@
         return;}
       var o=e.target.closest('[data-file-open]'),b=e.target.closest('[data-file-back]');
       if(o){listY=win()?win().scrollY||0:0;selected=o.getAttribute('data-file-open');paint(true);}
-      else if(b){selected='';paint();if(win()&&win().scrollTo)win().scrollTo(0,listY);}
+      else if(b){selected='';if(split)split.list();paint();if(win()&&win().scrollTo)win().scrollTo(0,listY);}
     }
     return {
-      render:function(q){q=String(q||'');if(q!==query){query=q;selected='';}if(!bound){bound=true;host.addEventListener('click',click);}paint();},
+      render:function(q){q=String(q||'');if(q!==query){query=q;selected='';}if(!bound){bound=true;(split?host.closest('.comm-shell'):host).addEventListener('click',click);}paint();},
       open:function(id){selected=String(id||'');paint(true);},
       state:function(){return {selected:selected,query:query};},
       leave:function(){doc.body.classList.remove('pr-files');}

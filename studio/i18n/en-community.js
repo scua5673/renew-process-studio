@@ -7,7 +7,7 @@
 for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
-})(window,{},{},{});
+})(window,{"이전 항목":"Previous item","다음 항목":"Next item","선택한 자료":"Selected item","원래 크기":"Restore size","크게 보기":"Expand","원본 영상":"Original video","원본 영상 보기 ↗":"Open video ↗","영상을 불러오지 못했어요. 아래 관련 훈련에서 작전판을 열어 보세요.":"Video unavailable. Open the board under Related drills below."},{},{});
 /* 3.398 — 커뮤니티 «자료실» 칸(community-files.js) */
 (function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
 for(k in D)(E[k]||(E[k]={})).en=D[k];

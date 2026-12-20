@@ -198,7 +198,10 @@
     }
     function mine(id){var s=me(),rows=posts[id]||[];if(!s)return null;for(var i=0;i<rows.length;i++)if(rows[i].owner===s.uid)return rows[i];return null;}
     function paint(){
+      var split=win.communitySplit,pane=split.detail;
       if(!active())return;
+      host.classList.toggle('cs-editing',!!mode);
+      if(mode){split.list();pane.replaceChildren();}
       doc.body.classList.add('pr-manager');
       if(mode==='make'){paintMake();return;}
       if(mode==='up'){paintUp();return;}
@@ -207,15 +210,19 @@
       askAdmin();
       var t=now(),shown=order(matches.filter(function(g){return (admin||!g.hidden)&&(catF==='all'||(catF==='past'?!isOpen(g,t):g.cat===catF&&isOpen(g,t)));}),t);
       if(catF==='all')shown=shown.filter(function(g,i){return isOpen(g,t)||i<6||g.id===sel;});
-      var g=find(sel);if(g&&shown.indexOf(g)<0&&shown.length){g=shown[0];sel=g.id;}
+      var g=find(sel);if(shown.indexOf(g)<0&&shown.length){g=shown[0];sel=g.id;}
       var h='<div class="mg"><div class="mg-head"><div><h2>내가 감독이라면</h2><p>경기를 고르고 한 팀의 감독이 되어 미팅을 만들어 올립니다.</p></div>'
         +(admin?'<button type="button" class="mg-btn sm" data-mg-admin>경기 · 팀 명단 관리</button>':'')+'</div>';
       h+='<div class="mg-row" role="group" aria-label="경기 종류">'+[['all','전체']].concat(CATS,[['past','지난 경기']]).map(function(c){return '<button type="button" class="mg-chip" data-mg-cat="'+c[0]+'" aria-pressed="'+(catF===c[0]?'true':'false')+'">'+esc(c[1])+'</button>';}).join('')+'</div>';
       if(!shown.length){
+        split.reset();
         h+='<div class="mg-status"><p>'+(missing?'«감독» 칸을 준비하고 있습니다.':catF==='all'?'열려 있는 경기가 없습니다. 다음 경기를 준비하고 있습니다.':'이 종류의 경기가 없습니다.')+'</p></div></div>';
         host.innerHTML=h;if(count)count.textContent='';return;
       }
       h+='<div class="mg-matches">'+shown.map(function(x){return matchCardHTML(x,t,g&&x.id===g.id);}).join('')+'</div>';
+      host.innerHTML=h+'</div>';
+      h='<div class="mg">';
+      split.select(Array.from(host.querySelectorAll('[data-mg-match]')).find(b=>b.dataset.mgMatch===sel),false);
       if(g){
         var rows=posts[g.id],open=isOpen(g,t),my=mine(g.id),nh=0,na=0;
         (rows||[]).forEach(function(p){if(p.side==='a')na++;else nh++;});
@@ -232,7 +239,7 @@
           if(count)count.textContent='미팅 '+list.length+'개';
         }
       }
-      host.innerHTML=h+'</div>';
+      pane.innerHTML=h+'</div>';
     }
     /* ── 만들기: 팀 고르기 → 선발 11 → 작전판 미팅 모드로 ── */
     function startMake(){
@@ -417,13 +424,13 @@
       if(t.checked){if(names.length>=MAX.xi){t.checked=false;say('선발은 11명까지 고를 수 있습니다. 먼저 한 명을 빼 주세요');return;}if(i<0)names.push(n);}else if(i>=0)names.splice(i,1);
       var c=doc.getElementById('mgXiN');if(c)c.textContent=names.length+' / 11';
     });
-    host.addEventListener('click',function(e){
+    host.closest('.comm-shell').addEventListener('click',function(e){
       if(!active())return;
-      var b=e.target.closest('button');if(!b||!host.contains(b))return;
+      var b=e.target.closest('button');if(!b||!host.closest('.comm-shell').contains(b))return;
       var a=function(n){return b.getAttribute(n);};
       if(b.hasAttribute('data-mg-retry'))load(true);
       else if(b.hasAttribute('data-mg-cat')){catF=a('data-mg-cat');paint();}
-      else if(b.hasAttribute('data-mg-match')){sel=a('data-mg-match');sideF='all';ctx=null;paint();}
+      else if(b.hasAttribute('data-mg-match')){sel=a('data-mg-match');sideF='all';ctx=null;paint();win.communitySplit.select(host.querySelector('[data-mg-match][aria-pressed=true]'),true);}
       else if(b.hasAttribute('data-mg-side')){sideF=a('data-mg-side');paint();}
       else if(b.hasAttribute('data-mg-post'))openPost(a('data-mg-post'));
       else if(b.hasAttribute('data-mg-make'))startMake();
@@ -447,7 +454,7 @@
     });
     return {
       render:function(){paint();},
-      leave:function(){doc.body.classList.remove('pr-manager');seq++;},
+      leave:function(){host.classList.remove('cs-editing');doc.body.classList.remove('pr-manager');seq++;},
       /* 작전판에서 «커뮤니티에 올리기»로 돌아왔다 — 그 미팅을 고른 채 올리기 화면 */
       upload:function(libId){var go=function(){if(active())startUp(String(libId||''));};if(matches)go();else load().then(go);},
       refresh:function(){if(sel)loadPosts(sel,true);},
