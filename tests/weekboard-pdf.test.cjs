@@ -39,7 +39,7 @@ function build(opt){
   vm.runInContext([
     part('function schedDayGrp(','function wksGroupKind('),
     part('function psMin(','\n'),part('function psSesMin(','function trOwnerDay('),part('function trMinutes(','function endTime('),
-    part('function sessionLoadMin(','// 부하 = 세션 단위'),part('function getLoad(','function loadShort('),part('function loadRpe(','function rpeBand('),
+    part('function sessionLoadMin(','// 부하 = 세션 단위'),part('function getLoad(','function loadShort('),part('function loadRpe(','function bandColor('),
     part('function dayIsMatch(','function mdMatchOffsets('),part('function mMatchKind(','function yearLoadRpe('),
     part('function mxExtraList(','function mxExtraHtml('),part('function wksTopicsOf(','/* 2.385'),
     part('/* ══ 2.910 · 주간 보드 PDF','function dayDocHTML(){')

@@ -8484,7 +8484,6 @@ function boardPrivateDecode(raw,o){
   JSON.parse(r.raw);return r;
 }
 function boardPrivateMake(o,raw,base,pending,attempt){return {v:1,uid:o.uid,wid:o.wid,raw:raw,base:base&&{raw:base.raw,cupd:base.cupd},pending:!!pending,attempt:attempt?JSON.parse(JSON.stringify(attempt)):null,token:boardPrivateToken(),seq:Math.max(Date.now(),((_boardPrivateRecord&&_boardPrivateRecord.seq)||0)+1)};}
-function boardPrivateKeep(o,r){return PSBoardDraft.keepHead(window,o,r);}
 function boardPrivatePersist(o,r){return PSBoardDraft.persistHead(window,o,r);}
 async function boardPrivateRead(o){
   var key=boardPrivateKey(o),localRaw=localStorage.getItem(key),local=boardPrivateDecode(localRaw,o),saved=null,idbRaw=null;
@@ -12691,19 +12690,6 @@ window.__psNoteBridge={
   makePdfFromTraining:function(d,name){return vaultPdfPayload(d,name);},
   listVaultTrainings:function(){return libGet().then(function(lib){return (lib||[]).filter(function(d){var t=d&&d.type||"train";return d&&(t==="train"||t==="setpiece");});});}
 };
-function buildSheetHtml(arr){
-  var cards=arr.map(function(d){
-    var f=focusOf(d.focus);var ov=(d.overview||d.note||"");
-    var secs=sectionsOf(d).map(function(kv){var k=kv[0],label=kv[1];var v=(k==="overview"?ov:(d[k]||"")).trim();if(!v)return "";return '<div style="margin:0 0 1.5mm"><b>'+label+'</b> '+esc(v).replace(/\n/g," / ")+'</div>';}).join("");
-    return '<div style="flex:1 1 0;min-height:0;display:flex;flex-direction:column;border:0.4mm solid #cfd3d9;border-radius:2mm;overflow:hidden">'
-      +'<div style="flex:0 0 auto;padding:1.6mm 3mm;border-bottom:0.3mm solid #e8eaee;font-size:12pt;font-weight:800">'+esc(d.name||"드릴")+' <span style="font-size:8.5pt;font-weight:600;color:#666">'+f.label+' · '+((+d.minutes||0)+"분")+(((+d.sets)>1)?("×"+(+d.sets)):"")+' · RPE '+(d.rpe||5)+'</span></div>'
-      +'<div style="flex:1 1 0;min-height:0;display:flex;gap:3mm;padding:2mm 3mm">'
-        +'<div class="p-diagram" style="flex:0 0 46%;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden">'+(printThumb({snap:d.snap,thumb:d.thumb})||"").replace("xMidYMid slice","xMidYMid meet")+'</div>'
-        +'<div style="flex:1 1 0;min-height:0;overflow:hidden;font-size:9pt;line-height:1.4">'+(secs||'<span style="color:#999">설명 미입력</span>')+'</div>'
-      +'</div></div>';
-  }).join("");
-  return '<div class="page" style="height:265mm;margin:0;padding:0;display:flex;flex-direction:column;gap:3.5mm;box-sizing:border-box;overflow:hidden">'+cards+'</div>';
-}
 /* 현장 시트 CSS — A4 가로 2×2(최대 4개). 브랜딩 없이, 운동장을 가장 크게, 밑에 메모 2줄.
    1.703 — 사용자 목업 확정: 헤더 한 줄(인원만 작게)·2×2 고정(남으면 빈 운동장)·제목/메모 최소. */
 const FIELD_SHEET_CSS=`

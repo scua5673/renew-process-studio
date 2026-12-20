@@ -1527,7 +1527,6 @@ function wksSetGroupKind(di,g,kind){
   if(!Object.keys(day.groupKinds).length)delete day.groupKinds;
   save();syncViews();
 }
-function wksGroupDays(di){wksChooseSession(di);}
 function wksGroupSummary(di){
   var day=week[di],keys=Object.keys(day.groupKinds||{}).filter(function(g){return (!__schedGrp||g===__schedGrp)&&wksGroupKind(day,g)==='OFF';});
   return keys.length?'<div class="wks-group-days">'+keys.map(function(g){return '<div style="padding:5px 8px">'+wkbdEsc(schedGroupLabel(g))+' · '+PSVac.g(day,g)+'</div>';}).join('')+'</div>':'';
@@ -1857,8 +1856,6 @@ Object.assign(BIG_OF, {
 function bigOf(name){ return BIG_OF[name]||name; }
 function themeColor(name){ const t=THEMES.find(x=>x.n===bigOf(name)); return t?t.c:'var(--text-3)'; }
 function subsOf(big){ const t=THEMES.find(x=>x.n===big); return t?t.subs:[]; }
-function distName(k){ return k?k:'국면 미정'; }
-function distColor(k){ return k?themeColor(k):'#C2C7CF'; }
 function leafMeta(label){
   for(const n of PH2){ if(n.O&&n.O.lab===label) return {ax:'O',num:n.num}; if(n.D&&n.D.lab===label) return {ax:'D',num:n.num}; if(n.name===label) return {ax:'O',num:n.num}; }
   const i=NONTAC.indexOf(label); if(i>=0) return {ax:'NT',num:i+1};
@@ -1945,7 +1942,6 @@ function phPick(ns,kind,a,bb){
 }
 let __phDef={};
 function phDefToggle(ns){ __phDef[ns]=!__phDef[ns]; renderSession(); if(curSession && !curSession.draft) renderWeek(); }
-function goForms(){try{parent.postMessage({source:'process',type:'goApp',app:'print'},'*');}catch(_){}}
 window.__pGroupNav=function(v){ if(v==='schedule')return;
   if(v==='gamemodel'){try{parent.postMessage({source:'process',type:'openGameModel'},'*');}catch(_){}return;}
   if(v==='terms'){try{parent.postMessage({source:'process',type:'openTerms'},'*');}catch(_){}return;}
@@ -2547,11 +2543,6 @@ function loadColor(L){
   if(L.rec) return '#5A6B72';
   return bandColor(loadRpe(L));
 }
-// 통일된 부하 점수 — 강도(RPE 1-10). 리커버리=0. 차트·리뷰·평균이 이걸 사용.
-function loadScore(L){
-  if(!L||L.rec) return 0;
-  return loadRpe(L);
-}
 // 강도 언어 통일: 모든 강도를 RPE(1-10)로. 레거시 {int}는 매핑해서 흡수.
 function loadRpe(L){
   if(!L||L.rec) return 0;
@@ -2559,7 +2550,6 @@ function loadRpe(L){
   if(L.int) return ({'저':3,'중':5,'고':8})[L.int]||5;
   return 0;
 }
-function rpeBand(r){ return PSIntensity.band(r); }
 function bandColor(r){
   r=Math.max(1,Math.min(10,+r||1));
   const stops=[[1,[88,132,194]],[5,[170,174,180]],[10,[217,72,59]]];
@@ -2575,14 +2565,6 @@ function mdRecRpe(mdStr){
   const mm=mdStr.match(/[+-]\d+/); const n=mm?parseInt(mm[0],10):0;
   const map={'-5':[2,4],'-4':[7,9],'-3':[6,8],'-2':[5,7],'-1':[3,5],'1':[1,3],'2':[1,3]};
   const v=map[String(n)]; return v?{lo:v[0],hi:v[1]}:null;
-}
-// MD까지 남은 일수 → 부하 자동 추천 (없으면 코치가 바꿈)
-function fitnessForMD(md){
-  if(md<=1) return {int:'저',vol:'중'};   // 경기 임박: 가볍게
-  if(md===2) return {int:'중',vol:'중'};
-  if(md===3) return {int:'저',vol:'고'};   // Extensive
-  if(md===4) return {int:'고',vol:'저'};   // Intensive
-  return {rec:true};
 }
 
 // ── 디에고 모델: MD별 그날의 성격 (주제 + 부하성격 + 블록 템플릿) ──
@@ -2619,12 +2601,6 @@ function mdMatchOffsets(){
   });
   return out.sort(function(a,b){return a-b;});
 }
-function mdClass(lab){
-  if(lab==='MD') return 'md-match';
-  if(lab.indexOf('MD+')===0) return 'md-post';
-  var k=parseInt(lab.slice(3),10);
-  return (k<=2)?'md-near':'md-far';
-}
 
 // 주 길이별로 어떤 MD를 살릴지 — 짧아지면 토대(MD-5/-4)부터 잘린다 (디에고 7/5/4/3/2일 표)
 const WEEK_PATTERN = {
@@ -2635,27 +2611,6 @@ const WEEK_PATTERN = {
 };
 function blocksFrom(tpl){
   return tpl.map(b=>({phase:b[0],theme:b[1],fmt:b[2]||'',dur:b[3]||PHASE_DUR[b[0]]||15,desc:''}));
-}
-// 훈련일수(2~5)와 경기 요일 인덱스를 받아 한 주를 디에고식으로 자동 생성
-function buildWeekFromMD(trainDays, matchIdx){
-  const DAYS=['월','화','수','목','금','토','일'];
-  const w=DAYS.map((d,i)=>({d,n:i+1,rest:true,trainings:[]}));
-  // 경기일
-  w[matchIdx]={d:DAYS[matchIdx],n:matchIdx+1,md:'MD',match:{time:'15:00',opp:'상대팀'},trainings:[]};
-  // MD-k 를 (경기일 - k) 위치에 배치. 주가 짧으면 먼 날(MD-5/-4)부터 빠진다.
-  const pat=WEEK_PATTERN[trainDays]||WEEK_PATTERN[4];
-  pat.forEach(md=>{
-    const idx=matchIdx-md;
-    if(idx<0) return;
-    const tpl=MD_TEMPLATE[md];
-    w[idx]={d:DAYS[idx],n:idx+1,md:'MD-'+md,
-            trainings:[{time:'18:00',aims:tpl.aims,fitness:tpl.fitness,blocks:blocksFrom(tpl.blocks)}]};
-  });
-  // 경기 다음 날 회복(있으면)
-  if(matchIdx+1<=6){
-    w[matchIdx+1]={d:DAYS[matchIdx+1],n:matchIdx+2,md:'MD+1',fitness:'회복',aims:'',rest:true,trainings:[]};
-  }
-  return w;
 }
 
 
@@ -3287,11 +3242,6 @@ function renderWeek(){
   renderMix();
   renderPhaseBanner();
 }
-function toggleSess(di,ti){
-  const tr=week[di].trainings[ti];
-  if(tr) tr._open=!tr._open;
-  renderWeek();
-}
 
 /* ---------- 주간 보드 모드 (마이크로사이클 보드 — 열=요일, 행=레이어) ---------- */
 /* ══ 2.087 · 주간 보기 모드 — 죽어 있던 토글을 되살린다 ═══════════════════════════════
@@ -3334,27 +3284,6 @@ function wkbdFitness(day){
   if(r<=7) return {t:'중강도',c:'#B5762B'};
   return {t:PSIntensity.word(r),c:'#D9483B'};
 }
-function wkbdChip(c,title,sub,oc,ro){
-  return `<div class="wkbd-chip${ro?' ro':''}" style="border-left-color:${c};background:var(--surface);background:color-mix(in srgb, ${c} 13%, var(--mixbase))"${oc?` onclick="${oc}"`:''}><b>${title}</b>${sub?`<span>${sub}</span>`:''}</div>`;
-}
-function wkbdCell(col,row,inner){ return `<div class="wkbd-cell" style="grid-column:${col};grid-row:${row}">${inner}</div>`; }
-function wkbdPlus(oc){ return `<div class="wkbd-plus" onclick="${oc}">＋</div>`; }
-function wkbdMeet(di,el){
-  if(el.querySelector('input')) return;                 // 이미 편집 중
-  const v=week[di].meeting||'';
-  el.innerHTML=`<input class="wkbd-min" type="text" value="${wkbdEsc(v)}" placeholder="미팅 · 비디오 · 리뷰…" maxlength="60">`;
-  const inp=el.querySelector('input');
-  inp.focus();
-  inp.addEventListener('blur',()=>{ week[di].meeting=inp.value.trim(); syncViews(); });
-  inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } });
-}
-function wkbdClearOff(di){ psConfirm('OFF를 해제할까요?', function(){ clearOff(di); }); }
-function wkbdAddTr(di){ const day=week[di];
-  if(day.off){ day.off=false; }
-  day.trainings=day.trainings||[];
-  day.trainings.push(sesDefaults({time:SLOTS[day.trainings.length]||'18:00',players:'',aims:'',note:'',load:{rpe:5},slot:'',blocks:[]},di));
-  day.rest=false; syncViews();
-}
 // 웜업 행 ＋ — 훈련 전체가 아니라 '웜업 블록'만 추가. 훈련이 없으면 빈 훈련 하나 먼저 생성.
 function wkbdAddWarm(di){
   /* 1.514 — 편집 권한이 없으면 아예 넣지 않는다. 이 버튼(일간 화면 '＋ 웜업 추가')은
@@ -3371,37 +3300,6 @@ function wkbdAddWarm(di){
   tr.blocks=tr.blocks||[];
   tr.blocks.push({phase:'웜업',theme:'',dur:PHASE_DUR['웜업']||15,desc:''});
   syncViews();
-}
-function wkbdSetType(di,t){ const day=week[di];
-  /* 경기 삭제 시 보드 셀(b.sched='경기'·상대·시간)도 함께 지운다 —
-     day.match만 지우면 보드→day 동기화가 경기를 되살려 "취소해도 계속 뜨는" 버그가 됐다. */
-  const clearBoardMatch=function(sched){ try{ var bb=dayBoard(day); if(bb){ if(bb.sched==='경기')bb.sched=sched; bb.opp=''; bb.time=''; if(bb.logo)delete bb.logo; } }catch(_){}
-    /* dayBoard()가 sched='경기'인 순간 day.match를 재생성하므로, 셀 정리 후 한 번 더 지운다 */
-    try{ delete day.match; }catch(_){} };
-  if(t==='match'){ if(day.match) return;
-    const doMatch=function(){ day.off=false; day.rest=false; day.match={time:'15:00',opp:''}; syncViews(); };
-    if(day.off){ psConfirm('OFF를 해제하고 경기일로 바꿀까요?', doMatch); } else { doMatch(); }
-  } else if(t==='off'){
-    const doOff=function(){ day.off=true; day.rest=false; day.trainings=[]; delete day.match; clearBoardMatch('OFF'); syncViews(); };
-    if(!day.off && ((day.trainings&&day.trainings.length)||day.match)){ psConfirm('휴식으로 바꾸면 이 날의 훈련/경기가 삭제됩니다. 계속할까요?', doOff); } else { doOff(); }
-  } else { // 훈련
-    if(day.off){ day.off=false; syncViews(); return; }
-    if(!day.match) return;
-    psConfirm('경기를 삭제할까요? 날짜의 MD 기준이 바뀝니다.', function(){ delete day.match; clearBoardMatch('훈련'); syncViews(); }); }
-}
-// 블록 분배 — 국면명에 '웜업'이 들어가면 웜업 행, 나머지는 훈련별 행 (화면 보드·인쇄 보드 공용)
-function wkbdDayMap(){
-  return week.map((day,di)=>{
-    const warm=[];
-    const byTr=(day.trainings||[]).map((tr,ti)=>{
-      const rest=[];
-      (tr.blocks||[]).forEach((b,bi)=>{
-        if((b.phase||'').indexOf('웜업')>=0) warm.push({b,ti,bi}); else rest.push({b,ti,bi});
-      });
-      return {tr,ti,rest};
-    });
-    return {day,di,warm,byTr};
-  });
 }
 var BSCHED=[['훈련','#3a6df0'],['경기','#C24A46'],['OFF','#8A9099']];
 /* 1.699 — 기본 주제 7개(사용자 확정): 공격·수비·전환·세트피스·회복·피지컬·IDP.
@@ -3863,10 +3761,8 @@ function setSched(r,col,val){
 }
 function loadBand(v){ if(v==='낮음'||v==='중간'||v==='높음')return v; var n=parseInt(v,10); if(!n)return ''; return {저:'낮음',중:'중간',고:'높음'}[PSIntensity.band(n)]||''; }
 function loadColorN(v){ var band=loadBand(v); var x=BLOAD.find(function(o){return o[0]===band;}); return x?x[1]:'#B5762B'; }
-function wkbdLoadInput(v){ __loadVal=parseInt(v,10)||5; var el=document.getElementById('wkLoadBadge'); if(el){ el.textContent=__loadVal; el.style.background=loadColorN(__loadVal); } }
 function wkbdSetLoad(v){
   if(schedEditBlocked()){ schedBlockNotice(); return; }   /* 1.516 — 편집 잠금 전수 적용 */ var day=week[__loadDi]; if(!day)return; var bb=dayBoard(day); bb.load=v; try{save();}catch(_){} syncViews(); try{renderMix();}catch(_){} closeSheet(); }
-function wkbdLoadApply(){ wkbdSetLoad(String(__loadVal||5)); }
 /* 강도(RPE) — 슬라이더 대신 1~10 버튼 원탭(사용자 요청 "바로 누를 수 있게"). 누르면 즉시 적용·닫힘 */
 function wkbdLoadRender(di){ __loadDi=di; var day=week[di]; if(!day)return; var b=dayBoard(day); var cur=parseInt(b.load,10)|| (b.load?({'낮음':2,'중간':5,'높음':8}[b.load]||5):0); __loadVal=cur||5; var sheet=document.getElementById('sheet');
   var btns=''; for(var v=1;v<=10;v++){ var on=(v===cur);
@@ -3948,15 +3844,6 @@ function wkbdSetSchedKind(di,kind){
   syncViews(); try{renderMix();}catch(_){}
   closeSheet();
 }
-function boardResetAll(){
-  psConfirm('이번 주 일정을 초기화할까요? 되돌릴 수 없어요.', function(){
-    weeksMap[wk]=blankWeek(); week=weeksMap[wk];
-    try{save();}catch(_){}
-    try{recomputeMD();}catch(_){}
-    syncViews(); try{renderMix();}catch(_){}
-    try{var m=document.getElementById('monthViewWrap'); if(m&&m.style.display!=='none') renderMonth();}catch(_){}
-  });
-}
 var TEAM_KEY='cs_team_v1';
 function teamGet(){ try{return JSON.parse(localStorage.getItem(TEAM_KEY))||{};}catch(_){return {};} }
 function teamSet(t){ try{localStorage.setItem(TEAM_KEY,JSON.stringify(t)); try{window.PSSaveState.ok('team-info');}catch(__){} return true; }catch(e){ try{ var n=Date.now(); if(!window.__psQwT||n-window.__psQwT>15000){ window.__psQwT=n; toast('⚠︎ 저장 공간 부족 — 팀 정보가 저장되지 않았어요'); } }catch(__){} try{window.PSSaveState.fail('team-info',e);}catch(__){} return false; } }
@@ -3999,35 +3886,7 @@ function boardCopyPrev(){
     syncViews(); try{renderMix();}catch(_){}
   });
 }
-function boardTemplate(){
-  psConfirm('표준 마이크로사이클(토요일 경기 기준)로 채울까요? (현재 내용 덮어씀)', function(){
-    var T=[
-      ['OFF','','',''],
-      ['훈련','회복','낮음','리커버리'],
-      ['훈련','수비','중간','수비 조직'],
-      ['훈련','공격','높음','빌드업·마무리'],
-      ['훈련','세트피스','낮음','세트피스 루틴'],
-      ['경기','','',''],
-      ['OFF','','','']
-    ];
-    for(var di=0;di<7;di++){
-      var t=T[di];
-      var nb={sched:t[0],theme:t[1],meet:'',load:t[2],warm:'',trains:['','','','','']};
-      if(t[3]) nb.trains[0]=t[3];
-      week[di].board=nb;
-      week[di].off=(t[0]==='OFF');
-      if(t[0]==='경기'){ if(!week[di].match) week[di].match={time:'',opp:''}; }
-      else { if(week[di].match) delete week[di].match; }
-    }
-    try{recomputeMD();}catch(_){}
-    syncViews(); try{renderMix();}catch(_){}
-  });
-}
 var BOARD_PH={sched:'＋',theme:'＋',meet:'＋',load:'＋',warm:'＋',train:'＋'};
-function wkbdTx(col,row,di,f,val,ti){
-  var tid=(ti==null?'':' data-ti="'+ti+'"');
-  return '<div class="wkbd-cell" style="grid-column:'+col+';grid-row:'+row+'"><div class="wkbd-tx" contenteditable="true" data-di="'+di+'" data-f="'+f+'"'+tid+' data-ph="'+(BOARD_PH[f]||'')+'" onblur="wkbdSave(this)">'+wkbdEsc(val||'')+'</div></div>';
-}
 function wkbdPickCell(col,row,di,field,val){
   var inner;
   if(val){
@@ -4283,10 +4142,6 @@ function wksChips(di,arr,slots,slot,tapFn,data,askMin,kind,themes){
 function wksRowQ(lab,inner,sub){
   if(!inner)return '';
   return '<div class="wks-row"><i>'+lab+(sub?('<small>'+wkbdEsc(sub)+'</small>'):'')+'</i><div class="wks-chips">'+inner+'</div></div>';
-}
-function wksRow(lab,inner,addTitle,addCall,sub){
-  return '<div class="wks-row"><i>'+lab+(sub?('<small>'+wkbdEsc(sub)+'</small>'):'')+'</i><div class="wks-chips">'+inner
-    +'<button type="button" class="wks-plus" title="'+addTitle+'" onclick="event.stopPropagation();'+addCall+'">＋</button></div></div>';
 }
 /* ══ 2.313 · 세션의 총 시간 ═══════════════════════════════════════════════════════
    분은 칩마다 있는데 **합계가 어디에도 없어서** 코치가 암산했다. 하루에 세션이 여러 개 서고(2.310)
@@ -5701,28 +5556,8 @@ function wkbdSetMeetItem(di,mi,d){var b=dayBoard(week[di]);if(!b.meets)b.meets=[
 window.wkbdMeetTap=function(di,mi){var b=dayBoard(week[di]);var nm=(b.meets&&b.meets[mi])||'미팅';var md=(b.meetsData&&b.meetsData[mi])||{};var sheet=document.getElementById('sheet');var thumb=md.thumb?('<div class="trd-thumb">'+PSSafe.svg(md.thumb)+'</div>'):'<div class="trd-thumb empty">그림 없음 — 작전판에서 그려보세요</div>';sheet.innerHTML='<button class="closex" onclick="closeSheet()">×</button><h3>'+wkbdEsc(nm)+(md.minutes?(' <span style="color:var(--text-3);font-weight:600">· '+md.minutes+'분</span>'):'')+'</h3>'+thumb+'<div class="trd-btns"><button class="btn solid" onclick="boardDrawForMeet('+di+','+mi+')">작전판에서 '+(md.snap?'열기·수정':'그리기')+'</button><button class="btn" onclick="wkbdPick('+di+',\'meet\','+mi+')">이름·드릴 교체</button><button class="btn" onclick="wkbdMeetDel('+di+','+mi+')">삭제</button></div>';document.getElementById('scrim').classList.add('show');};
 window.wkbdMeetDel=function(di,mi){if(schedEditBlocked()){schedBlockNotice();return;}var b=dayBoard(week[di]);if(b.meets)b.meets.splice(mi,1);if(b.meetsData)b.meetsData.splice(mi,1);if(b.meetSlot)b.meetSlot.splice(mi,1);   /* 2.129 */b.meet=(b.meets||[]).join(' · ');try{var _dy=week[di];if(_dy){if(b.meet)_dy.meeting=b.meet;else delete _dy.meeting;}}catch(_){}try{save();}catch(_){}syncViews();closeSheet();};
 window.boardDrawForMeet=function(di,mi){var b=dayBoard(week[di]);var md=(b.meetsData&&b.meetsData[mi])||null;window.__boardCapTarget={di:di,meet:true,mi:mi};closeSheet();try{parent.postMessage({source:'process',type:'openDrillEditor',edit:true,name:(b.meets&&b.meets[mi])||'',minutes:(md&&md.minutes)||'',snap:(md&&md.snap)||null},'*');}catch(_){}};
-function openDrillMaker(di,ti){
-  var sheet=document.getElementById('sheet');
-  sheet.innerHTML='<button class="closex" onclick="closeSheet()">×</button>'
-    +'<h3>훈련 드릴 만들기</h3>'
-    +'<div class="dm-field"><label>드릴 이름</label><input id="dmName" type="text" maxlength="40" placeholder="예: 4v4 론도"></div>'
-    +'<div class="dm-field"><label>시간 (분)</label><input id="dmMin" type="number" min="0" max="120" placeholder="15"></div>'
-    +'<div class="dm-btns"><button class="btn solid" onclick="dmGoDraw('+di+','+ti+')">작전판에서 그리기 →</button>'
-    +'<button class="btn" onclick="dmSaveNameOnly('+di+','+ti+')">그림 없이 이름만 저장</button></div>';
-  document.getElementById('scrim').classList.add('show');
-  setTimeout(function(){var n=document.getElementById('dmName');if(n)n.focus();},30);
-}
 window.dmGoDraw=function(di,ti){var nm=((document.getElementById('dmName')||{}).value||'').trim();var mn=parseInt((document.getElementById('dmMin')||{}).value)||0;window.__boardCapTarget={di:di,ti:ti,name:nm||'드릴',minutes:mn};closeSheet();try{parent.postMessage({source:'process',type:'openBoard',snap:null},'*');}catch(_){}};
 window.dmSaveNameOnly=function(di,ti){var nm=((document.getElementById('dmName')||{}).value||'').trim();if(!nm){try{toast&&toast('드릴 이름을 입력하세요');}catch(_){}return;}var mn=parseInt((document.getElementById('dmMin')||{}).value)||0;wkbdSetTrainItem(di,ti,{name:nm,minutes:mn});};
-function wkbdPickTrainTheme(di,ti){
-  var day=week[di]; if(!day) return; var b=dayBoard(day);
-  var cur=(b.trainThemes&&b.trainThemes[ti])||'';
-  var btns=BTHEME.map(function(o){return '<button class="fp '+(cur===o[0]?'on':'')+'" onclick="wkbdSetTrainTheme('+di+','+ti+',\''+o[0]+'\')"><span class="cdot" style="background:'+o[1]+';margin-right:6px;vertical-align:middle"></span>'+o[0]+'</button>';}).join('');
-  var clr=cur?('<button class="fp" onclick="wkbdSetTrainTheme('+di+','+ti+',\'\')">지우기</button>'):'';
-  var sheet=document.getElementById('sheet');
-  sheet.innerHTML='<button class="closex" onclick="closeSheet()">×</button><h3>훈련 '+(ti+1)+' 주제</h3><div class="fmtpick">'+btns+clr+'</div>';
-  document.getElementById('scrim').classList.add('show');
-}
 function wkbdSetTrainTheme(di,ti,val){
   if(schedEditBlocked()){ schedBlockNotice(); return; }   /* 1.516 — 편집 잠금 전수 적용 */
   var b=dayBoard(week[di]); if(!b.trainThemes) b.trainThemes=['','','','',''];
@@ -5731,13 +5566,6 @@ function wkbdSetTrainTheme(di,ti,val){
 }
 
 /* ---------- 주기화 배너 (장기 D-day → 이번 주 매크로 단계) ---------- */
-function phaseForDday(d){
-  if(d<=7)  return '테이퍼';
-  if(d<=14) return '정점';
-  if(d<=28) return '모델 구축';
-  if(d<=56) return '축적';
-  return '토대';
-}
 function renderPhaseBanner(){
   const el=document.getElementById('phBanner'); if(!el) return;
   el.style.display='none';                 // 자유도: 주에 국면(테이퍼링 등)을 자동 단정하지 않음. D-day는 상단 칩에 있음.
@@ -5803,15 +5631,6 @@ function removeMatch(di){
 function addMatchOn(di){
   week[di].match={time:'15:00',opp:''}; week[di].rest=false; week[di].off=false;
   syncViews(); openMatch(di);
-}
-function setOff(di){
-  const day=week[di];
-  const doOff=function(){ day.off=true; day.trainings=[]; delete day.match; syncViews(); };
-  if((day.trainings&&day.trainings.length)||day.match){
-    psConfirm('OFF로 바꾸면 이 날의 훈련/경기가 삭제됩니다. 계속할까요?', doOff);
-    return;
-  }
-  doOff();
 }
 function clearOff(di){ week[di].off=false; syncViews(); }
 
@@ -5908,42 +5727,10 @@ function hubGotoWeek(){             // 허브가 가리키는 주를 현재 주�
   const r=__hub.r;
   if(r!==wk){ if(!weeksMap[r]) weeksMap[r]=blankWeek(); wk=r; week=weeksMap[wk]; recomputeMD(); saveCursor(); try{renderWeek();}catch(_){} }
 }
-function hubAddTraining(){ if(!__hub) return; const day=weeksMap[__hub.r][__hub.col];
-  day.off=false; day.rest=false; day.trainings=day.trainings||[];
-  day.trainings.push(sesDefaults({time:SLOTS[day.trainings.length]||'18:00',players:'',aims:'',note:'',slot:'',load:{rpe:5},blocks:[]},__hub.col));
-  syncViews(); renderDayHub();  // 바로 추가 — 세부는 목록에서 편집
-}
-function hubQuick(){ if(!__hub) return; const {r,col}=__hub; closeSheet(); openQuickPlan(r,col); }
-function hubAddMatch(){
-  if(!__hub) return; const day=weeksMap[__hub.r][__hub.col];
-  if(!day.match){ day.match={time:'15:00',opp:''}; day.rest=false; day.off=false; }
-  syncViews(); renderDayHub();
-}
-function hubAddMeet(){ if(!__hub) return; __hub.meetNew=true; renderDayHub(true); }
-function hubRecovery(){
-  if(!__hub) return; const day=weeksMap[__hub.r][__hub.col];
-  day.off=false; day.rest=false; day.trainings=day.trainings||[];
-  day.trainings.push(sesDefaults({time:SLOTS[day.trainings.length]||'10:00',players:'',aims:'리커버리',note:'',slot:'',load:{rec:true},blocks:[{phase:'메인훈련',theme:'리커버리',fmt:'',dur:30,desc:''}]},__hub.col));
-  syncViews(); renderDayHub();
-}
-function hubOff(){
-  if(!__hub) return; const day=weeksMap[__hub.r][__hub.col];
-  const doOff=function(){ day.off=true; day.trainings=[]; delete day.match; syncViews(); renderDayHub(); };
-  if(!day.off){
-    if((day.trainings&&day.trainings.length)||day.match){
-      psConfirm('OFF로 바꾸면 이 날의 훈련/경기가 삭제됩니다. 계속할까요?', doOff);
-      return;
-    }
-    doOff();
-    return;
-  }
-  syncViews(); renderDayHub();
-}
 function hubClearOff(){ if(!__hub) return; weeksMap[__hub.r][__hub.col].off=false; syncViews(); renderDayHub(); }
 function hubDelTr(ti){ if(!__hub) return; psConfirm('이 훈련을 삭제할까요?', function(){ delEntry(__hub.r,__hub.col,'tr',ti); syncViews(); renderDayHub(); }); }
 function hubDelMatch(){ if(!__hub) return; psConfirm('경기를 삭제할까요?', function(){ delEntry(__hub.r,__hub.col,'match'); syncViews(); renderDayHub(); }); }
 function hubDelMeet(){ if(!__hub) return; delEntry(__hub.r,__hub.col,'meet'); __hub.meetNew=false; syncViews(); renderDayHub(); }
-function hubEditTr(ti){ if(!__hub) return; const col=__hub.col; hubGotoWeek(); closeSheet(); openSession(col,ti); }
 function hubEditMatch(){ if(!__hub) return; const col=__hub.col; hubGotoWeek(); closeSheet(); openMatch(col); }
 /* ══ 2.316 · 한글 조합 중에는 다시 그리지 않는다 ══════════════════════════════════
    사용자: "상대팀 적을때 한글이 안적어저 ㄴㅏㄴㅣ 이런식으로 적어져".
@@ -6100,9 +5887,6 @@ function renderDay(){
 }
 /* ---------- 세션 주제·부하 (세션 편집창 안에서 사용) ---------- */
 function curTr(){ return curSession.draft ? draftSession : week[curSession.di].trainings[curSession.ti]; }
-function themeChipsHTML(tr){
-  return THEMES.map(c=>`<button class="fp ${tr.aims===c.n?'on':''}" onclick="setSessTheme('${c.n}')"><span class="cdot" style="background:${c.c};margin-right:6px;vertical-align:middle"></span>${c.n}</button>`).join('');
-}
 function intChipsHTML(tr){
   if(tr.aims==='리커버리') return `<div class="rpewrap" style="opacity:.4;pointer-events:none"><span class="sub">리커버리 — 강도 없음</span></div>`;
   const L=getLoad(tr); const r=(L&&!L.rec)?(loadRpe(L)||5):5;
@@ -6156,7 +5940,6 @@ function sessMetaHTML(tr){
 }
 var __sessAdvOpen=false;
 function toggleSessAdv(){ __sessAdvOpen=!__sessAdvOpen; renderSession(); }
-function sbAimsTxt(v){ curTr().aims=v; if(!curSession.draft) renderWeek(); }
 function bindAimsInput(){
   const inp=document.getElementById('noteInput');
   if(!inp) return;
@@ -6172,10 +5955,6 @@ function setSessTheme(theme){
   }
   if(tr.aims==='리커버리'){ tr.load={rec:true}; tr.fitness=undefined; }
   else { const Lx=getLoad(tr); if(Lx&&Lx.rec){ tr.load=null; tr.fitness=undefined; } }
-  renderSession(); if(!curSession.draft) renderWeek();
-}
-function setSessInt(v){
-  const tr=curTr(); tr.load={int:v}; tr.fitness=undefined;
   renderSession(); if(!curSession.draft) renderWeek();
 }
 
@@ -6243,34 +6022,6 @@ function daysMomentMinutes(days){               // day 목록을 분 단위로 �
   return b;
 }
 function weekMomentMinutes(){ return daysMomentMinutes(week); }
-function monthMomentMinutes(){                   // 이번 달(anchor 월) 날짜만 모아 집계
-  const days=[];
-  try{ monthGridDays().forEach(function(dt){ if(dt.getMonth()!==monthAnchor.m) return;
-    const n=offsetOfDate(dt), r=Math.floor(n/7), col=((n%7)+7)%7; const W=weeksMap[r]; const day=W&&W[col];
-    if(day) days.push(day); }); }catch(e){}
-  return daysMomentMinutes(days);
-}
-function yearMomentMinutes(){                    // 선택한 해의 실제 날짜만 모아 같은 규칙으로 집계
-  const days=[];
-  for(let dt=new Date(yearAnchor,0,1);dt.getFullYear()===yearAnchor;dt.setDate(dt.getDate()+1)){
-    const n=offsetOfDate(dt), r=Math.floor(n/7), col=((n%7)+7)%7;
-    const W=weeksMap[r], day=W&&W[col]; if(day) days.push(day);
-  }
-  return daysMomentMinutes(days);
-}
-function renderMomentMix(stack,legend,b,emptyMsg){   // 국면 배분 막대+범례 공용 렌더
-  if(!stack||!legend) return;
-  let total=0; MOMENT_ORDER.forEach(k=>total+=b[k]);
-  if(total===0){ stack.innerHTML=''; legend.innerHTML='<span class="mempty">'+(emptyMsg||'드릴을 채우면 여기 국면 배분이 보여요')+'</span>'; return; }
-  let segs='',legs='';
-  MOMENT_ORDER.forEach(function(k){
-    const v=b[k]; if(!v && !MOMENT_ALWAYS[k]) return;   // set·비전술·미분류는 있을 때만
-    const meta=MOMENT_META[k], pct=Math.round(v/total*100);
-    if(v) segs+='<div class="seg" style="width:'+(v/total*100)+'%;background:'+meta.c+'"></div>';
-    legs+='<div class="lg"'+(v?'':' style="opacity:.42"')+'><span class="cdot" style="background:'+meta.c+'"></span>'+meta.lab+' <b>'+v+'분·'+pct+'%</b></div>';
-  });
-  stack.innerHTML=segs; legend.innerHTML=legs;
-}
 /* 1.699 — 국면 배분(게임모델 4국면) → 주제 배분(BTHEME 7주제)으로 교체.
    1.700 — 시간(분)은 빼고 그 주제로 **훈련을 몇 번 했는지(회)**만 센다(사용자). 항목 하나당 1회.
    이 팀이 실제로 스케줄에 다는 건 BTHEME(공격·수비·전환·세트피스·회복·피지컬·IDP)라, 그 기준으로 센다.
@@ -6305,47 +6056,6 @@ function daysThemeCount(days){
     else if(hasTrain(day,bd)){ b['미분류']+=1; }                                   // 주제 없이 훈련만 있는 날 → 미분류 1회
   });
   return b;
-}
-function renderThemeMix(stack,legend,b,emptyMsg){   // 주제 배분 막대+범례 (7주제는 0분이어도 노출)
-  if(!stack||!legend) return;
-  var names=BTHEME.map(function(t){return t[0];});
-  var colOf={}; BTHEME.forEach(function(t){colOf[t[0]]=t[1];}); colOf['미분류']='hsl(215 10% 84%)';
-  colOf['경기']='#C84B4B'; names.unshift('경기');   /* 1.976 — 경기는 주제 선택지는 아니지만 배분엔 맨 앞(0회여도 표시) */
-  var order=names.slice();
-  Object.keys(b).forEach(function(k){ if(order.indexOf(k)<0 && k!=='미분류'){ order.push(k); if(!colOf[k])colOf[k]='hsl(215 10% 62%)'; } });
-  order.push('미분류');
-  var total=0; order.forEach(function(k){ total+=(b[k]||0); });
-  /* 2.136 — 빈 배분에서 **회색 막대만 남던 것**을 감춘다. 아무것도 없는 막대는 '0인 배분'처럼 읽힌다 */
-  if(total===0){ stack.innerHTML=''; stack.style.display='none'; legend.innerHTML='<span class="mempty">'+(emptyMsg||'주제를 정하면 여기 주제 배분이 보여요')+'</span>'; return; }
-  stack.style.display='';
-  var segs='',legs='';
-  order.forEach(function(k){
-    var v=b[k]||0;
-    var always=(k!=='미분류' && names.indexOf(k)>=0);   // 7주제는 0분이어도 범례에 남겨 "이번 주 안 한 주제"를 보이게
-    if(!v && !always) return;
-    var c=colOf[k]||'hsl(215 10% 62%)';
-    if(v) segs+='<div class="seg" style="width:'+(v/total*100)+'%;background:'+c+'"></div>';
-    /* 2.136 — 범례에서 %를 뺐다. **막대가 곧 비율**이라 옆에 %를 또 적으면 같은 것을 두 번 말한다(사용자: "중복되지 않게").
-       남기는 것은 횟수 — 막대가 못 하는 말이다. */
-    legs+='<div class="lg"'+(v?'':' style="opacity:.42"')+'><span class="cdot" style="background:'+c+'"></span>'+wkbdEsc(k)+' <b>'+v+'회</b></div>';
-  });
-  stack.innerHTML=segs; legend.innerHTML=legs;
-}
-function weekThemeCount(){ return daysThemeCount(week); }
-function monthThemeCount(){
-  var days=[];
-  try{ monthGridDays().forEach(function(dt){ if(dt.getMonth()!==monthAnchor.m) return;
-    var n=offsetOfDate(dt), r=Math.floor(n/7), col=((n%7)+7)%7; var W=weeksMap[r], day=W&&W[col];
-    if(day) days.push(day); }); }catch(e){}
-  return daysThemeCount(days);
-}
-function yearThemeCount(){
-  var days=[];
-  for(var dt=new Date(yearAnchor,0,1);dt.getFullYear()===yearAnchor;dt.setDate(dt.getDate()+1)){
-    var n=offsetOfDate(dt), r=Math.floor(n/7), col=((n%7)+7)%7;
-    var W=weeksMap[r], day=W&&W[col]; if(day) days.push(day);
-  }
-  return daysThemeCount(days);
 }
 /* ══ 2.136 · 이번 주 몇 번이었나 ════════════════════════════════════
    ⚠ **훈련 = 세션 수**다(새벽·오전·오후·저녁). 2.130 부터 하루에 네 번까지 넣을 수 있으니
@@ -6534,9 +6244,6 @@ function renderMix(){
 
 }
 /* 1.933 — 국면별 배분: 팀 게임모델(cs_gamemodel_v1)의 국면(모멘트) 순서·색으로, 이번 주 훈련 칩(trainData.gmPhases)의 세부 국면 선택 횟수를 국면 단위로 합산 */
-function weekPhaseCount(){ return daysPhaseCount(week||[]); }
-function monthPhaseCount(){ var days=[]; try{ monthGridDays().forEach(function(dt){ if(dt.getMonth()!==monthAnchor.m) return; var n=offsetOfDate(dt), r=Math.floor(n/7), col=((n%7)+7)%7; var W=weeksMap[r], day=W&&W[col]; if(day) days.push(day); }); }catch(e){} return daysPhaseCount(days); }
-function yearPhaseCount(){ var days=[]; try{ for(var dt=new Date(yearAnchor,0,1);dt.getFullYear()===yearAnchor;dt.setDate(dt.getDate()+1)){ var n=offsetOfDate(dt), r=Math.floor(n/7), col=((n%7)+7)%7; var W=weeksMap[r], day=W&&W[col]; if(day) days.push(day); } }catch(e){} return daysPhaseCount(days); }
 function daysPhaseCount(days){
   var model=null; try{ model=JSON.parse(localStorage.getItem('cs_gamemodel_v1')||'null'); }catch(_){}
   var COL={ao:'#2E7D63',do:'#C24A46',dt:'#B5762B',at:'#3A6DF0',set:'#8A63D2',ic:'#B5762B'};
@@ -6609,19 +6316,6 @@ function renderTopicMix(stack,legend,data){
   });
   if(zeros.length)
     legs+='<div class="lg zeros"><span>선택하지 않은 기본 분류 <b>'+zeros.length+'</b></span> '+wkbdEsc(zeros.join(' · '))+'</div>';
-  stack.innerHTML=segs; legend.innerHTML=legs;
-}
-function renderPhaseMix(stack,legend,data){
-  if(!stack||!legend)return;
-  var total=0; data.order.forEach(function(k){ total+=(data.b[k]||0); });
-  /* 2.136 — 빈 막대는 감춘다(주제 배분과 같은 규칙) */
-  if(!data.hasModel){ stack.innerHTML=''; stack.style.display='none'; legend.innerHTML='<span class="mempty">팀 게임모델에 국면이 없어요 — 팀 홈 › 국면 평가에서 표준 국면으로 시작하면 배분이 보여요</span>'; return; }
-  if(!total){ stack.innerHTML=''; stack.style.display='none'; legend.innerHTML='<span class="mempty">훈련 칩에 국면을 고르면 여기 배분이 채워져요</span>'; return; }
-  stack.style.display='';
-  var segs='',legs='';
-  data.order.forEach(function(k){ var v=data.b[k]||0, c=data.colOf[k], pct=Math.round(v/total*100);
-    if(v)segs+='<div class="seg" style="width:'+pct+'%;background:'+c+'"></div>';
-    legs+='<div class="lg"'+(v?'':' style="opacity:.42"')+'><span class="cdot" style="background:'+c+'"></span>'+k+' <b>'+v+'회</b></div>'; });   /* 2.136 — % 는 막대가 말한다 */
   stack.innerHTML=segs; legend.innerHTML=legs;
 }
 /* ---------- view toggle ---------- */
@@ -6723,13 +6417,6 @@ function monthDayClick(r,col,cellEl){
   openMonthPop(r,col,cellEl);
 }
 let _mpop=null;
-/* 1.524 — 무엇을 넣는 칸인지 종류마다 말해 준다. 경기는 '상대팀'을 묻는다(그 자리에 쓴 값이 곧 상대 이름이 된다) */
-function _mpPh(k){
-  return k==='match' ? '상대팀 이름 — 예: 성남FC'
-       : k==='meet'  ? '미팅 주제 — 예: 상대 분석 영상'
-       : k==='off'   ? ''
-       : '제목·주제 (예: 빌드업)';
-}
 function _mpEsc(s){return (''+(s==null?'':s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function closeMonthPop(){
   if(!_mpop)return;
@@ -6743,10 +6430,6 @@ function closeMonthPop(){
 function _mpopOutside(e){ if(_mpop && !_mpop.contains(e.target)) closeMonthPop(); }
 function _mpopKey(e){ if(e.key==='Escape') closeMonthPop(); }
 function _mpReopen(r,col){ renderMonth(); const cell=document.querySelector('#monthGrid .mcell[data-r="'+r+'"][data-col="'+col+'"]'); if(cell) openMonthPop(r,col,cell); }
-function monthDelEntry(r,col,kind,ti){
-  delEntry(r,col,kind,ti);                 // 주간 ×와 동일한 코어
-  syncViews(); _mpReopen(r,col);
-}
 /* ── 1.524 월간 팝업 한 줄 삭제 ────────────────────────────────────────
    팝업 목록은 day.board(파생본)를 그리고, 주간 화면은 day.trainings(원본)를 그린다.
    그래서 지울 때 양쪽을 함께 손봐야 한 화면에서 지운 게 다른 화면에 남지 않는다.
@@ -6768,63 +6451,6 @@ function _mpUndoToast(msg,undo){
     el.appendChild(b); document.body.appendChild(el);
     clearTimeout(_mpUndoT); _mpUndoT=setTimeout(function(){ try{ el.remove(); }catch(_){} },7000);
   }catch(_){}
-}
-function monthPopDel(r,col,what){
-  var W=weeksMap[r]; if(!W) return; var day=W[col]; if(!day) return;
-  var before=null; try{ before=JSON.parse(JSON.stringify(day)); }catch(_){}
-  var b=dayBoard(day);
-  var parts=String(what||'').split(':'), kind=parts[0], idx=+parts[1], label='';
-  if(kind==='match'){
-    label='경기'; delete day.match;
-    if(b.sched==='경기') b.sched=(((day.trainings||[]).length)||((b.trains||[]).length))?'훈련':'';
-  }
-  else if(kind==='sched'){ label='일정'; b.sched=''; }
-  else if(kind==='theme'){ label='주제'; b.theme=''; }
-  else if(kind==='load'){ label='강도'; b.load=''; }
-  else if(kind==='meet'){
-    label='미팅';
-    if(b.meets) b.meets.splice(idx,1);
-    if(b.meetsData) b.meetsData.splice(idx,1);
-    b.meet=(b.meets||[]).join(' · ');
-    if(b.meet) day.meeting=b.meet; else delete day.meeting;
-  }
-  else if(kind==='warm'){
-    label='웜업';
-    if(b.warms) b.warms.splice(idx,1);
-    if(b.warmsData) b.warmsData.splice(idx,1);
-    b.warm=(b.warms&&b.warms[0])||'';
-  }
-  else if(kind==='tr'){
-    label='훈련';
-    var txt=(b.trains&&b.trains[idx]!=null)?((''+b.trains[idx]).trim()):'';
-    if(b.trains) b.trains.splice(idx,1);
-    if(b.trainThemes) b.trainThemes.splice(idx,1);
-    if(b.trainData) b.trainData.splice(idx,1);
-    /* day.trainings와 board.trains는 개수가 어긋날 수 있다 → 인덱스가 아니라 내용으로 찾아 지운다 */
-    var ts=day.trainings||[];
-    if(ts.length){
-      var k=-1;
-      for(var i=0;i<ts.length;i++){ if((((ts[i]||{}).aims||'')+'').trim()===txt){ k=i; break; } }
-      if(k<0 && ts.length===1 && (b.trains||[]).length===0) k=0;
-      if(k>=0) ts.splice(k,1);
-    }
-  }
-  else return;
-  if(!day.match && !((day.trainings||[]).length) && !((b.trains||[]).length)) day.rest=true;
-  try{ recomputeMD(W); }catch(_){}
-  try{ save(); }catch(_){}
-  syncViews(); _mpReopen(r,col);
-  _mpUndoToast(label+' 삭제됨', function(){
-    var W2=weeksMap[r]; if(!W2||!before) return;
-    /* 슬롯을 새 객체로 갈아끼우면 안 된다 — 다른 화면·상위 구조가 원래 day 객체를 참조하고 있어서
-       교체본은 어디에도 반영되지 않는다. 객체는 그대로 두고 내용만 되돌린다. */
-    var d=W2[col]; if(!d){ W2[col]=d=before; }
-    else { Object.keys(d).forEach(function(k){ delete d[k]; });
-           Object.keys(before).forEach(function(k){ d[k]=before[k]; }); }
-    try{ recomputeMD(W2); }catch(_){}
-    try{ save(); }catch(_){}
-    syncViews(); _mpReopen(r,col);
-  });
 }
 function monthQuickAdd(r,col,kind,detail,matchKind){
   if(kind==='quick'){ closeMonthPop(); openQuickPlan(r,col); return; }
@@ -7523,8 +7149,6 @@ function wkMD(i){
   catch(_){ return i>0?('+'+i):String(i); }
 }
 function wkShort(n){ n=n||0; return n>=1000?(Math.round(n/100)/10)+'k':String(n); }
-function wkColor(v,max){ const r=max?v/max:0; return r>=0.8?'var(--warm)' : r<=0.34?'var(--accent)' : 'var(--accent-dim)'; }
-function wkColorPrint(v,max){ const r=max?v/max:0; return r>=0.8?'#B5762B' : r<=0.34?'#6FB5C1' : '#5E8FA8'; }
 
 /* 2.749 — daily RPE is read separately from the unchanged planned-load calculation. */
 var __dailyEffortGroup=null,__dailyEffortOwner='';
@@ -7636,11 +7260,6 @@ function renderReview(){
 }
 
 /* ---------- PDF / 인쇄 (흰 바탕 문서 생성) ---------- */
-function themeCounts(){   /* 옛 블록 기반 — 2.336 부터 아무도 부르지 않는다(지우지 않고 남긴다) */
-  const c={}; let t=0;
-  week.forEach(d=>(d.trainings||[]).forEach(tr=>(tr.blocks||[]).forEach(b=>{const g=bigOf(b.theme);c[g]=(c[g]||0)+1;t++;})));
-  return {c,t};
-}
 /* 2.336 — 종이의 배분도 화면과 같은 함수(daysTopicCount)에서 나온다. 2.309 가 주간 보드 인쇄에서
    이미 같은 일을 했다("종이만 다른 말을 하고 있었다") — 목록 인쇄·부하 리포트·시즌 리포트가 남아 있었다. */
 function pTopicRows(mix,empty){
@@ -8471,7 +8090,6 @@ function sbSub(bi,sub){
 }
 function sbFmt(bi,f){ curTr().blocks[bi].fmt=f; renderSession(); if(!curSession.draft) renderWeek(); }
 function sbPhaseTxt(bi,v){ curTr().blocks[bi].phase=v; if(!curSession.draft) renderWeek(); }
-function sbBigTxt(bi,v){ curTr().blocks[bi].theme=v; if(!curSession.draft) renderWeek(); }
 function sbFmtTxt(bi,v){ curTr().blocks[bi].fmt=v; if(!curSession.draft) renderWeek(); }
 function sbDur(bi,v){ curTr().blocks[bi].dur=parseInt(v)||0; if(!curSession.draft){ renderWeek(); } refreshSessTotal(); }
 function sbDesc(bi,v){ curTr().blocks[bi].desc=v; if(!curSession.draft) renderWeek(); }
@@ -8709,11 +8327,6 @@ function doResetWeek(){
 }
 
 /* ---------- 내 구성 (코치가 저장한 주를 불러오기) ---------- */
-function openTemplates(){
-  if(curSession) return;
-  renderTemplateSheet();
-  document.getElementById('scrim').classList.add('show');
-}
 let __tplSel=null;
 function setTplSel(id){ __tplSel=id; renderTemplateSheet(); }
 function delTpl(id){ myTemplates=myTemplates.filter(t=>t.id!==id); if(__tplSel===id)__tplSel=null; save(); renderTemplateSheet(); }

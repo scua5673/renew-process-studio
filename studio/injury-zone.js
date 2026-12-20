@@ -44,8 +44,6 @@
 });
 
 /* ══ 화면 글루(scout.html 전역: data · save · esc · toast · INJ_PARTS · INJ_SIDE · tmCanApprove · tmCanEditStatus · growthCoachName) ══ */
-var injZoneDiag=[];
-function injZoneNote(e){injZoneDiag.push(String((e&&e.message)||e));if(injZoneDiag.length>20)injZoneDiag.shift();if(typeof console!=='undefined'&&console.error)console.error('[injury-zone]',e);}
 /* 그 자리가 정하는 쪽 — 상자마다 같은 쪽이 붙은 자리(사타구니 «오른쪽»)만 */
 function injZoneSide(part,k){
   var z=(PSInjuryBody.ZONES[part]||[]).filter(function(x){return x.k===k;})[0],sides={};if(!z)return '';

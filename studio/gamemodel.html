@@ -1977,7 +1977,6 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
   function evTodayYmd(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function evList(){ model.evals=Array.isArray(model.evals)?model.evals:[]; return model.evals; }
   function evLatest(){ var l=evList(); return l.length?l[l.length-1]:null; }
-  function evPrev(){ var l=evList(); return l.length>1?l[l.length-2]:null; }
   function evScore(ev,phId){ var v=ev&&ev.scores&&ev.scores[phId]; return (typeof v==='number'&&v>0)?v:null; }
   function evAvg(arr){ var a=arr.filter(function(x){return typeof x==='number';}); if(!a.length)return null; return Math.round(a.reduce(function(s,x){return s+x;},0)/a.length*10)/10; }
   function evMomentAvg(ev,m){ return evAvg((m.phases||[]).map(function(ph){return evScore(ev,ph.id);})); }
@@ -2001,7 +2000,6 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
     }catch(_){}
     _evTrainCache=counts; return counts;
   }
-  function evPhaseTrain(ph){ var c=evTrainCounts(), n=0; (ph.principles||[]).forEach(function(p){ var t=String(pTxt(p)||'').trim(); if(t&&c[t])n+=c[t]; }); return n; }
   function evCanEdit(){ try{ return !(window.PSPerms&&PSPerms.canEdit&&!PSPerms.canEdit('gamemodel')); }catch(_){ return true; } }
   function evEnsureToday(){ var l=evList(), t=evTodayYmd(), last=evLatest();
     if(last&&last.at===t)return last;

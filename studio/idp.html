@@ -5749,15 +5749,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
   function attrLabel(id){ var set=activeSet(), nm=null;
     set.groups.forEach(function(g){ g.items.forEach(function(it){ if(it[0]===id)nm=it[1]; }); });
     return nm||DEFAULT_LB[id]||id; }
-  function goalDday(cur){ var e=goalEnd(cur), t=new Date(); t.setHours(0,0,0,0);
-    return Math.max(0,Math.round((e-t)/86400e3)); }
   function goalTr(cur){ return (cur&&cur.tId)?(doc.trainings||[]).filter(function(t){return t.id===cur.tId;})[0]:null; }
-  function goalTodayOn(cur){ var tr=goalTr(cur); if(!tr||!tr.days||!tr.days.length)return false;
-    return tr.days.indexOf(DAYS[dayIdx(new Date())])>=0; }
-  function goalWeekProg(cur){ if(!cur.tId)return null;
-    var mo=mondayOf(new Date()), d=0;
-    for(var i=0;i<7;i++){ var k=ymd(addDays(mo,i)); if(((doc.done&&doc.done[k])||[]).indexOf(cur.tId)>=0)d++; }
-    return {d:d, t:cur.perWeek||3}; }
   /* 체크 순간 즉각 피드백 토스트 */
   var _gtT=null;
   function gToast(msg){ var el=document.getElementById('gtoast');
@@ -5777,25 +5769,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     var remain=Math.max(0,total-elapsed);
     var pct=Math.min(100,Math.round(elapsed/total*100));
     return {start:start,end:end,total:total,elapsed:elapsed,remain:remain,pct:pct,ended:today>=end,started:today>=start};
-  }
-  function seasonStrip(onboard){
-    var si=seasonInfo();
-    var goalTxt=(doc.profile&&doc.profile.goal)||'';
-    if(!si){
-      if(ro()||onboard) return '';   /* 미설정 + 온보딩 중이면 첫 화면 가볍게 — 숨김 */
-      return '<div class="card g-season-empty"><div class="ss-hd"><b>시즌 시간표</b></div>'
-        +'<button class="btn primary" id="ssNew">＋ 시즌 시작</button></div>';
-    }
-    var label='시즌 '+si.start.getFullYear();   /* 1년 단위 — 시작 연도로 표기 */
-    var h='<div class="card g-clock'+(si.ended?' ended':'')+'">'
-      +'<div class="sc-hd"><b>'+label+'</b>'+(ro()?'':'<button class="sc-edit" id="ssEdit" title="시즌 기간 변경">기간</button>')+'</div>';
-    if(goalTxt) h+='<div class="sc-goal">'+ic('target')+esc(goalTxt)+'</div>';
-    h+='<div class="g-bar"><i style="width:'+si.pct+'%"></i></div>'
-      +'<div class="sc-nums"><span class="sc-el"><b>'+si.elapsed+'</b>일 지남</span>'
-      +'<span class="sc-pct">'+si.pct+'%</span>'
-      +'<span class="sc-rm">'+(si.ended?'시즌 종료':('<b>'+si.remain+'</b>일 남음'))+'</span></div>'
-      +'</div>';
-    return h;
   }
   function coachFeedbackKey(key){return key&&key.indexOf(PREFIX)===0?PUBP+key.slice(PREFIX.length):'';}
   function migrateLegacyCoachFeedback(){try{
@@ -5843,41 +5816,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
   function roleModel(){ var m=null; try{ m=JSON.parse(localStorage.getItem('cs_gamemodel_v1')||'null'); }catch(_){} return (m&&Array.isArray(m.moments)&&m.moments.length)?m:null; }
   function roleMoments(){ var m=roleModel(); if(!m)return ROLE_STD.map(function(x){return {key:x.key,name:x.name,cat:x.cat,phases:[]};});
     return m.moments.map(function(mo){ return {key:mo.key||mo.name,name:mo.name||mo.key||'',cat:mo.cat||mo.key,phases:(mo.phases||[]).map(function(ph){ return {name:ph.name||'',principles:(ph.principles||[]).map(function(pr){return (typeof pr==='string')?pr:((pr&&(pr.t||pr.text||pr.title))||'');}).filter(function(x){return String(x).trim();})}; })}; }); }
-  function rRole(){
-    /* 1.964 — 더 쉽게(사용자): 국면마다 질문 하나 + 답 한 칸 + "얼마나 하고 있어?" 탭. 근거·다음은 맨 아래 한 카드로.
-       메타인지의 뼈대(내 생각 → 스스로 점검 → 하나 바꾸기)는 유지, 칸 수만 줄였다 */
-    var r=doc.role||{}, dis=ro()?' disabled':'', p=doc.profile||{};
-    var m=roleModel(), mos=roleMoments();
-    var posTxt=[p.pos].concat(p.subs||[]).filter(Boolean).join(' · ');
-    var done=0; mos.forEach(function(mo){ var x=(r.phases&&r.phases[mo.key])||{}; if(String(x.me||'').trim())done++; });
-    var RL=['','아직','가끔','반쯤','자주','거의 항상'];
-    var h='';
-    h+='<div class="card role-hero"><div class="role-kicker">팀에서 나의 역할</div>'
-      +'<div class="role-line"><span>나는 팀에서</span><input class="role-id" data-role-f="identity" maxlength="60" value="'+esc(r.identity||'')+'" placeholder="예) 뒤에서 빌드업을 시작하는"'+dis+'><span>선수다.</span></div>'
-      +'<div class="role-meta">'+(posTxt?'<span><i>포지션</i>'+esc(posTxt)+'</span>':'<span><i>포지션</i><em>내 프로필에서 정하면 여기 붙습니다</em></span>')
-      +'<span><i>적은 국면</i>'+done+' / '+mos.length+'</span></div>'
-      +'<p class="role-help">순간마다 "나는 뭘 하는 선수인가"를 한 줄로 적고, 지금 얼마나 하고 있는지 눌러 보세요.'+(m?'':' 팀 게임모델이 아직 없어 기본 국면으로 시작합니다.')+'</p></div>';
-    mos.forEach(function(mo){
-      var col=ROLE_COL[mo.cat]||ROLE_COL[mo.key]||'#8a9099', x=(r.phases&&r.phases[mo.key])||{};
-      var ask=ROLE_ASK[mo.key]||ROLE_ASK[mo.cat]||'이 순간 나는 뭘 해?', hint=ROLE_HINT[mo.key]||ROLE_HINT[mo.cat]||'한 줄로, 내 말로';
-      var pr=''; mo.phases.forEach(function(ph){ if(!ph.principles.length)return; pr+='<div class="role-pr"><b>'+esc(ph.name)+'</b><ul>'+ph.principles.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>'; });
-      var isF=(r.focus===mo.key), rate=(typeof x.rate==='number')?x.rate:null;
-      var rateBtns=''; for(var i=1;i<=5;i++)rateBtns+='<button type="button" data-role-rate="'+i+'" class="'+(rate===i?'on':'')+'"'+dis+' title="'+RL[i]+'">'+i+'</button>';
-      rateBtns+='<button type="button" data-role-rate="0" class="unk'+(rate===0?' on':'')+'"'+dis+'>모르겠어</button>';
-      h+='<div class="card role-ph'+(isF?' focus':'')+'" data-role-mo="'+esc(mo.key)+'"><div class="role-ph-h"><span class="d" style="background:'+col+'"></span><h3>'+esc(mo.name)+'</h3>'
-        +(ro()?(isF?'<span class="role-focus on">이번 주 집중</span>':''):'<button type="button" class="role-focus'+(isF?' on':'')+'" data-role-focus="'+esc(mo.key)+'">'+(isF?'이번 주 집중 ✓':'이번 주 집중')+'</button>')+'</div>'
-        +'<div class="role-q">'+esc(ask)+'</div>'
-        +'<div class="fld"><textarea data-role-ph="'+esc(mo.key)+'" data-role-k="me" rows="2" placeholder="'+esc(hint)+'"'+dis+'>'+esc(x.me||'')+'</textarea></div>'
-        +'<div class="role-rate-row"><span class="lb">얼마나 하고 있어?</span><div class="role-rate">'+rateBtns+'</div>'+(rate?'<span class="role-ratelb">'+RL[rate]+'</span>':(rate===0?'<span class="role-ratelb">다음 경기에서 이 순간을 지켜보기</span>':''))+'</div>'
-        +(pr?'<details class="role-team"><summary>팀 원칙 보기</summary>'+pr+'</details>':'')
-        +'</div>';
-    });
-    h+='<div class="card role-next"><div class="role-kicker">하나만 바꾼다면</div>'
-      +'<div class="fld"><label>다음 경기·훈련에서 딱 하나, 뭘 다르게 해볼래?</label><textarea data-role-f="next" rows="2" placeholder="예) 공을 뺏기면 공보다 패스 길부터 막는다"'+dis+'>'+esc(r.next||'')+'</textarea></div>'
-      +'<div class="fld" style="margin-top:8px"><label>그렇게 생각한 장면 하나 (있으면)</label><textarea data-role-f="ev" rows="2" placeholder="예) 광주전 후반 12분, 뺏긴 뒤 압박이 늦어 패스를 허용"'+dis+'>'+esc(r.ev||'')+'</textarea></div></div>';
-    if(r.updatedAt)h+='<div class="role-upd">마지막 수정 '+esc(new Date(r.updatedAt).toLocaleDateString('ko-KR'))+'</div>';
-    return h;
-  }
   /* ══ 1.976 · 역할 → 목표 탭으로 통합(사용자 A안). 캐스케이드: 시즌 → 팀에서 내 역할(국면별, 접힘) → 이번 달 목표.
      '이번 주 집중' 버튼과 '하나만 바꾼다면' 카드는 이번 달 목표(집중 대상에 역할 국면 선택지 · 한 줄 다짐)로 흡수.
      저장 구조 doc.role 은 그대로(코치 공유 불변). 역할 탭 자체는 없앤다(1.963 bindRole 이 없어 입력이 저장도 안 되던 상태였다 — 여기서 바인딩을 처음 제대로 붙인다). */
@@ -5895,36 +5833,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     var g=''; try{ g=PS_EVAL_STD.posGroupOf(pos)||''; }catch(_){}
     if(!g)return null;
     return ps.filter(function(po){ try{ return PS_EVAL_STD.posGroupOf(po.name||'')===g; }catch(_){ return false; } })[0]||null;
-  }
-  function rRoleCard(){
-    var r=doc.role||{}, dis=ro()?' disabled':'', p=doc.profile||{};
-    var mos=roleMoments(), m=roleModel();
-    var posTxt=[p.pos].concat(p.subs||[]).filter(Boolean).join(' · ');
-    var done=0; mos.forEach(function(mo){ var x=(r.phases&&r.phases[mo.key])||{}; if(String(x.me||'').trim())done++; });
-    var RL=['','아직','가끔','반쯤','자주','거의 항상'];
-    var h='<div class="card role-hero role-compact" id="goalRole"><div class="role-kicker">팀에서 내 역할</div>'
-      +'<div class="role-line"><span>나는 팀에서</span><input class="role-id" data-role-f="identity" maxlength="60" value="'+esc(r.identity||'')+'" placeholder="예) 뒤에서 빌드업을 시작하는"'+dis+'><span>선수다.</span></div>'
-      +'<div class="role-meta">'+(posTxt?'<span><i>포지션</i>'+esc(posTxt)+'</span>':'<span><i>포지션</i><em>내 프로필에서 정하면 여기 붙습니다</em></span>')
-      +'<span><i>적은 국면</i>'+done+' / '+mos.length+'</span>'+(m?'':'<span><em>팀 게임모델이 없어 기본 국면</em></span>')+'</div>'
-      +'<div class="role-list">';
-    mos.forEach(function(mo){
-      var col=ROLE_COL[mo.cat]||ROLE_COL[mo.key]||'#8a9099', x=(r.phases&&r.phases[mo.key])||{};
-      var ask=ROLE_ASK[mo.key]||ROLE_ASK[mo.cat]||'이 순간 나는 뭘 해?', hint=ROLE_HINT[mo.key]||ROLE_HINT[mo.cat]||'한 줄로, 내 말로';
-      var me=String(x.me||'').trim(), rate=(typeof x.rate==='number')?x.rate:null;
-      var pr=''; mo.phases.forEach(function(ph){ if(!ph.principles.length)return; pr+='<div class="role-pr"><b>'+esc(ph.name)+'</b><ul>'+ph.principles.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul></div>'; });
-      var rateBtns=''; for(var i=1;i<=5;i++)rateBtns+='<button type="button" data-role-rate="'+i+'" class="'+(rate===i?'on':'')+'"'+dis+' title="'+RL[i]+'">'+i+'</button>';
-      rateBtns+='<button type="button" data-role-rate="0" class="unk'+(rate===0?' on':'')+'"'+dis+'>모르겠어</button>';
-      h+='<details class="role-item" data-role-mo="'+esc(mo.key)+'"><summary><span class="d" style="background:'+col+'"></span><b>'+esc(mo.name)+'</b>'
-        +'<span class="ans'+(me?'':' ph')+'">'+(me?esc(me):'아직 안 적었습니다')+'</span>'
-        +(rate?'<span class="rt">'+RL[rate]+'</span>':(rate===0?'<span class="rt unk">지켜보기</span>':''))+'</summary>'
-        +'<div class="role-body"><div class="role-q">'+esc(ask)+'</div>'
-        +'<div class="fld"><textarea data-role-ph="'+esc(mo.key)+'" data-role-k="me" rows="2" placeholder="'+esc(hint)+'"'+dis+'>'+esc(x.me||'')+'</textarea></div>'
-        +'<div class="role-rate-row"><span class="lb">얼마나 하고 있어?</span><div class="role-rate">'+rateBtns+'</div></div>'
-        +(pr?'<details class="role-team"><summary>팀 원칙 보기</summary>'+pr+'</details>':'')
-        +'</div></details>';
-    });
-    h+='</div>'+(r.updatedAt?'<div class="role-upd">마지막 수정 '+esc(new Date(r.updatedAt).toLocaleDateString('ko-KR'))+'</div>':'')+'</div>';
-    return h;
   }
   function bindRoleCard(){
     var card=document.getElementById('goalRole'); if(!card||ro())return;
@@ -7696,16 +7604,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
      ⚠ 안 쓰는 선수에게는 '계정 연결이 필요합니다' 대신 **'아직 앱을 쓰지 않습니다'** — 연결해도
         적은 게 없으면 여전히 빈 화면이다. 원인을 바르게 말한다. */
   var sqStFilt='all', sqStOpen={}, sqRxEdit='';
-  function sqStDay(ts){
-    /* ⚠ 2.432 — 시각이 없는 항목(옛 저장본·`at` 안 찍힌 장점단점)이 **1월 1일(1970)** 로 떴다.
-       모르는 날짜는 모른다고 말한다 — '—'. */
-    if(!+ts)return {t:'—',w:''};
-    var x=new Date(+ts); if(isNaN(x))return {t:'—',w:''};
-    var t0=new Date(); t0.setHours(0,0,0,0);
-    var d0=new Date(x); d0.setHours(0,0,0,0);
-    var dd=Math.round((t0-d0)/86400000);
-    return {t:(x.getMonth()+1)+'월 '+x.getDate()+'일', w:(dd===0?'오늘':(dd===1?'어제':''))};
-  }
   function sqStTs(y){ var x=new Date(String(y)+'T12:00:00'); return isNaN(x)?0:x.getTime(); }
   /* 선수 문서에서 **적은 것**을 모은다. 없는 갈래는 조용히 빠진다 */
   function sqStEntries(d){
@@ -8986,17 +8884,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
 
     return h+'</section>';
   }
-  /* ⚠ 2.403 — 코치 화면은 **남의 문서**로 같은 사다리를 그린다. qgLadder 가 쓰는 seasonInfo·myThread·
-     focusNow 는 모두 모듈 변수 `doc` 을 읽으므로, 인자로 넘기려면 세 함수를 다 복제해야 한다
-     (복제하면 다음에 한쪽만 고쳐져 조용히 어긋난다). 그래서 **그리는 동안만 doc 을 바꿔 끼운다** —
-     렌더는 동기라 그 사이 다른 코드가 끼어들지 않는다. finally 로 반드시 되돌린다. */
-  function qgLadderOf(dc){
-    if(!dc)return '';
-    var sv=doc;
-    try{ doc=dc; return qgLadder(); }
-    catch(_){ return ''; }
-    finally{ doc=sv; }
-  }
   function bindQgLadder(){
     [].forEach.call(wrap.querySelectorAll('[data-ql]'),function(b){ b.onclick=function(){
       var k=b.dataset.ql;
@@ -9370,20 +9257,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
           `__wcOn` 은 계속 false 로 두면 된다(아래에서 그리지 않으므로 자연히 false). */
     return '';
   }
-  function rWelcomeDisabled(){
-    if(ro()||doc.welcomeOff)return '';
-    var st=wcSteps(), left=st.filter(function(x){return !x.done;}).length;
-    if(!left)return '';
-    var nm=(doc.profile&&doc.profile.name)||'';
-    var h='<section class="card wc-card"><button type="button" class="wc-x" data-wc-off aria-label="안내 닫기">×</button>'
-      +'<div class="wc-hi">'+(nm?esc(nm)+', 반가워요!':'반가워요! 여기는 <b>내 성장 기록장</b>이에요')+'</div>'
-      +'<div class="wc-sub">내가 적고, 코치가 봐요.</div>';
-    st.forEach(function(x,i){
-      h+='<button type="button" class="wc-step'+(x.done?' done':'')+'" data-wc-go="'+x.k+'"'+(x.done?' disabled':'')+'>'
-        +'<i>'+(x.done?'✓':(i+1))+'</i><span><b>'+x.t+'</b><small>'+x.d+'</small></span><em>'+(x.done?'':'›')+'</em></button>';
-    });
-    h+='</section>'; return h;
-  }
   function bindWelcome(){
     var card=wrap.querySelector('.wc-card'); if(!card)return;
     var off=card.querySelector('[data-wc-off]'); if(off)off.onclick=function(){ doc.welcomeOff=1; save(); render(); };
@@ -9411,26 +9284,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     try{ var st=archSt(); Object.keys(st).forEach(function(k){ if(out.length>=4||st[k]!==1)return;
       var a=null; try{a=window.PS_ARCH&&PS_ARCH.get(k);}catch(_){} var nm=(a&&(a.name||a.label))||''; if(nm)add(nm+' 유형','배우는 중'); }); }catch(_){}
     return out.slice(0,4);
-  }
-  function rPropose(){
-    var can=!ro(), items=prItems();
-    if(!can&&!items.length)return '';   /* 코치·읽기 전용에선 제안이 있을 때만 */
-    var linked=false; try{ linked=!!sess(); }catch(_){}
-    var h='<section class="card pr-card"><div class="td-top"><b>다음에 키우고 싶은 것</b><span>'+(can?(linked?'코치에게 보여요 · 최대 2개':'내 기록 · 최대 2개'):'선수가 적음')+'</span></div>';
-    items.forEach(function(it,i){
-      h+='<div class="pr-it"><span class="pr-t">'+esc(it.t)+'</span>'+(can?'<button type="button" class="pr-x" data-pr-del="'+i+'" aria-label="제안 지우기">×</button>':'')+'</div>'
-        +rReact('prop:'+it.at,'봤어요');
-    });
-    if(can&&items.length<2){
-      h+='<div class="pr-addrow"><input class="pr-in" data-pr-in maxlength="140" enterkeyhint="done" placeholder="'+(items.length?'하나 더 (선택)':'다음에 키우고 싶은 게 있어요?')+'"><button type="button" class="pr-ok" data-pr-ok hidden>추가</button></div>';
-      var cds=prCands();
-      if(cds.length){
-        h+='<button type="button" class="pr-candtg" data-pr-candtg aria-expanded="'+(_prCandsOpen?'true':'false')+'">후보에서 고르기 '+(_prCandsOpen?'▴':'▾')+'</button>';
-        if(_prCandsOpen)h+='<div class="pr-cands">'+cds.map(function(c){return '<button type="button" class="pr-cand" data-pr-cand="'+esc(c.t)+'"><b>'+esc(c.t)+'</b><small>'+esc(c.src)+'</small></button>';}).join('')+'</div>';
-      }
-      if(!items.length)h+='<div class="pr-note">여기 적은 건 <b>제안</b>입니다.</div>';
-    }
-    h+='</section>'; return h;
   }
   function bindPropose(){
     var card=wrap.querySelector('.pr-card'); if(!card)return;
@@ -9462,12 +9315,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
      ⚠ **층 4(역할·팀 기준)는 새로 만들지 않는다** — 2.044 의 `.g-rest`('자세히') 접힘이 이미 그 일을 한다.
         하나 더 만들면 한 화면에 접힘이 둘이 된다. */
   function gfOpen(id){ try{ return !!(window.__gfOpen&&window.__gfOpen[id]); }catch(_){ return false; } }
-  function rFoldRow(id,name,summary){
-    var op=gfOpen(id);
-    return '<button type="button" class="gfold'+(op?' on':'')+'" data-gfold="'+id+'">'
-      +'<span class="n">'+esc(name)+'</span><span class="v">'+esc(summary||'')+'</span>'
-      +'<span class="go">'+(op?'⌄':'›')+'</span></button>';
-  }
   function bindFoldRows(){
     [].forEach.call(wrap.querySelectorAll('[data-gfold]'),function(b){
       b.onclick=function(){ var k=b.dataset.gfold;
@@ -10744,16 +10591,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     return h+'</section>';
   }
   /* 2.080 — 요구 모드 맨 위: 게임모델 4문항 + 이 자리 요구 채우기 */
-  /* ══ 2.109 · 자리마다 "볼 소유 시 / 비소유 시" — 매뉴얼 5.5 ═══════════════════════════
-     매뉴얼: "각 역할은 볼 소유 상황과 비소유 상황 모두에서 표현된다." · "역할은 움직임을 설명하지 않는다.
-     행동과 의사결정, 그리고 경기를 해석하는 기준을 설명한다."
-     ⚠ **스위치를 안 켜면 2.108 과 완전히 같다.** 안 켠 자리에 늘어나는 것은 이 카드의 스위치 한 줄뿐이다.
-     ⚠ 종합(positions[].req)은 계속 진짜다 — 레이더·자리 적합·팀 갭·아키타입 보정이 전부 그 숫자 하나를 읽는다.
-        쪼갠 항목은 **둘 중 높은 쪽**이 종합이 된다(평균을 내면 못 미친 국면이 넘긴 국면에 가려진다).
-     ⚠ 두 칸이 실제로 갈리는 항목은 PS_REQ.axisOf(id)==='both' 인 것뿐 — 자리당 4~5개다(센터백 32항목 중 5개).
-        한쪽에만 걸린 항목은 그 축 아래 숫자 하나로 보이고 저장도 그대로 req 다. 켜는 순간 빈 화면이 되지 않는다.
-     ⚠ '움직임' 칸을 만들지 않는다 — 칸이 있으면 코치는 지시를 적는다(도입에 '해결책' 칸을 안 만든 것과 같은 장치). */
-  function sqAxisOf(id){ try{ return (window.PS_REQ&&PS_REQ.axisOf)?PS_REQ.axisOf(id):''; }catch(_){ return ''; } }
   /* 2.493 — 소유/비소유(2.109 spl) 철거: sqSplitOn·rReqSplitCard·rSqReqSplitRow.
      po.role 을 읽는 rvRoleLines(리뷰 폼 해석 기준 칩)는 남긴다 — 이미 적힌 데이터의 거울. */
   function rReqModel(p,can){
@@ -10906,7 +10743,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
      ⚠ 한도 1200자 → 4000자. A4 한 장이 한글 약 1600자라 그 눈금으로 '얼마나 찼는지' 보여 준다. */
   var QA_PAGE=1600;   /* A4 한 장 ≈ 한글 1600자(11pt·줄간 160%) — 채움 눈금의 기준 */
   var qaOpen='';      /* 지금 쓰고 있는 질문 id — 비면 목록 */
-  function qaFill(n){ return Math.max(0, Math.min(100, Math.round(n/QA_PAGE*100))); }
   function rPromptPage(x){
     var a=myAnswer(x.id), t=(a&&a.t)||'', n=t.length, isOpen=!!x.open, mine=!ro();
     var h='<section class="card qa-card qa-writing">'
@@ -12256,14 +12092,6 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
      매번 '기본으로 저장할까요?'를 묻는 것보다, 반복되는 쪽을 기본 동작으로 두는 게 손이 덜 간다.
      doc.rtDay 는 요일(0=월 … 6=일) → [{t,s}] 이다. */
   function rtDayGet(dt){ try{ var a=doc.rtDay&&doc.rtDay[dayIdx(dt)]; return Array.isArray(a)?a:null; }catch(_){ return null; } }
-  function rtDaySet(dt,plan){
-    if(ro())return;
-    doc.rtDay=doc.rtDay||{};
-    if(plan&&plan.length)doc.rtDay[dayIdx(dt)]=plan.map(function(r){return {t:r.t,s:r.s};});
-    else delete doc.rtDay[dayIdx(dt)];
-    doc.rtAt=Date.now();   /* 2.908 — 코치 «이야기»에 루틴이 언제 바뀌었는지 */
-    save();
-  }
   /* ══ 1.595 · 루틴 탭 — 요일별 기본을 한 화면에서 ══════════════════════════
      홈 카드에서는 '오늘' 밖에 못 고쳐서, 월~일을 다 채우려면 일주일을 기다려야 했다.
      여기서 요일을 골라 그 기본을 짠다. 홈은 이 기본을 불러와 보여주고, 그날만 다르게 쓰면

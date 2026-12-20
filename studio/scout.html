@@ -8975,14 +8975,6 @@ function sbUnclutter(pitch){
 /* 포지션별 기준 탭 — 편집기를 복제하지 않는다. 기존 positionsView 를 그대로 빌려 쓰고
    탭을 떠날 때 제자리에 돌려놓는다. 두 벌이 되면 반드시 어긋난다. */
 var sbCritHome=null;
-function sbMountCrit(){
-  var pv=document.getElementById("positionsView"), pane=$("sbPaneCrit");
-  if(!pv||!pane||pv.parentNode===pane) return;
-  sbCritHome={parent:pv.parentNode,next:pv.nextSibling};
-  pane.appendChild(pv);
-  pv.classList.add("on"); pv.style.display="";
-  try{ renderPositions(); }catch(_){}
-}
 function sbUnmountCrit(){
   var pv=document.getElementById("positionsView");
   if(!pv||!sbCritHome) return;
@@ -10180,7 +10172,6 @@ window.__applyTeamStyle=function(sk){
     return n;
   }catch(_){ return 0; }
 };
-function catAvg(pl,cat,byCat){const arr=byCat[cat]||[];if(!arr.length)return null;let s=0;arr.forEach(a=>s+=lvl(pl,a.id));return s/arr.length;}
 function evalSheetHTML(pl,p,opts){
   opts=opts||{};
   const byCat=attrsByCat();
@@ -10220,16 +10211,6 @@ function evalSheetHTML(pl,p,opts){
       <div class="ev-overall"><span>종합 평균</span><b>${overall.toFixed(1)}</b><small>/ 5</small></div>
     </div>
     <div class="ev-main">${cards}${scoutCard}${memo}</div>
-  </div>`;
-}
-function evalDocHTML(players,p,note){
-  const today=new Date().toLocaleDateString("ko-KR");
-  const noteB=note?`<div class="ev-note"><b>코멘트</b> ${esc(note)}</div>`:"";
-  return `<div class="ev-doc">
-    <div class="ev-doc-h"><div class="ev-doc-t">세부 평가 · ${esc(p.name)}</div><div class="ev-doc-m">대상 ${players.length}명 · ${today}</div></div>
-    ${noteB}
-    ${players.map(pl=>evalSheetHTML(pl,p)).join("")}
-    <div class="ev-legend">● 현재 레벨 · ○ 미달 · 파란 테두리 = 목표 레벨 · 점수는 현재 레벨 평균(5점 만점)</div>
   </div>`;
 }
 function resumePageHTML(pl, lang, pageLb, more){   /* pageLb: 인쇄 짝(1/2·2/2)에서만 넘긴다 · more: 개인 PDF — 클럽 경력 · 장점 · 보완할 점도(3.094) */
@@ -10856,49 +10837,6 @@ function tmFormSlotsAdj(form){var base=tmFormSlots(form);var ov=(data.meta&&data
   return base.map(function(sl,i){var o=ov&&ov[i];return o?[sl[0],o[0],o[1],o[2]]:[sl[0],sl[1],sl[2]];});}   /* o[2]=커스텀 포지션 라벨(표시용, 선택) */
 function svgPoint(svg,e){try{var p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;var m=svg.getScreenCTM();if(m)return p.matrixTransform(m.inverse());}catch(_){}
   var r=svg.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*320,y:(e.clientY-r.top)/r.height*460};}
-function wireTeamDrag(){
-  if(!tmPosEdit)return;var f=document.getElementById("teamPitch");if(!f)return;
-  var svg=f.querySelector("svg.pitch-svg");if(!svg)return;
-  var form=(data.meta&&data.meta.form)||"433";
-  var base=tmFormSlots(form),adj=tmFormSlotsAdj(form),Z=tmSlotZone();
-  var W=320,H=460,PAD=16,iw=W-2*PAD,ih=H-2*PAD;
-  var px=function(x){return PAD+x/100*iw;},py=function(y){return PAD+y/100*ih;};
-  svg.querySelectorAll('g[data-si]').forEach(function(g){
-    var si=+g.getAttribute('data-si');if(!base[si])return;
-    var bx=base[si][1],by=base[si][2];
-    var minx=Math.max(3,bx-Z.dx),maxx=Math.min(97,bx+Z.dx);
-    var miny=Math.max(3,by-Z.dy),maxy=Math.min(97,by+Z.dy);
-    var ox=(adj[si]?adj[si][1]:bx),oy=(adj[si]?adj[si][2]:by);
-    g.style.cursor='grab';var drag=null;
-    g.addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();
-      try{g.setPointerCapture(e.pointerId);}catch(_){}
-      drag={p0:svgPoint(svg,e),nx:ox,ny:oy};g.style.cursor='grabbing';});
-    g.addEventListener('pointermove',function(e){if(!drag)return;
-      var p=svgPoint(svg,e);var dxp=(p.x-drag.p0.x)/iw*100,dyp=(p.y-drag.p0.y)/ih*100;
-      drag.nx=Math.max(minx,Math.min(maxx,ox+dxp));drag.ny=Math.max(miny,Math.min(maxy,oy+dyp));
-      g.setAttribute('transform','translate('+(px(drag.nx)-px(ox))+','+(py(drag.ny)-py(oy))+')');});
-    var end=function(e){if(!drag)return;var d=drag;drag=null;g.style.cursor='grab';
-      var moved=(Math.abs(d.nx-ox)>0.6||Math.abs(d.ny-oy)>0.6);
-      data.meta=data.meta||{};data.meta.formPos=data.meta.formPos||{};data.meta.formPos[form]=data.meta.formPos[form]||{};
-      var prev=data.meta.formPos[form][si]||[ox,oy];var prevLabel=prev[2];
-      if(!moved){   /* 탭 = 포지션 이름 자유 입력 */
-        g.removeAttribute('transform');
-        var curLabel=(prevLabel!=null&&(""+prevLabel).trim())?(""+prevLabel):(base[si][0]||"");
-        psPrompt("포지션 수정 (예: LM · 쉐도우 · 10번)",curLabel,function(v){
-          v=(v||"").trim();
-          data.meta.formPos[form][si]=[prev[0],prev[1],v||undefined];
-          save();redrawTeamPitch();
-          try{if(typeof renderPosField==="function")renderPosField();}catch(_){}
-          try{if(typeof renderReportPitch==="function")renderReportPitch();}catch(_){}});
-        return;
-      }
-      data.meta.formPos[form][si]=[Math.round(d.nx*10)/10,Math.round(d.ny*10)/10,prevLabel];
-      save();redrawTeamPitch();
-      try{if(typeof renderPosField==="function")renderPosField();}catch(_){}
-      try{if(typeof renderReportPitch==="function")renderReportPitch();}catch(_){}};
-    g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
-  });
-}
 function wireScoutDrag(){
   if(!tmPosEdit)return;var f=document.getElementById("rPitch");if(!f)return;
   var svg=f.querySelector("svg.pitch-svg");if(!svg)return;
@@ -11029,14 +10967,6 @@ function teamPitchSVG(sq,ink){
     marks+=`</g>`;});
   return {svg:`<svg class="pitch-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${tmPitchLines(W,H,PAD,ink)}${zones}${marks}</svg>`,bench};
 }
-function tmQuickAddAt(k){ // 포지션 더블클릭 → 그 자리에 즉시 추가, 이름부터 입력
-  const po=data.positions.find(x=>tmNorm(posAbbr(x.name))===tmNorm(k));
-  const pl={id:uid("pl"),name:"",num:"",type:"ours",posId:po?po.id:"",levels:{},memo:""};
-  data.players.push(pl);save();renderTeam();
-  setTimeout(()=>{const box=$("teamList");const row=box&&box.querySelector('.tm-row[data-pid="'+pl.id+'"]');
-    if(row){row.scrollIntoView({behavior:"smooth",block:"center"});row.classList.add("hl");setTimeout(()=>row.classList.remove("hl"),1600);
-      const nm=row.querySelector(".t-name");if(nm)nm.focus();}},120);
-}
 function tmFocusRow(id){
   const box=$("teamList");
   if(box){const row=box.querySelector('.tm-row[data-pid="'+id+'"]');
@@ -11048,63 +10978,6 @@ function tmFocusRow(id){
 let evmEl=null;
 function evmKey(e){if(e.key==="Escape"){e.stopPropagation();closeEvalModal();}}
 function closeEvalModal(){if(!evmEl)return;evmEl.remove();evmEl=null;document.removeEventListener("keydown",evmKey,true);}
-function openEvalModal(id){
-  const pl=player(id);if(!pl)return;
-  closeEvalModal();
-  // 임시 사본 — 저장 전까지 data.players 에 반영하지 않음
-  const tmp={levels:Object.assign({},pl.levels||{}),memo:pl.memo||""};
-  const p0=pos(pl.posId);
-  const ovl=document.createElement("div");ovl.className="evm-ovl";
-  ovl.addEventListener("mousedown",e=>{if(e.target===ovl)closeEvalModal();});
-  const card=document.createElement("div");card.className="evm";
-  const hd=document.createElement("div");hd.className="evm-h";
-  const tt=document.createElement("span");tt.className="evm-t";tt.textContent=pl.name||"이름 없음";
-  const sub=document.createElement("span");sub.className="evm-sub";
-  sub.textContent=(pl.num?("#"+pl.num+" · "):"")+(p0?(posAbbr(p0.name)||p0.name):"포지션 미지정");
-  const x=document.createElement("button");x.className="evm-x";x.innerHTML='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';x.title="취소 (변경 버림)";x.onclick=closeEvalModal;
-  hd.append(tt,sub,x);
-  const body=document.createElement("div");body.className="evm-b";
-  const coreIds=coreIdsFor(p0);
-  let coreOnly=!!coreIds;
-  const lvlBox=document.createElement("div");
-  const renderLv=()=>{
-    lvlBox.innerHTML="";
-    if(!data.attrs.length){
-      const e2=document.createElement("div");e2.className="list-empty";
-      e2.innerHTML='먼저 <b>속성</b> 탭에서 속성을 추가하세요.<br>그러면 여기서 레벨을 입력할 수 있어요.';
-      lvlBox.appendChild(e2);return;}
-    if(coreIds){
-      const tg2=document.createElement("div");tg2.className="lvlmode";
-      tg2.innerHTML='<span class="seg lvlseg"><button class="'+(coreOnly?'on':'')+'" data-m="core">핵심만</button><button class="'+(coreOnly?'':'on')+'" data-m="all">전체</button></span><span class="lvlmode-hint">'+(p0?esc(p0.name):'')+' 핵심 속성만 빠르게</span>';
-      tg2.querySelectorAll("[data-m]").forEach(b2=>b2.onclick=()=>{coreOnly=b2.dataset.m==="core";renderLv();});
-      lvlBox.appendChild(tg2);}
-    const inSet=a=>!(coreOnly&&coreIds)||coreIds.indexOf(a.id)>=0;
-    const byCat=attrsByCat();
-    CATS.forEach(([cat,label])=>{
-      const arr=(byCat[cat]||[]).filter(inSet);if(!arr.length)return;
-      const cl=document.createElement("div");cl.className="catlabel";cl.textContent=label;lvlBox.appendChild(cl);
-      arr.forEach(a=>{
-        const row=document.createElement("div");row.className="attr-row";
-        const nm=document.createElement("span");nm.className="attr-name";nm.textContent=a.name;
-        const sel=levelSelector(tmp.levels[a.id]||3,v=>{tmp.levels[a.id]=v;});
-        row.append(nm,sel);lvlBox.appendChild(row);});});};
-  renderLv();
-  const mLab=document.createElement("div");mLab.className="catlabel";mLab.textContent="메모";
-  const memo=document.createElement("textarea");memo.className="inp evm-memo";memo.placeholder="특징·관찰 메모";
-  memo.value=tmp.memo;memo.oninput=()=>{tmp.memo=memo.value;};
-  body.append(lvlBox,mLab,memo);
-  const ft=document.createElement("div");ft.className="evm-f";
-  const cancel=document.createElement("button");cancel.className="btn";cancel.textContent="취소";cancel.onclick=closeEvalModal;
-  const ok=document.createElement("button");ok.className="btn primary";ok.textContent="저장";
-  ok.onclick=()=>{
-    pl.levels=tmp.levels;pl.memo=tmp.memo;capturePlayerEval(pl);save();closeEvalModal();
-    toast((pl.name||"선수")+" 평가 저장됨 ✓");
-    const tv=document.getElementById("teamView");if(tv&&tv.classList.contains("on"))renderTeam();
-    if(editingPlayer===pl.id&&$("plEditModal")&&$("plEditModal").style.display!=="none")openPlayer(pl.id);};
-  ft.append(cancel,ok);
-  card.append(hd,body,ft);ovl.appendChild(card);document.body.appendChild(ovl);
-  document.addEventListener("keydown",evmKey,true);
-  evmEl=ovl;}
 function tmOurs(){return data.players.filter(p2=>p2.type!=="target"&&!p2.grad);}
 function tmAbbrOf(pl){const po=data.positions.find(x=>x.id===pl.posId);return po?tmNorm(posAbbr(po.name)):"";}
 function tmMigrate(){ // 구 팀구성(cs_squad_v1) → 선수 DB로 1회 이전
@@ -11352,18 +11225,6 @@ function tmApplyFormation(form){
   var left=ours.filter(function(p){return !used[p.id];}),li=0;
   for(var i=0;i<slots.length;i++){ if(!assign[i]&&li<left.length){assign[i]=left[li++];used[assign[i].id]=1;} }
   assign.forEach(function(pl,i){ if(!pl)return; var po=poFor(slotKeys[i]); if(po){pl.posId=po.id; if(!((pl.num||'')+'').trim()){var std=(typeof TM_NUM!=='undefined'&&TM_NUM[slotKeys[i]])||''; if(std)pl.num=String(std);}} });
-}
-function tmSeedFormation(){
-  var form=(data.meta&&data.meta.form)||"433";
-  var slots=tmFormSlots(form)||[];
-  slots.forEach(function(sl){
-    var k=(Array.isArray(sl)?sl[0]:sl);
-    var po=data.positions.find(function(x){return tmNorm(posAbbr(x.name))===tmNorm(k);});
-    if(!po){ po={id:uid("p"),name:k,targets:{}}; data.positions.push(po); }
-    var std=(typeof TM_NUM!=="undefined"&&TM_NUM[tmNorm(k)])||"";
-    data.players.push({id:uid("pl"),name:"",num:String(std||""),foot:"",type:"ours",posId:po.id,levels:plSeedLv(po.id),memo:""});
-  });
-  data.meta=data.meta||{}; data.meta.seeded=1; save();
 }
 /* ===== 우리 팀 가로 보드 (1.436) — 슬롯 카드 자유 배치 + 선발/뎁스/상태 ===== */
 function tbXYStore(){data.meta=data.meta||{};data.meta.tbXY=data.meta.tbXY||{};return data.meta.tbXY;}
@@ -11767,19 +11628,6 @@ function tmProposalOf(pid){ return (data.statusProposals||[]).find(function(x){r
 function tmMyName(){
   try{ var h=localStorage.getItem("ps_comm_handle"); if(h)return h; }catch(_){}
   var r=tmRole(); return r==="staff"?"코칭스태프":r;
-}
-function tmProposeStatus(pl,to){
-  data.statusProposals=data.statusProposals||[];
-  var cur=tmProposalOf(pl.id);
-  if(to===plStatusOf(pl)){ /* 실제 상태로 되돌리는 제안 = 제안 취소 */
-    data.statusProposals=data.statusProposals.filter(function(x){return x.pid!==pl.id;});
-    save();renderTeam();try{toast("제안을 취소했어요");}catch(_){}
-    return;
-  }
-  if(cur){cur.to=to;cur.at=Date.now();cur.by=tmMyName();}
-  else data.statusProposals.push({pid:pl.id,to:to,by:tmMyName(),at:Date.now()});
-  save();renderTeam();
-  try{toast("상태 변경을 제안했어요 — 감독 승인 후 적용됩니다");}catch(_){}
 }
 function renderTmApprovals(){
   var box=document.getElementById("tmApprovals"); if(!box)return;
@@ -13179,7 +13027,6 @@ window.addEventListener("message",e=>{const d=e.data||{};
   }
 });
 
-function toggleCrit(){var w=document.getElementById("critWrap");if(!w)return;var open=(w.style.display==="none");w.style.display=open?"":"none";var c=document.getElementById("critChev");if(c)c.textContent=open?"▾":"▸";}
 const IDP_PREFIX="cs_idp_v1_";
 const IDP_PUB_PREFIX="cs_idp_pub_v1_";
 function idpFeedbackKey(idpKey){
@@ -13747,38 +13594,6 @@ function matchContentScore(m){
     if((m.competition||"")&&m.competition!=="팀 일정")s+=1;
   }catch(_){}
   return s;
-}
-function matchDedupeByDateOpp(state){
-  var changed=false,groups={};
-  (state.matches||[]).forEach(function(m){
-    var d=String(m.date||"");if(!d)return;   /* 날짜 없는 경기는 건드리지 않는다 */
-    var k=d+"|"+String(scheduleText(m.opponent)||"");
-    (groups[k]=groups[k]||[]).push(m);
-  });
-  Object.keys(groups).forEach(function(k){
-    var g=groups[k];if(g.length<2)return;
-    var scored=g.map(function(m){return {m:m,s:matchContentScore(m)};});
-    var withContent=scored.filter(function(x){return matchHasContent(x.m);});
-    if(withContent.length>1)return;
-    var win=(withContent[0]||scored.slice().sort(function(a,b){return String(a.m.id||"").localeCompare(String(b.m.id||""));})[0]).m;
-    g.forEach(function(m){
-      if(m===win)return;
-      if(m.sourceId){
-        if(!win.sourceId){win.sourceId=m.sourceId;}   /* 승자가 이어받으면 일정 연결 유지 — 묘비 불필요 */
-        else{
-          state.hiddenSched=Array.isArray(state.hiddenSched)?state.hiddenSched:[];
-          if(!state.hiddenSched.some(function(t){return t.sid===m.sourceId;}))
-            state.hiddenSched.push({sid:m.sourceId,date:String(m.date||""),opp:scheduleText(m.opponent)});
-        }
-      }
-      if(!win.time&&m.time)win.time=m.time;
-      if((!win.competition||win.competition==="팀 일정")&&m.competition&&m.competition!=="팀 일정")win.competition=m.competition;
-      state.matches=state.matches.filter(function(x){return x!==m;});
-      changed=true;
-    });
-  });
-  if(changed&&state.hiddenSched&&state.hiddenSched.length>60)state.hiddenSched=state.hiddenSched.slice(-60);
-  return changed;
 }
 /* 경기 화면도 일정의 mid/날짜를 실제로 수정한다. process.html과 같은 문서 계약으로
    표시 시각을 찍되, scheduleRev(마지막 서버 확정 번호)는 로컬에서 올리지 않는다. */
@@ -15233,7 +15048,6 @@ async function matchReviewTrainingBack(e){
   }catch(_){if(matchTrainingSame(c))try{toast("경기 저장 확인이 끝나지 않았어요. 다시 시도해 주세요.");}catch(__){}return false;}
 }
 /* 2.746 — 경기 훈련 연결 끝 */
-function matchPlayerName(id){var p=data.players.find(function(x){return x.id===id;});return p?(p.name||p.num||"선수"):"";}
 /* 1.676 — 키 선수 줄 입력기: 한 줄에 한 명, 기본 3줄, ＋로 추가(사용자 요청).
    저장 형식은 예전 그대로 oppKeyPlayers 한 문자열(줄바꿈) — 옛 경기 데이터가 그대로 열린다.
    입력 중에는 다시 그리지 않는다(포커스 보존 — 이미지노트에서 배운 규칙). */
@@ -16016,7 +15830,6 @@ function syncMatchFromCloud(){
   }catch(_){matchSyncing=false;}
 }
 function teamHomeGoSchedule(){try{parent.postMessage({source:"scout",type:"openSchedule"},"*");}catch(_){}}
-function teamHomeGoAnalysis(){try{parent.postMessage({source:"scout",type:"goApp",app:"analysis"},"*");}catch(_){}}
 function teamHomeDateLabel(d){
   var days=["일","월","화","수","목","금","토"];
   /* 2.174 — 눈썹은 짧게. 연도는 오른쪽 '올해 n일 남음'이 말한다 */
@@ -16334,12 +16147,6 @@ var AV_CLB={ok:"가능",rest:"조절",rehab:"재활",injury:"부상",out:"불참
 /* 2.684 — 선수가 일지에 적은 «참여했나요»는 팀 출석과 **연동하지 않는다**(사용자: 사유 어긋남을 보이지 않게). 아래 함수가 늘 빈 값을 돌려
    «선수 일지 n명 · 어긋난 날 n» 요약과 칸의 선수 답 표시가 통째로 사라진다(2.538 의 «일지 없으면 화면에 없다» 규칙 그대로). 되살리려면 AV_SELF_OFF=false. */
 var AV_SELF_OFF=true;
-function avPlRaw(pid,ymd){
-  if(AV_SELF_OFF)return "";
-  var lg=avLogOf(avUidOf(pid)); if(!lg)return "";
-  var o=lg[ymd]; if(!o)return "";
-  var t=String(o.t||""); return AV_L2ST[t]?t:"";
-}
 /* ══ 2.539 · 선수가 쓴 주간 회고를 코치가 본다 ═════════════════════════════
    선수가 쓰는 것 중 **제일 값진 게 «이번 주 잘된 것 / 고칠 것»** 인데(doc.weekly),
    코치에게 가는 길이 없었다 — 명단에서 한 명씩 IDP 를 열어야만 보였다. 48명이면 48번이다.
@@ -16365,31 +16172,6 @@ function avRetros(wkKey){
     });
   }catch(_){ }
   return out.sort(function(a,b){ return b.at-a.at; });
-}
-function avRetroPanel(){
-  var off=+(window.__avRetroOff||0), wk=avWeekMonday(off), ls=avRetros(wk);
-  /* 이번 주에 아직 아무도 안 썼으면 지난주를 먼저 보여준다 — 일요일에 쓰는 것이라
-     월·화에는 이번 주가 늘 비어 있다(빈 화면을 «없다»로 읽게 두지 않는다). */
-  if(!ls.length&&!off){ var w2=avWeekMonday(1), l2=avRetros(w2);
-    /* ⚠ 커서도 같이 옮긴다 — 안 옮기면 «‹ 지난주» 가 지금 보는 주를 다시 불러 제자리걸음이 된다 */
-    if(l2.length){ off=1; wk=w2; ls=l2; window.__avRetroOff=1; } }
-  var total=0; try{ total=tmOurs().filter(function(p){ var u=""; try{u=avUidOf(p.id);}catch(_){ } return !!u; }).length; }catch(_){ }
-  if(!ls.length&&!total)return "";      /* 계정 연결이 하나도 없으면 이 자리는 없다 */
-  var md=wk.slice(5).replace("-","/");
-  var h='<div class="av-pn av-rt"><div class="hd">선수가 쓴 회고<small>'+ckEsc(md)+' 주 · 잘된 것 / 고칠 것</small>'
-    +'<span class="av-rt-nav"><button type="button" data-av-rt="'+(off+1)+'">‹ 지난주</button>'
-    +(off>0?'<button type="button" data-av-rt="'+(off-1)+'">다음주 ›</button>':'')+'</span></div>';
-  if(!ls.length){
-    h+='<div class="av-empty">이 주에 쓴 선수가 없어요 — 회고는 선수 앱 «목표»에서 일요일에 씁니다.</div>';
-  }else{
-    h+='<div class="av-rt-n">'+ls.length+'명이 썼어요</div>';
-    h+=ls.map(function(x){
-      return '<div class="av-rt-r"><div class="nm">'+esc(x.nm)+(x.grp?'<small>'+esc(tmGrpLabel(x.grp))+'</small>':'')+'</div>'
-        +(x.good?'<div class="g"><i>잘된 것</i><p>'+esc(x.good)+'</p></div>':'')
-        +(x.better?'<div class="b"><i>고칠 것</i><p>'+esc(x.better)+'</p></div>':'')+'</div>';
-    }).join("");
-  }
-  return h+'</div>';
 }
 /* 2.939 — 폰 두 덩어리는 폭으로 고르므로, 폭이 600px 경계를 넘으면(회전·창 크기) 보고 있는 명단을 다시 그린다 */
 try{ var _avMq=window.matchMedia&&matchMedia("(max-width:600px)"),_avMqOn=function(){ try{ var v=$("availView"); if(v&&v.offsetParent!==null&&!avPickerState)renderAvail(); }catch(_){} };
@@ -16523,9 +16305,6 @@ function teamHomeNextMatch(){
     if(known)return known;
   }
   return candidates[0]||null;
-}
-function teamHomeRow(time,title,sub,action){
-  return '<div class="team-today-row"><time>'+esc(time||"—")+'</time><div><b>'+esc(title)+'</b><span>'+esc(sub||"")+'</span></div><button type="button" onclick="'+action+'" aria-label="'+esc(title)+' 열기">›</button></div>';
 }
 /* 히어로의 5단계 절차 점을 이번 주 7일 스트립으로 교체(1.412).
    코치의 머릿속 단위는 '다음 경기까지의 한 주'다 — 추상적 절차보다
@@ -18553,16 +18332,6 @@ function renderMatchLineup(){
   $("mlbMeta").textContent=[m.date,m.time,m.venue].filter(Boolean).join(" · ");
   $("mlbForm").textContent=mlbRender(m,pitch,$("mlbBench"),$("mlbBenchN"))||"";
 }
-/* 경기 분석 페이지 안 인라인 카드 — 경기 준비 탭에서 바로 보인다 */
-function mlbRenderInline(){
-  var card=$("mlbInlineCard"); if(!card)return;
-  var m=(typeof matchGet==="function")?matchGet():null;
-  var show=m&&(typeof matchTab==="undefined"||matchTab==="prep");
-  card.style.display=show?"":"none";
-  if(!show)return;
-  var f=mlbRender(m,$("mlbPitchI"),$("mlbBenchI"),$("mlbBenchNI"));
-  var fe=$("mlbFormI"); if(fe)fe.textContent=f||"";
-}
 function renderStatusView(){
   var list=$("stList"),cnts=$("stCounts"),flt=$("stFilter"); if(!list)return;
   var ours=tmOurs().filter(function(p){return p.manual===true||String(p.name||"").trim();});
@@ -19936,20 +19705,6 @@ function ckWeekPhase(wk){
       keys.forEach(function(k){ by[k]=(by[k]||0)+mins/keys.length; }); }); });
   return {order:order,by:by,total:total,untagged:untagged};
 }
-function ckWeekPhasePanel(wk){
-  var ph=ckWeekPhase(wk), rows=ph.order.slice();
-  Object.keys(ph.by).forEach(function(k){ if(!rows.some(function(r){return r.key===k;}))rows.push({key:k,name:k}); });   /* 모델에 없는 키도 버리지 않는다 */
-  var col=function(n){ return /공격 →|공→수/.test(n)?"#c77d00":/수비 →|수→공/.test(n)?"#c77d00":/공격/.test(n)?"#1f8a4c":/수비/.test(n)?"#d4403a":/세트/.test(n)?"#7C5CC4":"#3a6df0"; };
-  var mx=Math.max(1,ph.total);
-  var h='<div class="pn wkph"><div class="hd">이번 주 국면<small>분 · 세션의 국면에서 계산</small><button type="button" class="r ps-btn-text" data-ck="session">일정 열기 →</button></div><div class="bd">';
-  if(!ph.total)h+='<div class="empty">이번 주 세션에 분이 없어요 — 블록에 분을 적으면 여기서 계산됩니다</div>';
-  else{
-    h+=rows.map(function(r){ var n=Math.round(ph.by[r.key]||0); return '<div class="wp-row'+(n?'':' z')+'"><i title="'+ckEsc(r.name)+'">'+ckEsc(r.name)+'</i><span class="bar"><u style="width:'+Math.round(n/mx*100)+'%;background:'+col(r.name)+'"></u></span><b>'+n+'분</b></div>'; }).join('');
-    if(ph.untagged)h+='<div class="wp-row z"><i>국면 미지정</i><span class="bar"><u style="width:'+Math.round(ph.untagged/mx*100)+'%;background:#c9ced4"></u></span><b>'+Math.round(ph.untagged)+'분</b></div>';
-    h+='<div class="wp-sum"><span>이번 주 세션 합계</span><b>'+Math.round(ph.total)+'분</b></div>';
-  }
-  return h+'</div></div>';
-}
 /* 2.746 — 체크리스트와 같은 완료 기준. 점수 입력과 리뷰 완료는 별개다. */
 function ckReviewDone(m){
   var ck=m&&m.ckDone&&typeof m.ckDone==="object"?m.ckDone:{};
@@ -20781,17 +20536,6 @@ function idpGoalsStrip(idp){
 function idpEvalDocHTML(pl,p){
   const today=new Date().toLocaleDateString("ko-KR");
   return `<div class="ev-doc"><div class="ev-doc-h"><div class="ev-doc-t">평가표 · ${esc(pl.name||"선수")}</div><div class="ev-doc-m">${esc(p.name)} 기준 · ${today}</div></div>${idpRadarSVG(pl,p)}${evalSheetHTML(pl,p,{coreOnly:false})}<div class="ev-legend">● 현재 레벨 · ○ 미달 · 파란 테두리 = 목표 · 점선 레이더 = 포지션 목표</div></div>`;
-}
-function renderIDP(){
-  const sel=$("idpSel"), out=$("idpOut"); if(!sel||!out)return;
-  const ours=data.players.filter(p=>p.type!=="target"&&!p.grad);
-  const list=ours.length?ours:data.players.filter(p=>p.type!=="target");
-  const pb=$("idpPrintBtn"); if(pb)pb.onclick=idpPrint;
-  if(!list.length){out.innerHTML='<div class="card"><div class="list-empty">먼저 <b>팀 구성</b>이나 <b>선수</b>에서 선수를 등록하세요.</div></div>';sel.innerHTML="";return;}
-  if(!idpCur||!list.some(p=>p.id===idpCur))idpCur=list[0].id;
-  sel.innerHTML=list.map(p=>`<option value="${p.id}"${p.id===idpCur?" selected":""}>${esc(p.name||"이름 없는 선수")}${p.num?" · "+esc(p.num):""}</option>`).join("");
-  sel.onchange=()=>{idpCur=sel.value;renderIDPBody();};
-  renderIDPBody();
 }
 function renderIDPBody(){
   const out=$("idpOut"); const pl=player(idpCur); if(!out||!pl)return;

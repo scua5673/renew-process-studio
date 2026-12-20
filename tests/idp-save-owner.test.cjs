@@ -34,17 +34,23 @@ function harness(options={}){
   };
 }
 
-test('editing an IDP log preserves legacy learning progress, notes and unknown fields on reload',()=>{
+test('editing an IDP log preserves legacy learning, roles, proposals and weekly routines on reload',()=>{
   const h=harness(), legacy={completed:{scan:42},notes:{scan:'고개 들기'},choices:{scan:'1'},termKnown:{pass:true},
     cur:{done:{lesson1:7}},custom:{local:'keep'}};
-  const raw=JSON.stringify({...JSON.parse(h.initial),learning:legacy});
+  const fields={
+    learning:legacy,
+    role:{identity:'미드필더',phases:{ao:{me:'패스 길 열기',rate:3}},next:'받기 전 시야 확인'},
+    propose:{items:[{id:'p1',t:'왼발 패스',extra:{source:'player'}}]},
+    rtDay:{0:[{t:'07:00',s:'스트레칭'}],6:[{t:'19:00',s:'경기 복기'}]},rtAt:123456789
+  };
+  const raw=JSON.stringify({...JSON.parse(h.initial),...fields});
   h.local.set(h.key,raw);h.c._docSeenRaw=raw;
   vm.runInContext(section('  function blank(){','  var viewing=myKey();'),h.c);
   h.c.doc=h.c.load(h.key);
-  assert.deepEqual(copy(h.c.doc.learning),legacy);
+  for(const [key,value] of Object.entries(fields))assert.deepEqual(copy(h.c.doc[key]),value,key);
   h.c.doc.log['2026-12-20']={memo:'가상 훈련'};h.c.save();h.run(250);
   const reloaded=h.c.load(h.key);
-  assert.deepEqual(copy(reloaded.learning),legacy);
+  for(const [key,value] of Object.entries(fields))assert.deepEqual(copy(reloaded[key]),value,key);
   assert.equal(reloaded.log['2026-12-20'].memo,'가상 훈련');
   assert.deepEqual(h.writes.map(w=>w.key),[h.key]);
 });
