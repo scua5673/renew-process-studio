@@ -913,7 +913,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "선수 입력 · 읽기 전용":"Player entry · read only",
 "선수 입력 · 보류 상태 확인 필요":"Player entry · hold status unverified",
 "팀 동기화는 아직 확인되지 않았습니다. 연결과 저장 상태를 확인해 주세요.":"Team sync is unconfirmed. Check your connection and save status.",
-"보류된 선수는 다른 코치가 바꾼 번호가 보이지 않을 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 남깁니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.":"For players on hold, number changes made by other coaches may not appear. Releasing a hold keeps the current device copy and archives the earlier input. Check the save status for team sync.",
+"보류된 선수는 다른 코치가 바꾼 번호와 부상·복귀 상태가 다르게 보일 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 보관합니다. 이전 입력 중 필요한 내용은 먼저 확인해 주세요.":"For players on hold, numbers and injury or return status may differ between coaches. Releasing a hold keeps the current device copy and archives earlier entries. Check any entries you need first.",
 "선수 자료의 기기 저장을 읽지 못했습니다":"Couldn't read the device save of player data",
 "선수 자료의 기기 저장을 확인할 수 없습니다":"Couldn't confirm the device save of player data",
 "선수 자료의 새 편집을 다시 확인해야 합니다":"A new edit to player data needs re-checking",
@@ -1569,6 +1569,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "제보에 첨부한 이미지":"Image attached to the report",
 "제보와 답변을 불러오는 중…":"Loading reports and replies…",
 "제보자":"Reporter",
+"문의":"Contact",
 "제보자와 운영자만 내용과 답변을 볼 수 있습니다.":"Only the reporter and support can see the content and replies.",
 "제외":"Rule out",
 "조":"Group",
@@ -2321,7 +2322,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 },{
 "선수 입력 보류 {}건 모두 해제 · 지금 기기 내용 유지": "Release all {} player holds · keep this device's data",
 "보류 해제 중… {} / {}": "Releasing holds… {} / {}",
-"보류 {}건을 해제했고 {}건은 확인하지 못해 남겨 두었습니다. 잠시 뒤 다시 눌러 주세요.": "Released {} holds; {} could not be confirmed and were left on hold. Try again in a moment.",
+"보류 {}건을 해제했고 {}건은 확인하지 못해 남겨 두었습니다. 남은 항목의 원문과 저장 상태를 확인해 주세요.":"Released {} holds. {} entries remain on hold because they could not be verified. Check the originals and save status for those entries.",
 "선택한 보류 {}건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.": "Released all {} selected holds. Originals kept. Check the save status for team sync.",
 "선수 입력 {}건이 확인을 기다려요. 해당 선수의 번호와 가용인원이 다른 코치 화면과 다를 수 있어요.": "{} player entries need review. Their numbers and availability may differ on other coaches’ screens."
 },{});
