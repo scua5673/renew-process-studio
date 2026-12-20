@@ -7,7 +7,7 @@
 <title>커뮤니티 · 훈련 공유</title>
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
 <script src="storage.js"></script>
-<script src="community-detail.js?v=3.490"></script>
+<script src="community-detail.js?v=3.492"></script>
 <script src="community-youtube.js"></script>
 <script src="community-course.js"></script>
 <script src="community-split.js"></script>
@@ -483,7 +483,10 @@
   <div class="cv-shell" role="dialog" aria-modal="true" aria-label="커뮤니티 훈련 상세보기">
     <div class="cv-head"><div class="cd-heading"><small class="cd-kicker">TRAINING LIBRARY</small><b id="cvTitle">훈련 상세</b></div><i></i><button type="button" id="csGrow">크게 보기</button><button class="cv-x" id="cvClose" aria-label="상세보기 닫기">×</button></div>
     <div class="pr-cvtabs" id="prCvTabs" role="group" aria-label="이 글의 훈련" hidden></div><!-- 2.999 — 프로세스 훈련 세션 · 3.002 — 훈련이 둘 이상인 코치 글: 훈련 고르기 -->
-    <iframe class="cv-frame" id="cvFrame" title="커뮤니티 훈련 읽기 전용 보기"></iframe>
+    <div class="cv-frame" id="cvStage">
+      <iframe id="cvFrame" title="커뮤니티 훈련 읽기 전용 보기"></iframe>
+      <span id="cvWait" role="status" hidden>작전판을 준비하고 있어요</span>
+    </div>
     <div id="csVideo"></div>
     <div id="cdBody"></div>
   </div>
@@ -1166,8 +1169,10 @@ var cvMask=$('cvMask'),cvFrame=$('cvFrame'),cvPost=null,cvOpenSeq=0;
 function closeCommunityViewer(){
   cvOpenSeq++;
   if(window.PSCommunityDetail)PSCommunityDetail.close(document);
+  // Moving a connected iframe with src still set reloads the old drill.
+  cvFrame.onload=null;cvFrame.removeAttribute('src');cvPost=null;
+  $('cvWait').hidden=true;
   split.exit();cvMask.classList.remove('on');cvMask.setAttribute('aria-hidden','true');document.body.style.overflow='';
-  try{cvFrame.onload=null;cvFrame.src='about:blank';}catch(_){}cvPost=null;
   try{procCv=null;var _pt=$('prCvTabs');if(_pt){_pt.hidden=true;_pt.innerHTML='';}}catch(_){}   /* 2.999 */
 }
 function openCommunityViewer(post,fallback){
@@ -1178,7 +1183,9 @@ function openCommunityViewer(post,fallback){
   var seq=++cvOpenSeq,requestPost=null;
   try{requestPost=JSON.parse(JSON.stringify(post||{}));}catch(_){requestPost=post;}
   var fresh=document.createElement('iframe');
-  fresh.className='cv-frame';fresh.id='cvFrame';fresh.title=(post&&post.item&&post.item.type==='board')?'커뮤니티 작전판 읽기 전용 보기':'커뮤니티 훈련 읽기 전용 보기';
+  fresh.setAttribute('aria-busy','true');
+  $('cvWait').hidden=false;
+  fresh.id='cvFrame';fresh.title=(post&&post.item&&post.item.type==='board')?'커뮤니티 작전판 읽기 전용 보기':'커뮤니티 훈련 읽기 전용 보기';
   try{cvFrame.parentNode.replaceChild(fresh,cvFrame);}catch(_){openDetail(fallback);return;}
   cvFrame=fresh;cvPost=requestPost;
   /* 2.579 — 폰에서 안쪽 머리줄을 감추므로 바깥 머리에 글 제목을 올린다(«훈련 상세» 대신) */
@@ -1190,23 +1197,50 @@ function openCommunityViewer(post,fallback){
     report:function(){window.__commAction('report',requestPost.id);toast('신고가 접수됐어요');},
     remove:function(){if(confirm('이 게시물을 커뮤니티에서 삭제할까요?')){window.__commAction('delete',requestPost.id);closeCommunityViewer();}}
   });
-  cvFrame.onload=function(){
-    if(seq!==cvOpenSeq||!requestPost)return;
-    /* 3.269 — slow device restore can outlast the old 30×80ms window. */
-    var readyUntil=Date.now()+15000,send=function(){try{
-      if(seq!==cvOpenSeq)return;
-      if(cvFrame.contentWindow&&cvFrame.contentWindow.__boardReady&&typeof cvFrame.contentWindow.__commView==='function'){
-        var courseView=cvMask.classList.contains("ct-reader"),player=cvFrame.contentWindow;
-        if(window.PSCommunityDetail)PSCommunityDetail.player(player,courseView);
-        if(courseView){
-          var display=PSCommunityCourse.board(requestPost.item);
-          player.__courseBounds=display.bounds;
-          requestPost.item=display.copy;
-        }
-        player.__commView(requestPost,false);return;}
-    }catch(_){}
-      if(Date.now()<readyUntil)setTimeout(send,80);else{closeCommunityViewer();openDetail(fallback);}
-    };send();
+  function current(){return seq===cvOpenSeq && fresh===cvFrame;}
+  function failed(){
+    if(!current())return;
+    closeCommunityViewer();openDetail(fallback,{loadFailed:true});
+  }
+  fresh.onload=function(){
+    if(!current()||!requestPost)return;
+    // Restore may take several seconds on a slow device. Keep the first frame
+    // covered until the board has loaded its layout and finished fitting.
+    var deadline=Date.now()+15000;
+    function send(){
+      if(!current())return;
+      var player=fresh.contentWindow;
+      if(!player||!player.__boardReady||typeof player.__commView!=='function'){
+        if(Date.now()<deadline)setTimeout(send,80);else failed();
+        return;
+      }
+      var courseView=cvMask.classList.contains('ct-reader');
+      var timeout=setTimeout(failed,15000);
+      PSCommunityDetail.player(player,courseView,function(){
+        if(!current())return;
+        try{
+          if(courseView){
+            var display=PSCommunityCourse.board(requestPost.item);
+            player.__courseBounds=display.bounds;
+            requestPost.item=display.copy;
+          }
+          player.__commView(requestPost,false);
+          var html=player.document.documentElement;
+          function reveal(){
+            if(html.classList.contains('comm-boot'))return;
+            settled.disconnect();
+            clearTimeout(timeout);
+            if(!current())return;
+            fresh.removeAttribute('aria-busy');
+            $('cvWait').hidden=true;
+          }
+          var settled=new MutationObserver(reveal);
+          settled.observe(html,{attributes:true,attributeFilter:['class']});
+          reveal();
+        }catch(_){failed();}
+      },failed);
+    }
+    send();
   };
   cvFrame.src='board.html?community_view=1&v=265&post='+encodeURIComponent(post&&post.id||'')+'&open='+seq;
 }
@@ -2392,7 +2426,7 @@ html body.pr-elm:not(.pr-elm-own) .fab:not(#_):not(#__),html body.pr-elm:not(.pr
 </style>
 <link rel="stylesheet" href="community-fifa.css"><!-- 3.071 — «FIFA» 칸 --><link rel="stylesheet" href="community-tax.css">
 <link rel="stylesheet" href="community-library.css?v=3.223">
-<link rel="stylesheet" href="community-detail.css?v=3.409">
+<link rel="stylesheet" id="cdSkin" href="community-detail.css?v=3.492">
 <link rel="stylesheet" href="community-youtube.css">
 <link rel="stylesheet" href="community-letters.css"><link rel="stylesheet" href="letter-social.css">
 <link rel="stylesheet" href="community-cards.css">
