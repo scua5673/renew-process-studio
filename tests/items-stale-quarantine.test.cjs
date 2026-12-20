@@ -297,6 +297,27 @@ test('cached retry: permission or owner mismatch never inherits a settled-intent
  h.setPermission(PERMISSION);h.move({seal:'cached-retry-new-generation',epoch:'new-epoch'});assert.equal(h.api.retired(replay),false);await assert.rejects(h.api.before(replay));assert.equal(h.disk.get(ROW),B);
 });
 
+test('a verified whole-roster hold only fences players with a pending change or divergent original',async()=>{
+ for(const mode of ['unchanged','different device','different draft','partial write','missing receipt','patch','explicit source']){
+  const h=fixture(),job=h.job(mode==='patch'),p2=raw({id:'p2',name:'Synthetic other',status:'ok'}),injured=raw({...JSON.parse(p2),status:'injury'});
+  const captured=stage(h.outbox,A,BASE);
+  if(mode!=='missing receipt')job.pendingIntent=captured;
+  job.players.push(JSON.parse(mode==='different draft'?injured:p2));job.expected.p2=p2;
+  if(mode==='explicit source')job.pendingIntent=h.outbox.stage({players:job.players,basePlayers:[JSON.parse(BASE),JSON.parse(p2)],changedIds:['p1','p2'],deletedIds:[]});
+  if(mode==='partial write')job.written.push({id:'p1',before:BASE,after:A});
+  if(job.patch)job.changedIds.push('p2');
+  h.disk.set('sq:p2',mode==='different device'?injured:p2);
+  await h.api.capture(job,stale(job));
+  const fresh=Q.create(h.deps);await fresh.load();
+  assert.equal(fresh.fenced(ROW),true,mode);
+  assert.equal(fresh.fenced('scout_tool_v1'),true,mode);
+  assert.equal(fresh.fenced('sq:p2'),mode!=='unchanged',mode);
+  assert.equal(!!fresh.mark({})['sq:p2'],mode!=='unchanged',mode);
+  assert.equal(fresh.keys().includes('sq:p2'),mode!=='unchanged',mode);
+  assert.equal(fresh.count(),1);assert.equal(h.outbox.pending(),true);
+ }
+});
+
 test('cached subset: resolved ordinary roster keeps exact p1 intent retired for its cached patch without retiring any new authored content',async()=>{
  const h=fixture(),intent=stage(h.outbox,A,BASE),p2=raw({id:'p2',name:'Synthetic unchanged',memo:'original p2'}),p2C=raw({id:'p2',name:'Synthetic unchanged',memo:'new p2 input'}),ordinary=h.job(false);
  ordinary.pendingIntent=intent;ordinary.players.push(JSON.parse(p2));ordinary.expected.p2=p2;h.disk.set('sq:p2',p2);

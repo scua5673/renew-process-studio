@@ -163,7 +163,7 @@
     function logsHtml(value){var count=value&&Array.isArray(value.logs)?value.logs.length:0;return '<details class="support-logs"><summary>사용 환경 · 오류 로그 '+count+'건</summary><pre>'+esc(format(value))+'</pre></details>';}
     function render(){
       if(!active)return;
-      var h='<header class="support-head"><div><h2 id="psSupportTitle">오류 제보</h2><p>제보자와 운영자만 내용과 답변을 볼 수 있습니다.</p></div><button type="button" class="support-close" data-support="close" aria-label="오류 제보 닫기">×</button></header>'
+      var h='<header class="support-head"><div><h2 id="psSupportTitle">오류 제보</h2><p>제보자와 운영자만 내용과 답변을 볼 수 있습니다.</p><p>문의 <a href="mailto:contact@processfootball.com">contact@processfootball.com</a></p></div><button type="button" class="support-close" data-support="close" aria-label="오류 제보 닫기">×</button></header>'
         +'<nav class="support-tabs" aria-label="오류 제보 메뉴"><button type="button" data-support="compose" aria-pressed="'+(screen==='compose')+'">제보 작성</button><button type="button" data-support="list" aria-pressed="'+(screen!=='compose')+'">'+(isAdmin?'접수된 제보':'내 제보와 답변')+'</button></nav><div class="support-content">';
       if(screen==='compose'){
         h+='<form id="supportCompose"><label>제목<input name="title" maxlength="120" required value="'+esc(draft.title)+'" placeholder="어떤 문제가 생겼나요?"'+(busy||draft.attempt?' disabled':'')+'></label>'

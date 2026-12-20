@@ -90,7 +90,7 @@
     /* 3.444 — q: «받은 행을 화면에 올려도 되나»를 묻는 쪽(itemsReadAll). 보관이 다 읽혔고 보관 중인 작업이 없으면 보류는 그 선수들만 막는다(mark) —
        예전엔 보류가 한 건이라도 있으면 다른 코치가 바꾼 모든 선수가 이 기기 화면에 올라오지 않았다(제보 babc20db · 열하루). 모르는 동안(안 읽힘 · 보관 중)은 예전처럼 전부 막는다. */
     function count(q){if(q&&ready()&&!capturing())return 0;return context()?Math.max(capturing(),ready()?active().length:1):0;}
-    function mark(m){if(ready()&&!capturing())active().forEach(function(r){r.payload.ids.forEach(function(k){m['sq:'+k]=1;});});return m;}
+    function mark(m){if(ready()&&!capturing())active().forEach(function(r){r.blocked.forEach(function(k){m['sq:'+k]=1;});});return m;}
     // A key seen in IndexedDB but unreadable is not evidence of a missing player.
     // Keep its current screen entry and exclude it from automatic row creation.
     function project(pairs,observed,meta,result){
@@ -118,7 +118,7 @@
     function fenced(k){
       if(!count())return false;
       if(CARRIERS.indexOf(k)>=0)return true;
-      return typeof k==='string'&&k.indexOf('sq:')===0&&(capturing()>0||!ready()||active().some(function(r){return r.payload.ids.indexOf(k.slice(3))>=0;}));
+      return typeof k==='string'&&k.indexOf('sq:')===0&&(capturing()>0||!ready()||active().some(function(r){return r.blocked.indexOf(k.slice(3))>=0;}));
     }
     function checkJob(job){
       if(!job||!d.current(job.owner)||d.permission()==null||(job.patch&&d.permission()!==job.permission))throw issue('items_stale_owner');
@@ -153,7 +153,20 @@
         if(!choice||choice.v!==1||choice.kind!=='items-stale-resolution'||choice.choice!=='keep-current-device'||choice.uid!==c.uid||choice.wid!==c.wid||!text(choice.archiveId)||typeof choice.originalLocalRaw!=='string'||typeof choice.originalRemoteRaw!=='string'||choice.currentRaw!==value.remoteRaw)throw issue('items_stale_archive');
         choices.push({id:row.id,choice:choice});return;
       }
-      next.push({id:row.id,payload:decode(value,c),localRaw:value.localRaw,remoteRaw:value.remoteRaw});
+      var p=decode(value,c),blocked=p.ids;
+      // A whole-roster snapshot may include unchanged bystanders. Exclude only
+      // byte-identical, unwritten rows outside the explicit outbox receipt.
+      // Keep every original ID in the archive and in the resolution CAS.
+      var intent=p.intent,rows=intent&&intent.rows;
+      if(p.patch===false&&!p.written.length&&intent&&intent.owner&&intent.owner.uid===c.uid&&intent.owner.wid===c.wid&&
+         Array.isArray(rows)&&rows.length&&rows.every(function(x){return x&&id(x.id)&&p.ids.includes(x.id)&&Array.isArray(x.sources)&&x.sources.length;})){
+        var device=JSON.parse(value.remoteRaw).values;
+        blocked=p.ids.filter(function(k){
+          if(rows.some(function(x){return x.id===k;})||p.expected[k]!==p.authored[k]||device[k]!==p.authored[k])return true;
+          try{var player=JSON.parse(p.authored[k]);return !player||player.id!==k||player._del||!String(player.name||'').trim();}catch(_){return true;}
+        });
+      }
+      next.push({id:row.id,payload:p,blocked:blocked,localRaw:value.localRaw,remoteRaw:value.remoteRaw});
     }
     function load(){
       var c=context(),permission=d.permission(),ticket=++loadTicket;
@@ -191,10 +204,18 @@
         }
       }
       ignored.forEach(function(id){if(!seen.has(id))ignored.delete(id);});
-      var byId=new Map(next.map(function(r){return [r.id,r];})),retired=new Set();choices.forEach(function(ch){var choice=ch.choice;
+      // A long series of historical retries can reference the same outbox
+      // proof. Share verification only within this synchronous pass.
+      var checked=new Set(),byId=new Map(next.map(function(r){return [r.id,r];})),retired=new Set();choices.forEach(function(ch){var choice=ch.choice;
         var r=byId.get(choice.archiveId);
         if(!r||r.localRaw!==choice.originalLocalRaw||r.remoteRaw!==choice.originalRemoteRaw)throw issue('items_stale_archive');
-        if(r.payload.intent){var outbox=outboxFor();if(!outbox||!outbox.settled||outbox.settled(choice.settlement,function(){loadCurrent();return true;})!==true)throw issue('items_stale_archive');}
+        if(r.payload.intent){
+          var proof=JSON.stringify(choice.settlement);
+          if(!checked.has(proof)){
+            var outbox=outboxFor();if(!outbox||!outbox.settled||outbox.settled(choice.settlement,function(){loadCurrent();return true;})!==true)throw issue('items_stale_archive');
+            checked.add(proof);
+          }
+        }
         retired.add(r.id);
       });
       loadCurrent();
@@ -296,7 +317,7 @@
     }
     function keys(){
       if(!count())return [];
-      var out=CARRIERS.slice();active().forEach(function(r){r.payload.ids.forEach(function(k){if(out.indexOf('sq:'+k)<0)out.push('sq:'+k);});});return out;
+      var out=CARRIERS.slice();active().forEach(function(r){r.blocked.forEach(function(k){if(out.indexOf('sq:'+k)<0)out.push('sq:'+k);});});return out;
     }
     function hold(k,list){if(!fenced(k))return false;if(list.indexOf(k)<0)list.push(k);return true;}
     async function foreground(flush){await load();if(count())throw issue('items_stale_review');return flush();}
@@ -328,9 +349,18 @@
       var r=records.find(function(r){return row&&r.id===row.id;});
       if(!r||row.reason!==REASON||row.k!=='scout_tool_v1'||row.wid&&row.wid!==context().wid||!value||value.metadata.id!==r.id||value.metadata.reason!==REASON||value.metadata.k!==row.k||value.localRaw!==r.localRaw||value.remoteRaw!==r.remoteRaw)throw issue('items_stale_changed');return r;
     }
+    // Coalesce only requests waiting for the next scan. A caller that has
+    // just committed a receipt must never join an already-started scan.
+    var queuedReview=null;
+    function reviewLoad(){
+      if(!queuedReview)queuedReview=new Promise(function(resolve){
+        setTimeout(function(){queuedReview=null;resolve(load());},0);
+      });
+      return queuedReview;
+    }
     async function prepare(row,value,currentSelection){
       selection(currentSelection);var c=context(),permission=d.permission();if(!c||permission==null)throw issue('items_stale_owner');
-      await load();guard(c);selection(currentSelection);if(d.permission()!==permission)throw issue('items_stale_owner');
+      await reviewLoad();guard(c);selection(currentSelection);if(d.permission()!==permission)throw issue('items_stale_owner');
       var r=chosen(row,value);if(resolved.has(r.id))return {resolved:true};
       function current(){guard(c);selection(currentSelection);if(d.permission()!==permission)throw issue('items_stale_owner');}
       var values=await readRows(r.payload.ids,c,current),J=d.createJournal||root&&root.PSAutoSaveJournal&&root.PSAutoSaveJournal.create;
@@ -346,7 +376,7 @@
     async function resolve(row,value,view,currentSelection){
       var p=prepared.get(view);if(!p||p.used)throw issue('items_stale_changed');p.used=true;
       function current(){guard(p.ctx);selection(currentSelection);if(d.permission()!==p.permission||view.currentRaw!==p.currentRaw)throw issue('items_stale_changed');}
-      current();await load();current();var r=chosen(row,value);
+      current();await reviewLoad();current();var r=chosen(row,value);
       if(r.id!==p.id||r.localRaw!==p.localRaw||r.remoteRaw!==p.remoteRaw||resolved.has(p.id))throw issue('items_stale_changed');
       if(JSON.stringify(await readRows(r.payload.ids,p.ctx,current))!==JSON.stringify(p.values))throw issue('items_stale_changed');
       if(typeof d.storage.setIfValues!=='function')throw issue('items_stale_module');
@@ -366,7 +396,7 @@
       var receipt=await journal.archive(p.ctx,'scout_tool_v1',localRaw,p.currentRaw,0,'items-stale-resolved');
       var verified=await journal.read(p.ctx,receipt.id);current();
       if(!verified||verified.localRaw!==localRaw||verified.remoteRaw!==p.currentRaw)throw issue('items_stale_archive');
-      await load();current();if(!resolved.has(p.id))throw issue('items_stale_archive');
+      await reviewLoad();current();if(!resolved.has(p.id))throw issue('items_stale_archive');
       return {resolved:true};
     }
     var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
