@@ -68,7 +68,26 @@
   function goal(m, l, side, now, id) {
     if (!active(l) || !['us','them'].includes(side)) return false;
     const live = stamp(l, now);
+    if (side==='us' && l.starters) live.on=lineup(l,l.starters).filter(Boolean);
     m.goals.push({id, side, min:live.min, who:'', note:'', live});
+    return true;
+  }
+  // 예전 기록은 이름만 있고 새 기록은 동명이인을 구분할 선수 ID도 갖는다.
+  function credited(g,key,p) {
+    const id=g[key+'Id'];
+    return id ? id===p.id : !!g[key] && g[key]===String(p.name).trim();
+  }
+  function credit(g,key,p,unassisted=false) {
+    if (!g || g.side==='them' || !['who','assist'].includes(key)) return false;
+    const other=key==='who' ? 'assist' : 'who';
+    if (p && (!String(p.name || '').trim() || credited(g,other,p))) return false;
+    g[key]=p ? String(p.name).trim() : '';
+    if (p && p.id) g[key+'Id']=p.id;
+    else delete g[key+'Id'];
+    if (key==='assist') {
+      if (unassisted && !p) g.assistNone=true;
+      else delete g.assistNone;
+    }
     return true;
   }
   function lineup(l, starters) {
@@ -265,5 +284,5 @@
     }
     return item;
   }
-  return { halfCourt, livePoint, cornerPoint, cornerTarget, targets, delivery, phases, setPiece, switchPhase, scale, vaultItem, ages, create, label, elapsed, time, stamp, active, clock, carry, goal, lineup, valid, prepare, execute, layout, point };
+  return { halfCourt, livePoint, cornerPoint, cornerTarget, targets, delivery, phases, setPiece, switchPhase, scale, vaultItem, ages, create, label, elapsed, time, stamp, active, clock, carry, goal, credit, credited, lineup, valid, prepare, execute, layout, point };
 });

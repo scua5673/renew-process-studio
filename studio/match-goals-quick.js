@@ -4,7 +4,7 @@
    · 장면 줄의 득점자는 고르개 대신 등번호 칩 한 번 — 경기 명단(선발 · 리저브)이 있으면 그 선수만, 없으면 선수단 전체.
      칩에 없는 선수는 «다른 선수»로 예전 고르개를 연다. 고른 뒤엔 그 칩 하나만 남고(▾), 누르면 다시 펼친다. 실점 줄은 그대로(상대 득점자는 글로).
    · 시간은 숫자 옆 «전반» · «후반» 칩 — 전반은 빈 칸에 1′ 부터, 후반은 46′ 부터 두고 숫자를 고치면 된다(안 눌러도 된다).
-   저장 칸은 그대로(goals[].side · min · who · note). matchRenderGoals 는 scout.html 의 function 선언(window 속성)이라 감싼다.
+   기존 이름과 함께 득점자 ID, 어시스트 이름과 ID를 같은 득점 장면에 저장한다. matchRenderGoals 는 scout.html 의 function 선언(window 속성)이라 감싼다.
    scout.html 은 크기 예산이 거의 차서(tests/report-fixes-3117) 여기서 더한다. */
 (function (root, factory) {
   var api = factory();
@@ -48,31 +48,32 @@
     return { list: list, rest: ours.filter(function (p) { return !inList[p.id]; }) };
   }
 
-  function paintChips(box, who) {
-    box.querySelectorAll('.mgq-chip[data-who]').forEach(function (c) { c.classList.toggle('on', c.dataset.who === who && !!who); });
+  function paintChips(box, who, id) {
+    box.querySelectorAll('.mgq-chip[data-who]').forEach(function (c) { c.classList.toggle('on', id ? c.dataset.pid===id : c.dataset.who === who && !!who); });
   }
 
   // 득점 줄의 고르개 → 등번호 칩(값은 예전처럼 select 에 넣고 change 로 저장)
-  function chipsFor(win, m, row, ro) {
+  function chipsFor(win, m, row, ro, g) {
     var sel = row.querySelector('select.mgl-who'); if (!sel || row.classList.contains('them')) return;
     var who = String(sel.value || ''), ps = chipPlayers(win, m);
     var wrap = document.createElement('div'); wrap.className = 'mgq-chips' + (who ? ' picked' : '');
     ps.list.forEach(function (p) {
-      var nm = String(p.name || '').trim();
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'mgq-chip' + (who === nm ? ' on' : ''); b.dataset.who = nm;
-      b.innerHTML = (p.num ? '<b>' + esc(p.num) + '</b>' : '') + esc(nm); b.title = nm + (who === nm ? ' — 다시 누르면 지움' : '');
-      b.disabled = !!ro;
+      var nm = String(p.name || '').trim(), picked = win.PSMatchLive.credited(g,'who',p);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'mgq-chip' + (picked ? ' on' : ''); b.dataset.who = nm; b.dataset.pid=p.id;
+      b.innerHTML = (p.num ? '<b>' + esc(p.num) + '</b>' : '') + esc(nm); b.title = nm + (picked ? ' — 다시 누르면 지움' : '');
+      b.disabled = !!ro || win.PSMatchLive.credited(g,'assist',p);
       b.onclick = function () {
         if (ro || !canEdit(win)) return;
         if (wrap.classList.contains('picked') && !wrap.classList.contains('open')) { wrap.classList.add('open'); return; }   // 접힌 칩 → 펼치기
-        var v = sel.value === nm ? '' : nm;
-        if (!sel.querySelector('option[value="' + nm.replace(/"/g, '\\"') + '"]')) { var o = document.createElement('option'); o.value = nm; o.textContent = nm; sel.appendChild(o); }
-        sel.value = v; sel.dispatchEvent(new Event('change'));
-        paintChips(wrap, v); wrap.classList.remove('open'); wrap.classList.toggle('picked', !!v);
+        var option=Array.from(sel.options).find(function(o){return o.dataset.id===String(p.id);});
+        if(!option)return;
+        sel.selectedIndex=b.classList.contains('on') ? 0 : option.index;
+        sel.dispatchEvent(new Event('change'));
+        wrap.classList.remove('open');
       };
       wrap.appendChild(b);
     });
-    var inChips = ps.list.some(function (p) { return String(p.name || '').trim() === who; });
+    var inChips = ps.list.some(function (p) { return win.PSMatchLive.credited(g,'who',p); });
     if (ps.rest.length || (who && !inChips)) {
       var more = document.createElement('button'); more.type = 'button'; more.className = 'mgq-chip more'; more.disabled = !!ro;
       more.textContent = (who && !inChips) ? who : '다른 선수';
@@ -80,7 +81,12 @@
       wrap.appendChild(more);
     }
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
-    sel.addEventListener('change', function () { var v = String(sel.value || ''); paintChips(wrap, v); wrap.classList.toggle('picked', !!v); var mb = wrap.querySelector('.mgq-chip.more'); if (mb) { var inL = ps.list.some(function (p) { return String(p.name || '').trim() === v; }); mb.textContent = (v && !inL) ? v : '다른 선수'; } });
+    sel.addEventListener('change', function () { var v = String(sel.value || ''); paintChips(wrap, v, g.whoId); wrap.classList.toggle('picked', !!v); var mb = wrap.querySelector('.mgq-chip.more'); if (mb) { var inL = ps.list.some(function (p) { return win.PSMatchLive.credited(g,'who',p); }); mb.textContent = (v && !inL) ? v : '다른 선수'; } });
+    var helper=document.createElement('button');
+    helper.type='button';helper.className='mgq-assist';helper.disabled=!!ro;
+    helper.textContent=g.assist ? '어시스트 · '+g.assist : g.assistNone ? '도움 없음' : '＋ 어시스트';
+    helper.onclick=function(){ if (!ro && canEdit(win)) win.PSMatchLiveUI.goalPlayers(m,g,'assist'); };
+    wrap.appendChild(helper);
     row.classList.add('mgq');
   }
 
@@ -150,7 +156,7 @@
     var box = $('matchGoals'); if (!box || !m) return;
     box.querySelectorAll('.mgl-row').forEach(function (row,i) {
       if (row.classList.contains('mgq')) return;
-      chipsFor(win, m, row, ro); halfFor(row, ro, m, m.goals[i]);
+      chipsFor(win, m, row, ro, m.goals[i]); halfFor(row, ro, m, m.goals[i]);
     });
     bar(win, m, ro);
   }

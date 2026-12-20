@@ -271,3 +271,25 @@ test('예전 수비 세트피스의 자동 이름표만 바로잡고 좌표와 �
   assert.equal(setPieceNames({...restored,namePos:'above'}).namePos,'above');
   assert.equal(setPieceNames({...old,pvSide:'opp'}).namePos,'above');
 });
+
+test('교체 뒤의 골은 득점 순간의 명단과 시각을 보존하고 같은 선수의 자기 도움을 막는다',()=>{
+  const l=L.create('8'),m={goals:[]};
+  l.starters=['a','b'];l.changes=[{out:'b',in:'c'}];
+  L.clock(l,'start',100);
+  L.goal(m,l,'us',4100,'goal');
+  const g=m.goals[0],a={id:'a',name:'동명이인'},c={id:'c',name:'동명이인'};
+  l.changes.push({out:'c',in:'d'});
+  assert.deepEqual(g.live.on,['a','c']);
+  assert.ok(L.credit(g,'who',c));
+  assert.equal(L.credit(g,'assist',c),false);
+  assert.ok(L.credit(g,'assist',a));
+  assert.equal(L.credit(g,'who',a),false);
+  assert.equal(g.whoId,'c');assert.equal(g.assistId,'a');
+  L.credit(g,'assist',null,true);
+  assert.equal(g.assistNone,true);assert.equal(g.assistId,undefined);
+  L.credit(g,'assist',a);
+  assert.equal(g.assistNone,undefined);
+  assert.equal(g.live.seconds,4);
+  assert.equal(L.credit({side:'them'},'who',c),false);
+  assert.equal(L.credit({side:'us',who:a.name},'assist',a),false);
+});
