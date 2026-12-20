@@ -15,18 +15,43 @@
 .pstudio :is(svg,img,video){display:block;max-width:none}
 .pstudio .ic{flex:0 0 auto;width:17px;height:17px;vertical-align:middle}
 .pstudio .shell{height:100%;display:flex;flex-direction:column;position:relative;isolation:isolate}
-.pstudio .brandbar{display:flex;align-items:center;flex:none;height:54px;padding:0 20px;gap:4.5cqw;background:var(--nav);color:var(--white)}
-.pstudio .word{display:flex;gap:4px;align-items:baseline;white-space:nowrap;font:900 16px/1 "Pretendard Variable",Pretendard,Arial,sans-serif;letter-spacing:-.06em}
-.pstudio .word span{font-weight:450;color:var(--frost)}
-.pstudio .word:after{content:"";background:var(--sky);width:4px;height:4px;border-radius:50%;margin-left:-2px}
-.pstudio nav{display:flex;align-items:stretch;height:100%;gap:3.1cqw;white-space:nowrap}
-.pstudio nav span,.pstudio nav b{display:flex;align-items:center;gap:7px;position:relative}
-.pstudio nav span{color:var(--frost);font-weight:550}
-.pstudio nav b:after{position:absolute;content:"";inset:auto 0 0;height:3px;background:var(--sky);border-radius:2px 2px 0 0}
-.pstudio nav .ic{color:var(--sky)}
-.pstudio .admin{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:var(--t-3);font-weight:600;color:var(--frost)}
-.pstudio .admin .ic{width:14px}
 .pstudio :is(.small-top,.list-icon,.close-list,.touch-tools,.touch-cap){display:none}
+.pstudio .brandbar{display:flex;align-items:center;flex:none;gap:9px;height:52px;padding:0 20px;background:var(--paper);color:var(--ink);border-bottom:1px solid var(--rule)}
+.pstudio .brandbar button{border-radius:var(--r-control)}
+.pstudio .brandbar .leave{font-size:var(--t-7);letter-spacing:-.04em;font-weight:800;padding:0;gap:0}
+.pstudio .brandbar .leave .ic{display:none}
+.pstudio .vault-sub{font-size:var(--t-3);font-weight:550;color:var(--c-faint);margin-right:var(--sp-2);white-space:nowrap}
+.pstudio .vault-tabs{display:inline-flex;align-items:center;padding:2px;gap:2px;border-radius:var(--r-card);background:var(--flat)}
+.pstudio .vault-tabs button{font-size:var(--t-3);color:var(--muted);padding:0 var(--sp-3);font-weight:600}
+.pstudio .vault-tabs button:hover:not(:disabled){color:var(--ink);background:var(--base)}
+.pstudio .vault-tabs button[aria-current]{color:var(--ink);font-weight:800;background:var(--paper);box-shadow:var(--sh-1);opacity:1;cursor:default}
+.pstudio .brandbar .admin{gap:6px;margin-left:auto;padding:0 var(--sp-3);height:34px;font-size:var(--t-3);font-weight:650;background:var(--c-act);color:var(--paper)}
+.pstudio .brandbar .admin:hover{background:var(--cta);color:var(--white)}
+.pstudio .brandbar .admin.connected{background:var(--flat);color:var(--ink)}
+.pstudio .admin.connected:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c-ok)}
+.pstudio .admin.connected .ic{display:none}
+.pstudio .admin .ic{width:16px}
+.pstudio .brandbar button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@container psreel (max-width:760px){
+ .pstudio .brandbar{padding:0 var(--sp-3);gap:var(--sp-2)}
+ .pstudio .vault-sub{display:none}
+ .pstudio .vault-tabs button{padding:0 var(--sp-2)}
+}
+@container psreel (max-width:589px){
+ .pstudio .brandbar{height:46px;gap:var(--sp-1);padding:0 var(--sp-2)}
+ .pstudio .brandbar .leave{font-size:var(--t-4);font-weight:600;gap:2px;padding-right:var(--sp-1);color:var(--muted)}
+ .pstudio .brandbar .leave .ic{display:block;width:15px}
+ .pstudio .vault-tabs{padding:0;background:transparent}
+ .pstudio .vault-tabs button:not([aria-current]){display:none}
+ .pstudio .vault-tabs button[aria-current]{display:inline-flex;box-shadow:none;background:transparent;font-size:var(--t-5);padding:0 var(--sp-1)}
+ .pstudio .brandbar .admin,.pstudio .brandbar .small-top:not(.done){width:34px;padding:0;color:var(--ink);background:var(--paper)}
+ .pstudio .brandbar .admin.connected{position:relative}
+ .pstudio .brandbar .admin.connected:before{position:absolute;right:3px;top:4px}
+ .pstudio .brandbar .admin.connected .ic{display:block}
+ .pstudio .brandbar .admin span,.pstudio .actions .setup .ic{display:none}
+ .pstudio .brandbar .small-top{display:inline-flex;min-height:32px;font-size:var(--t-3)}
+ .pstudio .brandbar .small-top.done{background:var(--c-act);padding:0 var(--sp-3);color:var(--paper)}
+}
 .pstudio .layout{display:grid;grid-template-columns:clamp(182px,var(--shelf-size,21cqw),264px) minmax(0,1fr);flex:1;min-height:0}
 .pstudio .shelf{display:flex;flex-direction:column;gap:12px;background:var(--paper);border-right:1px solid var(--rule);min-height:0;padding:14px 12px 0;position:relative}
 .pstudio .shelf-title{display:flex;align-items:center;gap:6px}
@@ -60,8 +85,8 @@
 .pstudio .actions button,.pstudio button.border{border:1px solid var(--rule);min-height:35px;font-size:var(--t-3);padding:0 11px}
 .pstudio .actions .ic{width:16px}
 .pstudio .actions .post-btn{border-color:transparent}
-.pstudio button.done{background:var(--btn);color:var(--white);border:0;padding:0 14px}
-.pstudio button.done:not(:disabled):hover{background:var(--cta)}
+.pstudio button.done{border-radius:var(--r-control);background:var(--c-act);color:var(--paper);border:0;padding:0 14px}
+.pstudio button.done:not(:disabled):hover{background:var(--cta);color:var(--white)}
 .pstudio .media{display:grid;grid-template-columns:minmax(0,1.64fr) minmax(236px,1fr);grid-template-areas:"board source" "board panel" "tools panel";grid-template-rows:auto minmax(0,1fr) 48px;min-height:0;gap:10px 13px;padding:14px 16px}
 .pstudio :is(.board,.source,.toolbox,.inspector){min-width:0;min-height:0;overflow:hidden;background:var(--paper);border:1px solid var(--rule);border-radius:11px}
 .pstudio .board{grid-area:board;display:flex;flex-direction:column}
@@ -170,7 +195,6 @@
 .pstudio.tablet .layout{grid-template-columns:1fr}
 .pstudio.tablet .shelf{display:none}
 .pstudio.tablet .list-icon,.pstudio.tablet .close-list{display:inline-flex}
-.pstudio.tablet .brandbar{height:48px}
 .pstudio.tablet .work{grid-template-rows:61px minmax(0,1fr) 181px}
 .pstudio.tablet .media{grid-template-areas:"source board" "tools tools" "panel panel";grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 44px 54px;padding:11px 15px;gap:8px 11px}
 .pstudio.tablet .source{align-self:stretch;display:flex;align-items:center}
@@ -204,8 +228,6 @@
 .pstudio .tracks{grid-template-columns:65px minmax(0,1fr)}
 }
 @container psreel (max-width:805px){
-.pstudio .brandbar{gap:3.5cqw;padding:0 14px;font-size:var(--t-3)}
-.pstudio .word{font-size:var(--t-5)}
 .pstudio .actions .ic{display:none}
 .pstudio .toolbox button{flex-direction:column;gap:1px}
 .pstudio .toolbox button .ic{height:16px}
@@ -224,20 +246,10 @@
 .pstudio .actions button{font-size:var(--t-3)}
 .pstudio .item-info b{font-size:var(--t-5)}
 .pstudio .items button img{width:66px}
-.pstudio .admin{display:none}
-.pstudio nav{margin-left:auto}
 .pstudio.tablet .media>.inspector .choice{width:110px}
 .pstudio .review{gap:12px}
 }
 @container psreel (max-width:589px){
-.pstudio .brandbar,.pstudio.tablet .brandbar{height:44px;gap:10px;padding:0 12px}
-.pstudio .word{font-size:var(--t-3);gap:2px}
-.pstudio nav{margin:0;font-size:var(--t-3);margin-right:auto;gap:0}
-.pstudio nav span,.pstudio nav b:after,.pstudio nav .ic{display:none}
-.pstudio nav b{padding-left:10px;flex:none;align-self:center;color:var(--sky);border-left:1px solid var(--muted)}
-.pstudio .small-top{display:inline-flex;min-height:31px;padding:0 6px}
-.pstudio .small-top:not(.done):hover{background:var(--cta)}
-.pstudio .small-top.done{font-size:var(--t-3);padding:0 12px;background:var(--sky);color:var(--nav)}
 .pstudio .work,.pstudio.tablet .work{grid-template-rows:55px minmax(0,1fr) 93px 36px 62px}
 .pstudio .heading{gap:7px;padding:0 9px}
 .pstudio .list-icon{padding:0 5px;min-height:37px}
@@ -296,8 +308,6 @@
 .pstudio .search input{font-size:var(--t-5)}
 }
 @container psreel (max-width:329px){
-.pstudio .brandbar,.pstudio.tablet .brandbar{gap:5px;padding:0 8px}
-.pstudio .word{font-size:var(--t-2)}
 .pstudio .actions .save .ic,.pstudio .stamp span{display:none}
 .pstudio h1{font-size:var(--t-4)}
 .pstudio .dim{font-size:var(--t-1)}
@@ -343,11 +353,6 @@ body{font-family:"Pretendard Variable",Pretendard,sans-serif,sans-serif}
 #welcome{position:absolute;z-index:100;inset:0;padding:28px;background:Canvas;color:CanvasText}
 .pstudio button,.pstudio select,.pstudio [type=range]{cursor:pointer}
 .pstudio button:disabled{cursor:default}
-.pstudio .brandbar{gap:24px}
-.pstudio .brandbar button:hover{color:var(--ink)}
-.pstudio .brandbar .leave{font-size:var(--t-4);padding:0 6px;color:var(--frost)}
-.pstudio .brandbar .admin{display:inline-flex;gap:7px;background:#ffffff15;color:var(--white)}
-.pstudio .brandbar .admin:hover{background:#ffffff2b;color:white}
 .pstudio .statusFilter,.pstudio .section{appearance:auto;border:1px solid var(--rule);border-radius:7px;padding:6px;background:var(--paper);font-size:var(--t-3);flex:none}
 .pstudio .section{margin-left:4px;padding:4px}
 .pstudio .media{grid-template-columns:minmax(0,1.65fr) minmax(235px,1fr)}
@@ -386,7 +391,6 @@ body{font-family:"Pretendard Variable",Pretendard,sans-serif,sans-serif}
 .pstudio .actions button{min-height:35px}
 @media(min-width:590px) and (max-height:755px){
  .pstudio .work,.pstudio.tablet .work{grid-template-rows:59px minmax(0,1fr) 158px}
- .pstudio .brandbar{height:44px}
  .pstudio .time{padding-bottom:7px}
  .pstudio .transport{height:42px}
  .pstudio .media{padding-top:8px;padding-bottom:8px}
@@ -405,17 +409,8 @@ body{font-family:"Pretendard Variable",Pretendard,sans-serif,sans-serif}
  .pstudio .media{grid-template-columns:minmax(0,1.65fr) minmax(208px,1fr)}
  .pstudio .toolbox button{gap:2px}
  .pstudio .prop-copy{display:none}
- .pstudio .brandbar{gap:14px}
-}
-@container psreel (max-width:700px){
- .pstudio .brandbar .word{display:none}
- .pstudio .brandbar nav{margin:0}
 }
 @container psreel (max-width:589px){
- .pstudio .brandbar,.pstudio.tablet .brandbar{gap:4px;padding:0 7px}
- .pstudio .brandbar .leave{font-size:var(--t-3);padding:0 4px;gap:2px}
- .pstudio .brandbar .admin{padding:0 7px;margin-left:auto}
- .pstudio .brandbar .admin span,.pstudio .actions .setup .ic{display:none}
  .pstudio .media,.pstudio.tablet .media{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.16fr)}
  .pstudio .source,.pstudio .source .film{min-height:0;max-height:none}
  .pstudio .source .film{max-height:100%;height:auto;max-width:100%}
