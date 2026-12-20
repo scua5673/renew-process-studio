@@ -47,10 +47,11 @@
     border-radius: var(--r-card) !important;
     box-shadow: var(--sh-3) !important;
   }
-  /* 넓은 마우스 화면만 가로형 메뉴를 쓴다. 터치 화면의 첫 탭 위치와 접힌 메뉴는 유지한다. */
-  @media (min-width: 1280px) and (min-height: 760px) and (hover: hover) and (pointer: fine) {
+  /* 커뮤니티의 목록 옆 작전판이 768px 아래로 줄면 PC에서도 3D 선택이 사라진다.
+     1440px부터 메뉴를 넓혀 본문에 최소 1240px을 남긴다. */
+  @media (min-width: 1440px) and (min-height: 760px) and (hover: hover) and (pointer: fine) {
     body:not(.ps-side-folded) {
-      --ps-side-w: clamp(180px, 14vw, 200px) !important;
+      --ps-side-w: 200px !important;
     }
     .appbar {
       width: var(--ps-side-w) !important;
