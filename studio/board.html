@@ -4762,7 +4762,10 @@ function buildLines(){
     const goalGroup=el("g",{class:"pitch-goal","data-side":side<0?"left":"right","data-goal-depth":depth});
     goalGroup.appendChild(el("path",{class:"pitch-goal-bed",d:goalU+" Z",fill:PLN,opacity:".12",stroke:"none"}));
     goalGroup.appendChild(el("path",{class:"pitch-goal-frame",d:goalU,fill:"none",stroke:PLN,"stroke-width":3*LSF,opacity:".95","stroke-linecap":"round","stroke-linejoin":"round"}));
-    if(state.livePitch)goalGroup.innerHTML=PSMatchPitch.goal(base,CY,out,goalH,goalH);
+    if(state.livePitch){
+      goalGroup.setAttribute("data-goal-depth",goalD);
+      goalGroup.innerHTML=PSMatchPitch.goal(base,CY,out,goalD,goalH);
+    }
     P.appendChild(goalGroup);
     if(!SP.futsal){const sx=base+dir*spotX,boxFront=side<0?L+paW:R-paW,cosT=Math.abs(boxFront-sx)/arcR;
     if(cosT<1){const dy=arcR*Math.sqrt(1-cosT*cosT),sweep=side<0?1:0;

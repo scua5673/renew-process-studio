@@ -15634,6 +15634,7 @@ function matchRenderGoals(m,readonly){
     var mm=matchGet(); if(!mm||!matchCanEdit())return;
     matchGoals(mm).push({id:"gl"+Date.now().toString(36),side:b.dataset.mglAdd,min:"",who:"",note:""});
     matchScoreSync(mm); redraw();
+    if(b.dataset.mglAdd==="them")return PSMatchLiveUI.goalPlayers(mm,mm.goals[mm.goals.length-1]);
     try{ var last=$("matchGoals").querySelector(".mgl-row:last-child .mgl-min input"); if(last)last.focus(); }catch(_){}
   };});
   box.querySelectorAll("[data-mgl-del]").forEach(function(b){ b.onclick=function(){

@@ -243,12 +243,12 @@ window.PSMatchLiveUI = (function (L) {
     </svg>`;
   }
   function goals(c) {
-    const height=c.fmt==='futsal'?15:c.fmt==='8'?12:11;
-    const width=height*(c.fmt==='futsal' ? .5 : c.fmt==='8' ? .73 : .65);
+    const [depth,height]=c.fmt==='futsal' ? [100/40,300/20] : c.fmt==='8' ? [150/65,570/48] : [200/105,732/68];
+    const line=c.fmt==='futsal' ? 1 : 100/105;
     return `<svg class="lm-goals" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs><radialGradient id="phbGloss" cx="38%" cy="30%" r="70%"><stop stop-color="white" stop-opacity=".55"/><stop offset=".45" stop-color="white" stop-opacity=".08"/><stop offset="1" stop-opacity=".28"/></radialGradient></defs>
       ${[0,1].map(side=>`<g class="pitch-goal" transform="translate(${side*100} 0) scale(${side?-1:1} 1)">
-       ${PSMatchPitch.goal(1,50,-1,width,height)}
+       ${PSMatchPitch.goal(line,50,-1,depth,height)}
        <path d="M2.4 1 A1.4 2.1 0 0 1 1 3.1 M2.4 99 A1.4 2.1 0 0 0 1 96.9" fill="none" stroke="white" stroke-width="1" vector-effect="non-scaling-stroke"/></g>`).join('')}</svg>`;
   }
   function board(c,open,zoom) {
@@ -316,27 +316,47 @@ window.PSMatchLiveUI = (function (L) {
     return `<section class="lm-box lm-subs">${title}${fields}${waiting}</section>`;
   }
 
-  function goalText(g) {
-    if (g.side==='them') return ['실점',g.who].filter(Boolean).join(' · ');
-    const assist=g.assist ? '도움 '+g.assist : g.assistNone ? '도움 없음' : '';
-    return ['득점',g.who,assist].filter(Boolean).join(' · ');
+  function goalLabel(g,key) {
+    return g.side==='them' && L.shirt(g[key]) ? '#'+g[key] : g[key] || '';
   }
-  // 득점 시각과 점수는 이미 기록했다. 선수 선택은 같은 골의 이름과 ID만 갱신한다.
+  function goalText(g) {
+    const assist=g.assist ? '도움 '+goalLabel(g,'assist') : g.assistNone ? '도움 없음' : '';
+    return [g.side==='them' ? '실점' : '득점',goalLabel(g,'who'),assist].filter(Boolean).join(' · ');
+  }
+  function opponentPicker(g,role,numbers,live) {
+    const allowName=!live && role==='who';
+    const other=role==='who' ? 'assist' : 'who';
+    const buttons=numbers.map(n=>`<button type="button" data-shirt="${esc(n)}"
+      aria-pressed="${L.shirt(g[role])===n}"${L.shirt(g[other])===n ? ' disabled' : ''}>${esc(n)}</button>`);
+    return `<section>
+      ${buttons.length ? `<h3>${g.live?.numbers ? '실점 당시 상대 등번호' : '상대 등번호'}</h3>
+        <div class="lm-numbers">${buttons.join('')}</div>` : ''}
+      <form class="lm-custom-number" novalidate>
+        <input ${allowName ? 'aria-label="상대 득점자" placeholder="등번호 또는 이름 입력" maxlength="60"' :
+          'aria-label="상대 등번호" placeholder="등번호 직접 입력" inputmode="numeric" maxlength="3"'} autocomplete="off" enterkeyhint="done">
+        <button type="submit">입력</button>
+      </form><p role="alert" class="lm-number-error"></p>
+    </section>`;
+  }
+  // 점수와 시각은 선수 선택 전 이미 기록했다. 득점자와 도움만 같은 장면에 갱신한다.
   function goalPlayers(m,g,role='who') {
-    if (!g || g.side==='them' || !matchCanEditOne(m.id) || $('lmGoalPlayers')?.open) return;
+    if (!g || !matchCanEditOne(m.id) || $('lmGoalPlayers')?.open) return;
     const owner=scoutStore.owner(), live=matchTab==='live';
-    const people=tmOurs().filter(p=>p.id && String(p.name||'').trim());
+    const away=g.side==='them';
+    const numbers=away ? g.live?.numbers || L.opponentNumbers(m.live?.opp) : [];
+    const people=away ? [] : tmOurs().filter(p=>p.id && String(p.name||'').trim());
     const roster=new Map(people.map(p=>[p.id,p]));
     const atGoal=Array.isArray(g.live?.on) ? g.live.on : null;
-    const playing=new Set((atGoal || matchReviewSquad(m).start).filter(id=>roster.has(id)));
+    const playing=new Set((away ? [] : atGoal || matchReviewSquad(m).start).filter(id=>roster.has(id)));
     const first=playing.size ? people.filter(p=>playing.has(p.id)) : people;
     const others=playing.size ? people.filter(p=>!playing.has(p.id)) : [];
     const when=m.live && g.live && g.min===g.live.min ? L.label(m.live,g.live.period)+' '+L.time(g.live.seconds) : g.min ? g.min+'′' : '';
     const dialog=document.createElement('dialog');
     dialog.id='lmGoalPlayers';
+    dialog.classList.toggle('lm-opponent',away);
     dialog.setAttribute('aria-labelledby','lmGoalTitle');
     function tab(key,label) {
-      const text=roster.has(g[key+'Id']) ? name(roster.get(g[key+'Id'])) : g[key] || (key==='assist' && g.assistNone ? '도움 없음' : '선택');
+      const text=roster.has(g[key+'Id']) ? name(roster.get(g[key+'Id'])) : goalLabel(g,key) || (key==='assist' && g.assistNone ? '도움 없음' : '선택');
       return `<button type="button" data-role="${key}" aria-pressed="${key===role}"><span>${label}</span><b>${esc(text)}</b></button>`;
     }
     function grid(players) {
@@ -346,35 +366,60 @@ window.PSMatchLiveUI = (function (L) {
         <b>${esc(p.num || '–')}</b><span>${esc(p.name)}</span></button>`).join('')}</div>`;
     }
     function paint() {
-      dialog.innerHTML=`<header><h2 id="lmGoalTitle">득점 기록</h2><time>${esc(when)}</time>
+      dialog.innerHTML=`<header><h2 id="lmGoalTitle">${away ? '실점 기록' : '득점 기록'}</h2><time>${esc(when)}</time>
         <button type="button" data-close aria-label="닫기">×</button></header>
         <div class="lm-credit">${tab('who','득점자')}${tab('assist','어시스트')}</div>
-        <section><h3>${playing.size ? atGoal ? '득점 당시 출전 선수' : '선발 선수' : '선수단'}</h3>
+        ${away ? opponentPicker(g,role,numbers,live) : `<section><h3>${playing.size ? atGoal ? '득점 당시 출전 선수' : '선발 선수' : '선수단'}</h3>
           ${people.length ? grid(first) : '<p>선수단에 선수를 등록하면 경기 리뷰에서 선택할 수 있어요.</p>'}
           ${others.length ? `<details><summary>다른 선수</summary>${grid(others)}</details>` : ''}
-        </section>
+        </section>`}
         <footer>${role==='assist' ? '<button type="button" data-none>도움 없음</button>' : ''}
         ${g[role] || (role==='assist' && g.assistNone) ? '<button type="button" data-clear>선택 해제</button>' : ''}
         <button type="button" data-close>${g.who || g.assist || g.assistNone ? '완료' : '나중에'}</button></footer>`;
     }
-    dialog.onclick=e=>{
-      const b=e.target.closest('button');
-      if (!b || b.disabled) return;
-      if (b.hasAttribute('data-close')) return dialog.close();
-      if (b.dataset.role) {role=b.dataset.role;paint();return;}
-      if (owner!==scoutStore.owner() || matchGet()!==m || !m.goals?.includes(g) || g.side==='them' ||
+    function select(p,none=false) {
+      if (owner!==scoutStore.owner() || matchGet()!==m || !m.goals?.includes(g) || (g.side==='them')!==away ||
           !matchCanEditOne(m.id) || (live && (current?.m!==m || current.readonly || current.l.status==='finished'))) {
         dialog.close();
         return toast('경기 자료를 확인한 뒤 다시 시도해 주세요.');
       }
-      const p=roster.get(b.dataset.person);
-      if (!L.credit(g,role,p,b.hasAttribute('data-none'))) return;
+      if (!L.credit(g,role,p,none)) {
+        if (away) {
+          dialog.querySelector('.lm-number-error').textContent=L.shirt(p?.num) ? '득점자와 어시스트는 다른 번호를 선택해 주세요.' : '등번호를 확인해 주세요.';
+          dialog.querySelector('input').select();
+        }
+        return;
+      }
       matchQueueSave();
       if (live) render(m,true,false,false);
       else {matchRenderGoals(m,false);recap(m);}
-      if (b.hasAttribute('data-clear')) return paint();
+      if (!p && !none) return paint();
       if (role==='who') {role='assist';paint();dialog.querySelector('[data-role="assist"]').focus({preventScroll:true});}
       else {dialog.close();toast(goalText(g));}
+    }
+    dialog.oninput=()=>{
+      if (away) dialog.querySelector('.lm-number-error').textContent='';
+    };
+    dialog.onsubmit=e=>{
+      e.preventDefault();
+      if (!away) return;
+      const num=e.target.querySelector('input').value.trim();
+      select(!live && role==='who' && /\p{L}/u.test(num) ? {scorerText:num} : {num});
+    };
+    dialog.onclick=e=>{
+      const b=e.target.closest('button');
+      if (!b || b.disabled || b.type==='submit') return;
+      if (b.hasAttribute('data-close')) {
+        if (away && (g.who || g.assist || g.assistNone) && b.closest('footer') && dialog.querySelector('input').value.trim()) {
+          return dialog.querySelector('form').requestSubmit();
+        }
+        return dialog.close();
+      }
+      if (b.dataset.role) {role=b.dataset.role;paint();return;}
+      if (b.hasAttribute('data-none')) return select(null,true);
+      if (b.hasAttribute('data-clear')) return select(null);
+      if (away && b.dataset.shirt) select({num:b.dataset.shirt});
+      else if (!away && roster.has(b.dataset.person)) select(roster.get(b.dataset.person));
     };
     dialog.onclose=()=>dialog.remove();
     paint();
@@ -389,7 +434,7 @@ window.PSMatchLiveUI = (function (L) {
       events.push({ at:g.live && g.live.at || 0, cls:g.side === 'them' ? 'lm-out' : 'lm-in',
         when:exact ? L.label(l,g.live.period)+' '+L.time(g.live.seconds) : g.min ? g.min+'′' : '시간 미상',
         text:goalText(g),
-        players:g.live && g.side==='us' ? button('players-'+i,g.who || g.assist ? '수정' : '선수 선택') : '', action:g.live ? 'undoGoal-'+i : '' });
+        players:g.live ? button('players-'+i,g.who || g.assist || g.assistNone ? '수정' : g.side==='them' ? '등번호 선택' : '선수 선택') : '', action:g.live ? 'undoGoal-'+i : '' });
     });
     l.changes.forEach((s,i) => events.push({at:s.at, when:L.label(l,s.period)+' '+L.time(s.seconds),
       text:'교체 · '+s.outName+' → '+s.inName, action:i === l.changes.length-1 ? 'undoSub' : ''}));
@@ -839,11 +884,11 @@ window.PSMatchLiveUI = (function (L) {
       if (!carry) return toast('경기 리뷰에서 기존 점수를 확인해 주세요.');
       const add = () => {
         matchGoals(m).push(...carry.map(g=>({...g,id:uid('gl')})));
-        if (!L.goal(m,l,key,now,uid('gl'))) return;
+        if (!L.goal(m,l,key,now,uid('gl'),pos.opp)) return;
         const g=m.goals[m.goals.length-1];
         matchScoreSync(m);
         save(c);
-        if (key==='us') goalPlayers(m,g);
+        goalPlayers(m,g);
       };
       if (carry.length) return confirm('기존 점수는 시간 미상으로 남기고 새 득실 기록을 추가할까요?',add);
       return add();
@@ -883,5 +928,5 @@ window.PSMatchLiveUI = (function (L) {
     } else return;
     save(c);
   }
-  return {render,badge,recap,resize,goalPlayers};
+  return {render,badge,recap,resize,goalPlayers,goalLabel};
 })(window.PSMatchLive);

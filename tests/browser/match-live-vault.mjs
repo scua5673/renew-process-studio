@@ -46,10 +46,10 @@ try{
   assert.equal(await sf.evaluate(()=>matchGet().live.corner.swing),'out');
   await sf.selectOption('#liveAim','far');
   await settled();
-  await sf.click('[data-lm="start"]');
+  await choose('[data-lm="start"]');
   await settled();
   await sf.waitForFunction(()=>matchGet()?.live?.status==='running',null,{timeout:5000});
-  await sf.click('[data-lm="us"]');
+  await choose('[data-lm="us"]');
   const picker=sf.locator('#lmGoalPlayers[open]');
   await settled();
   await choose('#lmGoalPlayers[open] [data-person="vp01"]');
@@ -60,6 +60,16 @@ try{
   await picker.waitFor({state:'hidden'});
   await settled();
   assert.deepEqual(await sf.evaluate(()=>{const g=matchGet().goals[0];return [g.whoId,g.assistId];}),['vp01','vp02']);
+  await choose('[data-lm="them"]');
+  await settled();
+  const shirts=await picker.locator('[data-shirt]').evaluateAll(bs=>bs.map(b=>b.dataset.shirt));
+  assert.equal(shirts.length,5);
+  for (const n of shirts.slice(0,2)) {
+    await choose(`#lmGoalPlayers[open] [data-shirt="${n}"]`);
+    await settled();
+  }
+  await picker.waitFor({state:'hidden'});
+  assert.deepEqual(await sf.evaluate(()=>{const g=matchGet().goals[1];return [g.who,g.assist];}),shirts.slice(0,2));
   if (size==='ipad') {
     await sf.waitForSelector('#matchLivePanel.lm-wide');
   } else await sf.click('[data-lm="zoom"]');
