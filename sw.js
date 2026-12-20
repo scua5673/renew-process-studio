@@ -1,7 +1,7 @@
 /* PROCESS STUDIO 서비스워커 — HTML 은 캐시 우선, 판(CACHE)이 바뀌어야 사용자가 새 판을 받는다(docs/OPERATIONS.md).
    CACHE 의 판 번호는 studio/app.html 의 window.PS_BUILD 와 같아야 한다(tests/syntax). 판마다 바뀐 점은 studio/release-notes.js 와
    커밋 기록에 적는다 — 3.038 까지 이 파일 머리에 쌓이던 1,600줄의 변경 기록은 걷었다(피드백 TD-7). */
-const CACHE = 'process-3.482';
+const CACHE = 'process-3.483';
 
 // 하나라도 빠지면 앱의 기본 실행이 깨질 수 있는 파일.
 const CORE = [
@@ -58,7 +58,8 @@ const OPTIONAL = [
   '/', '/index.html', '/manifest.json',
   /* 3.076 — 관리자 화면(admin.html · admin-*, 약 0.4MB)은 미리 받지 않는다. 운영자만 쓰고, 열면 그때 받아 이 판 캐시에 담긴다(cacheFirst). */
   '/studio/', '/studio/index.html',
-  '/studio/board.html', '/studio/board-player-eye.js', '/studio/player-eye.css',
+  '/studio/board-scout-import.js', '/studio/board-scout-import.css', '/studio/learn-model.js',
+  '/studio/board-player-eye.js', '/studio/player-eye.css',
   '/studio/gamemodel.html', '/studio/scout.html', '/studio/terms.html', '/studio/idp.html', '/studio/note.html', '/studio/scouting.html', '/studio/community.html', '/studio/analysis.html', /* «학습» 끄기(learning-off.js) 동안 미리 받지 않는다 — 켜면 '/studio/learning.html' 을 다시 넣는다 */ '/studio/playbook.html',
   '/studio/balls.js', '/studio/pitches.js', '/studio/rpt-i18n.js',
   '/studio/vault-examples.js',   /* 3.001 — 빈 보관함 첫 화면의 예시. 없으면 첫 화면은 옛 모양 그대로 */
@@ -72,13 +73,21 @@ const OPTIONAL = [
      ⚠ Jost(라틴 26KB)는 남긴다 — 숫자·영문에 늘 쓰여 어차피 첫 화면에서 받는다. */
   '/vendor/fonts.css', '/vendor/tokens.css', '/vendor/Jost-latin.woff2', '/vendor/qrcode.js',
   /* 3.076 — PDF 뷰어(pdfjs 1.4MB)는 미리 받지 않는다. 개인 노트에서 PDF 를 열 때 받는다(3.272 — 바깥 CDN 으로는 다시 받지 않는다). */
-  '/icon-192.png', '/icon-512.png', '/icon-512-maskable.png', '/favicon.png', '/apple-touch-icon.png',
-  '/icon-mac-192.png', '/icon-mac-512.png', '/icon-mac-1024.png',
+  '/favicon.png', '/apple-touch-icon.png',
   '/assets/brand/studio-64-v1.png', '/assets/brand/studio-180-v1.png', '/assets/brand/studio-192-v1.png',
   '/assets/brand/studio-512-v1.png', '/assets/brand/studio-1024-v1.png', '/assets/brand/studio-maskable-512-v1.png'
 ];
 const SHELL = Array.from(new Set(CORE.concat(OPTIONAL)));
 const SHELL_PATHS = new Set(SHELL);
+// 옛 설치 아이콘은 같은 판의 동일한 파일로도 응답한다. 원래 URL과 서버 파일은 유지한다.
+const LEGACY_ICONS = new Map([
+  ['/icon-192.png', '/assets/brand/studio-192-v1.png'],
+  ['/icon-mac-192.png', '/assets/brand/studio-192-v1.png'],
+  ['/icon-512.png', '/assets/brand/studio-512-v1.png'],
+  ['/icon-mac-512.png', '/assets/brand/studio-512-v1.png'],
+  ['/icon-512-maskable.png', '/assets/brand/studio-maskable-512-v1.png'],
+  ['/icon-mac-1024.png', '/assets/brand/studio-1024-v1.png']
+]);
 
 /* 3.264 — 한 파일이 한 번 안 받아지면 install 전체가 실패해 기기가 옛 판에 남았다(7일 sw_redundant 78번). 끊긴 연결·5xx 는 세 번까지
    다시 받고, 없는 파일(404 등 4xx)은 바로 실패한다. 어느 파일이 막았는지는 열린 화면에 알려 update_install_failed 의 까닭에 남긴다 */
@@ -157,7 +166,7 @@ self.addEventListener('install', (event) => {
     await eachLimit(CORE, 6, path => precache(cache, path, files, olds, stats));
 
     // 선택 파일은 가능한 만큼 준비한다. 누락 파일은 첫 사용 시 네트워크에서 채운다.
-    await eachLimit(OPTIONAL.filter(p => !CORE.includes(p)), 6, async (path) => {   /* 두 목록에 다 있는 것(board.html)은 한 번만 */ try { await precache(cache, path, files, olds, stats); } catch (_) { stats.tick(); } });
+    await eachLimit(OPTIONAL.filter(p => !CORE.includes(p)), 6, async (path) => { try { await precache(cache, path, files, olds, stats); } catch (_) { stats.tick(); } });
     delete stats.tick;
     if (man) { try { await cache.put(MANIFEST, man.res); } catch (_) {} }
     /* 진단: 이번 install 이 몇 개를 옮겨 담고 몇 개를 받았나(앱 설정 › 데이터 › «진단 보기»가 읽을 수 있는 자리 — 판 캐시 안) */
@@ -272,6 +281,9 @@ async function cacheFirst(request, release = CACHE) {
   let hit = await cache.match(request, { ignoreSearch: false });
   if (!hit && url.origin === self.location.origin && SHELL_PATHS.has(url.pathname)) {
     hit = await cache.match(url.pathname);
+  }
+  if (!hit && url.origin === self.location.origin && LEGACY_ICONS.has(url.pathname)) {
+    hit = await cache.match(url.pathname) || await cache.match(LEGACY_ICONS.get(url.pathname));
   }
   if (hit) return hit;
   // Old optional files may never have downloaded. Do not inject current code
