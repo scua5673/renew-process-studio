@@ -17,4 +17,4 @@
   body.editing:has(#editorModal.ep-ro) :is(#boardToolbar,#bench,#ps-dock,#alignBar,.sel-ctl,#hint,#pathLayer,.mp-handle,.resize-handle,.selection-handle,#sceneStrip .sc-add,#trainingStrip .tr-add,#trainingStrip .trdup,#trainingStrip .trx,#sceneStrip .scx){display:none!important;}
   body.editing:has(#editorModal.ep-ro) #editorBoardWrap #boardStage{padding-bottom:0!important;}
 
-  body.editing:has(#editorModal.ep-ro) #psPhoneBoardNotice{display:none!important;}
+  body.editing:has(#editorModal.ep-ro) #psPhoneBoardNotice [data-play]{display:none!important;}
