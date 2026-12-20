@@ -1,0 +1,249 @@
+/* PROCESS STUDIO 1.1 · 기존 화면의 제목, 명단, 카드와 편집기 주변 도구.
+   터치·드래그·그리기 좌표와 출력용 문서의 레이아웃은 해당 화면에서 관리한다. */
+:is(.tm-titleline .t, .df-head > strong, .vault-title, .nh-t, .sq-ph > b, #clTitle,
+    .ps-page-playbook h1, #attrsView h2, #availView h2, #playersView h2, .wg-heading h1, #pfApp .pf-top h1) {
+  color: var(--c-ink);
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+@media (min-width: 980px) {
+  :is(.tm-titleline .t, .vault-title, #attrsView h2, #availView h2, .wg-heading h1, #pfApp .pf-top h1) {
+    font-size: var(--t-7);
+  }
+}
+:is(#teamCount, #matchListCnt, .pw-depth-heading p, .pw-depth-legend, .pw-muted, .mr-sub,
+    .wg-hint, .tm-hero-sub, .tm-hero-big small, .tm-hero-todo, #pfApp .pf-lead) {
+  color: var(--c-muted);
+  font-size: var(--t-3);
+  font-weight: 500;
+}
+:is(#ckHome .pn, #ckHome .ck-next, #ckNotice, .wg-panel, .sumcard, .pw-depth-panel,
+    .pw-depth-slot, .pw-depth-unplaced, .pw-quickadd, .pw-stats, .sc-grid .sc-card,
+    #pfApp .pf-list, #teamForm fieldset, .ps-page-terms .card, .ew, #teamList.panel) {
+  background-color: var(--c-surface);
+  border-color: var(--c-line);
+  border-radius: var(--r-card);
+  box-shadow: none;
+}
+
+/* 선수단과 스카우팅. 기존 상태 텍스트와 도형을 유지한다. */
+#tmStatProfile { color: var(--c-ok); }
+#tmStatUnavailable { color: var(--pui-danger); }
+#tmEvalTodo u { color: var(--pui-signal); }
+.pw-table-wrap, .av-day-table, .av-gsum {
+  border-top: 1px solid var(--c-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.pw-table thead th, .av-day-table thead th, .av-gsum thead th, .pw-depth-panel header {
+  background-color: var(--pui-quiet);
+  color: var(--c-muted);
+  font-size: var(--t-3);
+  font-weight: 600;
+  border-color: var(--c-line-2);
+}
+.pw-table tbody :is(td,th), .av-day-table tbody td, .eval-ro-row {
+  border-bottom-color: var(--c-line-3);
+  font-variant-numeric: tabular-nums;
+}
+.pw-table .pw-grouphead :is(td,th), .av-day-table .av-grp-row td {
+  color: var(--c-ink);
+  border-bottom-color: var(--c-line);
+  font-weight: 700;
+}
+.pw-person strong, .pw-depth-identity strong, .av-player-link, .pw-depth-candidate-name strong {
+  color: var(--c-ink);
+  font-size: var(--t-5);
+  font-weight: 600;
+}
+.pw-person small, .pw-depth-identity small {
+  color: var(--c-muted);
+  font-size: var(--t-3);
+}
+.pw-avatar, .wg-avatar, .pw-depth-rank, .av-day-table .no {
+  background-color: var(--c-surface-2);
+  color: var(--c-ink);
+  border-radius: var(--r-1);
+  font-weight: 600;
+}
+.pw-table .pw-status {
+  --pui-mark: var(--c-muted);
+  color: color-mix(in srgb, var(--pui-mark) 78%, var(--c-ink)) !important;
+  background-color: color-mix(in srgb, var(--pui-mark) 9%, var(--c-surface)) !important;
+  border-radius: var(--r-1);
+  font-weight: 600;
+  padding: 3px var(--sp-2);
+}
+.pw-table .pw-status:is(.pw-ok,.pw-status-ok,.pw-status-done) { --pui-mark: var(--c-ok); }
+.pw-table .pw-status:is(.pw-bad,.pw-status-injury,.pw-status-out) { --pui-mark: var(--c-bad); }
+.pw-table .pw-status:is(.pw-warn,.pw-status-rehab,.pw-status-go) { --pui-mark: var(--c-warn); }
+.pw-table .pw-status::before { background-color: var(--pui-mark); }
+.pw-depth-pitch {
+  background-color: color-mix(in srgb, var(--c-ok) 5%, var(--c-surface));
+  border-color: var(--c-line);
+}
+.pw-depth-slot.is-active, .sc-grid .sc-card.sel {
+  border-color: var(--pui-signal);
+  box-shadow: inset 0 0 0 1px var(--pui-signal);
+}
+.pw-depth-slot.is-active .pw-depth-slothead {
+  background-color: var(--pui-fill) !important;
+  color: var(--pui-on-fill) !important;
+}
+.pw-depth-slot.is-active .pw-depth-slothead :is(b,small,span) { color: var(--pui-on-fill) !important; }
+@media (max-width: 700px) {
+  .pw-table .pw-status { padding-inline: var(--sp-1); gap: var(--sp-1); }
+  .pw-person small { line-height: var(--t-6); }
+}
+
+@media (min-width: 1080px) and (pointer: fine) {
+  #pwTeam .pw-toolbar .pw-search, #pwScout .pw-toolbar .pw-search { max-width: 410px; }
+  #pwTeam .pw-filter-toggle { margin-right: auto; }
+  :is(#pwTeam, #pwScout) .pw-table-wrap {
+    border-inline: none;
+    border-radius: 0;
+  }
+  :is(#pwTeam, #pwScout) .pw-table :is(td,th) { padding-block: var(--sp-2); }
+  :is(#pwTeam, #pwScout) .pw-table thead th { background-color: var(--pui-quiet); }
+}
+
+/* 오늘·일정·경기, IDP와 팀 기준 */
+#ckHome .psrt-main {
+  background-color: var(--pui-quiet);
+  border-left: 3px solid var(--pui-signal);
+  border-radius: var(--r-control);
+}
+#ckHome :is(.hd,.wk-hd,.nx-t,.ntc-hd), .wg-panel h3, .pw-depth-heading h3, .eval-ro-lb, .eval-ro-tx b {
+  color: var(--c-ink);
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+#ckHome :is(.ck-note,.sub,.empty), .vx-count, .vx-path, .wg-eyebrow { color: var(--c-muted); }
+.wk-c, .wks-day, .sumgrp, .sumcell {
+  border-color: var(--c-line);
+  border-radius: var(--r-control);
+  box-shadow: none;
+}
+.wk-c.today, .wks-day.is-today {
+  border-color: var(--pui-signal);
+  box-shadow: inset 0 0 0 1px var(--pui-signal);
+}
+.wks-day .wks-h, .wks-add, .sumcell, .wg-empty, #matchList .ml-mon, .pw-stats {
+  background-color: var(--pui-quiet);
+  color: var(--c-ink);
+}
+#schedule .fp, #schedule .schedule-today, #matchList :is(.mr-kind,.mr-st), .av-chip {
+  border-radius: var(--r-1);
+  font-weight: 600;
+}
+#schedule .fp.on, .wg-roster-list button:is([aria-selected="true"],[aria-current="true"],.on,.selected),
+.ps-page-playbook .pr.on {
+  color: var(--pui-signal);
+  background-color: var(--pui-selected);
+  font-weight: 700;
+}
+#matchList .mr-hit, .ps-page-playbook :is(.pn,.mo,.prin,.sec,.tc-structure), .wg-roster-list button {
+  border-color: var(--c-line);
+  box-shadow: none;
+}
+.ps-page-playbook :is(.mo-h,.sec-h,.pn h3), #matchList .mr-top, .sumhead b {
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+/* 작전판·훈련 설계·보관함. 그리기 영역, 미리보기 이미지, 저장 버튼은 기존 화면이 관리한다. */
+.df-head, .nhead, .vault-head, #boardPageStrip, #trainingStrip, #gmSheetBar, .vx-tree, .vx-path, .vx-preview {
+  background-color: var(--c-surface);
+  border-color: var(--c-line);
+  box-shadow: none;
+}
+#boardPageStrip .bp-tab, #trainingStrip .tr-tab, .vx-folder, .vx-nav button, .vx-cat,
+#gmSheetBar button, #nDock button, #floatBar button { border-radius: var(--r-1); }
+#boardPageStrip .bp-tab.on, #trainingStrip .tr-tab.on, .vx-folder.on, .vx-nav button.on,
+.vx-main .vchip.vfolder.on, .vx-list .vcard.selected {
+  background-color: var(--pui-selected);
+  color: var(--pui-signal);
+  font-weight: 700;
+}
+.vx-list .vcard { border-color: var(--c-line-3); }
+.vx-list .vcard.selected { box-shadow: inset 2px 0 var(--pui-signal); }
+.vx-list :is(.vc-nm,.vc-bd strong), .vx-nav button, .vx-folder, .vx-cat {
+  font-weight: 600;
+  letter-spacing: -.015em;
+}
+#nDock, #floatBar { border-color: var(--c-line); box-shadow: var(--sh-2); }
+
+/* 커뮤니티의 목록·상세 보기, 오디오 재생 및 화면별 스크롤 구조는 변경하지 않는다. */
+#commHeader, .comm-shell, #prSeg, .ps-page-community .cl-heading {
+  background-color: var(--c-surface);
+  border-color: var(--c-line);
+  box-shadow: none;
+}
+#prSeg button { color: var(--c-muted); font-weight: 500; }
+#prSeg button:is(.on,[aria-selected="true"],[aria-current="page"],[aria-pressed="true"]) {
+  color: var(--pui-signal);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--pui-signal);
+}
+.ps-page-community :is(.tx-tile,.tx-chip,.pt-fields,.pf-preview,.pp-chip,.podcast-episode,.pt-empty,.filt) {
+  border-color: var(--c-line);
+}
+.ps-page-community :is(.pp-chip.on,.tx-chip.on,.podcast-play) {
+  background-color: var(--pui-fill);
+  color: var(--pui-on-fill);
+}
+.ps-page-community :is(.pf-ttl,.podcast-row-title,.pt-collection) {
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.ps-page-community .pf-row { border-bottom-color: var(--c-line-3); }
+
+/* 학습·프로필·보관함 영상. 영상과 문서 자체에는 적용하지 않는다. */
+.top:has(#trackBtn) .tabs button.on, #reels .shelf .filters button[aria-pressed="true"] {
+  background-color: var(--pui-fill);
+  color: var(--pui-on-fill);
+  border-radius: var(--r-control);
+  font-weight: 600;
+}
+#reels .shelf .search, #pfApp .pf-list, .ps-page-terms .search input, .wrap .due-card {
+  border-color: var(--c-line-2);
+  border-radius: var(--r-control);
+}
+#reels .shelf-title h2, #ewTitle, .top:has(#trackBtn) .name {
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+/* 좁은 화면에서도 명단의 시즌과 요약이 제목 옆에서 자연스럽게 줄바꿈된다. */
+@layer studio-design {
+  .ps-page-scout body, .ps-page-scout .wrap, #teamView > .card, #playersView > .card,
+  #availView > .card, #attrsView > .card, .ps-page-scout .match-shell {
+    background-color: var(--c-surface) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  @media (max-width: 767px) {
+    #teamView .tm-titleline {
+      display: flex !important;
+      flex-flow: row wrap !important;
+      align-items: center;
+      gap: 6px;
+    }
+    #teamView .tm-titleline > * {
+      width: auto !important;
+      flex: 0 0 auto !important;
+      margin: 0 !important;
+    }
+    #teamView .pw-season-chip { padding-inline: var(--sp-2) !important; }
+  }
+}
+@media (max-width: 767px) {
+  #teamView .pw-team-summary summary {
+    color: var(--c-muted);
+    background-color: var(--pui-quiet);
+    border-radius: var(--r-1);
+    padding-inline: var(--sp-3);
+  }
+  #pwTeam .pw-view { grid-column: 1 / -1; width: 100%; }
+  #pwTeam .pw-toolbar { padding-bottom: var(--sp-3); }
+}

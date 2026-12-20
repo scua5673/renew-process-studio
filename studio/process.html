@@ -16,6 +16,7 @@
 <script src="learn-model.js"></script><!-- 2.108 — 학습모델 카테고리 사전(고정 id). 블록이 어느 카테고리를 다뤘는지 여기에 건다 -->
 
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
+<link rel="stylesheet" media="screen" href="design-system.css">
 <style>
   b,strong{font-weight:var(--fw-head)}   /* 브라우저 기본 bold=700 차단 — 무게는 600·800만 */
 :focus-visible{outline:2px solid var(--ps-navy,#14213D) !important;outline-offset:2px;border-radius:6px;}
@@ -1449,7 +1450,8 @@ body.fmdark .del,body.fmdark .brem:active,body.fmdark .wkx:active,body.fmdark .h
 .sched-grpnote button{margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--line,#E3E6EA);background:var(--panel,#fff);
   color:var(--txt,#14161A);border-radius:6px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
 </style>
-<script>/* ══ 2.214 (메인 스크립트 앞 — 본문 스크립트의 loadState 가 부팅 때 schedGrpAfterLoad 를 부른다; 뒤에 두면 첫 로드에서 grpWeeks 를 못 읽고 저장 때 빈 것으로 덮는다. process.html 엔 <body>/</head> 태그가 문서엔 없고 JS 문자열 안에만 있으니 index 로 찾지 말 것) · 조별 일정(사용자: "조마다 일정을 다르게 짤 수 있게") ══
+<script>/* ══ 2.214 (메인 스크립트 앞 — 본문 스크립트의 loadState 가 부팅 때 schedGrpAfterLoad 를 부른다; 뒤에 두면 첫 로드에서 grpWeeks 를 못 읽고 저장 때 빈 것으로 덮는다. process.html 엔 <body>/<link rel="stylesheet" media="screen" href="design-views.css">
+</head> 태그가 문서엔 없고 JS 문자열 안에만 있으니 index 로 찾지 말 것) · 조별 일정(사용자: "조마다 일정을 다르게 짤 수 있게") ══
    데이터: process_coach_v1.weeks = 전체(팀 공통) · process_coach_v1.grpWeeks[조이름] = 그 조의 주차 맵.
    조를 처음 고르면 전체를 깊은 복사해 시작하고, 그 뒤엔 따로 간다. 다른 화면(콕핏·출석·IDP)은 여전히 weeks(전체)를 읽는다 — 조별 반영은 다음 판.
    이 기기의 선택은 ps_sched_grp 에만(팀 문서 아님). */
@@ -9963,7 +9965,7 @@ html body .wks .wks-fill:not(#_):hover{border-color:var(--c-act,var(--ps-navy,#1
 @media (max-width:600px){ html body .wks .wks-fill:not(#_){height:40px} }
 </style>
 
-<link rel="stylesheet" href="team-mobile.css?v=3.490">
+<link rel="stylesheet" href="team-mobile.css?v=3.491">
 <script src="schedule-match-time.js"></script><script src="schedule-fill-team.js"></script><script src="schedule-day-kind.js"></script><script src="schedule-fill-autosave.js"></script><script src="schedule-del-undo.js"></script><script src="schedule-syncline-steady.js"></script><script src="schedule-thumb-ref.js"></script><script src="week-intensity.js"></script><script src="schedule-lib-page.js"></script><script src="schedule-meeting.js"></script>
 
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">

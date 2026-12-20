@@ -33,6 +33,7 @@ try{ if(window.parent&&window.parent!==window){ document.documentElement.classLi
 </style>
 <title>스카우트 · 포지션 적합 비교</title>
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
+<link rel="stylesheet" media="screen" href="design-system.css">
 <link rel="stylesheet" href="design-v2.css">
 <style id="ps-scout-dv2">
 /* SCOUT-DV2:start — 재설계(목업 승인본): 팀 앱(선수단·스카우팅)을 핸드오프 언어로 정합. 이 블록만 지우면 원복 */
@@ -2111,6 +2112,7 @@ html.ps-page-scout .match-grid{gap:var(--g-gap)!important}
   html.ps-page-scout body.mb2-meet #mb2Card #mb2Pitch.portrait{width:min(100%,calc((100dvh - 40px)*68/105));justify-self:center}
 </style>
 <script src="player-criteria.js"></script>
+<link rel="stylesheet" media="screen" href="design-views.css">
 </head>
 <body>
 <script>
@@ -20633,7 +20635,7 @@ function syncPlayerPickerLabel(){
 <script>(function(){function wire(){var hs=document.querySelectorAll(".pl-col-h");for(var i=0;i<hs.length;i++){(function(h){if(h.__ps6)return;h.__ps6=1;var c=document.createElement("span");c.className="pscaret";c.textContent="\u25be";h.appendChild(c);h.addEventListener("click",function(e){if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT"||e.target.tagName==="BUTTON")return;h.parentElement.classList.toggle("collapsed");});})(hs[i]);}}if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire);setTimeout(wire,500);setTimeout(wire,1500);})();</script>
 <script>(function(){function host(){var cs=document.querySelectorAll("#playersView .card-h"),h=null;for(var i=0;i<cs.length;i++){if((cs[i].textContent||"").indexOf("\uc601\uc785 \uc758\uc0ac\uacb0\uc815")>=0)h=cs[i];}return h;}function bar(){var h=host();if(!h)return null;var btn=document.getElementById("ps3del");if(!btn){btn=document.createElement("button");btn.id="ps3del";btn.type="button";btn.className="btn danger sm";btn.style.display="none";btn.addEventListener("click",ps3bulkDel);h.appendChild(btn);}return btn;}window.ps3sync=function(){var btn=bar();if(!btn)return;var n=document.querySelectorAll(".pl-cb:checked").length;btn.textContent="\uc120\ud0dd \uc0ad\uc81c ("+n+")";btn.style.display=n?"inline-flex":"none";};window.ps3bulkDel=function(){var ids=[].map.call(document.querySelectorAll(".pl-cb:checked"),function(c){return c.getAttribute("data-cbpl");});if(!ids.length)return;psConfirm(ids.length+"\uba85\uc744 \uc0ad\uc81c\ud560\uae4c\uc694?",function(){data.players=data.players.filter(function(p){return ids.indexOf(p.id)<0;});try{if(typeof editingPlayer!=="undefined"&&ids.indexOf(editingPlayer)>=0&&typeof closePlayer==="function")closePlayer();}catch(e){}save();renderPlayers();try{ps3sync();}catch(e){}});};function wrap(){if(window.__ps3wrap)return;if(typeof renderPlayers!=="function"){setTimeout(wrap,300);return;}window.__ps3wrap=1;var _o=renderPlayers;renderPlayers=function(){var r=_o.apply(this,arguments);try{ps3sync();}catch(e){}return r;};}wrap();setTimeout(function(){try{ps3sync();}catch(e){}},800);})();</script>
 <script src="roster-paste.js"></script>
-<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.490"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
+<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.491"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded",scPrepare);
 document.addEventListener("DOMContentLoaded",function(){rosterRecoveryMenu();rosterKeepSave();});
@@ -21557,7 +21559,7 @@ html.ps-page-scout body.fmdark .match-shell .mrow.on{background:color-mix(in srg
 </style>
 <link rel="stylesheet" href="team-criteria.css">
 <link rel="stylesheet" href="player-workspace.css"><script src="roster-season.js"></script><script src="player-workspace.js"></script><script src="player-bulk-add.js"></script>
-<link rel="stylesheet" href="team-mobile.css?v=3.490">
+<link rel="stylesheet" href="team-mobile.css?v=3.491">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>

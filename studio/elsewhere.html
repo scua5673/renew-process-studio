@@ -7,6 +7,7 @@
 <!-- 3.276 — 한 기기 한 창(one-window.js). 다른 창이 앱을 가져가면 먼저 있던 창이 이 화면으로 온다.
      동기화 · 저장을 싣지 않는다 — 이 창은 아무것도 쓰지 않는다. «이 창에서 계속하기»는 app.html 로 돌아가 잠금을 가져온다. -->
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
+<link rel="stylesheet" media="screen" href="design-system.css">
 <meta name="theme-color" content="#ECEDF0">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/assets/brand/studio-180-v1.png">
@@ -26,6 +27,7 @@
   .ew button:focus-visible{outline:2px solid var(--c-act);outline-offset:2px}
   .ew .ew-note{margin-top:var(--sp-3);font-size:var(--t-3);color:var(--c-faint)}
 </style>
+<link rel="stylesheet" media="screen" href="design-views.css">
 </head>
 <body>
 <script>try{var t=localStorage.getItem('cs_theme');if(t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)){document.body.classList.add('fmdark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#121417');}}catch(_){}</script>

@@ -182,6 +182,14 @@ try{
   await page.close({runBeforeUnload:false});
   page=await open();bf=await board(page);
   if(previous)assert.equal(await page.evaluate(()=>window.PS_BUILD),to);
+  // 재접속 전에 실제 셸과 작전판에 적용된 CSS를 확인한다. 캐시 목록에만 있어서는 부족하다.
+  for(const [doc,sheet] of [[page,'design-shell.css'],[bf,'design-views.css']]){
+    const styles=await doc.evaluate(()=>({
+      active:getComputedStyle(document.body).getPropertyValue('--pui-signal').trim(),
+      loaded:Array.from(document.styleSheets,s=>s.href&&new URL(s.href).pathname)
+    }));
+    assert.ok(styles.active&&styles.loaded.includes('/studio/'+sheet),'offline design: '+sheet);
+  }
   assert.ok(await bf.evaluate(()=>window.PSBoardScoutImport&&window.__ksInit&&window.__startFormInit));
   await bf.waitForFunction(n=>state.drawings.length===n+1,n0,{timeout:20000}).catch(()=>{});
   const kept=await bf.evaluate(()=>state.drawings.map(d=>JSON.stringify(d.pts||d)));

@@ -16,8 +16,24 @@ row.v=JSON.stringify(seed);
 const until=async(fn,ms,label)=>{const t0=Date.now();for(;;){const v=await fn();if(v)return v;if(Date.now()-t0>ms)assert.fail(label);await new Promise(r=>setTimeout(r,250));}};
 try{
   const {page,context,logs}=await openApp(fx,'ipad',{browsers});
-  const openSched=async()=>{
-    await page.locator('#appSeg [data-team-hub]').click();await page.locator('#teamNav [data-team-key="training"]').click();
+  const openSched=async(refreshLabel=false)=>{
+    const hub=page.locator('#appSeg [data-team-hub]');
+    if(refreshLabel){
+      // WebKit에서는 누름과 뗌 사이에 팀 운영 문구가 다시 그려지면 클릭이 사라질 수 있다.
+      await hub.evaluate(button=>{
+        window.hubPress={refreshes:0,clicks:0};
+        button.addEventListener('mousedown',()=>{
+          window.hubPress.refreshes++;
+          window.dispatchEvent(new Event('ps-sync-state'));
+        },{once:true});
+        button.addEventListener('click',()=>window.hubPress.clicks++);
+      });
+      const label=await hub.locator('span').boundingBox();
+      assert.ok(label&&label.width&&label.height,'팀 운영 글자 표시');
+      await page.mouse.click(label.x+label.width/2,label.y+label.height/2);
+      assert.deepEqual(await page.evaluate(()=>window.hubPress),{refreshes:1,clicks:1},'문구 갱신 중 첫 클릭 한 번으로 진입');
+    }else await hub.click();
+    await page.locator('#teamNav [data-team-key="training"]').click();
     const f=await (await page.waitForSelector('#fProcess',{state:'attached'})).contentFrame();
     await f.waitForFunction(()=>typeof week!=='undefined'&&week&&week[1]&&week[1].trainings.length===1&&document.querySelectorAll('.wks-day').length===7&&window.__psFillAutosave,null,{timeout:30000});
     await page.waitForTimeout(500);return f;};
@@ -62,7 +78,7 @@ try{
   }
   // ── ② «완료» 없이 새로고침 → 기기 · 서버
   await page.reload({waitUntil:'domcontentloaded'});await ready(page);
-  f=await openSched();
+  f=await openSched(true);
   assert.equal((await model(f)).note,want2,'새로고침 뒤 기기에 남는다');
   await until(()=>serverTr().note===want2,30000,'서버에 올라간다 — 지금 '+JSON.stringify(serverTr().note));
   // ── ③ 끊긴 동안: 장소 + 메모 → 1.2초 → 기기엔 남고 서버는 아직 → 다시 이어지면 올라간다
