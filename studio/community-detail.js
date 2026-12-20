@@ -83,13 +83,17 @@
   function fit(doc){var mask=doc.getElementById('cvMask'),shell=mask&&mask.querySelector('.cv-shell'),frame=doc.getElementById('cvFrame');if(!shell||!frame)return;
     var v=above(shell.getBoundingClientRect().top,frame.getBoundingClientRect().top,shell.scrollTop);if(v)mask.style.setProperty('--cv-above',v+'px');}
   function close(doc){win0(doc).PSCommunityCourse?.clear(doc);var wrap=doc.getElementById('wrap');if(wrap)wrap.inert=false;var host=doc.getElementById('cdBody');if(host)host.innerHTML='';if(lastFocus&&lastFocus.isConnected)lastFocus.focus({preventScroll:true});lastFocus=null;}
-  function player(win,course){
+  function player(win,course,render,failed){
     if(course){
       win.document.documentElement.classList.add('ct-player');
       win.document.getElementById('boardStage')?.style.setProperty('padding-bottom','0px','important');
     }
     var doc=win.document;doc.documentElement.classList.add('cd-player');
-    if(!doc.getElementById('cdPlayerStyle')){var link=doc.createElement('link');link.id='cdPlayerStyle';link.rel='stylesheet';link.href='community-detail.css?v=3.490';link.onload=function(){win.dispatchEvent(new win.Event('resize'));};doc.head.appendChild(link);}
+    var link=doc.createElement('link');
+    link.id='cdPlayerStyle';link.rel='stylesheet';
+    link.href=win.parent.document.getElementById('cdSkin').href;
+    link.onload=render;link.onerror=failed;
+    doc.head.appendChild(link);
     doc.addEventListener('keydown',function(e){if(e.key==='Escape')win.parent.postMessage({source:'board',type:'commClosed'},win.location.origin);});
   }
   return {model:model,mount:mount,close:close,player:player,fit:fit,above:above};

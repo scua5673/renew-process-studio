@@ -115,6 +115,14 @@
         box.append(original);
       }
       detail.append(box);
+      // Hide the interim summary until the board opens or the request fails.
+      // The source card's disabled state also covers retries and fast switches.
+      if (row.matches('.idea-club,.pt-club-card')) {
+        const wait=$('cvWait').cloneNode(true);
+        wait.removeAttribute('id');wait.hidden=false;
+        wait.className='cs-wait';
+        detail.append(wait);
+      }
     }
     let previewTimer;
     function preview(row){
@@ -151,9 +159,13 @@
       if (!isField() || event.target.closest('a,.likebtn,.field-number')) return;
       const row = event.target.closest(rowSelectors[tab]);
       if (!row || (event.target.closest('button') && !event.target.closest('.field-open,.open-cue,.field-exercise,.fi-play'))) return;
-      if (mask.classList.contains('cs-inline') && active===row && row.openCourse){
+      // Selecting the same club post again should not restart the player.
+      if (mask.classList.contains('cs-inline') && active===row && (row.openCourse || row.matches('.idea-club'))){
         event.stopPropagation();select(row,true);mask.querySelector('.cv-shell').scrollTop=0;return;
       }
+      // A field card forwards a click on its surface to its button. Only
+      // handle the forwarded event, or the preview is built twice.
+      if (row.matches('.idea-club,[data-course-key]') && !event.target.closest('button')) return;
       if (mask.classList.contains('cs-inline')) closeViewer();
       token++;
       select(row,false);

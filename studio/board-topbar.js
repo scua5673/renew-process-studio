@@ -93,6 +93,8 @@
       // (사용자 «보드를 tv로 연결했을 때 페이지나 옵션들 고르는 거 안 보이게»). board.html 의 `body.vault-full #boardPageStrip{display:none}` 이 원래 뜻인데
       // 이 막대의 display:flex!important 가 덮어 전체화면에서도 띠가 남아 있었다. 페이지 넘김은 전체화면의 ‹ n / m ›(#vvPg) · ←→ 키.
       'html.ps-page-board body.vault-full #boardPageStrip' + N + N + '{display:none!important}',
+      // Community viewers supply their own header even if page tools mount late.
+      'html.ps-page-board.cd-player body #boardPageStrip' + N + N + '{display:none!important}',
       // 3.306 — 아래 도크의 «도구 접기»(body.cmd-dock-folded · ⌘.)는 위쪽 띠도 같이 접는다(사용자 11/16 «하단도구 접기 누르면 상단에 있는 것도 같이 접히는걸로»).
       // 띠는 판 위에 떠 있는 겹(position:absolute)이라 걷어도 판 자리는 그대로다. 펴는 길은 원래의 «도구 펼치기» 알약 · ⌘. 하나 — 새 단추 없음.
       // 폰 띠(ps-dock · ps-phone-work — «페이지가 늘어도 운동장이 안 움직인다»)는 그대로. 열려 있던 «보드 ▾» 메뉴(#ps-tb-menu)도 같이 걷는다.
