@@ -3,16 +3,24 @@
   /* 권한에 따라 문구가 갱신되는 순간에도 WebKit의 누름과 뗌이 같은 버튼에 도착해야 한다. */
   #appSeg button[data-team-hub] > span { pointer-events: none; }
 
-  .appbar, #appSeg, #teamNav, #teamSub, #teamBottom {
+  .appbar, #appSeg, #teamNav, #teamSub, #teamBottom, #psSideFold, #gearPop {
     background-color: var(--c-surface) !important;
     border-color: var(--c-line) !important;
+  }
+  .appbar, #appSeg, #teamNav, #teamSub, #teamBottom {
+    box-shadow: none !important;
+  }
+  #teamNav .tn-seg, #teamSub .tn-sub {
+    background: transparent !important;
+  }
+  #teamNav .tn-seg, #teamSub .tn-sub,
+  #appSeg button, #teamNav .tn-seg button, #teamSub .tn-sub button, #teamBottom button {
+    border-color: transparent !important;
     box-shadow: none !important;
   }
   #appSeg button, #teamNav .tn-seg button, #teamSub .tn-sub button, #teamBottom button {
     color: var(--c-muted) !important;
     background-color: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
     text-shadow: none !important;
     font-weight: 500 !important;
     letter-spacing: -.015em !important;
@@ -26,11 +34,6 @@
     letter-spacing: -.025em !important;
     color: var(--c-ink) !important;
   }
-  #teamNav .tn-seg, #teamSub .tn-sub {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-  }
   #teamNav .tn-seg button.on, #teamBottom button.on {
     box-shadow: inset 0 -2px var(--pui-signal) !important;
     border-radius: 0 !important;
@@ -38,10 +41,6 @@
   #teamSub .tn-sub button.on, #appSeg button.on {
     background-color: var(--pui-selected) !important;
     border-radius: var(--r-1) !important;
-  }
-  #psSideFold, #gearPop {
-    background-color: var(--c-surface) !important;
-    border-color: var(--c-line) !important;
   }
   #gearPop {
     border-radius: var(--r-card) !important;

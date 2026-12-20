@@ -4929,6 +4929,11 @@ function applyView(){
     else if(drawLayer.getAttribute("clip-path")==="url(#psHalfClip)")drawLayer.removeAttribute("clip-path");
   }
   window.__pvBox=[bx,by,bw,bh];   /* 3.009 — 보여 줄 운동장 범위(여백 확장 전). 입체 보기의 틀 맞춤이 이것을 잰다 */
+  if(window.__courseBounds&&document.documentElement.classList.contains("ct-player")&&!document.body.classList.contains("bc-tilt3d")){
+    const [x,y,w,h]=window.__courseBounds;
+    const ratio=svg.clientWidth/Math.max(1,svg.clientHeight);
+    if(ratio>0){fw=Math.max(w,h*ratio);fh=Math.max(h,w/ratio);fx=x+(w-fw)/2;fy=y+(h-fh)/2;}
+  }
   const _vb=Math.round(fx)+" "+Math.round(fy)+" "+Math.round(fw)+" "+Math.round(fh);
   if(_vb!==_lastVB){svg.setAttribute("viewBox",_vb);_lastVB=_vb;}
   if(svg.style.width)svg.style.width="";
@@ -6122,6 +6127,7 @@ function toggleBlind(){ var ps=selectedPlayers(false).filter(function(p){return 
       판이 실제로 줄어든다 — 위만 주면 판이 아래로 밀려 툴바를 덮는다(계산으로 확인).
    ⚠ 숫자를 박지 않는다. 툴바 높이도 바 높이도 화면마다 다르다 — **매번 잰다.** */
 function psSelBarLayout(){
+  if(document.documentElement.classList.contains("ct-player"))return;
   var stage=document.getElementById("boardStage"); if(!stage)return;
   var ctl=document.querySelector(".sel-ctl"), ab=document.getElementById("alignBar");
   var vis=function(e){ try{ return e && getComputedStyle(e).display!=="none" && e.offsetHeight>0; }catch(_){ return false; } };
@@ -9466,7 +9472,7 @@ function renderMotionPaths(){
   /* 3.302 — 동선 · 곡선 손잡이는 토큰 **아래**에 둔다(사용자 11/16 «작전판 수정을 했는데 적용이 안되는거 같아»). 손잡이(잡는 원 반지름 16)는 동선 한가운데라
      장면 사이에 1.4~3.2m 만 움직인 선수는 손잡이가 선수를 덮었다 — 끌면 선수 대신 곡선이 휘었다(그 자료는 장면마다 22명 중 8~17명). 긴 동선의 손잡이는 그대로 잡힌다. */
   var _tl=document.getElementById("tokenLayer"); if(_tl&&_tl.parentNode===world)world.insertBefore(g,_tl); else world.appendChild(g);
-  if(shown&&!(window.psPhoneBoardReadOnly&&window.psPhoneBoardReadOnly())&&!csHintSeen("cs_hint_curve_v3")){csHintMark("cs_hint_curve_v3");try{toast("선수·볼 동선의 가운데 점을 끌면 곡선 · 더블탭하면 직선");}catch(_){}}
+  if(shown&&!document.documentElement.classList.contains("ct-player")&&!(window.psPhoneBoardReadOnly&&window.psPhoneBoardReadOnly())&&!csHintSeen("cs_hint_curve_v3")){csHintMark("cs_hint_curve_v3");try{toast("선수·볼 동선의 가운데 점을 끌면 곡선 · 더블탭하면 직선");}catch(_){}}
 }
 function _wireMpHandle(hg,fr,it,smx,smy){
   var moved=false, lastTap=0;
@@ -13853,7 +13859,7 @@ let __commPost=null, __commEdit=false;
 var _commRotT=0;
 try{ window.addEventListener("resize",function(){ clearTimeout(_commRotT); _commRotT=setTimeout(function(){ try{
   if(!document.body.classList.contains("comm-viewing")||__commEdit)return;
-  var want=window.innerWidth<=600?"v":(window.innerHeight<=500&&window.innerWidth>window.innerHeight?"h":null);
+  var want=document.documentElement.classList.contains("ct-player")?"h":window.innerWidth<=600?"v":(window.innerHeight<=500&&window.innerWidth>window.innerHeight?"h":null);
   if(!want||state.orientation===want)return;
   window.__commWantOrient=want; state.orientation=want; state.spFlip=false; applyView(); renderTokens();
 }catch(_){} },180); }); }catch(_){}
@@ -13869,7 +13875,7 @@ window.__commView=function(post, editMode){
      방향: 자동 방향(autoOrient)은 뷰어에서 끈다 — 재생 중 apply() 가 판을 세로로 뒤집던 것. 폰(≤600)은 처음부터 세로. */
   var _hasAnim=false; try{ _hasAnim=!!(post&&post.item&&post.item.frames&&post.item.frames.length>1); }catch(_){}
   var _commReveal=function(){ try{ document.body.classList.remove("comm-settling"); document.documentElement.classList.remove("comm-boot"); }catch(_){} };
-  var _commOrient=function(){ try{ autoOrient=false; window.__commWantOrient=null; if(window.innerWidth<=600&&!editMode){ state.orientation="v"; state.spFlip=false; window.__commWantOrient="v"; } }catch(_){} };   /* 3.067 — loadSnap 이 지킨다 */
+  var _commOrient=function(){ try{ autoOrient=false; if(document.documentElement.classList.contains("ct-player")){state.orientation="h";state.spFlip=false;window.__commWantOrient="h";return;} window.__commWantOrient=null; if(window.innerWidth<=600&&!editMode){ state.orientation="v"; state.spFlip=false; window.__commWantOrient="v"; } }catch(_){} };   /* 3.067 — loadSnap 이 지킨다 */
   try{ setTimeout(_commReveal,_hasAnim?420:160); }catch(_){ }
   try{
     try{window.__animReset&&window.__animReset();}catch(_){}
@@ -13989,6 +13995,7 @@ window.__commView=function(post, editMode){
             _stop.innerHTML="<svg viewBox='0 0 24 24' width='15' height='15' fill='currentColor' style='vertical-align:-3px;margin-right:6px'><rect x='6' y='6' width='12' height='12' rx='1.5'/></svg>정지";
             function _syncPlaybackButtons(){
               var playing=(typeof animPlaying!=="undefined"&&animPlaying);
+              if(courseProgress)courseProgress();
               _play.hidden=playing;_pause.hidden=!playing;_stop.hidden=!playing&&!animRestore;
               try{if(!playing&&_ctl.__t){clearInterval(_ctl.__t);_ctl.__t=null;}}catch(_){}
             }
@@ -14008,6 +14015,9 @@ window.__commView=function(post, editMode){
             _pause.onclick=function(){ _pauseAtCurrent(); };
             _stop.onclick=function(){ try{ if(typeof stopAnim==="function")stopAnim(); }catch(_){} _syncPlaybackButtons(); };
             _ctl.appendChild(_play);_ctl.appendChild(_pause);_ctl.appendChild(_stop);_syncPlaybackButtons();
+            if(document.documentElement.classList.contains("ct-player")){
+              var courseProgress=PSCommLook.transport(_ctl,_play,_pause,_stop,_pauseAtCurrent,_syncPlaybackButtons);
+            }
             _wrap.appendChild(_ctl);
           }
         }

@@ -27,7 +27,7 @@
     }
     var doc=o.doc,grid=doc.getElementById('grid'),count=doc.getElementById('commCount'),purpose='',kind='',rows=[],ready=false,loading=false,err='',loadSeq=0;
     var controls=doc.createElement('section');controls.id='processTrainingFilters';controls.className='pt-controls';controls.setAttribute('aria-label','프로세스 트레이닝 분류');controls.hidden=true;
-    var bar=doc.querySelector('.comm-list .bar');bar.parentNode.insertBefore(controls,bar.nextSibling);
+    var topics=doc.getElementById('commTopics');topics.insertBefore(controls,doc.getElementById('txBar'));
     function el(tag,cl,txt){var e=doc.createElement(tag);if(cl)e.className=cl;if(txt!=null)e.textContent=txt;return e;}
     function button(txt,fn,cl){var b=el('button',cl||'ps-btn-secondary',txt);b.type='button';b.onclick=fn;return b;}
     function changed(){if(o.active())o.render();}
@@ -48,21 +48,18 @@
       controls.hidden=false;controls.textContent='';grid.textContent='';grid.classList.add('pt-grid');var shelf=el('div','pt-shelf');grid.appendChild(shelf);
       if(clubs){
         doc.getElementById('commSearch').placeholder=clubView?'구단·감독·훈련 번호 검색':'훈련 이름·목적 검색';
-        var modes=el('div','pr-src pt-collections');
-        modes.setAttribute('role','group');modes.setAttribute('aria-label','프로세스 훈련 분류');
-        ['목적별','구단별'].forEach(function(label,i){
-          var choice=button(label,function(){clubView=!!i;changed();},'pt-collection');
-          choice.setAttribute('aria-pressed',String(clubView===!!i));modes.appendChild(choice);
-        });
+        o.course.filter(doc,[['purpose','목적별'],['club','구단별']],clubView?'club':'purpose',function(value){
+          clubView=value==='club';
+          var search=doc.getElementById('commSearch');search.value='';o.entrySearch('');
+          changed();
+        },changed);
         if(clubView){
-          controls.appendChild(modes);
           clubs.render(q,controls,shelf,count);
           return;
         }
         clubs.cancel();
       }
       drawControls();
-      if(clubs)controls.insertBefore(modes,controls.firstChild);
       var baseRows=choose(rows,{purpose:purpose,kind:kind});o.drawTax(baseRows.map(function(p){return tax(p,o.TX);}));
       if(!ready&&!loading&&!err)fetchRows();
       if(!ready){count.textContent='';var empty=el('div','pt-empty');empty.appendChild(el('p','',err||'프로세스 트레이닝을 불러오는 중…'));if(err)empty.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(empty);return;}
@@ -70,14 +67,14 @@
       count.textContent=(catalogView?'주제 '+C.purposes.filter(function(b){return matches.some(function(p){return INDEX[p.id].purpose===b.id;});}).length+'개 · ':'')+total(matches)+'개 훈련 · '+matches.length+'개 묶음';
       if(err){var note=el('div','pt-note',err+' 마지막으로 받은 목록을 보여 드립니다.');note.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(note);}
       if(!matches.length){shelf.appendChild(el('div','pt-empty','선택한 조건에 맞는 훈련이 없어요. 목적·국면·검색어를 바꿔 보세요.'));return;}
-      matches.forEach(function(p){
+      o.course.ordered(doc,matches,function(p){return p.title;}).forEach(function(p){
         var m=INDEX[p.id],meta=tax(p,o.TX),purpose=PURPOSES[m.purpose];
         shelf.appendChild(o.field.card(doc,{
-          className:'pt-training',title:p.title,context:o.field.join([purpose.name,m.kinds.map(function(k){return KINDS[k]||k;}).join(' · ')]),
-          summary:p.summary||purpose.description,thumbnail:o.thumb(p.thumb),meta:meta,
+          className:'pt-training',courseKey:p.id,courseLabel:purpose.name,title:p.title,context:o.field.join([purpose.name,m.kinds.map(function(k){return KINDS[k]||k;}).join(' · ')]),
+          summary:p.summary||purpose.description,thumbnail:o.thumb(String(p.thumb||'').replace(/#f4f7f3/gi,'#187c50').replace(/#8c9e93/gi,'#e6f6ed').replace(/r="12"/g,'r="19"')),meta:meta,
           count:m.n,minutes:p.minutes,author:'프로세스',age:p.age,
           badge:function(host){o.TX.badge(host,meta);},
-          open:function(){o.open(p);}
+          open:function(el,k,btn,preview){p.courseLabel=purpose.name;o.open(p,preview);}
         }));
       });
     }

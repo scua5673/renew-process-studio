@@ -285,7 +285,7 @@
   function animCard(doc,e,an,onOpen,o){
     var query=o.q||'',field=o.field;
     return field.card(doc,{
-      className:'fi-card fi-anim',title:e.ko,context:field.join([e.sec,e.sec!==e.label&&e.label]),
+      className:'fi-card fi-anim',courseKey:'fifa-'+an.id,title:e.ko,context:field.join([e.sec,e.sec!==e.label&&e.label]),
       trainings:an.trainings,meta:o.meta(e),image:function(i){return thumbUrl(an,i+1);},
       selected:query?Math.max(0,an.trainings.findIndex(function(t){return field.match(query,[t.name]);})):0,
       author:e.by||'FIFA Training Centre',actionClass:'fi-play',
@@ -317,6 +317,7 @@
     if(group==='anim'&&!ANIM_N)group='all';
     var l=list().filter(function(e){ return match(e,group,q)&&(!o.ok||o.ok(e)); });   /* 3.075 — 커뮤니티 공통 분류(o.ok) */
     l=l.filter(animOf).concat(l.filter(function(e){ return !animOf(e); }));   /* 3.072 — 애니메이션이 있는 세션을 앞에 */
+    if(o.order)l=o.order(doc,l,function(e){return e.ko;});
     grid.textContent='';
     var hero=el(doc,'div','fi-hero'),tx=el(doc,'div','fi-hero-tx');
     tx.appendChild(el(doc,'b',null,'FIFA 훈련센터'));

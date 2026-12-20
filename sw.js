@@ -17,7 +17,7 @@ const CORE = [
   '/studio/board-selection-menu.js', '/studio/board-color-input.js', '/studio/board-quick-depth.js', '/studio/board-phone-board.js', '/studio/board-print-pick.js', '/studio/board-phone-nav.js', '/studio/board-selection-menu.css', '/studio/board-training-edit.js', '/studio/board-training-edit.css', '/studio/board-motion-marks.js',
   '/studio/learning-focus.css',
   '/studio/roster-season.js', '/studio/player-workspace.js', '/studio/player-workspace.css', '/studio/player-bulk-add.js', '/studio/scouting-position.js',
-  '/studio/community-split.js', '/studio/community-split.css', '/studio/community-podcast.js', '/studio/community-podcast.css', '/studio/community-sections.js', '/studio/podcast/readings.json',
+  '/studio/community-course.js', '/studio/community-course.css', '/studio/community-split.js', '/studio/community-split.css', '/studio/community-podcast.js', '/studio/community-podcast.css', '/studio/community-sections.js', '/studio/podcast/readings.json',
   '/studio/community-articles.js', '/studio/articles/index.json',
   '/studio/community-field.js', '/studio/community-ideas.js', '/studio/community-practices.js', '/studio/idea-practices.json', '/studio/club-training/catalog.js', '/studio/community-clubs.js',
   '/studio/community-training-catalog.js', '/studio/community-training.js', '/studio/community-training.css', '/studio/community-letters.js', '/studio/community-manager.js', '/studio/board-manager.js', '/studio/community-files.js', '/studio/community-profiles.js', '/studio/community-letters.css', '/studio/community-cards.css', '/studio/letter-social.js', '/studio/letter-social.css',
