@@ -115,8 +115,17 @@ try{
     await c.click('#practiceKinds [data-kind="프로팀 훈련"]');
     assert.equal(await c.locator('.idea-practice').count(),130);
     await c.fill('#commSearch','PS088');
+    // The shared feed and practice catalog can finish while the chosen board is in flight.
+    let repainted=false;
+    await context.route('**/studio/club-training/PS088.json',async route=>{
+      await c.evaluate(()=>document.querySelector('#commSearch').dispatchEvent(new Event('input',{bubbles:true})));
+      repainted=true;
+      await route.fallback();
+    },{times:1});
     await c.click('.idea-club .field-open');
-    await c.waitForSelector('#cvMask.on');
+    await c.waitForSelector('#csPane #cvMask.cs-inline.on');
+    assert.equal(repainted,true);
+    assert.equal(await c.locator('#grid .idea-club[aria-current=true]').getAttribute('data-practice'),'PS088');
     await c.frameLocator('#cvFrame').locator('body.comm-viewing').waitFor();
     assert.match(await c.locator('#cdBody .cd-author').textContent(),/프로세스 아이디어/);
     await c.click('#cd-tab-post');
