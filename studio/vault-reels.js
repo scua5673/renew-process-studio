@@ -58,7 +58,18 @@
     if(!frame||w!==frame.contentWindow||!verified||uid!==owner())return null;
     const account=uid,ref=frame;
     const current=()=>frame===ref&&verified>0&&account===owner()&&uid===account;
-    return {account,current,close(){if(current())dismiss();}};
+    const buttons=Array.from(host.querySelectorAll('button[role="tab"]'));
+    const tabs=buttons.map(el=>({label:el.textContent,active:el===btn}));
+    const subtitle=host.parentElement.querySelector('.df-sub')?.textContent||'';
+    return {account,current,tabs,subtitle,close(index){
+      if(!current())return;
+      const target=buttons[index];
+      dismiss();
+      if(target&&target!==btn&&target.isConnected&&target.parentElement===host){
+        target.focus({preventScroll:true});
+        target.click();
+      }
+    }};
   }};
   addEventListener('message',e=>{
     if(e.source===parent&&e.origin===location.origin&&e.data?.source==='process-studio'&&e.data.type==='ps-auth-state')

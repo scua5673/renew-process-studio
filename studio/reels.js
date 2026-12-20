@@ -6,6 +6,7 @@ const ctx=parent!==window&&parent.PSVaultReels?.context(window)
 if(!ctx||!ctx.current())return
 const A=window.PSReelsCore,app=root.firstElementChild
 const paths={
+ return:'M15 5 8 12l7 7',
  reels:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 9h18M8 3l4 6m3-6 4 6M10 12l5 3-5 3Z',
  camera:'M4 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm12 5 6-4v12l-6-4',
  lock:'M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3',
@@ -48,6 +49,14 @@ const toolset=['shirt','ball','tool','line','caption']
 const $=s=>app.querySelector(s),all=s=>Array.from(app.querySelectorAll(s))
 const set=(s,v)=>$(s).textContent=v
 all('[data-i]').forEach(el=>el.outerHTML=ic(el.dataset.i))
+set('.vault-sub',ctx.subtitle)
+for(const [index,tab] of ctx.tabs.entries()){
+ const el=document.createElement('button')
+ el.type='button';el.textContent=tab.label
+ if(tab.active){el.setAttribute('aria-current','page');el.disabled=true}
+ else{el.dataset.act='vault';el.dataset.v=index}
+ $('.vault-tabs').appendChild(el)
+}
 const film=$('.source video'),field=$('.board .field'),panel=$('.media>.inspector'),popup=$('.overlay'),shelf=$('.shelf'),search=$('.search input'),shade=$('.shade'),range=$('.tracks input')
 const store=A.storage(ctx.account,ctx.current)
 const times=window.PSReelTimes
@@ -313,7 +322,7 @@ const host='http://127.0.0.1:49328'
 function unplug(){
  clearTimeout(portTimer);port?.close();port=null
  for(const job of requests.values())job.fail(Error('Mac과의 연결이 끊어졌어요.'))
- requests.clear();macIndex={};set('.admin span','영상 연결')
+ requests.clear();macIndex={};set('.admin span','영상 연결');$('.admin').classList.remove('connected');$('.admin').setAttribute('aria-label','영상 연결')
 }
 function ask(type,payload={}){
  if(!port||!mac||mac.closed){unplug();return Promise.reject(Error('Mac을 먼저 연결하세요.'))}
@@ -347,7 +356,7 @@ window.addEventListener('message',guard(async e=>{
  const result=await ask('index')
  if(!rows.every(r=>result.codes.includes(r.code)))throw Error('이 Mac에 훈련 자료가 부족해요.')
  macIndex=result.saved
- set('.admin span','Mac 연결됨');close()
+ set('.admin span','Mac 연결됨');$('.admin').classList.add('connected');$('.admin').setAttribute('aria-label','Mac 연결됨');close()
  await load(current.code)
  inform('Mac 영상 130편을 연결했어요.')
 }))
@@ -546,6 +555,7 @@ app.addEventListener('click',guard(async e=>{
  if(!el||busy||!ctx.current())return
  const {act:a,v}=el.dataset
  if(a==='leave')return leave()
+ if(a==='vault')return leave(Number(v))
  if(a==='exit')return close()
  if(a==='list'){
   stop();focus=el;modal='list';shade.hidden=false;shelf.classList.add('drawer')
@@ -629,7 +639,7 @@ field.onpointercancel=field.onlostpointercapture=field.onpointerup=e=>{
  if(moved){changed();refresh()}
  else if(small()&&e.type==='pointerup')selectTool(mode,sel?.index)
 }
-async function leave(){stop();await save();unplug();disconnectVideo();store.close();ctx.close()}
+async function leave(index){stop();await save();unplug();disconnectVideo();store.close();ctx.close(index)}
 window.leaveEditor=guard(leave)
 addEventListener('pagehide',()=>{stop();unplug();disconnectVideo();store.close()})
 addEventListener('beforeunload',e=>{if(dirty!==persisted){e.preventDefault();e.returnValue=''}})
