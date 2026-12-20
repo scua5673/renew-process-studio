@@ -1,6 +1,6 @@
 "use strict";
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const source=require('./fixtures/board-source.cjs');
 function part(a,b){const i=source.indexOf(a),j=source.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return source.slice(i,j);}
 const contextSource=part('var _vaultBoardContext=null,','function autoSaveAnimFrame()');
 const pagesSource=part('  window.__psPages={','\n})();\n</script>');

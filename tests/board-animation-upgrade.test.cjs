@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync(require.resolve('../studio/board.html'),'utf8');
+const source=require('./fixtures/board-source.cjs');
 function section(a,b){const start=source.indexOf(a);assert.ok(start>=0,a);const end=source.indexOf(b,start);assert.ok(end>start,b);return source.slice(start,end);}
 const dc=x=>JSON.parse(JSON.stringify(x));
 test('reset at scene 3 preserves earlier scenes and notes while deep-copying tokens to scenes 4–10',()=>{

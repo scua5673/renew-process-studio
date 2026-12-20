@@ -2,7 +2,7 @@
 /* 2.927 — «보드 가져오기»로 불러온 보관함 자료와 연결 → «보드 저장» 때 그 자료도 같은 내용으로 저장
    (사용자 «보드 가져오기 했을 때 토큰들 움직이고 저장 누르면 보관함에 있는 것도 똑같이 저장되게»). */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const src=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 function fnAt(start){ const i=src.indexOf(start);assert.ok(i>=0,start);let j=src.indexOf('{',i),d=0;for(;j<src.length;j++){if(src[j]==='{')d++;else if(src[j]==='}'&&--d===0)break;}return src.slice(i,j+1); }
 const J=x=>JSON.parse(JSON.stringify(x));
 /* 2.994 — 쓰기는 libTurn 한 차례 안에서 — 원본의 libTurn 을 그대로 싣는다 */

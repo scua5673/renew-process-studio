@@ -9,7 +9,7 @@ const vm=require('vm');
    vault-examples.js 가 종류마다 하나를 만든다 — 패턴북 · 훈련 · 세트피스 · 작전판 · 미팅. board.html 은 담기만 한다(«프로세스» 폴더 · ex 표식 · libTurn).
    여기서는 예시가 앱이 여는 모양 그대로인지 본다: 판 좌표 · 장면(같은 토큰 id) · 패턴북 국면 · 세트피스 판 · 미팅 A4 한 장 분량 · 글자 상한. */
 const X=require('../studio/vault-examples.js');
-const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 function cut(from,to){ const a=src.indexOf(from); assert.ok(a>0,'start marker: '+from); const b=src.indexOf(to,a+from.length); assert.ok(b>a,'end marker: '+to); return src.slice(a,b); }
 const c=vm.createContext({});
 vm.runInContext(cut('const EP_STD_MOMENTS=[','\n/* ══ 2.282').replace('const EP_STD_MOMENTS','this.MO'),c);

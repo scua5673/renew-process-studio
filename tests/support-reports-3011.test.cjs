@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path');
-const board=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const board=require('./fixtures/board-source.cjs');
 const scout=fs.readFileSync(path.join(__dirname,'..','studio','scout.html'),'utf8');
 
 test('3.011 오류 제보 f9cff618 — «크게 보기» sizes the picture after the title and notes are in',()=>{

@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const src=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 function line(start){const a=src.indexOf(start);assert.ok(a>=0,start);return src.slice(a,src.indexOf('\n',a));}
 
 test('choosing an orientation turns every slide pitch the same way and keeps the choice per slide',()=>{

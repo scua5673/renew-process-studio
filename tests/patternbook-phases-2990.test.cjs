@@ -7,7 +7,7 @@ const vm=require('vm');
 /* 2.990 — 패턴북에 «국면» 층: 패턴북 › 국면(고정 여섯) › 시퀀스 › 단계 › 장면.
    시퀀스(페이지)의 자리 = mo(국면 키) + ph(세부 국면 id — 꼬리표). 국면 표의 주인은 훈련 카드의 EP_STD_MOMENTS 하나다.
    옛 판(2.985~2.989)은 grp(묶음 글자)로 머리를 그리므로 국면 이름을 grp 에도 적고, 줄을 국면 순서로 세워 둔다. */
-const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 function cut(from,to){ const a=src.indexOf(from); assert.ok(a>0,'start marker: '+from); const b=src.indexOf(to,a+from.length); assert.ok(b>a,'end marker: '+to); return src.slice(a,b); }
 const plain=o=>JSON.parse(JSON.stringify(o));
 const c=vm.createContext({Object,Array,JSON,Number,Math,String});

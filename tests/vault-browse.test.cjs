@@ -5,7 +5,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const root=path.join(__dirname,'..');
 const VB=require('../studio/board-vault-browse.js');
-const board=fs.readFileSync(path.join(root,'studio/board.html'),'utf8');
+const board=require('./fixtures/board-source.cjs');
 const dc=o=>JSON.parse(JSON.stringify(o));
 const pl=(x,o)=>Object.assign({players:[{id:1,team:'blue',num:8,x,y:300}],equipment:[],drawings:[],ball:null,pitchN:1,area:'full',tokenScale:1},o||{});
 const LOOK={tokenScale:1,label:'num',tokV:2};   /* __lookNow 의 칸(보드 설정) — tokV 표식도 여기 */

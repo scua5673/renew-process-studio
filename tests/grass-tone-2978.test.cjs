@@ -6,7 +6,7 @@ const vm=require('vm');
 
 /* 2.978 — 실사 잔디 톤(사용자 «실사 잔디 색상이 여러가지 — 더 밝거나 더 연하거나», 10월 8일 미팅 21번).
    잔디 사진은 그대로, 밝기 4 × 연하기 4 를 색 행렬 하나로 입힌다. 보드마다(LOOK) 저장된다. */
-const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const src=require('./fixtures/board-source.cjs');
 
 function tone(){
   const a=src.indexOf('var GRASS_TONE_B=');

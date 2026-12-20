@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path');
-const board=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const board=require('./fixtures/board-source.cjs');
 const notes=require('../studio/release-notes.js');
 
 /* 3.017 — 사용자 «보드 설정이 잘 안 보인다» → 1안: 위 띠의 «보드 저장» 옆에 «보드 설정» */

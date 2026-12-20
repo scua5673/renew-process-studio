@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const html=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const html=require('./fixtures/board-source.cjs');
 function part(a,b){const i=html.indexOf(a),j=html.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return html.slice(i,j);}
 const helpers=part('var _boardPrivateOwner=null,','/* 보관함 작전판은 같은 캔버스를 빌려 쓴다.');
 const writer=part('function _boardLiveWriteNow(recovery){','function restoreAnimBeforeCapture(){');

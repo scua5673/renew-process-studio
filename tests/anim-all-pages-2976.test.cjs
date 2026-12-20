@@ -3,7 +3,7 @@
    여러 페이지 작전판의 MP4 내보내기 창에 «범위: 이 페이지 | 여러 페이지» + 페이지 고르기(사용자 «페이지 선택해서 내보내기 할 수 있게»). 고른 페이지(장면 2개 이상)를 페이지 순서대로 한 영상에,
    페이지 사이는 움직여 넘기지 않고 바로 넘기며(다른 보드라서), 화면은 페이지마다 따로 맞춘다. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+const source=require('./fixtures/board-source.cjs');
 const slice=(a,b)=>{const i=source.indexOf(a);assert.ok(i>=0,a);const j=source.indexOf(b,i+a.length);assert.ok(j>i,b);return source.slice(i,j);};
 
 function seqCtx(){ const c={Object,String,Math,JSON,window:{},toast(){}}; vm.createContext(c);

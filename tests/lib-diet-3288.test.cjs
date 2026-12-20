@@ -84,7 +84,7 @@ test('작전판 — 저장으로 나가는 사본만 뗀다: 보관함(forSave) 
 });
 
 test('싣기 — 셸은 sync.js 앞, 작전판은 본문 앞, 오프라인 묶음에도',()=>{
-  const A=R('studio/app.html'),B=R('studio/board.html');
+  const A=R('studio/app.html'),B=require('./fixtures/board-source.cjs');
   assert.ok(A.includes('<script src="lib-diet.js"></script><script src="sync.js'),'셸: sync.js 바로 앞');
   const i=B.indexOf('<script src="lib-diet.js"></script>');assert.ok(i>0,'작전판');
   assert.ok(i<B.indexOf('window.__psPages={pg:function(){return pages;},'),'본문보다 먼저 읽히고 DOMContentLoaded 에 감싼다');

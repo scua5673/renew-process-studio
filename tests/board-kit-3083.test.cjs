@@ -13,7 +13,7 @@ test('kit per team, GK separate (number 1 or GK), coach none, empty = auto',()=>
   assert.match(kit.auto('shorts','#3366ff'),/^#[0-9a-f]{6}$/);
 });
 test('wiring: saved with the board (snap · load · interp · every scene · new page · reset), module loaded and cached, figure reads pose.kit',()=>{
-  const b=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+  const b=require('./fixtures/board-source.cjs');
   assert.match(b,/teamKit:dc\(state\.teamKit\|\|\{\}\)/);
   assert.match(b,/state\.teamKit=s\.teamKit\?dc\(s\.teamKit\):\{\};/);
   assert.match(b,/state\.teamKit=dc\(styleSnap\.teamKit\|\|\{\}\);/);
@@ -37,6 +37,6 @@ test('quick combos are whole kits (shirt · accent · pattern · shorts · socks
   for(const c of kit.COMBOS){ for(const i of [0,1,3,4])assert.match(c[i],/^#[0-9a-f]{6}$/); assert.ok(['solid','v','thinv','h','half','quarters','band','hoop','sash','diag','check','chest','fade','chev'].includes(c[2])); assert.ok(c[5]); }
   assert.strictEqual(kit.SWATCH.length,16);
   assert.strictEqual(kit.cssBG('#111111','#222222','band'),'linear-gradient(90deg,#111111 0 36%,#222222 36% 64%,#111111 64%)');
-  const b=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
+  const b=require('./fixtures/board-source.cjs');
   assert.ok(b.includes('if(p==="band")return "linear-gradient(90deg,"+m+" 0 36%,"+a+" 36% 64%,"+m+" 64%)";'),'same band geometry as kitCSSBG');
 });

@@ -4,7 +4,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const L=require('../studio/board-pitch-look.js');
 const D=require('../studio/lib-diet.js');
-const board=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const board=require('./fixtures/board-source.cjs');
 const MD={ga:'#2c6a2a',gb:'#367a33'};
 const env=o=>({key:o.key,css:k=>({'--grass-a':o.ga,'--grass-b':o.gb,'--pitchbg':o.bg})[k]||'',tone:o.tone||'0|0',matrix:k=>[k.length,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0]});
 

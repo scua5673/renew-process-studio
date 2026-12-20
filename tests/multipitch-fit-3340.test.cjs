@@ -51,7 +51,7 @@ test('기준 틀(base) — 표식 · 전체 범위 · 운동장 바탕일 때만
 });
 
 test('판의 표식 배선 — 스냅에만 · 개수를 고를 때 · 장면 · 새 페이지 · applyView 한 줄 · 3D 골대 좌 · 우',()=>{
-  const b=read('studio/board.html');
+  const b=require('./fixtures/board-source.cjs');
   assert.ok(b.includes('<script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>'),'작전판이 배치 모듈을 싣는다(기준 틀 셈)');
   assert.ok(b.includes('if(window.__psMpFit&&state.pitchN>1)__cs.mpFit=1;'),'captureSnap — 표식은 새 배치 · 여럿일 때만(옛 판 사본엔 칸이 생기지 않는다)');
   assert.ok(b.includes('state.pitchN=s.pitchN||1;window.__psMpFit=!!s.mpFit;'),'loadSnap — applyView 전에');

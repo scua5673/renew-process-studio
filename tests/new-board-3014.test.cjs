@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('fs'),path=require('path');
-const board=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
+const board=require('./fixtures/board-source.cjs');
 const notes=require('../studio/release-notes.js');
 
 /* 3.014 — 오류 제보 88a82188 «첫 화면 보드 초기화 하는 게 있으면 좋겠다 · 전 작업이 계속 남아 있다» */
