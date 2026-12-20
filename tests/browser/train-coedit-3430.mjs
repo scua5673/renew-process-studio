@@ -65,7 +65,7 @@ try{
   assert.equal(await f.locator('#trainingStrip .trdup').count(),0);
   assert.equal(await f.locator('#cmd-tool-row').isVisible(),false);
   assert.equal(await f.locator('#ps-command-dock').isVisible(),false);
-  assert.equal(await f.locator('#psPhoneBoardNotice').isVisible(),true);
+  assert.equal(await f.locator('#psPhoneBoardNotice').isVisible(),phone,'휴대폰에서만 읽기 전용 안내를 표시한다');
   assert.equal(await f.locator('#psPhoneBoardNotice [data-play]').isVisible(),false);
   assert.equal(await f.locator('#epSquadRow').isVisible(),false);
   assert.equal(await f.locator('#epFields textarea').first().isVisible(),false);
