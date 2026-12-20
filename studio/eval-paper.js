@@ -167,6 +167,7 @@
       out.push({k:'리저브',en:'On the bench',n:m.res+'경기'}); }
     if(self&&self.n)out.push({k:'출전 · 선수 기록',en:'Appearances (self-reported)',n:self.n+'경기',t:self.mins?comma(self.mins)+'분':''});
     if(m&&m.total)out.push({k:'득점',en:'Goals',n:String(m.goals)});
+    if(m&&m.assists)out.push({k:'어시스트',en:'Assists',n:String(m.assists)});
     if(t&&t.scheduled)out.push({k:'팀 훈련',en:'Team training',n:t.done+' / '+t.scheduled+'회',t:t.minutes?comma(t.minutes)+'분':'',r:pct(t.done,t.scheduled)});
     if(solo&&solo.n)out.push({k:'개인 훈련',en:'Individual training',n:solo.n+'회',t:solo.mins?comma(solo.mins)+'분':''});
     return out;

@@ -42,7 +42,13 @@ try{
   await settled();
   await sf.waitForFunction(()=>matchGet()?.live?.status==='running',null,{timeout:5000});
   await sf.click('[data-lm="us"]');
+  const players=sf.locator('#lmGoalPlayers[open] [data-person]');
   await settled();
+  await players.first().click();
+  await settled();
+  await players.nth(1).click();
+  await settled();
+  assert.ok(await sf.evaluate(()=>{const g=matchGet().goals[0];return g.whoId && g.assistId && g.whoId!==g.assistId;}));
   if (size==='ipad') {
     await sf.waitForSelector('#matchLivePanel.lm-wide');
   } else await sf.click('[data-lm="zoom"]');
