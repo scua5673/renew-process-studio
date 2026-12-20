@@ -9,11 +9,11 @@ const root=path.join(__dirname,'..');
 
 /* 바이트 상한 — 3.053 의 크기 + 16KB(작은 고침 몫). 기능을 더하려면 모듈로 떼어 내고, 이 표는 올리지 않는다 */
 const PAGE_BUDGET={
-  'studio/board.html':2500*1024,
-  'studio/scout.html':1900*1024,
-  'studio/idp.html':1504*1024,
-  'studio/process.html':820*1024,
-  'studio/app.html':942*1024,
+  'studio/board.html':2370*1024,
+  'studio/scout.html':1894*1024,
+  'studio/idp.html':1363*1024,
+  'studio/process.html':814*1024,
+  'studio/app.html':752*1024,
   'studio/sync.js':832*1024,
   'studio/community.html':192*1024
 };
