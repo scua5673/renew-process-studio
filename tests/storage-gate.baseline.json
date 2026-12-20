@@ -1,6 +1,6 @@
 {
   "direct": {
-    "studio/app.html": 4,
+    "studio/app.html": 3,
     "studio/board-draft.js": 2,
     "studio/board-rescue.js": 2,
     "studio/board-tweaks.js": 1,
@@ -29,7 +29,7 @@
     "studio/admin-support.js": 3,
     "studio/admin-user-detail.js": 2,
     "studio/analysis.html": 2,
-    "studio/app.html": 582,
+    "studio/app.html": 581,
     "studio/autosave-journal.js": 2,
     "studio/autosave-recovery.js": 5,
     "studio/autosave-status.js": 6,
@@ -145,7 +145,7 @@
     "studio/schedule-lib-slim.js": 6,
     "studio/schedule-match-time.js": 7,
     "studio/schedule-syncline-steady.js": 3,
-    "studio/scout.html": 748,
+    "studio/scout.html": 747,
     "studio/scouting-store.js": 1,
     "studio/scouting.html": 11,
     "studio/shared-view-observation.js": 3,

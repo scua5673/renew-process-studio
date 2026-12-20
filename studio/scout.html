@@ -16815,33 +16815,6 @@ function mb2Ensure(m){
   if(!pb.list.some(function(ph){return ph[0]===pb.cur;}))pb.cur=pb.list[0][0];
   return pb;
 }
-/* 중복 병합 — '일정에서 불러오기' 반복으로 생긴 빈 사본 제거 (내용 있는 경기는 절대 안 지움) */
-function mb2Dedupe(){
-  if(window.__mb2Deduped)return; window.__mb2Deduped=1;
-  try{
-    var st=matchLoad(),list=st.matches||[],seen={},drop={};
-    function hasContent(m){
-      return !!(m.live||(m.squadIds&&m.squadIds.length)||(m.startingIds&&m.startingIds.length)||(m.fifaPlans&&m.fifaPlans.length)
-        ||(m.boardLinks&&m.boardLinks.length)||m.attack||m.defense||m.attackTransition||m.defenseTransition||m.setPlay
-        ||m.briefing||m.reviewGood||m.reviewImprove||m.trainingAction||m.resultSummary||m.scoreUs!==""||m.scoreThem!==""||matchPhaseReviewHas(m)
-        ||(m.phaseBoards&&Object.keys(m.phaseBoards.boards||{}).some(function(k){var b=m.phaseBoards.boards[k];return (b.us&&b.us.length)||(b.opp&&b.opp.length)||(b.drawings&&b.drawings.length);})));
-    }
-    list.forEach(function(m){
-      var k=(m.date||"")+"|"+String(m.opponent||"").trim();
-      if(!seen[k]){seen[k]=m;return;}
-      var a=seen[k],b=m;
-      if(hasContent(a)&&hasContent(b))return;          /* 둘 다 내용 있으면 건드리지 않는다 */
-      if(hasContent(b)&&!hasContent(a)){drop[a.id]=1;seen[k]=b;}
-      else drop[b.id]=1;
-    });
-    var ids=Object.keys(drop);
-    if(ids.length){
-      st.matches=list.filter(function(m){return !drop[m.id];});
-      if(drop[matchCurrent])matchCurrent=st.matches.length?matchDefaultId(st.matches):"";   /* 1.672 */
-      matchSaveNow();
-    }
-  }catch(_){}
-}
 /* 2.138 — 칩 렌더를 걷었다. 이름은 남긴다(부르는 곳이 있다) — 하는 일은 목록 하나다.
    ⚠ 예전 칩이 하던 "일정에 없음" 표시는 목록 행이 그대로 한다(matchAliveSched). */
 function renderMatchChips(){ matchDrawList(); try{ matchViewApply(); }catch(_){} }

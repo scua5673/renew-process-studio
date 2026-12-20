@@ -14,7 +14,7 @@ const app=fs.readFileSync(path.join(__dirname,'..','studio','app.html'),'utf8');
 function cut(src,from,to){ const a=src.indexOf(from); assert.ok(a>0,'start marker: '+from); const b=src.indexOf(to,a+from.length); assert.ok(b>a,'end marker: '+to); return src.slice(a,b); }
 const plain=o=>JSON.parse(JSON.stringify(o));
 const PURE=cut(comm,'/* ── 2.999 · 프로세스 칸 순수 구간 시작','/* ── 2.999 · 프로세스 칸 순수 구간 끝 ── */');
-function pure(){ const c=vm.createContext({}); vm.runInContext(PURE+';this.api={PROC_BASE,PROC_SRC,PROC_LOCAL_SRC,PROC_GROUPS,procGroupOf,procRead,procUrl,procMatch,procItem,procMerge,procSrcOf};',c); return c.api; }
+function pure(){ const c=vm.createContext({}); vm.runInContext(PURE+';this.api={PROC_BASE,PROC_SRC,PROC_LOCAL_SRC,PROC_GROUPS,procGroupOf,procRead,procUrl,procItem,procMerge,procSrcOf};',c); return c.api; }
 const LETTER=cut(board,'/* ── 2.997 · 레터 팩 순수 구간 시작','/* ── 2.997 · 레터 팩 순수 구간 끝 ── */');
 function letter(){ const c=vm.createContext({URL}); vm.runInContext(LETTER+';this.api={LETTER_PACK_ORIGINS,letterPackUrlOk};',c); return c.api; }
 
@@ -66,18 +66,20 @@ test('the list comes from the index — in issue order, and odd rows are skipped
   assert.equal(JSON.stringify(list).includes('http'),false,'목록의 주소는 어디에도 쓰이지 않는다');
 });
 
-test('themes fold into the chips, and search looks inside the session — its theme, its letter and its training names',()=>{
+test('legacy session filters match the parsed theme, letter and training names',()=>{
   const g=pure();
   assert.deepEqual(['공격 조직 › 인지','수비 조직','공격 → 수비 전환 › 카운터프레스','수비 → 공격 전환','세트피스 › 공격 코너킥','훈련 설계 › 부하','피지컬','경기 준비 › 원정','처음 보는 주제',''].map(g.procGroupOf),
     ['att','def','tr','tr','set','plan','phys','phys','etc','etc']);
   assert.deepEqual(plain(g.PROC_GROUPS).map(x=>x[0]),['att','def','tr','set','plan','phys','etc']);
+  const legacy=vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'fixtures/legacy/procMatch.js'),'utf8'),legacy);
   const s=g.procRead(index([row(3,{trainings:[{name:'4v2 론도',minutes:15,scenes:4},{name:'빌드업 게임',minutes:25,scenes:6}]})]))[0];
-  assert.equal(g.procMatch(s,'all',''),true);
-  assert.equal(g.procMatch(s,'att',''),true);
-  assert.equal(g.procMatch(s,'def',''),false);
-  for(const q of ['론도','빌드업 게임','가상 세션','인지','가상 호'])assert.equal(g.procMatch(s,'all',q),true,q);
-  assert.equal(g.procMatch(s,'all','세트피스'),false);
-  assert.equal(g.procMatch(s,'def','론도'),false,'주제와 검색은 함께 건다');
+  assert.equal(legacy.procMatch(s,'all',''),true);
+  assert.equal(legacy.procMatch(s,'att',''),true);
+  assert.equal(legacy.procMatch(s,'def',''),false);
+  for(const q of ['론도','빌드업 게임','가상 세션','인지','가상 호'])assert.equal(legacy.procMatch(s,'all',q),true,q);
+  assert.equal(legacy.procMatch(s,'all','세트피스'),false);
+  assert.equal(legacy.procMatch(s,'def','론도'),false,'주제와 검색은 함께 건다');
 });
 
 test('a pack becomes what the read-only viewer takes — the same fields a coach post carries, with no pictures from outside',()=>{

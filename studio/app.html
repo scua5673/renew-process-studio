@@ -664,14 +664,6 @@ function psUpdNote(reason){
     return true;
   }catch(_){return false;}
 }
-/* 2.925 — 새 서비스워커 설치가 실패(redundant)하면 새 판이 아예 활성화되지 않는다 — 6시간에 한 번 남긴다. */
-function psUpdSwFailed(){
-  try{
-    var k='ps_upd_swfail_at',t=+(localStorage.getItem(k)||0); if(t&&Date.now()-t<21600000)return;
-    localStorage.setItem(k,String(Date.now()));
-    if(window.PSSync&&PSSync.event)PSSync.event('update_sw_failed',{status:'error',feature:'app',error_code:'sw_redundant'});
-  }catch(_){}
-}
 /* 2.949 — 서비스워커가 오래 숨은 옛 판 탭을 새로 열었으면(sw.js stuckCheck) 새 문서가 한 번 남긴다 — 몇 대가 갇혀 있었나를 운영 기록으로 본다.
    표식은 서비스워커의 판 묶음 캐시에 있다(내용 없음: 시각·옛 판·새 판·숨은 분). 10분 안의 것만, 읽으면 지운다. */
 function psUpdForcedReport(){

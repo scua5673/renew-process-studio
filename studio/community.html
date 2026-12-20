@@ -1951,11 +1951,6 @@ function procUrl(kind,s,k,src){
   if(kind==='thumb')return b+'thumbs/'+s.nn+'-'+Math.floor(_prNum(k,1,6,1))+'.svg'+(s.rev?('?v='+s.rev):'');
   return b+'index.json';
 }
-function procMatch(s,group,q){
-  if(group&&group!=='all'&&s.group!==group)return false;
-  if(q){ var hay=[s.session,s.theme,s.letter].concat(s.trainings.map(function(t){return t.name;})).join(' ').toLowerCase(); if(hay.indexOf(q)<0)return false; }
-  return true;
-}
 /* 팩 → 뷰어가 받는 글(item). 코치가 보관함 카드를 올릴 때와 같은 칸만 고른다. dep = {fields, snap(sn), trainings(d), frames(fr)} — 올리기가 쓰는 함수 그대로.
    목록의 그 세션이 아니면(호 번호 · 훈련 수) 받지 않는다. 팩 안의 그림(thumb)은 넘기지 않는다. */
 function procItem(pack,s,dep){

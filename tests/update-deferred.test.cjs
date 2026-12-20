@@ -65,8 +65,9 @@ test('막히지 않으면 아무것도 남기지 않고 새로고침',async()=>{
   const f=fixture({hidden:true});f.c.psAutoReloadWhenSafe();await tick();
   assert.equal(f.reloads,1);assert.equal(f.events.length,0);
 });
-test('새 판 설치 실패는 6시간에 한 번 · 서비스워커가 redundant 일 때만',()=>{
+test('구버전 설치 실패 이벤트는 6시간에 한 번만 보고한다',()=>{
   const f=fixture();
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'fixtures/legacy/psUpdSwFailed.js'),'utf8'),f.c);
   f.c.psUpdSwFailed();f.c.psUpdSwFailed();
   assert.equal(f.events.length,1);assert.equal(f.events[0].name,'update_sw_failed');
   f.advance(6*3600000+1);f.c.psUpdSwFailed();assert.equal(f.events.length,2);
