@@ -2,9 +2,9 @@
    · 점수 칸 바로 아래 큰 «＋ 득점» · «＋ 실점» — 한 번 누르면 장면이 생기고 점수가 오른다(득실 장면 접이가 닫혀 있으면 연다).
      마지막 장면은 «↶ 되돌리기»로 지운다(그 쪽의 마지막 것). 예전엔 «득실 장면» 접이를 열고 안쪽의 흐린 «＋ 득점»을 찾아야 했다.
    · 장면 줄의 득점자는 고르개 대신 등번호 칩 한 번 — 경기 명단(선발 · 리저브)이 있으면 그 선수만, 없으면 선수단 전체.
-     칩에 없는 선수는 «다른 선수»로 예전 고르개를 연다. 고른 뒤엔 그 칩 하나만 남고(▾), 누르면 다시 펼친다. 실점 줄은 그대로(상대 득점자는 글로).
+     칩에 없는 선수는 «다른 선수»로 예전 고르개를 연다. 고른 뒤엔 그 칩 하나만 남고(▾), 누르면 다시 펼친다. 상대 득점자와 어시스트는 실점 당시의 등번호로 고른다.
    · 시간은 숫자 옆 «전반» · «후반» 칩 — 전반은 빈 칸에 1′ 부터, 후반은 46′ 부터 두고 숫자를 고치면 된다(안 눌러도 된다).
-   저장 칸은 그대로(goals[].side · min · who · note). matchRenderGoals 는 scout.html 의 function 선언(window 속성)이라 감싼다.
+   기존 이름과 함께 득점자 ID, 어시스트 이름과 ID를 같은 득점 장면에 저장한다. matchRenderGoals 는 scout.html 의 function 선언(window 속성)이라 감싼다.
    scout.html 은 크기 예산이 거의 차서(tests/report-fixes-3117) 여기서 더한다. */
 (function (root, factory) {
   var api = factory();
@@ -48,31 +48,46 @@
     return { list: list, rest: ours.filter(function (p) { return !inList[p.id]; }) };
   }
 
-  function paintChips(box, who) {
-    box.querySelectorAll('.mgq-chip[data-who]').forEach(function (c) { c.classList.toggle('on', c.dataset.who === who && !!who); });
+  function paintChips(box, who, id) {
+    box.querySelectorAll('.mgq-chip[data-who]').forEach(function (c) { c.classList.toggle('on', id ? c.dataset.pid===id : c.dataset.who === who && !!who); });
   }
 
   // 득점 줄의 고르개 → 등번호 칩(값은 예전처럼 select 에 넣고 change 로 저장)
-  function chipsFor(win, m, row, ro) {
-    var sel = row.querySelector('select.mgl-who'); if (!sel || row.classList.contains('them')) return;
+  function chipsFor(win, m, row, ro, g) {
+    if (g.side==='them') {
+      var input=row.querySelector('input.mgl-who'), box=document.createElement('div');
+      box.className='mgq-chips mgq-opponent';
+      ['who','assist'].forEach(function(key){
+        var b=document.createElement('button'), label=win.PSMatchLiveUI.goalLabel(g,key);
+        b.type='button'; b.className='mgq-assist'; b.disabled=!!ro; b.dataset.oppRole=key;
+        b.textContent=key==='who' ? (label ? '득점자 · '+label : '등번호 선택') :
+          label ? '어시스트 · '+label : g.assistNone ? '도움 없음' : '＋ 어시스트';
+        b.onclick=function(){if (!ro && canEdit(win)) win.PSMatchLiveUI.goalPlayers(m,g,key);};
+        box.appendChild(b);
+      });
+      input.replaceWith(box);
+      return;
+    }
+    var sel = row.querySelector('select.mgl-who'); if (!sel) return;
     var who = String(sel.value || ''), ps = chipPlayers(win, m);
     var wrap = document.createElement('div'); wrap.className = 'mgq-chips' + (who ? ' picked' : '');
     ps.list.forEach(function (p) {
-      var nm = String(p.name || '').trim();
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'mgq-chip' + (who === nm ? ' on' : ''); b.dataset.who = nm;
-      b.innerHTML = (p.num ? '<b>' + esc(p.num) + '</b>' : '') + esc(nm); b.title = nm + (who === nm ? ' — 다시 누르면 지움' : '');
-      b.disabled = !!ro;
+      var nm = String(p.name || '').trim(), picked = win.PSMatchLive.credited(g,'who',p);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'mgq-chip' + (picked ? ' on' : ''); b.dataset.who = nm; b.dataset.pid=p.id;
+      b.innerHTML = (p.num ? '<b>' + esc(p.num) + '</b>' : '') + esc(nm); b.title = nm + (picked ? ' — 다시 누르면 지움' : '');
+      b.disabled = !!ro || win.PSMatchLive.credited(g,'assist',p);
       b.onclick = function () {
         if (ro || !canEdit(win)) return;
         if (wrap.classList.contains('picked') && !wrap.classList.contains('open')) { wrap.classList.add('open'); return; }   // 접힌 칩 → 펼치기
-        var v = sel.value === nm ? '' : nm;
-        if (!sel.querySelector('option[value="' + nm.replace(/"/g, '\\"') + '"]')) { var o = document.createElement('option'); o.value = nm; o.textContent = nm; sel.appendChild(o); }
-        sel.value = v; sel.dispatchEvent(new Event('change'));
-        paintChips(wrap, v); wrap.classList.remove('open'); wrap.classList.toggle('picked', !!v);
+        var option=Array.from(sel.options).find(function(o){return o.dataset.id===String(p.id);});
+        if(!option)return;
+        sel.selectedIndex=b.classList.contains('on') ? 0 : option.index;
+        sel.dispatchEvent(new Event('change'));
+        wrap.classList.remove('open');
       };
       wrap.appendChild(b);
     });
-    var inChips = ps.list.some(function (p) { return String(p.name || '').trim() === who; });
+    var inChips = ps.list.some(function (p) { return win.PSMatchLive.credited(g,'who',p); });
     if (ps.rest.length || (who && !inChips)) {
       var more = document.createElement('button'); more.type = 'button'; more.className = 'mgq-chip more'; more.disabled = !!ro;
       more.textContent = (who && !inChips) ? who : '다른 선수';
@@ -80,25 +95,45 @@
       wrap.appendChild(more);
     }
     sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
-    sel.addEventListener('change', function () { var v = String(sel.value || ''); paintChips(wrap, v); wrap.classList.toggle('picked', !!v); var mb = wrap.querySelector('.mgq-chip.more'); if (mb) { var inL = ps.list.some(function (p) { return String(p.name || '').trim() === v; }); mb.textContent = (v && !inL) ? v : '다른 선수'; } });
+    sel.addEventListener('change', function () { var v = String(sel.value || ''); paintChips(wrap, v, g.whoId); wrap.classList.toggle('picked', !!v); var mb = wrap.querySelector('.mgq-chip.more'); if (mb) { var inL = ps.list.some(function (p) { return win.PSMatchLive.credited(g,'who',p); }); mb.textContent = (v && !inL) ? v : '다른 선수'; } });
+    var helper=document.createElement('button');
+    helper.type='button';helper.className='mgq-assist';helper.disabled=!!ro;
+    helper.textContent=g.assist ? '어시스트 · '+g.assist : g.assistNone ? '도움 없음' : '＋ 어시스트';
+    helper.onclick=function(){ if (!ro && canEdit(win)) win.PSMatchLiveUI.goalPlayers(m,g,'assist'); };
+    wrap.appendChild(helper);
     row.classList.add('mgq');
   }
 
   // 시간 칩 «전반» · «후반» — 숫자 칸을 비워 두지 않게 한 번에 1′ · 46′ 을 두고, 이미 적힌 숫자는 그대로 둔다
-  function halfFor(row, ro) {
+  function halfFor(row, ro, m, g) {
     var min = row.querySelector('.mgl-min input'); if (!min) return;
     var wrap = document.createElement('span'); wrap.className = 'mgq-half';
-    [['1', '전반', function (n) { return n >= 1 && n <= 45; }], ['2', '후반', function (n) { return n >= 46; }]].forEach(function (h) {
+    var live = m.live, mins = live ? live.minutes : 45;
+    if (live) min.max = Math.max(130, mins * live.count);
+    var periods = live ? live.count : 2;
+    for (var i=1; i<=periods; i++) add(i);
+    function add(i) {
+      var h = [String(i), live ? window.PSMatchLive.label(live, i) : (i === 1 ? '전반' : '후반')];
       var b = document.createElement('button'); b.type = 'button'; b.dataset.half = h[0]; b.textContent = h[1]; b.disabled = !!ro;
       b.onclick = function () {
         if (ro) return;
-        var n = parseInt(min.value, 10), inHalf = isFinite(n) && h[2](n);
-        if (!inHalf) { min.value = h[0] === '1' ? '1' : '46'; min.dispatchEvent(new Event('input', { bubbles: true })); }
+        var inHalf = selected() === i;
+        if (!inHalf) { min.value = String((i-1)*mins+1); min.dispatchEvent(new Event('input', { bubbles: true })); }
         paint(); try { min.focus(); min.select(); } catch (_) {}
       };
       wrap.appendChild(b);
-    });
-    function paint() { var n = parseInt(min.value, 10); wrap.querySelectorAll('button').forEach(function (b) { var ok = isFinite(n) && (b.dataset.half === '1' ? (n >= 1 && n <= 45) : n >= 46); b.classList.toggle('on', ok); }); }
+    }
+    function exact() { return g && g.live && g.live.min === min.value; }
+    function selected() {
+      return exact() ? g.live.period : Math.min(periods, Math.ceil(Number(min.value)/mins));
+    }
+    function paint() {
+      wrap.querySelectorAll('button').forEach(function (b) {
+        var on = +b.dataset.half === selected();
+        b.classList.toggle('on', on);
+        b.textContent = live ? window.PSMatchLive.label(live,+b.dataset.half) + (on && exact() ? ' '+window.PSMatchLive.time(g.live.seconds) : '') : (+b.dataset.half === 1 ? '전반' : '후반');
+      });
+    }
     min.addEventListener('input', paint); paint();
     min.parentNode.appendChild(wrap);
     row.classList.add('mgq');
@@ -133,9 +168,9 @@
 
   function decorate(win, m, ro) {
     var box = $('matchGoals'); if (!box || !m) return;
-    box.querySelectorAll('.mgl-row').forEach(function (row) {
+    box.querySelectorAll('.mgl-row').forEach(function (row,i) {
       if (row.classList.contains('mgq')) return;
-      chipsFor(win, m, row, ro); halfFor(row, ro);
+      chipsFor(win, m, row, ro, m.goals[i]); halfFor(row, ro, m, m.goals[i]);
     });
     bar(win, m, ro);
   }

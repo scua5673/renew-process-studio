@@ -70,7 +70,7 @@ test('사본 목록 — 새 것이 앞, 같은 id 는 제자리, 24장까지', (
 test('경기 명단 집계 — 기간 안의 선발 · 리저브 · 득점(이름)', ()=>{
   const ms=[{date:'2026-03-01',squad:{start:['p'],res:[]},goals:[{side:'us',who:'가상 선수'},{side:'them',who:'가상 선수'}]},
     {date:'2026-04-01',squad:{start:[],res:['p']},goals:[{side:'us',who:'다른 선수'}]},{date:'2026-05-01',squad:{start:['q'],res:[]}},{date:'2025-12-31',squad:{start:['p']}}];
-  assert.deepEqual(T.matchStats(ms,'p','가상 선수','2026-01-01','2026-12-31',m=>m.squad),{total:3,start:1,res:1,goals:1});
+  assert.deepEqual(T.matchStats(ms,'p','가상 선수','2026-01-01','2026-12-31',m=>m.squad),{total:3,start:1,res:1,goals:1,assists:0});
   assert.equal(T.blockMinutes({blocks:[{minutes:'20',sets:2},{min:15},{dur:'x'}]}),55);
 });
 test('배선 — 팀 쪽은 선수 역할에 답하지 않고, 사본은 teamEvalList 로 실려 온다', ()=>{
@@ -83,4 +83,14 @@ test('배선 — 팀 쪽은 선수 역할에 답하지 않고, 사본은 teamEva
   assert.match(idp,/p\.evalAt\?\(p\.levels\|\|\{\}\):\{\}/,'한 번도 평가하지 않은 선수의 채워 둔 눈금은 읽지 않는다');
   for(const f of ['eval-paper.js','eval-paper.css','eval-paper-team.js'])assert.ok(sw.includes("'/studio/"+f+"'"),f+' is precached');
   assert.match(read('studio/eval-paper.css'),/#report \.evp h4,\.evp h4\{/);
+});
+
+test('같은 이름의 두 선수도 실제 득점자와 도움 선수로 구분한다',()=>{
+  const ms=[{date:'2026-03-01',goals:[{side:'us',who:'김민수',whoId:'a',assist:'김민수',assistId:'b'},{side:'them',assistId:'a'}]}];
+  const stats=id=>T.matchStats(ms,id,'김민수','2026-01-01','2026-12-31',()=>({}));
+  assert.equal(stats('a').goals,1);
+  assert.equal(stats('a').assists,0);
+  assert.equal(stats('b').goals,0);
+  assert.equal(stats('b').assists,1);
+  assert.equal(E.rows({match:stats('b')}).find(row=>row.en==='Assists').n,'1');
 });

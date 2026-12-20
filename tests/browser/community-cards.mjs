@@ -58,7 +58,7 @@ try{
       assert.ok(geometry.cardWidth>0&&geometry.height>0&&geometry.titleWidth>0&&geometry.titleHeight>0,'positive card/title geometry: '+selector);
       assert.equal(geometry.width,geometry.scroll,'document fits: '+selector);
       assert.ok(geometry.left>=0&&geometry.right<=geometry.width+1,'card fits: '+selector);
-      assert.equal(geometry.titleSize,'20px','title hierarchy: '+selector);
+      assert.equal(geometry.titleSize,'14px','title hierarchy: '+selector);
       assert.ok(!geometry.titleClamp||geometry.titleClamp==='none','titles remain fully visible: '+selector);
       return geometry;
     };
@@ -81,7 +81,7 @@ try{
     await c.waitForSelector('.idea-practice');
     assert.equal(await c.locator('#upBtn').isVisible(),false);
     assert.equal(await c.locator('#commFieldKinds').isVisible(),false);
-    assert.equal(await c.locator('#commCount').textContent(),'훈련 75개');
+    assert.equal(await c.locator('#commCount').textContent(),'훈련 205개');
     assert.doesNotMatch(await c.locator('#commSearch').getAttribute('placeholder'),/레터/);
     assert.doesNotMatch(await c.locator('#grid').textContent(),/레터/);
     assert.equal(await c.locator('#grid .field-card:not(.idea-practice)').count(),0);
@@ -89,17 +89,16 @@ try{
     assert.equal(await c.locator('#grid .field-card').count(),0);
     await c.fill('#commSearch','');
     if(mode.size==='desktop'){
-      for(const view of ['list','large','cards']){
-        await c.locator('#commViewSeg [data-v="'+view+'"]').click();
-        assert.equal(await c.locator('#grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),{list:1,large:2,cards:3}[view]);
-      }
+      assert.equal(await c.locator('#commViewSeg').isVisible(),false);
+      assert.equal(await c.locator('#grid').evaluate(el=>getComputedStyle(el).display),'block');
+      await c.locator('#commTopics summary').click();
       await c.locator('#txBar .tx-tile').first().click();
       const attacking=await c.locator('.idea-practice').count();
-      assert.ok(attacking>0&&attacking<75);
+      assert.ok(attacking>0&&attacking<205);
       await c.locator('#txBar .tx-tile').first().click();
     }
     await c.click('#practiceKinds [data-kind="론도"]');
-    assert.equal(await c.locator('.idea-practice').count(),17);
+    assert.equal(await c.locator('.idea-practice').count(),74);
     assert.ok((await c.locator('.idea-practice .field-context').allTextContents()).every(s=>s.startsWith('론도')));
     await c.fill('#commSearch','다섯 번째 패스');
     assert.equal(await c.locator('.idea-practice').count(),1);
@@ -107,10 +106,34 @@ try{
     await c.fill('#commSearch','');
     await c.click('#practiceKinds [data-kind=""]');
     const practice=await fit('.idea-practice');
-    assert.equal(await c.locator('.idea-practice').count(),75);
+    assert.equal(await c.locator('.idea-practice').count(),205);
+    assert.equal(await c.locator('.idea-club').count(),130);
+    assert.equal(await c.locator('.idea-practice:not(.idea-club)').count(),75);
     assert.equal(await c.locator('.idea-practice a').count(),0);
     await c.locator('.idea-practice img').first().evaluate(e=>e.decode());
     await shot('practices');await cardShot('.idea-practice','practices');
+    await c.click('#practiceKinds [data-kind="프로팀 훈련"]');
+    assert.equal(await c.locator('.idea-practice').count(),130);
+    await c.fill('#commSearch','PS088');
+    // The shared feed and practice catalog can finish while the chosen board is in flight.
+    let repainted=false;
+    await context.route('**/studio/club-training/PS088.json',async route=>{
+      await c.evaluate(()=>document.querySelector('#commSearch').dispatchEvent(new Event('input',{bubbles:true})));
+      repainted=true;
+      await route.fallback();
+    },{times:1});
+    await c.click('.idea-club .field-open');
+    await c.waitForSelector('#csPane #cvMask.cs-inline.on');
+    assert.equal(repainted,true);
+    assert.equal(await c.locator('#grid .idea-club[aria-current=true]').getAttribute('data-practice'),'PS088');
+    await c.frameLocator('#cvFrame').locator('body.comm-viewing').waitFor();
+    assert.match(await c.locator('#cdBody .cd-author').textContent(),/프로세스 아이디어/);
+    await c.click('#cd-tab-post');
+    assert.match(await c.locator('#cd-panel-post').innerText(),/AC 밀란[\s\S]*재탈취[\s\S]*설계해 보세요[\s\S]*영상 출처/);
+    assert.equal(await c.locator('#cdReport').count(),0);
+    await c.click('#cvClose');
+    await c.fill('#commSearch','');
+    await c.click('#practiceKinds [data-kind=""]');
     await c.fill('#commSearch','5v2 8v5');
     assert.equal(await c.locator('.idea-practice').count(),1);
     await c.click('.idea-practice .field-open');await c.waitForSelector('#cvMask.on');

@@ -10958,7 +10958,21 @@ var GMP_CFG={key:GMP_KEY,max:(typeof PERSONAL_MAXLEN==='number'?PERSONAL_MAXLEN:
 function gmPersonalGet(){ return pdGet(GMP_CFG); }
 function gmPersonalSave(raw,options){ return pdSave(GMP_CFG,raw,options); }
 
-window.PSSync={signIn:signIn,signOut:signOut,syncNow:syncNow,session:getSess,dataUnlocked:dataUnlocked,keys:KEYS,state:syncState,   /* 2.625 상태 한 줄 */
+/* Only this account may see the private editor. The digest keeps the raw UID
+   out of the bundle. A match still requires the server's current admin grant. */
+async function reelsAdmin(){
+  try{
+    var s=getSess(),id=s&&s.uid;
+    if(!id||!dataUnlocked()||!window.crypto||!window.crypto.subtle)return false;
+    var bytes=new TextEncoder().encode('ps-reels-owner/v1:'+id);
+    var digest=await window.crypto.subtle.digest('SHA-256',bytes);
+    var key=Array.from(new Uint8Array(digest),function(byte){return byte.toString(16).padStart(2,'0');}).join('');
+    if(key!=='f125a5ed1ac15b5daf804ad54c4387eedac27aea13cc5b90eee3d701b1c17eec'||!dataUnlocked()||(getSess()||{}).uid!==id)return false;
+    var result=await rpc('ps_whoami',{}),row=Array.isArray(result)?result[0]:result;
+    return !!(row&&row.is_admin===true&&row.uid===id&&(getSess()||{}).uid===id&&dataUnlocked());
+  }catch(_){return false;}
+}
+window.PSSync={reelsAdmin:reelsAdmin,signIn:signIn,signOut:signOut,syncNow:syncNow,session:getSess,dataUnlocked:dataUnlocked,keys:KEYS,state:syncState,   /* 2.625 상태 한 줄 */
   sourceSuspension:workspaceSourceSuspension,
   confirmedValue:syncConfirmedValue,
   reportSharedView:reportSharedView,
