@@ -51,3 +51,35 @@ test('single-frame player moves, ball follows its owner, GK and N are independen
  assert.deepEqual(b,other)
  assert.equal(n.num,'N')
 })
+test('file-backed video rejected by WebKit is restored from bytes under its owner only',async()=>{
+ const movies=new Map(),db={transaction(){
+  const tx={objectStore:()=>({
+   put(value,key){
+    queueMicrotask(()=>{
+     if(value instanceof File){tx.error=Error('File unavailable');tx.onabort();return}
+     movies.set(key,value);tx.oncomplete()
+    })
+   },
+   get(key){
+    const req={result:movies.get(key)}
+    queueMicrotask(()=>req.onsuccess())
+    return req
+   }
+  })}
+  return tx
+ }}
+ const env={window:{},ArrayBuffer,File,indexedDB:{open(){
+  const req={result:db}
+  queueMicrotask(()=>req.onsuccess())
+  return req
+ }}}
+ vm.runInNewContext(fs.readFileSync(require.resolve('../studio/reels-core.js'),'utf8'),env)
+ const storage=env.window.PSReelsCore.storage
+ const store=storage('owner',()=>true),file=new File(['demo'],'PS006.mp4',{type:'video/mp4'})
+ await store.write('PS006',null,file)
+ const out=await store.read('movie','PS006')
+ assert.equal(out.name,file.name)
+ assert.equal(out.type,file.type)
+ assert.equal(await out.text(),'demo')
+ assert.equal(await storage('second',()=>true).read('movie','PS006'),undefined)
+})

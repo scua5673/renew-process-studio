@@ -80,11 +80,26 @@ function storage(owner,check){
   return new Promise((ok,fail)=>{
    const tx=db.transaction(table,'readonly'),r=tx.objectStore(table)
    const request=table==='status'?r.getAll(IDBKeyRange.bound(key(''),key('\uffff'))):r.get(key(id))
-   request.onsuccess=()=>check()?ok(request.result):fail(Error('계정이 변경됐어요.'))
+   request.onsuccess=()=>{
+    if(!check())return fail(Error('계정이 변경됐어요.'))
+    const data=request.result
+    if(table==='movie'&&data?.bytes instanceof ArrayBuffer){
+     try{ok(new File([data.bytes],data.name,{type:data.type,lastModified:data.lastModified}))}catch(e){fail(e)}
+    }else ok(data)
+   }
    request.onerror=()=>fail(request.error)
   })
  }
  async function write(id,draft,movie){
+  try{return await persist(id,draft,movie)}
+  catch(e){
+   // WebKit may reject a file-backed Blob inside IndexedDB. Preserve its name for reel cropping.
+   if(!movie||e.name==='QuotaExceededError'||!check())throw e
+   const bytes=await movie.arrayBuffer()
+   return persist(id,null,{bytes,name:movie.name,type:movie.type,lastModified:movie.lastModified})
+  }
+ }
+ async function persist(id,draft,movie){
   const db=await connect()
   return new Promise((ok,fail)=>{
    if(!check())return fail(Error('계정이 변경됐어요.'))
