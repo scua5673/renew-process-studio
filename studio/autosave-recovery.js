@@ -130,7 +130,7 @@
         var held=rows.filter(actionable),labels=new Map();
         function label(row){return new Date(row.at).toLocaleString('ko-KR')+' · '+description(row);}
         if(held.length&&typeof o.prepareItemsReview==='function'&&typeof o.resolveItemsReview==='function'){
-          var help=node('p','보류된 선수는 다른 코치가 바꾼 번호가 보이지 않을 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 남깁니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.');
+          var help=node('p','보류된 선수는 다른 코치가 바꾼 번호와 부상·복귀 상태가 다르게 보일 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 보관합니다. 이전 입력 중 필요한 내용은 먼저 확인해 주세요.');
           var box=node('div',undefined,'psar-actions'),all=node('button');all.type='button';all.setAttribute('data-psar-action','resolve-all-items');box.appendChild(all);
           body.insertBefore(help,list);body.insertBefore(box,list);
           refreshHolds=function(row){
@@ -146,8 +146,7 @@
             if(!current(gen)||all.disabled||working||!held.length)return;working=true;refreshHolds();var ticket=++readTicket;selected=null;originals=null;detail.replaceChildren();
             function live(){return current(gen)&&ticket===readTicket;}
             var done=0,left=0,total=held.length;
-            held.reduce(function(chain,row,i){return chain.then(function(){
-              if(!live())return;message('보류 해제 중… '+(i+1)+' / '+total,gen);
+            function release(row){
               return Promise.resolve().then(function(){if(live())return o.read(row);}).then(function(value){
                 if(!live())return;if(!exact(row,value))throw new Error('autosave_original_mismatch');
                 return Promise.resolve(o.prepareItemsReview(row,value,live)).then(function(prepared){
@@ -156,9 +155,18 @@
                   return Promise.resolve(o.resolveItemsReview(row,value,prepared,live)).then(function(result){if(!live())return;if(!result||result.resolved!==true)throw new Error('items_review_unconfirmed');resolved(row);done++;});
                 });
               }).catch(function(){left++;});
-            });},Promise.resolve()).then(function(){
+            }
+            // Keep the number of live IDB requests bounded. Each entry still
+            // needs its own guarded read, immutable original and verified receipt.
+            async function run(){
+              for(var i=0;i<total&&live();i+=24){
+                message('보류 해제 중… '+(i+1)+' / '+total,gen);
+                await Promise.all(held.slice(i,i+24).map(release));
+              }
+            }
+            run().then(function(){
               if(!live())return;working=false;refreshHolds();
-              message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 잠시 뒤 다시 눌러 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
+              message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 남은 항목의 원문과 저장 상태를 확인해 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
               try{if(typeof o.afterItemsResolved==='function')o.afterItemsResolved(done,left);}catch(_){}
               if(done)syncReleased();
             });

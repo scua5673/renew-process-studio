@@ -85,6 +85,10 @@ try{
     await page.evaluate(()=>window.dispatchEvent(new CustomEvent('ps-sync-diagnostic',{detail:{stage:'personal-channel',error:{name:'StorageError',psCode:'sync_storage',message:'PRIVATE_RAW_ERROR',stack:'Error PRIVATE_STACK\n at x (https://support-app-fixture.invalid/studio/sync.js?token=PRIVATE_QUERY:123:4)'}}})));
 
     await page.locator('#psSupportOpen').click();assert.equal(await dialog.evaluate(el=>el.open),true);
+    const contact=dialog.getByRole('link',{name:'contact@processfootball.com',exact:true});
+    assert.equal(await contact.getAttribute('href'),'mailto:contact@processfootball.com');
+    assert.ok(await contact.isVisible());
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     const title='모바일 로그인 오류 <img src=x onerror="window.fixtureXss=3">',body='구글 버튼을 눌렀습니다.\n실제 결과가 예상과 달랐습니다.';
     await dialog.locator('input[name=title]').fill('이전 저장 제목');await dialog.locator('textarea[name=body]').fill('이전 저장 내용');
     await page.evaluate(()=>{const original=Storage.prototype.setItem;window.fixtureStorageSetItem=original;Storage.prototype.setItem=function(key,value){if(/^ps_support_(?:draft|reply)_v1:/.test(key))throw new DOMException('Synthetic quota failure','QuotaExceededError');return original.call(this,key,value);};});
