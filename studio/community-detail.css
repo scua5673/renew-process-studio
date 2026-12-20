@@ -87,3 +87,16 @@ html.ps-page-board.cd-player body.comm-viewing #commPlayControls{bottom:12px}
   @media(max-width:345px){html.ps-page-board.cd-player body.comm-viewing #commLook #commLookBtn .cl-now{display:none}}   /* 좁은 폰: 재생 중 «일시정지 · 정지»와 겹치지 않게 알약은 «보기»만 */
   html.ps-page-board.cd-player body.comm-viewing #tokenLayer .token text{paint-order:stroke;stroke:color-mix(in srgb,var(--c-ink) 85%,transparent);stroke-width:2.6px;stroke-linejoin:round}
 }
+/* The course iframe uses a horizontal pitch on every device. Keep the playhead
+   below the touchline and leave the existing appearance menu accessible. */
+html.ps-page-board.ct-player.cd-player body.comm-viewing #editorModal.ep-ro #editorBoardWrap #boardStage{height:calc(100% - 48px)!important;flex:none!important;padding-bottom:0!important}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commPlayControls{box-sizing:border-box;bottom:0;left:0;width:100%;height:48px;padding:0 82px 0 3px;display:flex;gap:1px;border-radius:0;background:var(--c-act);transform:none;align-items:center;box-shadow:none}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commPlayControls button{background:transparent;color:var(--c-surface);font-size:0;padding:0;flex:0 0 35px;align-items:center;justify-content:center;min-width:0;height:44px}
+html.ct-player #commPlayControls button svg{margin:0!important}
+html.ct-player #commPlayControls input{flex:1;min-width:24px;height:38px;appearance:auto;accent-color:var(--c-surface)}
+html.ct-player #commPlayControls span{color:var(--c-surface);font-size:var(--t-2);white-space:nowrap;font-variant-numeric:tabular-nums;padding:0 4px}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook{top:auto;bottom:5px;right:6px}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook #commLookBtn{height:37px;border:1px solid var(--c-muted);padding:0 6px}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook #commLookBtn .cl-now{display:none}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook #commLookPop{top:auto;bottom:42px;max-height:calc(100dvh - 54px);overflow:auto}
+@media(max-width:290px){html.ct-player #commPlayControls span{display:none}}

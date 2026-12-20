@@ -39,6 +39,17 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 })(window,{
+  "미니 허들":"Mini hurdle",
+  "권장 크기":"Suggested size",
+  "별도 안내 없음":"Not specified",
+  "배치와 운영 자세히 보기":"Setup and instructions",
+  "훈련 정렬":"Sort drills",
+  "기본순":"Default",
+  "역순":"Reverse",
+  "훈련 분류":"Drill category",
+  "이름순":"Name",
+  "훈련 설계":"Drill plan",
+  "작전판 재생 위치":"Playback position",
   "팟캐스트":"Podcast",
   "팟캐스트 공유":"Share podcast",
   "최신 회차":"Latest episode",

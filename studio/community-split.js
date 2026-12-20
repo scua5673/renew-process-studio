@@ -18,7 +18,7 @@
     const rows = () => Array.from((tab === 'podcast' ? $('commPodcast') : grid).querySelectorAll(rowSelectors[tab] || '.cs-none'));
     function key(row) {
       const d = row.dataset;
-      return d.practice || d.letter || d.resource || d.episode || d.ppOpen || d.mgMatch ||
+      return d.courseKey || d.practice || d.letter || d.resource || d.episode || d.ppOpen || d.mgMatch ||
         d.fileOpen || row.getAttribute('aria-label') || '';
     }
     function controls() {
@@ -73,7 +73,7 @@
     prev.onclick = () => move(-1);
     next.onclick = () => move(1);
     listButton.onclick = () => {
-      if(mask.classList.contains('cs-inline')) closeViewer();
+      token++;if(mask.classList.contains('cs-inline')) closeViewer();
       list();
       if (active?.isConnected) {
         active.scrollIntoView({block:'nearest'});
@@ -116,6 +116,15 @@
       }
       detail.append(box);
     }
+    let previewTimer;
+    function preview(row){
+      clearTimeout(previewTimer);
+      const ticket=token;
+      previewTimer=setTimeout(()=>{
+        if(ticket!==token||row!==active||!row.isConnected||mask.classList.contains('cs-inline'))return;
+        row.openCourse();
+      },110);
+    }
     function reconcile(){
       if (!isField()) { controls(); return; }
       const all = rows();
@@ -125,15 +134,26 @@
       const row = same || all[0];
       if (row) {
         select(row,false);
-        if (!mask.classList.contains('cs-inline')) summary(row);
+        if (!mask.classList.contains('cs-inline')) {
+          summary(row);
+          if (row.openCourse && !phone.matches) preview(row);
+        }
       }
     }
     // The catalogs populate at different times, sometimes replacing the whole shelf.
     new MutationObserver(reconcile).observe(grid,{childList:true,subtree:true});
+    grid.addEventListener('keydown',event=>{
+      if(!['ArrowDown','ArrowUp'].includes(event.key)||!event.target.closest('[data-course-key]'))return;
+      event.preventDefault();move(event.key==='ArrowDown'?1:-1);
+      if(active)origin(active).focus({preventScroll:true});
+    });
     grid.addEventListener('click', event=>{
       if (!isField() || event.target.closest('a,.likebtn,.field-number')) return;
       const row = event.target.closest(rowSelectors[tab]);
       if (!row || (event.target.closest('button') && !event.target.closest('.field-open,.open-cue,.field-exercise,.fi-play'))) return;
+      if (mask.classList.contains('cs-inline') && active===row && row.openCourse){
+        event.stopPropagation();select(row,true);mask.querySelector('.cv-shell').scrollTop=0;return;
+      }
       if (mask.classList.contains('cs-inline')) closeViewer();
       token++;
       select(row,false);

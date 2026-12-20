@@ -203,5 +203,40 @@
     paint();
     return box;
   }
-  return { KEY: KEY, SHAPES: SHAPES, NAME: NAME, LABELS: LABELS, LNAME: LNAME, labelFor: labelFor, has: has, read: read, write: write, device: device, can3d: can3d, shapesFor: shapesFor, shown: shown, choose: choose, summary: summary, hint: hint, css: css, prime: prime, mount: mount };
+  // The read-only course timeline uses the native player's frame timing and
+  // pause state so seeking and playback always refer to the same snapshots.
+  function transport(_ctl,_play,_pause,_stop,_pauseAtCurrent,_syncPlaybackButtons){
+    var range=document.createElement("input"),clock=document.createElement("span");
+    range.type="range";range.min="0";range.step="1";range.value="0";range.setAttribute("aria-label","작전판 재생 위치");
+    var timeline=[],totalMs=0;
+    anim.frames.forEach(function(f,i){
+      var hold=Math.max(.1,animHold||.6)*1000;
+      var move=i===anim.frames.length-1?0:Math.max(.3,f.dur||1)*1000/animMoveSpeed(f);
+      timeline.push({start:totalMs,hold:hold,move:move});totalMs+=hold+move;
+    });
+    range.max=String(Math.floor(totalMs));
+    function readTime(ms){var seconds=Math.floor(ms/1000);return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");}
+    var progress=function(){
+      var state0=animPlaying?animPauseState:animPaused,seg=state0&&timeline[state0.s];
+      var at=seg?seg.start+(state0.phase==="move"?seg.hold:0)+state0.elapsed:0;
+      range.value=String(Math.min(totalMs,at));
+      clock.textContent=readTime(+range.value)+" / "+readTime(totalMs);
+    }
+    range.oninput=function(){
+      var at=Number(range.value),wasPlaying=animPlaying,i=0;
+      if(wasPlaying)_pauseAtCurrent();
+      while(i+1<timeline.length&&at>=timeline[i+1].start)i++;
+      var seg=timeline[i],moving=seg.move>0&&at>=seg.start+seg.hold;
+      if(!animRestore)animRestore=captureSnap();
+      var elapsed=at-seg.start-(moving?seg.hold:0),f=anim.frames[i],g=moving?anim.frames[i+1]:f;
+      animPaused=animPauseState={s:i,phase:moving?"move":"hold",elapsed:elapsed,restore:animRestore};
+      trailReset();renderInterp(f.snap,g.snap,moving?easeInOut(elapsed/seg.move):0,f.curves);
+      if(wasPlaying)_play.click();else _syncPlaybackButtons();
+      progress();
+    };
+    _ctl.appendChild(range);_ctl.appendChild(clock);progress();
+    _play.setAttribute("aria-label","작전판 재생");_pause.setAttribute("aria-label","일시정지");_stop.setAttribute("aria-label","정지");
+    return progress;
+  }
+  return { transport: transport, KEY: KEY, SHAPES: SHAPES, NAME: NAME, LABELS: LABELS, LNAME: LNAME, labelFor: labelFor, has: has, read: read, write: write, device: device, can3d: can3d, shapesFor: shapesFor, shown: shown, choose: choose, summary: summary, hint: hint, css: css, prime: prime, mount: mount };
 });
