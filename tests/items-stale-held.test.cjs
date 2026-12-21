@@ -227,6 +227,32 @@ test('an independent edit cannot conceal a cleared or missing number, memo or pr
   }
   assert.equal((await parallelEdit(p=>p.profile.strengths='pass',p=>delete p.memo)).run(),null);
 });
+test('an incomplete physical profile cannot erase saved values during a parallel edit or label repair',async()=>{
+  const base={posId:'cb',posName:'CB',profile:{dob:'2000. 3. 1.',height:'178',weight:'70'}};
+  const number=p=>{p.num='39';};
+  for(const field of ['dob','height','weight']){
+    for(const clear of [p=>delete p.profile[field],p=>p.profile[field]='',p=>p.profile[field]='  ',
+      p=>p.profile[field]=null,p=>p.profile[field]=[],p=>delete p.profile]){
+      assert.equal((await parallelEdit(clear,number,base)).run(),null,field);
+      assert.equal((await parallelEdit(number,clear,base)).run(),null,field);
+      const label=await parallelEdit(clear,p=>delete p.posName,base);
+      assert.equal(label.run(false),null,field);
+    }
+  }
+});
+test('measurements stay together while an independent number edit preserves the whole profile',async()=>{
+  const base={profile:{dob:'2000-03-01',height:178,weight:70}};
+  const height=p=>{p.profile.height='179';},weight=p=>{p.profile.weight='71';};
+  const number=p=>{p.num='39';};
+  for(const [edit,peer] of [[height,weight],[weight,height],[height,p=>p.profile.height='180']]){
+    assert.equal((await parallelEdit(edit,peer,base)).run(),null);
+  }
+  for(const [edit,peer] of [[height,number],[number,height]]){
+    const result=await parallelEdit(edit,peer,base);
+    assert.deepEqual(JSON.parse(result.run()),{...result.base,num:'39',profile:{...base.profile,height:'179'}});
+    assert.equal(result.run(false),null);
+  }
+});
 test('a stale note cannot merge across a changed owner, permission, receipt, deletion, hold or strict recovery',async()=>{
   for(const damage of [
     x=>x.h.move({epoch:'next'}),x=>x.job.permission='reviewer',x=>x.job.pendingIntent.owner.wid='other',

@@ -5,7 +5,9 @@
 #psNoteImport header,#psNoteImport footer{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px}
 #psNoteImport header{border-bottom:1px solid var(--c-line)}
 #psNoteTitle{font-size:var(--t-7);letter-spacing:-.03em;margin:0}
-#psNoteImport section{padding:14px 18px 0;overflow-wrap:anywhere}
+#psNoteImport section{padding:12px 18px 0;overflow-wrap:anywhere;flex:none}
+#psNoteImport #psNoteArchive{width:100%;font-size:var(--t-4)}
+@media(max-height:670px){#psNoteImport[open]{display:block;overflow:auto}#psNoteImport footer{position:sticky;bottom:0;background:var(--c-surface)}}
 #psNoteImport p{margin:6px 0 10px;color:var(--c-muted);font-size:var(--t-4)}
 #psNoteImport .psni-team{font-weight:800}
 #psNoteFile{display:block;box-sizing:border-box;width:100%;font:inherit;cursor:pointer}
@@ -25,4 +27,3 @@
 #psNoteImport #psNoteApply{background:var(--c-act);color:var(--c-surface);border-color:transparent}
 #psNoteImport button:disabled{opacity:.48;cursor:default}
 @media(max-width:420px){#psNoteImport footer{padding:10px;gap:5px;font-size:var(--t-4)}#psNoteImport button{padding:8px 10px}}
-@media(max-height:560px){#psNoteImport[open]{display:block;overflow:auto}#psNoteImport footer{position:sticky;bottom:0;background:var(--c-surface)}}
