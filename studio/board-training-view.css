@@ -1,0 +1,20 @@
+  #editorBoardWrap{position:relative;}
+  #epViewPlayback{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;display:flex;gap:8px;padding:7px;border:1px solid var(--line);border-radius:14px;background:var(--panel,#fff);box-shadow:0 4px 16px #0002;white-space:nowrap;}
+  #epViewPlayback button{min-height:42px;padding:8px 14px;font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer;}
+  #epViewPlayback button[hidden]{display:none!important;}
+  /* 보관함 보기: 입력 양식 대신 문서, 편집 도구는 편집할 때만 표시한다. */
+  .ep-view-text{display:none;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-input{display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;color:var(--txt);min-width:0;}
+  html body #editorModal.ep-ro #editorPanel #epSquadRow:not(#_):not(#__){display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro #epRpe5{display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-view-title{font-size:18px;font-weight:700;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-field{padding:12px 0;border-bottom:1px solid var(--line);}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-fhd{margin-bottom:6px;}
+  body:not(.comm-viewing) #editorModal.ep-ro .ep-fhd .ep-view-text{font-size:12px;font-weight:600;color:var(--txt-dim);}
+  body:not(.comm-viewing) #editorModal.ep-ro :is(#epSetPiece,.ep-memo-sub,.ep-ph-h>span,.ep-ph:not(.on),.ep-ph-g:not(:has(.ep-ph.on)),.ep-phases:not(:has(.ep-ph.on))){display:none!important;}
+  body:not(.comm-viewing) #editorModal.ep-ro :is(.ep-ph.on,.ep-check.on){pointer-events:none;border:0;background:transparent;cursor:default;opacity:1;}
+  body.editing:has(#editorModal.ep-ro) :is(#boardToolbar,#bench,#ps-dock,#alignBar,.sel-ctl,#hint,#pathLayer,.mp-handle,.resize-handle,.selection-handle,#sceneStrip .sc-add,#trainingStrip .tr-add,#trainingStrip .trdup,#trainingStrip .trx,#sceneStrip .scx){display:none!important;}
+  body.editing:has(#editorModal.ep-ro) #editorBoardWrap #boardStage{padding-bottom:0!important;}
+
+  body.editing:has(#editorModal.ep-ro) #psPhoneBoardNotice [data-play]{display:none!important;}

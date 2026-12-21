@@ -3222,7 +3222,7 @@ function communityBoardReadOnly(){
 (function(){
   function stop(e){e.preventDefault();e.stopImmediatePropagation();}
   function guard(e){
-    if(!communityBoardReadOnly())return;
+    if(!communityBoardReadOnly()&&!document.querySelector("#editorModal.on.ep-ro"))return;
     var target=e.target,board=target&&target.closest&&target.closest("#boardStage");
     if(e.type==="keydown"){
       var key=String(e.key||"").toLowerCase();
@@ -4224,7 +4224,7 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 <script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.495"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.495"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.495"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -9501,7 +9501,8 @@ function _wireMpHandle(hg,fr,it,smx,smy){
 }
 function updatePlayUI(){const b=$("animPlay");if(b){
   b.innerHTML=animPlaying?"<svg viewBox='0 0 24 24' fill='currentColor'><rect x='6' y='5' width='4' height='14' rx='1'/><rect x='14' y='5' width='4' height='14' rx='1'/></svg>":"<svg viewBox='0 0 24 24' fill='currentColor'><path d='M8 5v14l11-7z'/></svg>";
-  var label=animPlaying?"일시 정지":"애니메이션 재생";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",animPlaying?"true":"false");}}
+  var label=animPlaying?"일시 정지":"애니메이션 재생";b.title=label;b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",animPlaying?"true":"false");}
+  if(typeof syncEditorViewPlayback==="function")syncEditorViewPlayback();}
 function syncLoopUI(){var b=$("animLoopBtn");if(!b)return;var label=animLoop?"반복 재생 끄기":"반복 켜고 재생";
   b.classList.toggle("on",animLoop);b.title=label;b.setAttribute("aria-label",label);b.setAttribute("aria-pressed",animLoop?"true":"false");}
 let animRestore=null;
@@ -13029,7 +13030,7 @@ function renameTraining(i){ if(!editorTrainings||!editorTrainings[i])return;
     if(i===editorTrainIdx){ var _en=$("epName"); if(_en)_en.value=v; if(editorDraft)editorDraft.name=v; }
     renderTrainingTabs(); }); }catch(_){} }
 var _trDrag=-1;
-function reorderTraining(from,to){if(!editorTrainings||from<0||to<0||from>=editorTrainings.length||to>=editorTrainings.length||from===to)return;
+function reorderTraining(from,to){if(editorReadOnly||!editorTrainings||from<0||to<0||from>=editorTrainings.length||to>=editorTrainings.length||from===to)return;
   var cur=editorTrainings[editorTrainIdx];var moved=editorTrainings.splice(from,1)[0];editorTrainings.splice(to,0,moved);editorTrainIdx=editorTrainings.indexOf(cur);renderTrainingTabs();}
 function renderTrainingTabs(){var box=$("trainingStrip");if(!box)return;
   /* 1.541 — 손가락으로도 순서를 바꾼다(아이패드는 HTML5 드래그가 안 먹는다) */
@@ -13037,19 +13038,19 @@ function renderTrainingTabs(){var box=$("trainingStrip");if(!box)return;
   box.innerHTML="";box.classList.toggle("on",!!editorTrainings);if(!editorTrainings)return;
   editorTrainings.forEach(function(t,i){var b=document.createElement("button");b.type="button";b.className="tr-tab"+(i===editorTrainIdx?" on":"");
     var nm=(t.draft&&t.draft.name&&(""+t.draft.name).trim())?t.draft.name:("훈련 "+(i+1));b.appendChild(document.createTextNode(nm));
-    b.title=(i===editorTrainIdx?"편집 중인 훈련 · 끌어서 순서 변경 · 연필로 이름 변경":"이 훈련으로 전환 · 끌어서 순서 변경")+((t.frames&&t.frames.length>1)?(" · 애니메이션 "+t.frames.length+"장면"):"");b.onclick=function(){switchTraining(i);};
-    b.draggable=true;
+    b.title=(editorReadOnly?"이 훈련 보기":(i===editorTrainIdx?"편집 중인 훈련 · 끌어서 순서 변경 · 연필로 이름 변경":"이 훈련으로 전환 · 끌어서 순서 변경"))+((t.frames&&t.frames.length>1)?(" · 애니메이션 "+t.frames.length+"장면"):"");b.onclick=function(){switchTraining(i);};
+    b.draggable=!editorReadOnly;
     b.addEventListener("dragstart",function(e){_trDrag=i;try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",String(i));}catch(_){}b.classList.add("tr-dragging");});
     b.addEventListener("dragend",function(){_trDrag=-1;b.classList.remove("tr-dragging");[].forEach.call(box.querySelectorAll(".tr-tab"),function(t){t.classList.remove("tr-over");});});
     b.addEventListener("dragover",function(e){if(_trDrag<0)return;e.preventDefault();try{e.dataTransfer.dropEffect="move";}catch(_){}if(_trDrag!==i)b.classList.add("tr-over");});
     b.addEventListener("dragleave",function(){b.classList.remove("tr-over");});
     b.addEventListener("drop",function(e){e.preventDefault();b.classList.remove("tr-over");if(_trDrag>=0&&_trDrag!==i)reorderTraining(_trDrag,i);});
-    b.ondblclick=function(ev){ev.preventDefault();ev.stopPropagation();renameTraining(i);};
-    if(i===editorTrainIdx){var pn=document.createElement("span");pn.className="trdup";pn.title="훈련 이름 변경";pn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></svg>';pn.onclick=function(ev){ev.stopPropagation();renameTraining(i);};b.appendChild(pn);}
-    if(editorTrainings.length<TRAIN_MAX){var cp=document.createElement("span");cp.className="trdup";cp.title="이 훈련 복제";cp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';cp.onclick=function(ev){ev.stopPropagation();dupTraining(i);};b.appendChild(cp);}
-    if(editorTrainings.length>1){var x=document.createElement("span");x.className="trx";x.textContent="×";x.title="훈련 삭제";x.onclick=function(ev){ev.stopPropagation();delTraining(i);};b.appendChild(x);}
+    b.ondblclick=function(ev){ev.preventDefault();ev.stopPropagation();if(!editorReadOnly)renameTraining(i);};
+    if(!editorReadOnly&&i===editorTrainIdx){var pn=document.createElement("span");pn.className="trdup";pn.title="훈련 이름 변경";pn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14.5 6.5l3 3"/></svg>';pn.onclick=function(ev){ev.stopPropagation();renameTraining(i);};b.appendChild(pn);}
+    if(!editorReadOnly&&editorTrainings.length<TRAIN_MAX){var cp=document.createElement("span");cp.className="trdup";cp.title="이 훈련 복제";cp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>';cp.onclick=function(ev){ev.stopPropagation();dupTraining(i);};b.appendChild(cp);}
+    if(!editorReadOnly&&editorTrainings.length>1){var x=document.createElement("span");x.className="trx";x.textContent="×";x.title="훈련 삭제";x.onclick=function(ev){ev.stopPropagation();delTraining(i);};b.appendChild(x);}
     box.appendChild(b);});
-  if(editorTrainings.length<TRAIN_MAX){var add=document.createElement("button");add.type="button";add.className="tr-add";add.textContent="＋ 훈련";add.title="이 파일에 새 훈련을 추가";add.onclick=addTraining;box.appendChild(add);}
+  if(!editorReadOnly&&editorTrainings.length<TRAIN_MAX){var add=document.createElement("button");add.type="button";add.className="tr-add";add.textContent="＋ 훈련";add.title="이 파일에 새 훈련을 추가";add.onclick=addTraining;box.appendChild(add);}
   /* 1.704 — 훈련 구성(step 2)을 없앤 대신, 보관함 불러오기를 여기 작전판 안에 둔다(사용자 확정). 마법사에서만 노출.
      3.395 — 저장한 훈련을 다시 열어 고칠 때도(제보 1209cd3d). 보기 전용 · 세트피스는 빼고 */
   var _libOk=__trainingWizardActive||(!editorReadOnly&&!(editorDraft&&editorDraft.type==="setpiece"));
@@ -13237,7 +13238,7 @@ function renderSceneStrip(){const box=$("sceneStrip");if(!box)return;box.innerHT
     b.className="sc-tab"+(i===editorSceneIdx?" on":"");b.textContent="장면 "+(i+1);
     b.title=i===editorSceneIdx?"편집 중인 장면":"이 장면으로 전환";
     b.onclick=()=>switchScene(i);
-    if(i>0){const x=document.createElement("span");x.className="scx";x.textContent="×";x.title="장면 삭제";
+    if(i>0&&!editorReadOnly){const x=document.createElement("span");x.className="scx";x.textContent="×";x.title="장면 삭제";
       x.onclick=ev=>{ev.stopPropagation();delScene(i);};b.appendChild(x);}
     box.appendChild(b);});
   /* '＋ 팀 선수'는 도크 설정(⚙︎) → 구성 → 팀 선수 불러오기 로 이동 (app.html #ps-load-squad) */
@@ -13695,6 +13696,7 @@ function fillEditorPanel(){
     syncEpRosterUI();
   })();
   try{renderEpSquadLoad();}catch(_){}
+  syncEditorViewText();
 }
 /* 1.699/1.768 — 인원 블록에서 선수단(조)을 바로 올린다.
    A/B/C 행은 항상 유지하고, 실제 선수가 없는 조만 비활성화한다. */
@@ -13819,6 +13821,7 @@ function applyEditorReadOnly(d){
   var modal=$("editorModal");if(!modal)return;
   var done=$("editorDone"),copy=$("editorCopy"),cancel=$("editorCancel"),nameTop=$("epNameTop");
   modal.classList.toggle("ep-ro",editorReadOnly);
+  syncEditorViewText();
   if(done){done.style.display=editorReadOnly?"none":"";if(!editorReadOnly)done.textContent="변경 저장";}
   if(copy)copy.style.display=(!editorReadOnly&&editorLibId!=null)?"":"none";
   if(cancel)cancel.textContent=editorReadOnly?"닫기":"취소";
