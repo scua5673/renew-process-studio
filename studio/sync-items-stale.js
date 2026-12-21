@@ -74,6 +74,60 @@
     if(!parent||parent===w||typeof parent.addEventListener!=='function')return function(){};
     projectionWatches.set(w,stop);parent.addEventListener('ps-sync-state',pulse);w.addEventListener('pagehide',hide);w.addEventListener('pageshow',show);w.addEventListener('unload',stop);pulse();return stop;
   }
+  // posSelfHeal can add a display label on load. Keep the position ID and
+  // every other field byte-identical, including any unsubmitted local text.
+  function addsLabel(pid,plain,labeled){
+    try{
+      var p=JSON.parse(labeled);
+      if(!p||!id(pid)||p.id!==pid||p.type==='target'||'_del' in p||!text(p.name)||!p.name.trim()||
+         !text(p.posId)||!p.posId.trim()||!text(p.posName)||!p.posName.trim()||JSON.stringify(p)!==labeled)return false;
+      delete p.posName;
+      return JSON.stringify(p)===plain;
+    }catch(_){return false;}
+  }
+  // A focused player form deliberately defers projection. Only the independent
+  // number and free-text fields may differ on one side. Keep coupled fields
+  // (position and ratings, availability and dates, etc.) together on the other.
+  function mergePlayer(pid,base,authored,current,planner,confirmed){
+    function read(v){
+      var p=JSON.parse(v);
+      if(!p||typeof p!=='object'||Array.isArray(p)||p.id!==pid||!text(p.name)||!p.name.trim()||p.type==='target'||'_del' in p||
+         JSON.stringify(p)!==v||p.profile!==undefined&&(!p.profile||typeof p.profile!=='object'||Array.isArray(p.profile)))throw issue('items_stale_shape');
+      return p;
+    }
+    function rest(p,base){
+      var q=Object.assign(Object.create(null),p);
+      delete q.num;delete q.memo;
+      // openPlayer initializes these empty containers even on a text-only edit.
+      if(!base.scout&&JSON.stringify(q.scout)==='{}')delete q.scout;
+      if(p.profile){
+        q.profile=Object.assign(Object.create(null),p.profile);
+        delete q.profile.strengths;delete q.profile.develop;
+        if(!(base.profile&&base.profile.subs)&&JSON.stringify(q.profile.subs)==='[]')delete q.profile.subs;
+        if(!Object.keys(q.profile).length)delete q.profile;
+      }
+      return JSON.stringify(q);
+    }
+    try{
+      var b=read(base),l=read(authored),r=read(current);
+      for(var p of [b,l,r]){
+        if(p.name!==b.name||p.type!==b.type||p.grad!==b.grad)return null;
+        var pr=p.profile||{};
+        if([p.memo,pr.strengths,pr.develop].some(function(v){return v!=null&&typeof v!=='string';})||
+           p.num!=null&&typeof p.num!=='string'&&!Number.isSafeInteger(p.num))return null;
+      }
+      if(b.posId===l.posId&&b.posName===l.posName&&addsLabel(pid,current,base)){
+        var same=planner({base:current,local:authored,remote:current});
+        return same&&same.needsArchive===false&&same.raw===authored?authored:null;
+      }
+      if(!confirmed())return null;
+      var unchanged=rest(b,b);
+      if(rest(l,b)!==unchanged&&rest(r,b)!==unchanged)return null;
+      var plan=planner({base:base,local:authored,remote:current});
+      if(!plan||plan.needsArchive!==false||!plan.raw)return null;
+      return plan.raw;
+    }catch(_){return null;}
+  }
   function create(d){
     var loaded=null,loadedPermission,records=[],resolved=new Set(),certificates=new WeakMap(),prepared=new WeakMap(),tail=Promise.resolve(),loadTicket=0,latestLoad=null,captures=new Map(),notice=null,noticeContext=null;
     var choiceById=new Map(),ignoredIds=new Set();   /* 3.296 — 읽어 둔 해제 표식(id → choice) · 이 모듈과 무관한 보관 기록 id */
@@ -164,6 +218,36 @@
     function checkJob(job){
       if(!job||!d.current(job.owner)||d.permission()==null||(job.patch&&d.permission()!==job.permission))throw issue('items_stale_owner');
     }
+    // Only merge explicit roster edits with their own outbox baseline. A new
+    // keystroke can be queued before the previous one is acknowledged. Retain
+    // one exact readback per player so its extra team fields survive that chain.
+    var joinedRows=new Map();
+    function reconcile(job,pid,authored,current,confirmed){
+      try{
+        var intent=job.pendingIntent,base=job.expected[pid],key='sq:'+pid;
+        if(!job.patch||job.strict||job.exactBase||job.deletedIds.length||!id(pid)||!text(base)||!text(current)||
+           !intent||!intent.owner||intent.owner.uid!==job.owner.uid||intent.owner.wid!==job.owner.wid||
+           !ready()||fenced(key)||reviewKeys()[key])return null;
+        checkJob(job);
+        var matches=intent.rows.filter(function(r){return r.id===pid;});
+        if(matches.length!==1)return null;
+        var entry=matches[0];
+        if(entry.deleted!==false||!Array.isArray(entry.sources)||JSON.stringify(entry.base)!==base||JSON.stringify(entry.player)!==authored)return null;
+        var last=entry.sources[entry.sources.length-1],source=JSON.parse(last.raw);
+        if(last.id!==pid||last.token!==entry.token||source.id!==pid||source.token!==entry.token||source.deleted!==false||
+           JSON.stringify(source.base)!==base||JSON.stringify(source.player)!==authored)return null;
+        var old=joinedRows.get(pid);
+        var previous=old&&old.raw===current&&d.current(old.owner)&&old.permission===job.permission&&
+           (old.authored===base||(job.history[pid]||[]).includes(old.authored));
+        if(previous)base=old.authored;
+        var planner=d.plan||(root&&root.PSAutosaveMerge&&root.PSAutosaveMerge.plan);
+        return mergePlayer(pid,base,authored,current,planner,function(){return previous||confirmed();});
+      }catch(_){return null;}
+    }
+    function rememberJoin(job,pid,authored,value){
+      if(authored)joinedRows.set(pid,{owner:job.owner,permission:job.permission,authored:authored,raw:value});
+      else joinedRows.delete(pid);
+    }
     function payload(job){
       checkJob(job);var ids=Object.keys(job.expected||{}).sort(),authored=Object.create(null);
       if(!ids.length||!Array.isArray(job.players)||!Number.isSafeInteger(job.sequence)||job.sequence<1||!Number.isFinite(job.at))throw issue('items_stale_shape');
@@ -223,6 +307,7 @@
     }
     function load(){
       var c=context(),permission=d.permission(),ticket=++loadTicket;
+      if(!same(c,loaded)||permission!==loadedPermission)joinedRows.clear();
       var work=(async function(){
       if(!c)throw issue('items_stale_owner');
       var reuse=same(c,loaded)&&permission===loadedPermission;
@@ -552,7 +637,8 @@
       await reviewLoad();current();if(!resolved.has(p.id))throw issue('items_stale_archive');
       return {resolved:true};
     }
-    var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
+    var api={reconcile:reconcile,rememberJoin:rememberJoin,load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
+    api.addsLabel=addsLabel;
     api.reviewList=reviewList;api.restoreNote=restoreNote;api.reportProjection=reportProjection;
     // Use the same permission-aware archive reader, preparation and guarded
     // receipt path as explicit review. No raw journal handle on the public API.
