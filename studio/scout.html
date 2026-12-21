@@ -6637,6 +6637,8 @@ function itemsApply(reason){
     if(notReady())return false;
     if(owner!==teamSaveOwner()||draft!==JSON.stringify(data)||raw!==localStorage.getItem(KEY)||deleted!==localStorage.getItem(PDKEY))return false;
     if(!r||!r.rows||r.pending)return false;
+    // Focus may enter the editor while the asynchronous row read is in flight.
+    if(typeof editingPlayer!=='undefined'&&editingPlayer&&document.activeElement?.closest('#plEditModal')&&document.activeElement.matches('input,textarea,select,[contenteditable]')){window.__teamStale=1;return false;}
     var doc=(data.players||[]), byId=Object.create(null),held=r.held||{},confirmed=r.confirmed||{}; r.players.forEach(function(p){ if(p&&p.id)byId[p.id]=p; });
     var seen=Object.create(null), out=[], absorb=[];
     var stamp=parseFloat((data._items&&data._items.build)||"0")||0, oldDoc=!(stamp>=2.73);
@@ -6666,7 +6668,16 @@ function itemsApply(reason){
     return true;
   }).catch(function(){ return false; });
 }
-function itemsRerender(){ try{ const av=document.querySelector(".view.on"); if(av&&av.id==="teamView")renderTeam(); else if(av&&av.id==="homeView")renderTeamHome(); else if(av&&av.id==="availView")renderAvail(); }catch(_){} }
+function itemsRerender(){
+  // Rebind the form and its input handlers when the roster replaces its player.
+  if(typeof editBinding!=='undefined'&&editBinding&&editingPlayer){
+    const p=player(editingPlayer),m=$('plEditModal');
+    if(!p||p.type==='target'||teamSaveOwner()!==editBinding.owner)closePlayer();
+    else if(p!==editBinding.pl&&m&&m.style.display!=='none'){
+      const top=m.scrollTop;openPlayer(editingPlayer);m.scrollTop=top;
+    }
+  }
+  try{ const av=document.querySelector(".view.on"); if(av&&av.id==="teamView")renderTeam(); else if(av&&av.id==="homeView")renderTeamHome(); else if(av&&av.id==="availView")renderAvail(); }catch(_){} }
 var scoutReadOnlyLoad=false;
 function scoutAutomaticWriteAllowed(){
   try{
@@ -7874,7 +7885,7 @@ function renderPosEditor(){
 }
 
 // ===================== 선수 =====================
-let editingPlayer=null;
+let editingPlayer=null,editBinding=null;
 /* 3.077 — 빠른 평가(코치 점검 10/16: 24+8 문항 × 18명 = 576번). quick = 영역마다 팀 평가표 순서의 첫 문항 하나(5문항), 포지션 문항은 숨긴다.
    고른 모드는 이 기기에 남긴다. 기본은 2.908 그대로 «전체». 점수는 같은 pl.levels — 나중에 «전체»에서 나머지를 채우면 된다. */
 let plEvalMode=(function(){ try{ var v=localStorage.getItem("cs_eval_mode_v1"); return (v==="quick"||v==="all")?v:"all"; }catch(_){ return "all"; } })();
@@ -9820,6 +9831,7 @@ function openPlayer(id,opts){
   if($("plDelete"))$("plDelete").textContent=pl.type==="target"?"후보 보관":"선수 삭제";
   try{ var _pd=$("plDelete"),_pf=$("plDelFoot"),_pc=$("plClose"); if(_pd&&_pf&&_pc){ if(tmPhoneRows()){ if(_pd.parentNode!==_pf)_pf.appendChild(_pd); } else if(_pd.parentNode===_pf){ _pc.parentNode.insertBefore(_pd,_pc); } } }catch(_){}   /* 2.903 */
   if(pl.type==="target"){try{scStore().check();scProject(pl);}catch(e){scWarn(e);return;}}
+  editBinding=pl.type==="target"?null:{pl,owner:teamSaveOwner()};
   var _m=$("plEditModal"); if(_m&&_m.parentNode!==document.body)document.body.appendChild(_m);   // 숨겨진 뷰 밖(body)으로 옮겨 어느 탭에서든 표시
   _m.style.display="flex";$("plEditTitle").textContent=pl.name||"선수 편집";
   if($("plPdf"))$("plPdf").onclick=()=>printPlayerReport(pl.id);
@@ -9938,7 +9950,7 @@ function openPlayer(id,opts){
   /* 2.774 — «평가 시작 ›» 에서 열면 프로필 칸이 아니라 평가(#plLevels)부터 보이게. 모달(.pl-modal)이 스크롤 주체라 scrollIntoView 로 충분 */
   try{ if(opts&&opts.to==="eval"){ setTimeout(function(){ var lv=$("plLevels"); if(lv)lv.scrollIntoView({block:"start"}); },40); } }catch(_){}
 }
-function closePlayer(){editingPlayer=null;$("plEditModal").style.display="none";
+function closePlayer(){editingPlayer=null;editBinding=null;$("plEditModal").style.display="none";
   // 프로필에서 고친 이름·번호·포지션이 팀 구성/스카우트 화면에 바로 반영되게 재렌더
   try{if(typeof renderTeam==="function")renderTeam();}catch(_){}
   try{if(typeof renderTargets==="function")renderTargets();}catch(_){}
@@ -21100,7 +21112,7 @@ function syncPlayerPickerLabel(){
   if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire);
   setTimeout(wire,600);setTimeout(wire,1600);
 })();</script>
-<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.494"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
+<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.495"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded",scPrepare);
 document.addEventListener("DOMContentLoaded",function(){rosterRecoveryMenu();rosterKeepSave();});
@@ -22087,7 +22099,7 @@ html.ps-page-scout body.fmdark .match-shell .mrow.on{background:color-mix(in srg
 </style>
 <link rel="stylesheet" href="team-criteria.css">
 <link rel="stylesheet" href="player-workspace.css"><script src="roster-season.js"></script><script src="player-workspace.js"></script><script src="player-bulk-add.js"></script>
-<link rel="stylesheet" href="team-mobile.css?v=3.494">
+<link rel="stylesheet" href="team-mobile.css?v=3.495">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>

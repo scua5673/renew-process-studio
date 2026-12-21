@@ -365,3 +365,67 @@ test('quarantine notify loop: exact load completion and guarded child reload set
  await new Promise(resolve=>setTimeout(resolve,0));assert.equal(events,2);assert.equal(timers.size,0,'the same completion at/scope cannot queue another child reload');assert.equal(updates,1);
  await new Promise(resolve=>setTimeout(resolve,20));assert.equal(events,2,'the actual publish/reload cycle stays bounded');assert.equal(updates,1);assert.equal(timers.size,0);assert.equal(h.calls.filter(c=>['set','cas','atomic-commit'].includes(c.method)).length,0);assert.equal(h.disk.get(ROW),B);
 });
+
+test('explicit review after normal outbox cleanup retires only the archived edit and survives reload',async()=>{
+ const {h,job,intent,row,value}=await outboxArchived();
+ assert.equal(h.outbox.ack(intent),1);
+ assert.equal(h.localDisk.has(intent.keys[0]),false);
+ const newer=stage(h.outbox,C,BASE),unchanged=[...h.localDisk];
+ const view=await h.api.prepare(row,value,()=>true);
+ assert.equal(h.api.count(),1);
+ await h.api.resolve(row,value,view,()=>true);
+ const fresh=Q.create(h.deps);
+ assert.equal(await fresh.load(),0);
+ assert.ok(fresh.retired(job));
+ assert.deepEqual([...h.localDisk],unchanged);
+ assert.deepEqual(h.outbox.read(),newer);
+ assert.deepEqual(await h.journal.read(h.context,row.id),value);
+ assert.equal(h.disk.get(ROW),B);
+});
+
+test('partial cleanup leaves later edits pending and verifies surviving exact sources',async()=>{
+ const {h,intent}=await outboxArchived();
+ const second=stage(h.outbox,C,BASE),job=h.job(true);
+ job.pendingIntent=second;job.players=[JSON.parse(C)];job.sequence++;
+ await h.api.capture(job,stale(job));
+ h.outbox.ack(intent);
+ const last=stage(h.outbox,D,BASE);
+ for(const row of await h.archiveRows()){
+   const value=await h.journal.read(h.context,row.id);
+   const view=await h.api.prepare(row,value,()=>true);
+   await h.api.resolve(row,value,view,()=>true);
+ }
+ assert.equal(await Q.create(h.deps).load(),0);
+ assert.equal(h.disk.get(ROW),B);
+ assert.deepEqual(h.outbox.read().rows[0].sources,[last.rows[0].sources.at(-1)]);
+});
+
+for(const mode of ['changed','rescue','race','restored'])test('historical review refuses '+mode+' sources',async()=>{
+ const {h,job,intent,row,value}=await outboxArchived(),key=intent.keys[0],batch=h.localDisk.get(key);
+ if(mode==='changed'){
+   const doc=JSON.parse(batch);doc.rows[0].player.memo='other';h.localDisk.set(key,raw(doc));
+ }else h.outbox.ack(intent);
+ if(mode==='rescue')h.disk.set(key,batch);
+ if(mode==='race')h.hooks.atomic=()=>h.disk.set(key,batch);
+ if(mode==='restored')h.hooks.atomic=()=>h.localDisk.set(key,batch);
+ const view=await h.api.prepare(row,value,()=>true);
+ await assert.rejects(h.api.resolve(row,value,view,()=>true));
+ assert.equal((await resolutionRows(h)).length,0);
+ assert.equal(h.api.retired(job),false);
+ assert.equal(h.api.count(),1);
+ assert.equal(h.disk.get(ROW),B);
+});
+
+test('archived profile notes stay local to editable reviews for the active team',async()=>{
+ const h=fixture(),job=h.job(true);
+ const profile={strengths:'<em>First touch</em>',develop:'unchanged',email:'omit this'};
+ job.players[0].profile=profile;
+ job.expected.p1=raw({...JSON.parse(BASE),profile:{develop:'unchanged'}});
+ await h.api.capture(job,stale(job));
+ const [row]=await h.archiveRows(),mine={...row,wid:h.context.wid},other={...row,wid:'other'};
+ const [active,foreign]=await h.api.reviews([mine,other]);
+ assert.deepEqual(active.notes,[{id:'p1',name:'Synthetic original',field:'strengths',value:profile.strengths}]);
+ assert.equal(foreign.notes,undefined);
+ h.setPermission(null);
+ assert.equal((await h.api.reviews([mine]))[0].notes,undefined);
+});

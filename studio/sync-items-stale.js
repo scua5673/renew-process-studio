@@ -168,6 +168,18 @@
       }
       next.push({id:row.id,payload:p,blocked:blocked,localRaw:value.localRaw,remoteRaw:value.remoteRaw});
     }
+    // Legacy holds can outlive their original outbox batches. Bind the
+    // absence proof to the archived receipt, separately from any retained ACK.
+    function verifiedSettlement(outbox,proof,intent,current){
+      if(!outbox||!outbox.settled||!proof)return false;
+      if(proof.v!==2)return outbox.settled(proof,current)===true;
+      current();
+      var parts=outbox.reviewParts(intent);
+      if(!parts.absent.length||JSON.stringify(parts.absent)!==JSON.stringify(proof.absent))return false;
+      if(!parts.live)return proof.live===null;
+      var sources=parts.live.rows.reduce(function(a,r){return a.concat(r.sources);},[]);
+      return !!proof.live&&JSON.stringify(proof.live.sources)===JSON.stringify(sources)&&outbox.settled(proof.live,current)===true;
+    }
     function load(){
       var c=context(),permission=d.permission(),ticket=++loadTicket;
       var work=(async function(){
@@ -206,18 +218,25 @@
       ignored.forEach(function(id){if(!seen.has(id))ignored.delete(id);});
       // A long series of historical retries can reference the same outbox
       // proof. Share verification only within this synchronous pass.
-      var checked=new Set(),byId=new Map(next.map(function(r){return [r.id,r];})),retired=new Set();choices.forEach(function(ch){var choice=ch.choice;
+      var checked=new Set(),absent=new Set(),byId=new Map(next.map(function(r){return [r.id,r];})),retired=new Set();choices.forEach(function(ch){var choice=ch.choice;
         var r=byId.get(choice.archiveId);
         if(!r||r.localRaw!==choice.originalLocalRaw||r.remoteRaw!==choice.originalRemoteRaw)throw issue('items_stale_archive');
         if(r.payload.intent){
-          var proof=JSON.stringify(choice.settlement);
+          var settlement=choice.settlement,legacy=settlement&&settlement.v===2;
+          var proof=JSON.stringify(legacy?[settlement,r.payload.intent]:settlement);
           if(!checked.has(proof)){
-            var outbox=outboxFor();if(!outbox||!outbox.settled||outbox.settled(choice.settlement,function(){loadCurrent();return true;})!==true)throw issue('items_stale_archive');
+            if(!verifiedSettlement(outboxFor(),settlement,r.payload.intent,function(){loadCurrent();return true;}))throw issue('items_stale_archive');
+            if(legacy)settlement.absent.forEach(function(k){absent.add(k);});
             checked.add(proof);
           }
         }
         retired.add(r.id);
       });
+      // The rescue store can contain batches not yet promoted to localStorage.
+      if(absent.size){
+        var diskKeys=await d.storage.keys('ps_roster_pending_v1:');
+        if(diskKeys.some(function(k){return absent.has(k);}))throw issue('items_stale_archive');
+      }
       loadCurrent();
       if(ticket!==loadTicket){
         var joined;do{joined=latestLoad;await joined;loadCurrent();}while(joined!==latestLoad);
@@ -333,15 +352,34 @@
     async function reviews(rows){
       var c=context(),permission=d.permission();
       if(!c||!rows.some(function(r){return r.reason===REASON;}))return rows;
-      var known=new Set();
-      try{await load();if(ready())records.forEach(function(r){known.add(r.id);});}
+      var known=new Map();
+      try{await load();if(ready())records.forEach(function(r){known.set(r.id,r);});}
       catch(_){known.clear();}
       guard(c);if(d.permission()!==permission)throw issue('items_stale_owner');
       return rows.map(function(row){
         if(row.reason!==REASON)return row;
         var status='unknown';
         if(row.wid===c.wid&&known.has(row.id))status=resolved.has(row.id)?'resolved':permission==null?'readonly':'held';
-        return Object.assign({},row,{itemsReview:status});
+        var result=Object.assign({},row,{itemsReview:status});
+        // Provide only changed profile text for this workspace's editable archive.
+        // A review keeps the IDB copy, so an unsent note may exist only here.
+        if(permission!=null&&(status==='held'||status==='resolved')){
+          var record=known.get(row.id),p=record.payload;
+          record.blocked.forEach(function(k){
+            if(p.authored[k]===p.expected[k])return;
+            try{
+              var a=JSON.parse(p.authored[k]),b=JSON.parse(p.expected[k]);
+              if(!a||a.id!==k||!a.profile||a._del)return;
+              ['strengths','develop'].forEach(function(field){
+                var value=a.profile[field];
+                if(typeof value!=='string'||!value.trim()||b&&b.profile&&b.profile[field]===value)return;
+                if(!result.notes)result.notes=[];
+                result.notes.push({id:k,name:String(a.name||''),field:field,value:value});
+              });
+            }catch(_){result.notesUnavailable=true;}
+          });
+        }
+        return result;
       });
     }
     function selection(current){if(typeof current!=='function'||current()!==true)throw issue('items_stale_changed');}
@@ -385,11 +423,20 @@
       if(r.payload.intent){
         outbox=outboxFor();
         if(!outbox||!outbox.settle||!outbox.settled)throw issue('items_stale_module');
-        settlement=outbox.settle(r.payload.intent,current);
-        if(outbox.settled(settlement,current)!==true)throw issue('items_stale_changed');
+        var parts=outbox.reviewParts&&outbox.reviewParts(r.payload.intent);
+        if(parts&&parts.absent.length){
+          for(var key of parts.absent){
+            current();
+            if(await (d.storage.peek||d.storage.get).call(d.storage,key))throw issue('items_stale_changed');
+            checks[key]=null;
+          }
+          current();
+          settlement={v:2,absent:parts.absent,live:parts.live?outbox.settle(parts.live,current):null};
+        }else settlement=outbox.settle(r.payload.intent,current);
+        if(!verifiedSettlement(outbox,settlement,r.payload.intent,current))throw issue('items_stale_changed');
       }
       var adapter={get:function(k){return d.storage.get(k);},keys:function(k){return d.storage.keys(k);},set:function(k,raw,journalCurrent){
-        return d.storage.setIfValues(k,null,raw,checks,function(){current();journalCurrent();if(settlement&&outbox.settled(settlement,current)!==true)throw issue('items_stale_changed');return true;});
+        return d.storage.setIfValues(k,null,raw,checks,function(){current();journalCurrent();if(settlement&&!verifiedSettlement(outbox,settlement,r.payload.intent,current))throw issue('items_stale_changed');return true;});
       }};
       var journal=p.createJournal({storage:adapter,context:context,hash:d.hash});
       var localRaw=JSON.stringify({v:1,kind:'items-stale-resolution',choice:'keep-current-device',uid:p.ctx.uid,wid:p.ctx.wid,archiveId:p.id,originalLocalRaw:p.localRaw,originalRemoteRaw:p.remoteRaw,currentRaw:p.currentRaw,settlement:settlement});

@@ -127,6 +127,32 @@
         /* 3.281 — 선수 입력 보류를 한 번에(운영 기록: 한 기기가 8일 동안 보류를 풀지 않아 팀 변경 819건이 올라가지 못했고 가용인원 체크가 되돌아갔다 —
            항목마다 원문을 열어 세 번 누르는 길은 코치가 쓰지 않았다). 사람이 누를 때만, 항목마다 원래 확인 길(prepare → resolve)을 그대로 지난다:
            지금 기기 사본을 유지하고 그 입력의 보류만 푼다. 하나라도 확인이 어긋나면 그 항목은 보류로 남는다. 원문은 지우지 않는다. */
+        // Group identical historical retries. Show the original wording in
+        // read-only controls only, without choosing a version or sending it.
+        var notes=new Map();
+        rows.forEach(function(row){
+          (row.notes||[]).forEach(function(note){
+            var key=JSON.stringify([note.id,note.field]);
+            if(!notes.has(key)||notes.get(key).at<row.at)notes.set(key,{note:note,at:row.at});
+          });
+        });
+        if(rows.some(function(row){return row.notesUnavailable;})){
+          body.insertBefore(node('p','일부 선수 기록의 미리보기를 만들지 못했습니다. 해제 전 목록에서 원문을 확인해 주세요.'),list);
+        }
+        if(notes.size){
+          var panel=node('details'),heading=node('summary','보관된 장점·보완점 보기');
+          heading.style.cursor='pointer';panel.appendChild(heading);
+          panel.appendChild(node('p','항목별로 최근에 보관된 글입니다. 보류를 해제해도 팀에 자동으로 올라가지 않습니다. 필요한 글은 복사해 두고, 해제 후 선수 프로필을 확인해 빠진 내용만 붙여 넣으세요.'));
+          notes.forEach(function(entry){
+            var note=entry.note,field=node('label'),who=node('span',note.name),input=node('textarea');
+            who.translate=false;field.appendChild(who);
+            field.appendChild(node('span',' · '+new Date(entry.at).toLocaleString('ko-KR')+' · '));
+            field.appendChild(node('span',note.field==='strengths'?'장점':'보완할 점'));
+            input.readOnly=true;input.rows=2;input.value=note.value;input.style.cssText='display:block;width:100%;font:inherit;color:inherit;background:transparent';
+            field.appendChild(input);panel.appendChild(field);
+          });
+          body.insertBefore(panel,list);
+        }
         var held=rows.filter(actionable),labels=new Map();
         function label(row){return new Date(row.at).toLocaleString('ko-KR')+' · '+description(row);}
         if(held.length&&typeof o.prepareItemsReview==='function'&&typeof o.resolveItemsReview==='function'){
@@ -166,7 +192,8 @@
             }
             run().then(function(){
               if(!live())return;working=false;refreshHolds();
-              message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 남은 항목의 원문과 저장 상태를 확인해 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
+              if(!done&&left)message('보류를 해제하지 못했습니다. 보관된 입력은 그대로입니다. 앱 데이터를 지우지 말고 오류 제보에 남은 건수와 앱 버전을 알려 주세요.',gen);
+              else message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 남은 항목의 원문과 저장 상태를 확인해 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
               try{if(typeof o.afterItemsResolved==='function')o.afterItemsResolved(done,left);}catch(_){}
               if(done)syncReleased();
             });

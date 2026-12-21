@@ -157,6 +157,28 @@
     }
     /* An explicit device-review choice settles only captured immutable sources.
        Keep their bytes and this ACK even when later normal saves run cleanup. */
+    // A normal ACK/cleanup or pruning of an intermediate batch may predate
+    // review of its immutable archive. Never treat an existing mismatch as absent.
+    function reviewParts(captured){
+      var c=context(),absent=new Set(),live=[],seen=new Set(),ids=new Set();
+      if(!c||!object(captured)||!object(captured.owner)||captured.owner.uid!==c.uid||captured.owner.wid!==c.wid||captured.key!==c.prefix||!Array.isArray(captured.rows)||!captured.rows.length)fail('invalid review owner');
+      captured.rows.forEach(function(row){
+        if(!object(row)||!id(row.id)||ids.has(row.id)||!Array.isArray(row.sources)||!row.sources.length)fail('invalid review row');
+        ids.add(row.id);
+        var sources=row.sources.filter(function(s){
+          if(!object(s)||s.id!==row.id||!validKey(c,s.key,'b')||!textSource(s)||seen.has(mark(s)))fail('invalid review source');
+          seen.add(mark(s));
+          if(storage.getItem(s.key)!==null)return true;
+          var archived=JSON.parse(s.raw),token=s.token.split(':');
+          if(token.length!==2||s.key!==c.prefix+'b:'+token[0]||!/^(0|[1-9][0-9]*)$/.test(token[1])||
+             !object(archived)||archived.id!==s.id||archived.token!==s.token||typeof archived.deleted!=='boolean'||
+             (archived.deleted?archived.player!==null:!player(archived.player,s.id)))fail('invalid archived source');
+          absent.add(s.key);return false;
+        });
+        if(sources.length)live.push(Object.assign({},row,{sources:sources}));
+      });
+      guard(c);return {absent:Array.from(absent),live:live.length?receipt(c,live):null};
+    }
     function settle(captured,currentGuard){
       var c=context();
       function current(){guard(c);if(typeof currentGuard!=='function'||currentGuard()===false)fail('선수 변경 선택의 권한이나 원문이 바뀌었습니다');guard(c);}
@@ -204,7 +226,7 @@
       copied.forEach(function(p){if(p.type==='target'){out.push(p);return;}var r=changes[p.id];used[p.id]=1;if(!r)out.push(p);else if(!r.deleted)out.push(copy(r.player));});
       pending.forEach(function(r){if(!used[r.id]&&!r.deleted)out.push(copy(r.player));});guard(c);return out;
     }
-    return {stage:stage,read:read,ack:ack,settle:settle,settled:settled,overlay:overlay,pending:function(){return read().rows.length>0;},prune:function(){var c=context();return c?prune(c):0;}};
+    return {stage:stage,read:read,ack:ack,reviewParts:reviewParts,settle:settle,settled:settled,overlay:overlay,pending:function(){return read().rows.length>0;},prune:function(){var c=context();return c?prune(c):0;}};
   }
   /* 3.253 — 이 저장소에 묶음이 있는 모든 계정 · 팀(키 이름의 uid · wid)마다 prune. 다른 계정의 묶음도 지금 상태는 그대로다(prune 머리글). */
   function reclaimAll(storage){

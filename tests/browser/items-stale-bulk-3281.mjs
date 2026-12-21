@@ -60,7 +60,7 @@ try{
   window.addEventListener('ps-sync-diagnostic',e=>__itemsStaleDiagnostics.push({stage:e.detail?.stage,code:e.detail?.code,name:e.detail?.name}));
   storage.get=function(k){const observe=capture&&k===key,work=original.apply(this,arguments);return observe?Promise.resolve(work).then(v=>{readCount++;finishRead(v?.value??null);return v;}):work;};
   try{
-   const doc=JSON.parse(localStorage.getItem('scout_tool_v1')),edited=JSON.parse(JSON.stringify(doc.players)),p=edited.find(p=>p.id==='vp01');if(!p)throw Error('Synthetic target absent');p.memo='SYNTHETIC QUEUED A';
+   const doc=JSON.parse(localStorage.getItem('scout_tool_v1')),edited=JSON.parse(JSON.stringify(doc.players)),p=edited.find(p=>p.id==='vp01');if(!p)throw Error('Synthetic target absent');p.memo='SYNTHETIC QUEUED A';p.profile={...p.profile,strengths:'First touch <b>exact</b>'};
    const scout=document.getElementById('fScout').contentWindow;
    // Persist actual immutable intent before the ordinary queued write, exactly
    // as the live roster save coordinator does. The receipt remains byte exact.
@@ -91,7 +91,7 @@ try{
   if(n===2)assert.equal(staleCount,lastDiagCount,'unchanged idle round must not retry the same stale job');lastDiagCount=staleCount;
  }
  const kept=(await archives()).filter(r=>r.doc.reason==='items-stale-device');assert.equal(kept.length,1);const original=kept[0],payload=JSON.parse(original.doc.localRaw),comparison=JSON.parse(original.doc.remoteRaw);
- assert.equal(payload.authored.vp01,JSON.stringify({...JSON.parse(baseline.item),memo:'SYNTHETIC QUEUED A'}));assert.equal(payload.expected.vp01,baseline.item);assert.equal(comparison.provenance,'device-idb');assert.equal(comparison.values.vp01,queued.otherRaw);assert.deepEqual(payload.intent,queued.receipt);
+ assert.equal(payload.authored.vp01,JSON.stringify({...JSON.parse(baseline.item),memo:'SYNTHETIC QUEUED A',profile:{...JSON.parse(baseline.item).profile,strengths:'First touch <b>exact</b>'}}));assert.equal(payload.expected.vp01,baseline.item);assert.equal(comparison.provenance,'device-idb');assert.equal(comparison.values.vp01,queued.otherRaw);assert.deepEqual(payload.intent,queued.receipt);
  assert.equal(await page.evaluate(async()=>{try{await PSItems.flush();return false;}catch(e){return e.psStage==='items_stale_review';}}),true);
  /* 3.444 — 일부러 고친 기대: 보류는 그 선수만 막는다(held 표시). 다른 선수의 받은 행은 화면에 올라온다(items-stale-receive-3444). */
  assert.deepEqual(await page.evaluate(async()=>{const r=await PSItems.readAll();return {pending:r.pending,held:r.held['sq:vp01']||0};}),{pending:false,held:1},'only the held player stays out of the row projection');
@@ -116,6 +116,11 @@ try{
   }
   return out;
  },{doc:original.doc,key:original.key,total});
+ // Old archive entries can outlive a successful ACK of the same sources.
+ if(process.env.PS_REVIEW_CLEANED==='1'){
+  assert.equal(await team.evaluate(r=>rosterOutbox().ack(r),queued.receipt),1);
+  assert.equal(await team.evaluate(()=>rosterOutbox().pending()),false);
+ }
  await page.screenshot({path:path.join(OUT,engine+'-stale-job-review.png'),animations:'disabled'});
  /* 3.281 — 한 번에 풀기: 알림 띠 «지금 정리» → «보관된 변경» 창의 «모두 해제». 항목마다 원래 확인 길을 지나고, 지금 기기 사본은 그대로 · 원문도 그대로. */
  const nudge=page.locator('#psStaleNudge');await nudge.waitFor({state:'visible',timeout:20000});
@@ -144,6 +149,12 @@ try{
   await page.evaluate(()=>PSAutosaveRecovery.open());
   assert.ok((await all.innerText()).includes('보류 1건 모두 해제'));
  }
+ const notes=dialog.locator('details textarea');
+ await dialog.locator('details summary').click();
+ assert.equal(await notes.count(),1);
+ assert.equal(await notes.inputValue(),'First touch <b>exact</b>');
+ assert.ok(await notes.evaluate(el=>el.readOnly));
+ await dialog.locator('details summary').click();
  const started=Date.now();
  await all.click();await dialog.getByText('보류 '+(total===4?1:total)+'건을 모두 해제했습니다').waitFor({timeout:total>100?180000:30000});
  const releasedMs=Date.now()-started;
@@ -173,7 +184,8 @@ try{
  await preserved.click();
  await dialog.locator('[data-psar-action="download"]').waitFor();
  assert.equal(await dialog.locator('[data-psar-action="prepare-items"]').count(),0);
- assert.equal(await dialog.locator('textarea').first().inputValue(),original.doc.localRaw,'the exact archived input is still readable');
+ assert.equal(await notes.inputValue(),'First touch <b>exact</b>');
+ assert.equal(await dialog.locator('.psar-detail textarea').first().inputValue(),original.doc.localRaw,'the exact archived input is still readable');
  await page.screenshot({path:path.join(OUT,engine+'-bulk-4-preserved.png'),animations:'disabled'});
  assert.deepEqual(logs.filter(x=>x.type==='pageerror'),[]);
  console.log(JSON.stringify({passed:true,engine,build,bulk:true,total,releasedMs}));
