@@ -4897,8 +4897,7 @@ function itemsWriteBusy(q){
     if(!itemsWriteRetryable(job))return false;
     if(!q)return true;
     if(itemsStaleAPI().skip(job))return false;
-    // Only the read side may proceed past a failed patch, and only if
-    // each touched row is already protected by an explicit review.
+    // Reads can skip a patch only if every touched row is protected.
     return !job.patch||job.changedIds.concat(job.deletedIds).some(function(id){return !q[ITEMP+id];});
   }
   return !!(_itemsPending||_itemsWritingN||_itemsExplicitFailures.some(blocks)||_itemsPatchFailures.some(blocks)||blocks(_itemsFailedJob)||(typeof itemsStaleAPI==='function'&&itemsStaleAPI().count(q)));
@@ -5024,6 +5023,7 @@ function itemsWriteJob(players,owner,options){
     /* A prior patch may have committed this row before another row or its
        index failed. Its proven CAS transitions remain valid predecessors. */
     _itemsPatchFailures.forEach(function(old){if(job.predecessors.indexOf(old)<0)job.predecessors.push(old);});
+    if(options.exactBase===true)job.predecessors=[];
     if(job.strict||!Array.isArray(options.changedIds)||!Array.isArray(options.basePlayers))throw syncIssue('sync_storage','items_patch_ids','변경한 선수와 편집 기준을 확인할 수 없습니다');
     function patchId(id){return typeof id==='string'&&id.trim()===id&&!!id&&['__proto__','constructor','prototype'].indexOf(id)<0;}
     if(job.deletedIds.some(function(id){return !patchId(id);}))throw syncIssue('sync_storage','items_patch_ids','삭제할 선수 ID를 확인할 수 없습니다');
@@ -5179,7 +5179,12 @@ function itemsWriteFlush(background){
     return _itemsExplicitFailures.slice().reduce(function(p,job){return p.then(function(){return _itemsExplicitFailures.indexOf(job)>=0&&retry(job)?itemsWriteEnqueue(job):true;});},Promise.resolve());
   }).then(function(){
     _itemsPatchFailures=_itemsPatchFailures.filter(itemsWriteRetryable);
-    return _itemsPatchFailures.slice().reduce(function(p,job){return p.then(function(){return _itemsPatchFailures.indexOf(job)>=0&&retry(job)?itemsWriteEnqueue(job):true;});},Promise.resolve());
+    // One held keystroke must not defer every subsequent edit to the next round.
+    return _itemsPatchFailures.slice().reduce(function(p,job){return p.then(function(){
+      if(!_itemsPatchFailures.includes(job)||!retry(job))return true;
+      function write(){return itemsWriteEnqueue(job);}
+      return background===1?itemsStaleAPI().background(write):write();
+    });},Promise.resolve());
   }).then(function(){
     var job=_itemsFailedJob;
     if(retry(job))return itemsWriteEnqueue(job);
@@ -5391,9 +5396,9 @@ function itemsReadAll(){
     return Promise.all(keys.map(function(k){ return window.storage.get(k).then(function(r){ return [k,(r&&typeof r.value==='string')?r.value:null]; }).catch(function(){ return [k,null]; }); }));
   }).then(function(pairs){
     if(!itemsWriteCurrent(owner))return null;
-    var stale=itemsStaleAPI(),held=itemsReviewKeys(),pending=itemsWriteBusy(held);
+    var stale=itemsStaleAPI(),held=stale.mark(itemsReviewKeys()),pending=itemsWriteBusy(held);
     var observed=_itemsObserved&&itemsWriteCurrent(_itemsObserved.owner)?_itemsObserved.versions:{};
-    return stale.project(pairs,observed,meta(),{players:[],tombs:Object.create(null),n:0,rows:0,held:stale.mark(held),confirmed:{},pending:pending});
+    return stale.project(pairs,observed,meta(),{players:[],tombs:Object.create(null),n:0,rows:0,held:held,confirmed:{},pending:pending});
   }).catch(function(e){ syncDiagnostic('items-read',e); return null; });
 }
 /* Legacy copies have no workspace identity. Keep them intact and offer an
@@ -6601,7 +6606,9 @@ var autosaveRecoveryUI=null;
 window.PSAutosaveRecovery={open:function(){
   if(!autosaveEnabled()||!window.PSAutosaveRecoveryUI)return;
   if(!autosaveRecoveryUI)autosaveRecoveryUI=PSAutosaveRecoveryUI.create({
-    context:autosaveRecoveryContext,list:function(){return autosaveArchiveList().then(itemsStaleAPI().reviews);},label:keyLabel,
+    context:autosaveRecoveryContext,label:keyLabel,
+    list:function(){return itemsStaleAPI().reviewList(autosaveArchiveList,_itemsPatchFailures.length||_itemsWritingN?itemsWriteFlush:null);},
+    restoreNote:function(n,g){return itemsStaleAPI().restoreNote(n,g);},
     prepareItemsReview:function(r,v,g){return itemsStaleAPI().prepare(r,v,g);},resolveItemsReview:function(r,v,p,g){return itemsStaleAPI().resolve(r,v,p,g);},
     read:function(row){var ctx=autosaveContext(row.wid);if(!ctx||!autosaveCanRead(row.wid,row.k))return Promise.reject(new Error('autosave_owner_changed'));return autosaveJournal(row.wid).read(ctx,row.id);}
   });

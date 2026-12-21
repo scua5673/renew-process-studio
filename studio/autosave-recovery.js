@@ -1,5 +1,6 @@
 /* Exact device-local originals remain immutable. Player holds require a separate
-   explicit choice of the freshly read device copy; this UI never writes players. */
+   explicit choice of the freshly read device copy. Restoring a note is a
+   separate action that can only fill a confirmed empty profile field. */
 (function(root,factory){var api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.PSAutosaveRecoveryUI=api;})(typeof window!=='undefined'?window:null,function(root){
   'use strict';
   var CSS='.psar{width:min(760px,calc(100vw - 28px));max-height:85dvh;padding:0;border:1px solid var(--line,#ddd);border-radius:16px;background:var(--surface,#fff);color:var(--txt,#16191f);font:14px/1.6 Pretendard,system-ui,sans-serif;box-sizing:border-box}.psar::backdrop{background:#0006}.psar *{box-sizing:border-box}.psar-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px 20px;background:var(--surface,#fff);border-bottom:1px solid var(--line,#ddd)}.psar h2{font-size:18px;margin:0}.psar-body{padding:18px 20px}.psar p{margin:0 0 12px;overflow-wrap:anywhere}.psar button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bar2,#f4f5f7);padding:7px 11px;min-height:40px}.psar button:focus-visible,.psar textarea:focus-visible{outline:2px solid var(--blue,var(--ps-navy,#14213D));outline-offset:2px}.psar button:disabled{opacity:.5;cursor:default}.psar-list{display:flex;flex-direction:column;gap:8px}.psar-list button{text-align:left;white-space:normal;overflow-wrap:anywhere}.psar small{display:block;font-size:12px;color:var(--dim,#626976)}.psar-raw{display:block;width:100%;min-height:130px;resize:vertical;font:12px/1.6 Pretendard,ui-monospace,SFMono-Regular,Consolas,monospace;padding:10px;border:1px solid var(--line,#ddd);border-radius:8px;background:var(--bar2,#f4f5f7);color:inherit;white-space:pre;overflow:auto}.psar label{display:block;font-weight:700;margin:16px 0 6px}.psar-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.psar-detail{margin-top:20px;padding-top:16px;border-top:1px solid var(--line,#ddd)}.psar-status{color:var(--dim,#626976);font-size:12px}@media(max-width:600px){.psar-head,.psar-body{padding:14px}.psar button{min-height:44px}.psar-raw{font-size:16px}}';
@@ -127,13 +128,14 @@
         /* 3.281 — 선수 입력 보류를 한 번에(운영 기록: 한 기기가 8일 동안 보류를 풀지 않아 팀 변경 819건이 올라가지 못했고 가용인원 체크가 되돌아갔다 —
            항목마다 원문을 열어 세 번 누르는 길은 코치가 쓰지 않았다). 사람이 누를 때만, 항목마다 원래 확인 길(prepare → resolve)을 그대로 지난다:
            지금 기기 사본을 유지하고 그 입력의 보류만 푼다. 하나라도 확인이 어긋나면 그 항목은 보류로 남는다. 원문은 지우지 않는다. */
-        // Group identical historical retries. Show the original wording in
-        // read-only controls only, without choosing a version or sending it.
-        var notes=new Map();
+        // Archive order can differ from input order when retrying a burst.
+        var notes=new Map(),restores=[],incomplete=rows.some(function(row){return row.archiveIncomplete;});
+        if(incomplete)message('최근 입력을 모두 확인하지 못했습니다. 원문은 유지됩니다. 저장 상태를 확인한 뒤 다시 열어 주세요.',gen);
         rows.forEach(function(row){
           (row.notes||[]).forEach(function(note){
             var key=JSON.stringify([note.id,note.field]);
-            if(!notes.has(key)||notes.get(key).at<row.at)notes.set(key,{note:note,at:row.at});
+            var old=notes.get(key),at=row.noteTime||row.at,seq=row.noteSequence||0;
+            if(!old||old.at<at||(old.at===at&&old.seq<seq))notes.set(key,{note:note,at:at,seq:seq});
           });
         });
         if(rows.some(function(row){return row.notesUnavailable;})){
@@ -142,7 +144,7 @@
         if(notes.size){
           var panel=node('details'),heading=node('summary','보관된 장점·보완점 보기');
           heading.style.cursor='pointer';panel.appendChild(heading);
-          panel.appendChild(node('p','항목별로 최근에 보관된 글입니다. 보류를 해제해도 팀에 자동으로 올라가지 않습니다. 필요한 글은 복사해 두고, 해제 후 선수 프로필을 확인해 빠진 내용만 붙여 넣으세요.'));
+          panel.appendChild(node('p','보류를 모두 해제한 뒤 필요한 글만 선택해 팀에 복구하세요. 같은 선수의 빈칸만 채우며 이미 있는 글은 바꾸지 않습니다.'));
           notes.forEach(function(entry){
             var note=entry.note,field=node('label'),who=node('span',note.name),input=node('textarea');
             who.translate=false;field.appendChild(who);
@@ -150,6 +152,27 @@
             field.appendChild(node('span',note.field==='strengths'?'장점':'보완할 점'));
             input.readOnly=true;input.rows=2;input.value=note.value;input.style.cssText='display:block;width:100%;font:inherit;color:inherit;background:transparent';
             field.appendChild(input);panel.appendChild(field);
+            if(typeof o.restoreNote!=='function'||incomplete)return;
+            var restore=node('button','팀의 빈칸에 이 글 복구'),feedback=node('p','','psar-status');
+            restore.type='button';restore.setAttribute('data-psar-action','restore-note');
+            restore.hidden=rows.some(actionable);restores.push(restore);
+            feedback.setAttribute('role','status');panel.appendChild(restore);panel.appendChild(feedback);
+            restore.addEventListener('click',async function(){
+              if(!current(gen)||working||restore.hidden||restore.disabled||rows.some(actionable))return;
+              working=true;restore.disabled=true;list.inert=true;
+              feedback.textContent='팀에 저장된 내용을 확인하고 있습니다.';
+              try{
+                var result=await o.restoreNote(note,function(){return current(gen)&&input.value===note.value;});
+                if(!current(gen))return;
+                if(result==='saved')feedback.textContent='팀에 이 글이 저장된 것을 확인했습니다.';
+                else if(result==='same')feedback.textContent='팀에 같은 글이 이미 있습니다.';
+                else if(result==='occupied')feedback.textContent='팀에 다른 글이 있어 그대로 두었습니다. 선수 프로필에서 비교해 주세요.';
+                else feedback.textContent='기기에 저장했습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.';
+              }catch(_){
+                if(!current(gen))return;
+                restore.disabled=false;feedback.textContent='복구를 확인하지 못했습니다. 원문은 그대로입니다. 선수와 팀 저장 상태를 확인해 주세요.';
+              }finally{if(current(gen)){working=false;list.inert=false;}}
+            });
           });
           body.insertBefore(panel,list);
         }
@@ -164,14 +187,14 @@
             list.inert=working;all.disabled=working;
             if(working)return;
             held=held.filter(actionable);
-            if(!held.length){box.remove();help.remove();return;}
+            if(!held.length){box.remove();help.remove();restores.forEach(function(b){b.hidden=false;});return;}
             all.textContent='선수 입력 보류 '+held.length+'건 모두 해제 · 지금 기기 내용 유지';
           };
           refreshHolds();
           all.addEventListener('click',function(){
             if(!current(gen)||all.disabled||working||!held.length)return;working=true;refreshHolds();var ticket=++readTicket;selected=null;originals=null;detail.replaceChildren();
             function live(){return current(gen)&&ticket===readTicket;}
-            var done=0,left=0,total=held.length;
+            var done=0,left=0,total=held.length,quota=0,changed=0;
             function release(row){
               return Promise.resolve().then(function(){if(live())return o.read(row);}).then(function(value){
                 if(!live())return;if(!exact(row,value))throw new Error('autosave_original_mismatch');
@@ -180,7 +203,11 @@
                   if(!prepared||typeof prepared.currentRaw!=='string')throw new Error('items_review_invalid');
                   return Promise.resolve(o.resolveItemsReview(row,value,prepared,live)).then(function(result){if(!live())return;if(!result||result.resolved!==true)throw new Error('items_review_unconfirmed');resolved(row);done++;});
                 });
-              }).catch(function(){left++;});
+              }).catch(function(error){
+                left++;
+                if(error&&(error.name==='QuotaExceededError'||error.name==='NS_ERROR_DOM_QUOTA_REACHED'||error.code===22||error.code===1014))quota++;
+                else if(error&&(error.psStage==='items_stale_changed'||error.message==='autosave_original_mismatch'||error.message==='확인할 선수 변경 원문이 바뀌었습니다'))changed++;
+              });
             }
             // Keep the number of live IDB requests bounded. Each entry still
             // needs its own guarded read, immutable original and verified receipt.
@@ -192,8 +219,17 @@
             }
             run().then(function(){
               if(!live())return;working=false;refreshHolds();
-              if(!done&&left)message('보류를 해제하지 못했습니다. 보관된 입력은 그대로입니다. 앱 데이터를 지우지 말고 오류 제보에 남은 건수와 앱 버전을 알려 주세요.',gen);
-              else message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 남은 항목의 원문과 저장 상태를 확인해 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
+              if(left){
+                message(done?'보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다.':'보류 '+left+'건의 해제를 확인하지 못했습니다.',gen);
+                if(quota)status.appendChild(node('span',' 저장 공간이 부족합니다. 앱 설정 → 기기 → 안전 정리에서 공간을 확보해 주세요.'));
+                if(changed)status.appendChild(node('span',' 보관된 원문과 현재 기기 사본을 다시 확인해 주세요.'));
+                status.appendChild(node('span',' 원문은 그대로 남아 있습니다. 앱 데이터를 지우지 말고 오류 제보에 남은 건수와 앱 버전을 알려 주세요.'));
+              }else message('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.',gen);
+              // One summary per explicit action. Never send row keys, original values or exception text.
+              try{if(w.PSSync&&typeof w.PSSync.event==='function')w.PSSync.event('items_review',{
+                feature:'sync',status:left?'error':'ok',error_code:!left?null:quota?'sync_storage':changed?'sync_local_changed':'sync_confirm_missing',
+                meta:{done:done,left:left,quota:quota,changed:changed}
+              });}catch(_){}
               try{if(typeof o.afterItemsResolved==='function')o.afterItemsResolved(done,left);}catch(_){}
               if(done)syncReleased();
             });

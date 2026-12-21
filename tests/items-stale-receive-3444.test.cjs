@@ -51,8 +51,8 @@ test('모르는 동안(주인이 바뀌어 다시 읽기 전)은 예전처럼 �
 });
 test('배선: itemsReadAll 은 받는 쪽 판정(count(1))과 보류 선수 표시(mark)를 쓴다 · 다른 곳의 itemsWriteBusy() 는 그대로',()=>{
   const s=fs.readFileSync(path.join(__dirname,'../studio/sync.js'),'utf8');
-  assert.match(s,/held=itemsReviewKeys\(\),pending=itemsWriteBusy\(held\)/);
-  assert.match(s,/held:stale\.mark\(held\),confirmed:\{\},pending:pending/);
+  assert.match(s,/held=stale\.mark\(itemsReviewKeys\(\)\),pending=itemsWriteBusy\(held\)/);
+  assert.match(s,/held:held,confirmed:\{\},pending:pending/);
   assert.equal((s.match(/itemsWriteBusy\(held\)/g)||[]).length,1);
   const sc=fs.readFileSync(path.join(__dirname,'../studio/scout.html'),'utf8');
   assert.match(sc,/if\(held\['sq:'\+p\.id\]\)\{out\.push\(p\);seen\[p\.id\]=1;return;\}/,'선수단 화면은 held 선수를 화면 값 그대로 둔다');

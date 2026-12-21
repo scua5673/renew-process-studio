@@ -429,3 +429,21 @@ test('archived profile notes stay local to editable reviews for the active team'
  h.setPermission(null);
  assert.equal((await h.api.reviews([mine]))[0].notes,undefined);
 });
+
+test('opening review waits for pending edits and retains read-only originals when the last capture fails',async()=>{
+ const h=fixture(),job=h.job(true);
+ job.players[0].profile={develop:'First touch'};
+ const list=async()=> (await h.archiveRows()).map(row=>({...row,wid:h.context.wid}));
+ const [row]=await h.api.reviewList(list,async background=>{
+   assert.equal(background,true);
+   await h.api.capture(job,stale(job));
+ });
+ assert.equal(row.itemsReview,'held');
+ assert.equal(row.notes[0].value,'First touch');
+ const [unverified]=await h.api.reviewList(list,async()=>{throw Error('synthetic failure');});
+ assert.equal(unverified.itemsReview,'unknown');
+ assert.equal(unverified.archiveIncomplete,true);
+ assert.deepEqual(unverified.notes,row.notes);
+ assert.equal(h.api.count(),1);
+ await assert.rejects(h.api.reviewList(list,async()=>h.move({wid:'other'})),e=>e.psStage==='items_stale_owner');
+});
