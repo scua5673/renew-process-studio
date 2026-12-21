@@ -525,13 +525,16 @@
         var p=record.payload;
         if(p.intent&&(p.intent.owner?.uid!==c.uid||p.intent.owner?.wid!==c.wid))throw issue('items_stale_owner');
         for(var k of record.blocked){
-          if(p.authored[k]===p.expected[k])continue;
+          // Repeated edits may share one empty base. A targeted clear can
+          // return exactly to that base. Ignore bystanders in full snapshots.
+          var targeted=Array.isArray(p.intent?.rows)?p.intent.rows.some(function(row){return row?.id===k;}):p.patch===true;
+          if(!targeted&&p.authored[k]===p.expected[k])continue;
           var a=JSON.parse(p.authored[k]),b=JSON.parse(p.expected[k]);
           if(!a||a.id!==k||a._del||a.grad||a.type==='target'||!text(a.name)||!a.name.trim()||
              b&&(b.id!==k||b.name!==a.name||b._del||b.grad||b.type==='target'))continue;
           for(var field of ['dob','height','weight']){
             var value=a.profile?.[field];
-            if(value===b?.profile?.[field])continue;
+            if(value===b?.profile?.[field]&&!(targeted&&(value===''||value===null)))continue;
             var key=JSON.stringify([k,field]),old=byField.get(key);
             if(!old||p.at>old.at||p.at===old.at&&p.sequence>old.sequence){
               byField.set(key,{at:p.at,sequence:p.sequence,note:{id:k,name:a.name,field:field,value:value}});
