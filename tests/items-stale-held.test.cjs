@@ -176,3 +176,76 @@ test('the verified active team alone can offer review actions, resolved original
   const damaged=Q.create({...h.deps,journal:()=>({list:async()=>{throw Error('temporarily unreadable');}})});
   assert.deepEqual(await statuses(damaged),['unknown','unknown','unknown']);
 });
+
+async function parallelEdit(edit,peer,extra={}){
+  const h=fixture();
+  h.deps.plan=require('../studio/autosave-merge.js').plan;
+  await h.api.load();
+  const base={...JSON.parse(BASE),num:'7',type:'ours',profile:{strengths:'first',develop:'old'},...extra};
+  const local=structuredClone(base),incoming=structuredClone(base);
+  edit(local);peer(incoming);
+  const receipt=h.stage(raw(local),raw(base)),job=h.job(receipt,raw(local));
+  job.expected.p1=raw(base);job.history={p1:[]};
+  const run=(verified=true)=>h.api.reconcile(job,'p1',raw(local),raw(incoming),()=>verified);
+  return {h,job,run,base,local,incoming};
+}
+test('a year edit survives a missing derived label only on the exact corresponding position and player',async()=>{
+  const pos={posId:'cb',posName:'CB'},year=p=>{p.schoolYear='2';},plain=p=>{delete p.posName;};
+  const x=await parallelEdit(year,plain,pos);
+  assert.equal(x.run(false),raw(x.local));
+  for(const change of [p=>p.schoolYear='3',p=>p.posId='lb',p=>p.posName='LB',
+    p=>p._del=1,p=>p.name='Different',p=>p.id='p9',p=>p.status='injury']){
+    const y=await parallelEdit(year,p=>{plain(p);change(p);},pos);
+    assert.equal(y.run(),null);assert.equal(y.run(false),null);
+  }
+});
+test('verified edits combine number and profile text, keeping both original snapshots immutable',async()=>{
+  const {job,run,local,incoming}=await parallelEdit(p=>p.profile.strengths='pass',p=>{p.num='42';p.profile.develop='space';});
+  const before=raw(job);
+  assert.deepEqual(JSON.parse(run()),{...incoming,profile:{...incoming.profile,strengths:'pass'}});
+  assert.equal(raw(job),before);assert.equal(local.num,'7');
+  assert.equal(run(false),null,'an unauthenticated device row cannot supply a new baseline');
+});
+test('same values converge but differences in the same field, identity or coupled attributes stay protected',async()=>{
+  const change=p=>{p.profile.strengths='pass';};
+  const same=await parallelEdit(change,p=>{change(p);p.num='9';});
+  assert.deepEqual(JSON.parse(same.run()),same.incoming);
+  for(const peer of [
+    p=>p.profile.strengths='press',p=>p.name='Different',p=>p.id='p2',
+    p=>p._del=1,p=>p.type='target',p=>p.grad=true,p=>p.profile=null,
+    p=>p.profile.strengths=['malformed'],p=>p.profile.constructor='bad'
+  ])assert.equal((await parallelEdit(change,peer)).run(),null);
+  assert.equal((await parallelEdit(p=>p.num='11',p=>p.num='22')).run(),null);
+  assert.equal((await parallelEdit(p=>p.status='injury',p=>p.statusUntil='2026-12-31')).run(),null);
+});
+test('an independent edit cannot conceal a cleared or missing number, memo or profile entry',async()=>{
+  for(const remove of [p=>delete p.memo,p=>p.memo='',p=>delete p.profile.strengths,
+    p=>p.profile.develop=' ',p=>delete p.profile,p=>delete p.num,p=>p.num=null]){
+    const edit=p=>{p.status='injury';};
+    assert.equal((await parallelEdit(edit,remove)).run(),null);
+    assert.equal((await parallelEdit(remove,edit)).run(),null);
+  }
+  assert.equal((await parallelEdit(p=>p.profile.strengths='pass',p=>delete p.memo)).run(),null);
+});
+test('a stale note cannot merge across a changed owner, permission, receipt, deletion, hold or strict recovery',async()=>{
+  for(const damage of [
+    x=>x.h.move({epoch:'next'}),x=>x.job.permission='reviewer',x=>x.job.pendingIntent.owner.wid='other',
+    x=>x.job.pendingIntent.rows[0].sources[0].raw='{}',x=>x.job.pendingIntent.rows[0].player.num='55',
+    x=>x.job.expected.p1=null,x=>x.job.deletedIds.push('p2'),x=>x.job.strict=true,
+    x=>x.job.exactBase=true,x=>x.job.patch=false,x=>x.h.deps.reviewKeys=()=>({[ROW]:1}),
+    x=>x.h.deps.plan=null,x=>x.h.deps.plan=()=>{throw Error('unavailable');}
+  ]){
+    const x=await parallelEdit(p=>p.memo='write',p=>p.num='16');damage(x);assert.equal(x.run(),null);
+  }
+});
+test('further keystrokes require an exact verified intermediate result with corresponding authored history',async()=>{
+  const x=await parallelEdit(p=>p.memo='P',p=>p.num='9'),{h,job}=x;
+  const value=x.run();assert.ok(value);
+  h.api.rememberJoin(job,'p1',raw(x.local),value);
+  const next={...x.local,memo:'Pass'},r=h.stage(raw(next),raw(x.local));
+  const j=h.job(r,raw(next));j.expected.p1=raw(x.base);j.history={p1:[raw(x.local)]};
+  const go=v=>h.api.reconcile(j,'p1',raw(next),v,()=>false);
+  assert.deepEqual(JSON.parse(go(value)),{...next,num:'9'});
+  assert.equal(go(raw({...JSON.parse(value),memo:'new'})),null);
+  j.history.p1=[];assert.equal(go(value),null);
+});
