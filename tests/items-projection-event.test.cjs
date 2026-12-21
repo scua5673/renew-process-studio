@@ -6,7 +6,7 @@ const scout=read('scout.html'),apply=scout.slice(scout.indexOf('function itemsAp
 const raw=JSON.stringify,copy=x=>JSON.parse(raw(x));
 const hash=require('../studio/autosave-journal.js').hash;
 
-function fixture(){
+function fixture(body={}){
   const events=[],archive=new Map(),owner={uid:'internal-user',wid:'internal-team',seal:'internal-seal',epoch:1};
   const env={state:{kind:'ok',at:1},permission:'team-edit',unlocked:true,kind:'team',overlay:copy};
   const parent={PSSync:{
@@ -17,6 +17,7 @@ function fixture(){
   const journal={list:async()=>[...archive.values()].map(x=>x.metadata),read:async(c,id)=>archive.get(id)};
   const api=parent.PSItemsStale.create({context:()=>({...owner}),permission:()=>env.permission,journal:()=>journal,hash});
   const roster=Array.from({length:36},(_,i)=>({id:'p'+i,name:'private name '+i,profile:i<13?{strengths:'private note '+i,develop:'private second '+i}:{}}));
+  Object.assign(roster[0].profile,body);
   const rows=roster.concat(Array.from({length:4},(_,i)=>({id:'d'+i,_del:200})));
   const pairs=rows.map(p=>['sq:'+p.id,raw(p)]),observed={},meta={h:{},c:{}};
   pairs.forEach(([k,v],i)=>{observed[k]=meta.c[k]=i+100;meta.h[k]=hash(v);});
@@ -41,7 +42,7 @@ function fixture(){
   return {events,env,api,frame,owner,meta,observed,project,roster,pendingEntry,report:parent.PSItemsStale.reportProjection};
 }
 
-const full={players:36,observed:40,tombs:4,matched:36,pairs:13,held:0,released:0};
+const full={players:36,observed:40,tombs:4,matched:36,pairs:13,held:0,released:0,profiles:36,filled:0};
 test('projection counts only verified final profile pairs, including an already-current screen, once per team',async()=>{
   for(const unchanged of [false,true]){
     const h=fixture();await h.api.load();
@@ -59,7 +60,7 @@ test('held journal entries are separate from player count and only verified rele
   for(let i=0;i<648;i++)h.pendingEntry(i,false);
   await h.api.load();h.env.state={kind:'ask',itemsProjectionAt:28};
   await h.frame.itemsApply('sync');
-  assert.deepEqual(h.events[0].meta,{...full,matched:35,pairs:12,held:648});
+  assert.deepEqual(h.events[0].meta,{...full,matched:35,profiles:35,pairs:12,held:648});
   for(let i=0;i<648;i++)h.pendingEntry(i,true);
   await h.api.load();h.env.state={kind:'ok',at:29};
   await h.frame.itemsApply('sync');
@@ -77,7 +78,7 @@ test('pending overlays, stale versions, stale local values and trimmed blanks ca
   };
   h.meta.c['sq:p3']--;h.meta.h['sq:p4']='unverified';
   await h.frame.itemsApply('sync');
-  assert.deepEqual(h.events[0].meta,{...full,matched:31,pairs:8});
+  assert.deepEqual(h.events[0].meta,{...full,matched:31,profiles:31,pairs:8});
 });
 
 test('only live, current, non-duplicate, complete team projections can report',async()=>{
@@ -104,4 +105,14 @@ test('event failure never prevents a confirmed roster update',async()=>{
   h.frame.window.parent.PSSync.event=()=>{throw Error('unavailable');};
   assert.equal(await h.frame.itemsApply('sync'),true);
   assert.deepEqual(copy(h.frame.data.players),h.roster);
+});
+
+test('profile coverage verifies the final overlay without reporting a player or any measurement',async()=>{
+  const h=fixture({dob:'2002-07-01',height:'178',weight:'69'});
+  await h.api.load();await h.frame.itemsApply('sync');
+  assert.deepEqual(h.events[0].meta,{...full,filled:3});
+  h.env.overlay=list=>{const copyList=copy(list);delete copyList[0].profile.height;return copyList;};
+  await h.frame.itemsApply('sync');
+  assert.deepEqual(h.events[1].meta,{...full,profiles:35,filled:0});
+  assert.doesNotMatch(raw(h.events),/2002|178|private|p0/);
 });

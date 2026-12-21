@@ -60,7 +60,7 @@ try{
   window.addEventListener('ps-sync-diagnostic',e=>__itemsStaleDiagnostics.push({stage:e.detail?.stage,code:e.detail?.code,name:e.detail?.name}));
   storage.get=function(k){const observe=capture&&k===key,work=original.apply(this,arguments);return observe?Promise.resolve(work).then(v=>{readCount++;finishRead(v?.value??null);return v;}):work;};
   try{
-   const doc=JSON.parse(localStorage.getItem('scout_tool_v1')),edited=JSON.parse(JSON.stringify(doc.players)),p=edited.find(p=>p.id==='vp01');if(!p)throw Error('Synthetic target absent');p.memo='SYNTHETIC QUEUED A';p.profile={...p.profile,strengths:'First touch <b>exact</b>'};
+   const doc=JSON.parse(localStorage.getItem('scout_tool_v1')),edited=JSON.parse(JSON.stringify(doc.players)),p=edited.find(p=>p.id==='vp01');if(!p)throw Error('Synthetic target absent');p.memo='SYNTHETIC QUEUED A';p.profile={...p.profile,strengths:'First touch <b>exact</b>',dob:'2002-01-10',height:'183',weight:'76'};
    const scout=document.getElementById('fScout').contentWindow;
    // Persist actual immutable intent before the ordinary queued write, exactly
    // as the live roster save coordinator does. The receipt remains byte exact.
@@ -91,7 +91,7 @@ try{
   if(n===2)assert.equal(staleCount,lastDiagCount,'unchanged idle round must not retry the same stale job');lastDiagCount=staleCount;
  }
  const kept=(await archives()).filter(r=>r.doc.reason==='items-stale-device');assert.equal(kept.length,1);const original=kept[0],payload=JSON.parse(original.doc.localRaw),comparison=JSON.parse(original.doc.remoteRaw);
- assert.equal(payload.authored.vp01,JSON.stringify({...JSON.parse(baseline.item),memo:'SYNTHETIC QUEUED A',profile:{...JSON.parse(baseline.item).profile,strengths:'First touch <b>exact</b>'}}));assert.equal(payload.expected.vp01,baseline.item);assert.equal(comparison.provenance,'device-idb');assert.equal(comparison.values.vp01,queued.otherRaw);assert.deepEqual(payload.intent,queued.receipt);
+ assert.equal(payload.authored.vp01,JSON.stringify({...JSON.parse(baseline.item),memo:'SYNTHETIC QUEUED A',profile:{...JSON.parse(baseline.item).profile,strengths:'First touch <b>exact</b>',dob:'2002-01-10',height:'183',weight:'76'}}));assert.equal(payload.expected.vp01,baseline.item);assert.equal(comparison.provenance,'device-idb');assert.equal(comparison.values.vp01,queued.otherRaw);assert.deepEqual(payload.intent,queued.receipt);
  assert.equal(await page.evaluate(async()=>{try{await PSItems.flush();return false;}catch(e){return e.psStage==='items_stale_review';}}),true);
  /* 3.444 — 일부러 고친 기대: 보류는 그 선수만 막는다(held 표시). 다른 선수의 받은 행은 화면에 올라온다(items-stale-receive-3444). */
  assert.deepEqual(await page.evaluate(async()=>{const r=await PSItems.readAll();return {pending:r.pending,held:r.held['sq:vp01']||0};}),{pending:false,held:1},'only the held player stays out of the row projection');
@@ -187,6 +187,16 @@ try{
  assert.equal(await notes.inputValue(),'First touch <b>exact</b>');
  assert.equal(await dialog.locator('.psar-detail textarea').first().inputValue(),original.doc.localRaw,'the exact archived input is still readable');
  await page.screenshot({path:path.join(OUT,engine+'-bulk-4-preserved.png'),animations:'disabled'});
+ await dialog.getByRole('button',{name:'닫기',exact:true}).click();
+ await page.evaluate(()=>PSPlayerNoteImport.open());
+ await page.locator('#psNoteArchive').click();
+ await page.locator('#psNoteState[data-state="ready"]').waitFor({timeout:10000});
+ const choices=page.locator('#psNoteList input[type=checkbox]');
+ assert.deepEqual(await choices.evaluateAll(inputs=>inputs.map(i=>[i.dataset.player,i.dataset.field,i.checked])),
+   ['dob','height','weight'].map(field=>['vp01',field,false]));
+ await page.locator('#psNoteClose').click();
+ assert.equal((await archives()).find(r=>r.key===original.key).raw,original.raw);
+ assert.equal(JSON.parse(fx.db.get(WT+'|'+KEY).v).profile?.dob||'','','preview must not post any field');
  assert.deepEqual(logs.filter(x=>x.type==='pageerror'),[]);
  console.log(JSON.stringify({passed:true,engine,build,bulk:true,total,releasedMs}));
 }catch(error){

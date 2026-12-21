@@ -120,6 +120,13 @@
         var pr=p.profile||{};
         if([p.memo,pr.strengths,pr.develop].some(function(v){return v!=null&&typeof v!=='string';})||
            p.num!=null&&typeof p.num!=='string'&&!Number.isSafeInteger(p.num))return null;
+        // Keep these fields in rest() so two sets of measurements never mix.
+        // Even the position-label shortcut must not accept a partial copy.
+        for(var field of ['dob','height','weight']){
+          var value=pr[field];
+          if(value!=null&&typeof value!=='string'&&!(Number.isFinite(value)&&value>0))return null;
+          if(b.profile&&!blank(b.profile[field])&&blank(value))return null;
+        }
       }
       if(b.posId===l.posId&&b.posName===l.posName&&addsLabel(pid,current,base)){
         var same=planner({base:current,local:authored,remote:current});
@@ -165,7 +172,8 @@
       for(var p of r.players){
         var k='sq:'+p.id;if(!r.confirmed[k]||r.held[k])continue;
         var profile=p.profile||{};
-        rows.set(p.id,{name:p.name,strengths:profile.strengths,develop:profile.develop});
+        rows.set(p.id,{name:p.name,strengths:profile.strengths,develop:profile.develop,
+          dob:profile.dob,height:profile.height,weight:profile.weight});
       }
       projections.set(r,{owner:loaded,journal:records,rows:rows,observed:n,tombs:Object.keys(r.tombs).length});
     }
@@ -176,7 +184,7 @@
          !same(c,context())||!ready()||capturing()||records!==sample.journal||!Array.isArray(players))return;
       var s=sync.state();
       if(!s||!(s.kind==='ok'&&Number.isFinite(s.at)||s.kind==='ask'&&Number.isFinite(s.itemsProjectionAt)))return;
-      var seen=new Set(),matched=0,pairs=0;
+      var seen=new Set(),matched=0,pairs=0,profiles=0,filled=0;
       for(var p of players){
         if(p&&p.type==='target')continue;
         if(!p||!id(p.id)||p._del||seen.has(p.id))return;
@@ -184,11 +192,15 @@
         var row=sample.rows.get(p.id),profile=p.profile||{};
         if(!row||row.name!==p.name||row.strengths!==profile.strengths||row.develop!==profile.develop)continue;
         matched++;
+        if(row.dob===profile.dob&&row.height===profile.height&&row.weight===profile.weight){
+          profiles++;
+          for(var v of [row.dob,row.height,row.weight])if(Number.isFinite(v)||text(v)&&v.trim())filled++;
+        }
         if(text(row.strengths)&&row.strengths.trim()&&text(row.develop)&&row.develop.trim())pairs++;
       }
       // No names, keys, notes, hashes or versions leave this function. The
       // verified journal counts refer to this device, not the team outbox.
-      var meta={players:seen.size,observed:sample.observed,tombs:sample.tombs,matched:matched,pairs:pairs,held:active().length,released:resolved.size};
+      var meta={players:seen.size,observed:sample.observed,tombs:sample.tombs,matched:matched,pairs:pairs,held:active().length,released:resolved.size,profiles:profiles,filled:filled};
       var signature=JSON.stringify(meta);
       if(lastProjection&&same(lastProjection.owner,c)&&lastProjection.signature===signature)return;
       sync.event('items_projection',{feature:'sync',status:'ok',meta:meta});
@@ -499,6 +511,40 @@
       });
       return rows;
     }
+    // The journal stores one immutable record per edit, including partial
+    // keystrokes. Return only the last explicit change to each measurement.
+    // A newer clear or incomplete value must supersede an older suggestion.
+    async function releasedProfiles(scope){
+      var c=context(),permission=d.permission();
+      if(!c||permission==null||c.uid!==scope.uid||c.wid!==scope.wid)throw issue('items_stale_owner');
+      await load();guard(c);
+      if(permission!==d.permission()||!ready()||count())throw issue('items_stale_review');
+      var byField=new Map();
+      for(var record of records){
+        if(!resolved.has(record.id))continue;
+        var p=record.payload;
+        if(p.intent&&(p.intent.owner?.uid!==c.uid||p.intent.owner?.wid!==c.wid))throw issue('items_stale_owner');
+        for(var k of record.blocked){
+          // Repeated edits may share one empty base. A targeted clear can
+          // return exactly to that base. Ignore bystanders in full snapshots.
+          var targeted=Array.isArray(p.intent?.rows)?p.intent.rows.some(function(row){return row?.id===k;}):p.patch===true;
+          if(!targeted&&p.authored[k]===p.expected[k])continue;
+          var a=JSON.parse(p.authored[k]),b=JSON.parse(p.expected[k]);
+          if(!a||a.id!==k||a._del||a.grad||a.type==='target'||!text(a.name)||!a.name.trim()||
+             b&&(b.id!==k||b.name!==a.name||b._del||b.grad||b.type==='target'))continue;
+          for(var field of ['dob','height','weight']){
+            var value=a.profile?.[field];
+            if(value===b?.profile?.[field]&&!(targeted&&(value===''||value===null)))continue;
+            var key=JSON.stringify([k,field]),old=byField.get(key);
+            if(!old||p.at>old.at||p.at===old.at&&p.sequence>old.sequence){
+              byField.set(key,{at:p.at,sequence:p.sequence,note:{id:k,name:a.name,field:field,value:value}});
+            }else if(p.at===old.at&&p.sequence===old.sequence&&
+              (old.note?.value!==value||old.note?.name!==a.name))old.note=null;
+          }
+        }
+      }
+      return Array.from(byField.values(),v=>v.note).filter(n=>n&&text(n.value)&&n.value.trim());
+    }
     var noteSources=new WeakMap();
     // Restoring one field is a separate, explicit edit. Both reads must agree
     // with confirmed team rows. Never replay the archived player or a roster.
@@ -647,7 +693,7 @@
       return {resolved:true};
     }
     var api={reconcile:reconcile,rememberJoin:rememberJoin,load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
-    api.addsLabel=addsLabel;
+    api.addsLabel=addsLabel;api.releasedProfiles=releasedProfiles;
     api.reviewList=reviewList;api.restoreNote=restoreNote;api.reportProjection=reportProjection;
     // Use the same permission-aware archive reader, preparation and guarded
     // receipt path as explicit review. No raw journal handle on the public API.
@@ -672,5 +718,9 @@
     });
     latest=api;return api;
   }
-  return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,reportProjection:reportProjection,held:latestHeld,archived:latestArchived,splitReceipt:splitReceipt};
+  function releasedProfiles(scope){
+    if(!latest||!root?.PSSync?.dataUnlocked())throw issue('items_stale_owner');
+    return latest.releasedProfiles(scope);
+  }
+  return {releasedProfiles:releasedProfiles,create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,reportProjection:reportProjection,held:latestHeld,archived:latestArchived,splitReceipt:splitReceipt};
 });

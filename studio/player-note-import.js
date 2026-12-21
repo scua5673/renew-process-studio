@@ -1,14 +1,14 @@
 /* File notes are suggestions only. Rebuild a patch from confirmed team rows
    immediately before saving. Never replay player objects or archive decisions. */
 (function(root,factory){
-  var api=factory();
+  var api=factory(root?root.PSPlayerNoteFile:require('./player-note-file.js'));
   if(typeof module==='object'&&module.exports)module.exports=api;
   if(root){root.PSPlayerNoteImport=api;api.open=api.mount(root);}
-})(typeof window==='undefined'?null:window,function(){
+})(typeof window==='undefined'?null:window,function(fields){
   'use strict';
   const WAIT='팀 저장을 확인하지 못했습니다. 인터넷 연결과 보류된 변경을 확인한 뒤 파일을 다시 선택해 주세요.';
   const CHANGED='선수 정보나 권한이 바뀌었습니다. 파일을 다시 선택해 확인해 주세요.';
-  const INVALID='선수 글을 확인할 수 없습니다. 원본 JSON 파일을 다시 선택해 주세요.';
+  const INVALID='선수 프로필을 확인할 수 없습니다. 원본 JSON 파일을 다시 선택해 주세요.';
   const BIG='파일이나 선수 자료가 너무 큽니다. 선수 메뉴에서 저장한 파일을 선택해 주세요.';
   const PENDING='일부 변경이 기기에 남아 있을 수 있습니다. 저장 상태와 팀 반영 여부를 확인해 주세요.';
   function check(ok,message){
@@ -47,7 +47,7 @@
     const seen=new Set();
     for(const n of notes){
       const k='sq:'+n.id,p=byId.get(n.id),m=screen.get(n.id),key=JSON.stringify([n.id,n.field]);
-      check(!seen.has(key)&&['strengths','develop'].includes(n.field)&&typeof n.value==='string'&&n.value.trim(),INVALID);
+      check(!seen.has(key)&&fields.validField(n.field,n.value),INVALID);
       seen.add(key);
       if(!live(p,n)||!live(m,n)||deleted[n.id]||rows.held[k]||rows.tombs[n.id]||!rows.confirmed[k]){
         unavailable++;continue;
@@ -96,8 +96,18 @@
       return compare(notes,rows,main,deleted);
     }
     async function preview(notes){return roster(notes,await round());}
+    async function archived(){
+      guard();
+      const notes=await w.PSItemsStale.releasedProfiles(ctx);
+      guard();
+      return notes.filter(n=>fields.validField(n.field,n.value)).map(n=>({...n,archived:true}));
+    }
     async function save(selected){
       const notes=selected.map(c=>c.note),rows=await round();
+      if(notes.some(n=>n.archived)){
+        const current=await archived();
+        check(notes.every(n=>current.some(a=>a.id===n.id&&a.name===n.name&&a.field===n.field&&a.value===n.value)),CHANGED);
+      }
       // Outbox edits can predate an IDB write. A pending draft must not
       // silently lose a race against a file or become part of the patch.
       const box=w.PSRosterOutbox.create({storage:local,owner:()=>ctx,prune:false});
@@ -120,7 +130,7 @@
       }catch(_){return false;} // Never replay a possibly partial write.
       return false;
     }
-    return {preview,save};
+    return {preview,archived,save};
   }
 
   function mount(w){
@@ -148,18 +158,19 @@
       const dlg=el('dialog',d.body,null,'psNoteImport');
       dlg.setAttribute('aria-labelledby','psNoteTitle');
       const head=el('header',dlg);
-      el('h2',head,'선수 글 불러오기','psNoteTitle');
+      el('h2',head,'선수 프로필 불러오기','psNoteTitle');
       const close=el('button',head,'닫기','psNoteClose');
       const panel=el('section',dlg);
       literal(panel,ctx.name||'').className='psni-team';
       el('p',panel,'같은 팀의 선수 파일이나 팀 전체 내보내기 JSON을 선택하세요. 내 백업과 보관된 선수 입력 파일도 사용할 수 있습니다.');
       const file=el('input',panel,null,'psNoteFile');
       file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','JSON 파일 선택');
-      el('p',panel,'선수 ID와 이름이 같은 빈칸만 채웁니다. 기존 글과 보류 상태는 그대로 둡니다.');
+      el('p',panel,'선수 ID와 이름이 일치하면 생년월일·키·몸무게·장점·보완점 중 빈칸만 선택할 수 있습니다. 기존 값과 보류 상태는 그대로 둡니다.');
+      const archive=el('button',panel,'이 기기에 보관된 생년월일·키·몸무게 확인','psNoteArchive');
       const status=el('p',panel,'','psNoteState');status.setAttribute('role','status');
       const list=el('div',dlg,null,'psNoteList'),foot=el('footer',dlg);
       const all=el('button',foot,'전체 선택','psNoteSelectAll');
-      const count=el('span',foot),apply=el('button',foot,'선택한 글 불러오기','psNoteApply');
+      const count=el('span',foot),apply=el('button',foot,'선택한 항목 불러오기','psNoteApply');
       let ticket=0,working=false,options=[],disposed=false;
       function state(s,t){status.dataset.state=s;status.textContent=t;}
       function selection(){
@@ -193,14 +204,14 @@
       };
       function render(result){
         const {choices,occupied,unavailable}=result;
-        const info='빈칸 '+choices.length+'개 · 기존 글 '+occupied+'개 유지 · 확인 불가 '+unavailable+'개';
+        const info='빈칸 '+choices.length+'개 · 기존 값 '+occupied+'개 유지 · 확인 불가 '+unavailable+'개';
         state(choices.length?'ready':'empty',info);
         if(unavailable)el('small',list,'명단과 다르거나 보류 중인 선수는 제외했습니다. 저장 상태를 확인해 주세요.');
         for(const choice of choices){
           const n=choice.note,label=el('label',list),input=el('input',label),body=el('span',label);
           input.type='checkbox';input.dataset.player=n.id;input.dataset.field=n.field;input.onchange=selection;
           const title=el('strong',body);literal(title,n.name);
-          el('span',title,n.field==='strengths'?'장점':'보완점');
+          el('span',title,fields.labels[n.field]);
           literal(body,n.value).className='psni-value';
           options.push({input,choice});
         }
@@ -221,18 +232,30 @@
           if(ticket===turn)render(result);
         }catch(e){if(ticket===turn)state('error',e.noteMessage||(e instanceof SyntaxError?INVALID:WAIT));}
       }
+      archive.onclick=async()=>{
+        if(working)return;
+        const turn=++ticket;
+        file.value='';reset();state('loading','보류가 해제된 입력을 확인하고 있습니다.');
+        try{
+          const notes=await importer.archived();
+          if(ticket!==turn)return;
+          if(!notes.length){state('empty','이 기기에 불러올 수 있는 생년월일·키·몸무게가 없습니다.');return;}
+          const result=await importer.preview(notes);
+          if(ticket===turn)render(result);
+        }catch(e){if(ticket===turn)state('error',e.noteMessage||WAIT);}
+      };
       file.onchange=()=>{if(!working&&file.files[0])preview(file.files[0]);};
       apply.onclick=async()=>{
         const selected=options.filter(x=>x.input.checked).map(x=>x.choice);
         if(working||!selected.length)return;
-        working=true;close.disabled=file.disabled=list.inert=true;selection();
+        working=true;close.disabled=archive.disabled=file.disabled=list.inert=true;selection();
         state('saving','팀에 저장된 내용을 확인하고 있습니다.');
         try{
           const ok=await importer.save(selected);
-          if(!disposed)state(ok?'saved':'pending',ok?'선택한 글 '+selected.length+'개를 팀에 저장했습니다.':PENDING);
+          if(!disposed)state(ok?'saved':'pending',ok?'선택한 항목 '+selected.length+'개를 팀에 저장했습니다.':PENDING);
         }catch(e){if(!disposed)state('error',e.noteMessage||WAIT);}
         finally{
-          working=false;close.disabled=file.disabled=list.inert=false;
+          working=false;close.disabled=archive.disabled=file.disabled=list.inert=false;
           file.value='';reset();
         }
       };
