@@ -110,3 +110,18 @@ test('훈련 명단을 다시 열 때 신입생과 1~6학년을 모두 기억하
  const m=API.memory(JSON.stringify({years:[0,'1',2,'3',4,'5','6','6','7','11','',null]}));
  assert.deepEqual(m.years,['0','1','2','3','4','5','6']);
 });
+
+test('training import filters by the chosen session and stops if the slot model is missing',()=>{
+ const day='2026-12-21',p={id:'m1',name:'가상 선수',kind:'team',availability:'ok'};
+ let meta=P.record({},p.id,day,'injury','train',1,day,'오전만 부상','오전');
+ meta=P.record(meta,p.id,day,'ok','train',2,day,'오후 복귀','오후');
+ function selectSlot(slot){
+   const state=API.dayState(meta,p,day,day,P,slot);
+   return API.select([{...p,availability:state.s}],{src:'team',avail:'ok'});
+ }
+ assert.equal(selectSlot('오전').on.length,0);assert.equal(selectSlot('오후').on.length,1);
+ assert.equal(selectSlot('').on.length,1);
+ assert.equal(API.dayState(meta,p,day,day,P,'새벽','off').s,'rest');
+ assert.equal(API.dayState(meta,p,day,day,P,'오후','off').s,'ok');
+ assert.throws(()=>API.dayState(meta,p,day,day,null,'오전'));
+});

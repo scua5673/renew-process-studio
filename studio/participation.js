@@ -25,9 +25,19 @@
   function note(o){return object(o)&&typeof o.n==='string'?o.n:'';}
   function none(k){return {s:'',kind:kind(k)?k:'none',source:'none',note:''};}
   function validRecord(v){return object(v)&&state(v.s)&&kind(v.kind)&&typeof v.at==='number'&&Number.isFinite(v.at)&&v.at>=0;}
-  function record(meta,pid,day,s,k,at,today,n){
+  // Each training slot gets its own row of player cells. The server merges
+  // participationDays by row + player + timestamp. Keep the YYYY-MM-DD rows
+  // intact for day totals, continuing availability and older clients.
+  function rowKey(day,slot){
+    if(slot==null||slot==='')return day;
+    if(['새벽','오전','오후','저녁'].indexOf(slot)<0)return null;
+    return day+'@'+slot;
+  }
+  function record(meta,pid,day,s,k,at,today,n,slot){
     if(!player(pid))throw new TypeError('Invalid participation player ID');
     if(dateNumber(day)===null||dateNumber(today)===null||day>today)throw new RangeError('Invalid participation date');
+    day=rowKey(day,slot);
+    if(!day)throw new TypeError('Invalid participation slot');
     if(!state(s)||!kind(k))throw new TypeError('Invalid participation state or kind');
     if(typeof at!=='number'||!Number.isFinite(at)||at<0)throw new TypeError('Invalid participation timestamp');
     if(n!==undefined&&typeof n!=='string')throw new TypeError('Invalid participation note');
@@ -86,9 +96,22 @@
   // rehab and absence keep their own state. A coach's explicit record for that
   // date (e.g. a personal session) is an observation and is kept.
   function offRest(r,k){return k==='off'&&r&&r.s==='ok'&&r.source!=='record'?{s:'rest',kind:'off',source:r.source,note:r.note}:r;}
-  function resolve(meta,pid,day,k,currentStatus,today,assumeTraining){
+  function resolve(meta,pid,day,k,currentStatus,today,assumeTraining,slot){
     if(!player(pid))return none(k);
-    return offRest(model(meta,pid,currentStatus,today,assumeTraining)(day,k),k);
+    if(slot!=null&&slot!==''){
+      if(dateNumber(day)===null||(today!==undefined&&(dateNumber(today)===null||day>today)))return none(k);
+      var key=rowKey(day,slot);if(!key)return none(k);
+      var days=has(meta,'participationDays')?meta.participationDays:null,entries=has(days,key)?days[key]:null;
+      if(has(entries,pid)){
+        var cell=entries[pid];
+        return validRecord(cell)?{s:cell.s,kind:cell.kind,source:'session',note:note(cell),slot:slot}:Object.assign(none(k),{slot:slot});
+      }
+    }
+    // Until the coach makes a slot-specific observation, show the day as
+    // a labelled fallback. Never manufacture a historical session record.
+    var result=offRest(model(meta,pid,currentStatus,today,assumeTraining)(day,k),k);
+    if(slot)result.slot=slot;
+    return result;
   }
   function totals(meta,pid,from,to,kindOf,currentStatus,today,assumeTraining){
     var out={training:0,match:0,exercise:0,rest:0,injury:0,rehab:0,out:0,unknown:0,recorded:0,statusDays:0,currentDays:0,days:0,first:null,last:null,scheduled:0,missed:{rest:0,out:0,rehab:0,injury:0}};

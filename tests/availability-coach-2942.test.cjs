@@ -109,7 +109,7 @@ test('가용인원 기록 창·사유 창·명단 칩·콕핏이 같은 규칙�
   assert.match(scout,/\["admin","executive","staff"\]\.indexOf\(role\)<0/);
   assert.match(scout,/await stSetAt\(pid,selected,day,ctx,note\.value,\(isToday&&ST_SPAN\[selected\]\)\?retSel:undefined\)/);
   assert.match(scout,/await stSetAt\(pid,plStatusOf\(pl\),ctx\.day,ctx,v,retB\?retSel:undefined\)/);
-  assert.match(scout,/if\(day===today\)\{var _pv=plStatusOf\(p\);p\.status=st;stApplyUntil\(p,_pv,st,until\);/);
+  assert.match(scout,/if\(day===today&&!ctx\.slot\)\{var _pv=plStatusOf\(p\);p\.status=st;stApplyUntil\(p,_pv,st,until\);/);
   assert.match(scout,/전체 보기 →<\/button><\/div><div class="bd">'\+stReturnDueHTML\(\)/);
   assert.match(scout,/stPickOpen\(injury,cur\?cur\.to:plStatusOf\(pl\),function\(to\)\{ tmStatusApply\(pl,to,injury\); \}\);/);
   assert.match(scout,/var LB=\{ok:"정상",injury:"부상",rehab:"재활",rest:"휴식",out:"불참"\}/);

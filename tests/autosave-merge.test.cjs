@@ -192,3 +192,55 @@ test('merging the same saved result again is idempotent and does not mutate call
   const again = plan({base: raw(base), local: first.raw, remote: first.raw});
   assert.equal(again.raw, first.raw); assert.equal(again.needsArchive, false); assert.equal(raw({base, local, remote}), original);
 });
+
+function rosterMerge(base,local,remote) {
+  return plan({key:'scout_tool_v1',base:raw({meta:base}),local:raw({meta:local}),remote:raw({meta:remote})});
+}
+
+test('concurrent edits of a training observation never combine status, note and timestamp', () => {
+  for (const slot of ['새벽','오전','오후','저녁']) {
+    const row='2026-12-21@'+slot, pid='p/1~';
+    const observation=(s,n,at)=>({participationDays:{[row]:{[pid]:{s,n,at,kind:'train'}}}});
+    const base=observation('ok','',100);
+    const local=observation('ok','통증 없음',200);
+    const remote=observation('injury','',300);
+    const result=rosterMerge(base,local,remote);
+    assert.deepEqual(value(result).meta,remote);
+    assert.equal(result.needsArchive,true);
+    assert.deepEqual(result.conflicts,[{path:'/meta/participationDays/'+row+'/p~11~0',reason:'same-field',winner:'remote'}]);
+    assert.deepEqual(value(rosterMerge(base,remote,local)).meta,local);
+    assert.deepEqual(value(rosterMerge({},local,remote)).meta,remote);
+  }
+});
+
+test('independent slots, players and daily cells still merge without an archive', () => {
+  const day='2026-12-21',am=day+'@오전',pm=day+'@오후';
+  const early={s:'injury',n:'발목',kind:'train',at:120};
+  const late={s:'ok',n:'오후 정상',kind:'train',at:240};
+  const other={s:'rest',n:'오전 휴식',kind:'train',at:130};
+  const before={s:'ok',kind:'train',at:100};
+  const base={participationDays:{[am]:{p:before}}};
+  const local={participationDays:{[am]:{p:early}}};
+  const remote={participationDays:{[day]:{p:before},[am]:{p:before,q:other},[pm]:{p:late}}};
+  const result=rosterMerge(base,local,remote);
+  assert.deepEqual(value(result).meta.participationDays,{[day]:{p:before},[am]:{p:early,q:other},[pm]:{p:late}});
+  assert.equal(result.needsArchive,false);
+});
+
+test('team uniform conflicts keep one entire design and unrelated fields survive', () => {
+  const kit=(main,gk,pat)=>({main,gk,uniformV1:{field:{main,pat},gk:{main:gk,pat:'solid'}}});
+  const base={kit:kit('#112233','#334455','solid')};
+  const local={kit:kit('#abcdef','#334455','stripe'),headline:'팀 문구'};
+  const remote={kit:kit('#112233','#334466','solid'),emblem:'기존 마크'};
+  const result=rosterMerge(base,local,remote);
+  assert.deepEqual(value(result).meta,{...remote,headline:'팀 문구'});
+  assert.equal(result.needsArchive,true);
+  assert.deepEqual(result.conflicts,[{path:'/meta/kit',reason:'same-field',winner:'remote'}]);
+  const onlyLocal=rosterMerge(base,local,{...base,emblem:'기존 마크'});
+  assert.deepEqual(value(onlyLocal).meta,{...local,emblem:'기존 마크'});
+  assert.equal(onlyLocal.needsArchive,false);
+  // An identically named object in an unrelated document remains field-mergeable.
+  const other=merge({meta:base},{meta:local},{meta:remote});
+  assert.equal(other.needsArchive,false);
+  assert.deepEqual(value(other).meta.kit,kit('#abcdef','#334466','stripe'));
+});

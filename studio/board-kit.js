@@ -179,12 +179,63 @@
     }
 
     // ── 창 ──
+    var shownKit, kitBusy = false;
+    function sharedSource() {
+      if (!box.classList.contains('on') || !Object.prototype.hasOwnProperty.call(TEAM_DEF, ed.team)) throw Error('유니폼을 다시 선택해 주세요.');
+      var parts = state.teamKit || {}, side = ed.team;
+      var pair = win.PSTeamUniform.pair(Object.assign({}, parts[side], win.__getTeamStyle(side)),
+        Object.assign({}, parts['gk:' + side], win.__getGkStyle(side)));
+      return {side:side, field:pair.field, gk:pair.gk};
+    }
+    function showShared() {
+      var wrap = box.querySelector('.ke-shared');
+      try { shownKit = win.PSTeamUniform.read(win); } catch (_) { shownKit = null; }
+      wrap.hidden = !shownKit || !(shownKit.edit || shownKit.value);
+      if (wrap.hidden) return;
+      var kit = shownKit.value;
+      wrap.querySelector('.ke-publish').hidden = !shownKit.edit;
+      wrap.querySelector('.ke-load').hidden = !kit;
+      wrap.querySelector('.ke-publish').disabled = wrap.querySelector('.ke-load').disabled = kitBusy;
+      wrap.querySelector('b').textContent = kit ? '공유 유니폼' : '팀 유니폼 공유';
+      wrap.querySelector('small').textContent = shownKit.name || '';
+      wrap.querySelector('.ke-pair').hidden = !kit;
+      if (kit) [kit.field, kit.gk].forEach(function(s, i) {
+        paintFig(wrap.querySelectorAll('.ke-mini')[i], s.main, s.accent, s.pat, s.shorts || auto('shorts', s.main),
+          s.socks || auto('socks', s.main), '', true, s);
+      });
+    }
+    async function useShared(publish) {
+      if (kitBusy || !shownKit) return;
+      var api = win.PSTeamUniform, before = shownKit, status = box.querySelector('.ke-msg');
+      try {
+        kitBusy = true;
+        showShared();
+        if (!api.current(win, before)) throw Error('팀이 변경됐습니다. 다시 확인해 주세요.');
+        if (publish) {
+          status.textContent = '공유 확인 중…';
+          status.textContent = await api.share(win, sharedSource, before);
+        } else if (before.value) {
+          var side = sharedSource().side;
+          armed = false; undoOnce();
+          api.apply(state, side, before.value);
+          renderTokens();
+          if (typeof renderBench === 'function') renderBench();
+          after();
+          status.textContent = PT.name(side) + ' 필드와 GK에 입혔습니다.';
+        }
+      } catch (err) { status.textContent = err.message || '팀 유니폼을 확인하지 못했습니다.'; }
+      finally { kitBusy = false; showShared(); }
+    }
     function build() {
       if (box) return box;
       box = doc.createElement('div'); box.id = 'psKitEd'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '팀 유니폼');
       box.innerHTML = '<div class="ke-hd"><b>팀 유니폼</b><button type="button" class="ke-x" aria-label="닫기">×</button></div>' +
         '<div class="ke-teams" role="tablist">' + TEAMS.map(function (t) { return '<button type="button" data-team="' + t[0] + '" role="tab"><i></i>' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="ke-who" role="tablist"><button type="button" data-gk="0">필드 선수</button><button type="button" data-gk="1">골키퍼</button></div>' +
+        '<div class="ke-shared" hidden><div class="ke-bar"><div><b></b><small></small></div>' +
+        '<span class="ke-pair" aria-label="필드와 GK 유니폼">' + kitHTML('ke-mini') + kitHTML('ke-mini') + '</span>' +
+        '<button type="button" class="ke-load">입히기</button><button type="button" class="ke-publish">팀에 공유</button></div>' +
+        '<div role="status" class="ke-msg"></div></div>' +
         '<div class="ke-main">' + kitHTML('ke-fig') +
         '<div class="ke-side"><div class="ke-parts">' + ['shirt', 'shorts', 'socks', 'num'].map(function (p) { return '<button type="button" data-part="' + p + '">' + LABEL[p] + '</button>'; }).join('') + '</div>' +
         '<div class="ke-sub"></div>' +
@@ -208,6 +259,8 @@
         var t = e.target, b;
         e.stopPropagation();
         if (t.closest('.ke-x')) { close(); return; }
+        if (t.closest('.ke-load')) { useShared(false); return; }
+        if (t.closest('.ke-publish')) { useShared(true); return; }
         if ((b = t.closest('[data-team]'))) { ed.team = b.getAttribute('data-team'); paint(); return; }
         if ((b = t.closest('[data-gk]'))) { ed.gk = b.getAttribute('data-gk') === '1'; paint(); return; }
         if ((b = t.closest('[data-combo]'))) { combo(COMBOS[+b.getAttribute('data-combo')]); return; }
@@ -224,6 +277,9 @@
       doc.addEventListener('pointerdown', function (e) { if (box.classList.contains('on') && !box.contains(e.target) && !(e.target.closest && e.target.closest('[data-ps-kit-open],.ps-kit-pen'))) close(); });
       doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) close(); });
       win.addEventListener('resize', function () { if (box.classList.contains('on')) place(); });
+      win.addEventListener('storage', function (event) {
+        if (box.classList.contains('on') && (!event.key || /^(scout_tool_v1|ps_active_ws|cs_perms_v1|ps_cache_owner_v1)$/.test(event.key))) showShared();
+      });
       return box;
     }
     // 판의 토큰과 같은 그림: 바탕(원 · 셔츠, 무늬는 작전판 kitSVGDef) + 유니폼(PSJersey) + 번호. 값은 style() 이 고른 #rrggbb 뿐 — setAttribute 로만 넣는다
@@ -309,7 +365,8 @@
       o = o || {}; build();
       if (o.team && TEAM_DEF[o.team]) ed.team = o.team; else { try { var c = win.__getBenchCat2 && win.__getBenchCat2(); if (TEAM_DEF[c]) ed.team = c; } catch (_) {} }
       ed.gk = !!o.gk; ed.part = o.part || 'shirt'; ed.sub = ed.part === 'num' ? 'txt' : 'main'; ed.anchor = o.anchor || null;
-      paint(); box.classList.add('on'); place();
+      box.querySelector('.ke-msg').textContent = '';
+      showShared(); paint(); box.classList.add('on'); place();
       try { var m = doc.getElementById('ps-tb-menu'); if (m) m.classList.remove('on'); } catch (_) {}
     }
     function close() { if (box) box.classList.remove('on'); }
@@ -371,6 +428,13 @@
       'body.fmdark #psKitEd,body.ps-skin-glass #psKitEd{background:#1f2430;color:#E8ECF4;border-color:rgba(255,255,255,.08)}',
       '#psKitEd button{' + F + 'cursor:pointer;color:inherit}',
       '#psKitEd .ke-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
+      '#psKitEd .ke-shared{padding:7px 9px;border-radius:10px;background:rgba(78,139,208,.10);margin-top:7px}',
+      '#psKitEd .ke-bar,#psKitEd .ke-pair:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+      '#psKitEd .ke-bar>div{margin-right:auto;min-width:72px;flex:1}',
+      '#psKitEd .ke-bar small{display:block;opacity:.8;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+      '#psKitEd .ke-bar button{font-size:var(--t-3);font-weight:700;padding:8px;border:0;border-radius:8px;background:rgba(120,130,148,.17)}',
+      '#psKitEd .ke-bar .ke-load{background:#285da4;color:#fff}',
+      '#psKitEd .ke-msg:not(:empty){font-size:var(--t-3);margin-top:5px}',
       '#psKitEd .ke-hd b{font-size:15px;font-weight:800}',
       '#psKitEd .ke-x{width:30px;height:30px;border:0;border-radius:9px;background:rgba(127,127,127,.12);font-size:18px;line-height:1}',
       '#psKitEd .ke-teams,#psKitEd .ke-who,#psKitEd .ke-sub,#psKitEd .ke-parts{display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(127,127,127,.1)}',

@@ -450,3 +450,30 @@ test('2.901 team OFF day reads everyone as rest, keeps injuries and explicit rec
   const t = P.totals({}, pid, day, day, 'off', 'ok', today, true);
   assert.equal(t.training, 0);
 });
+
+test('training slots keep separate observations without changing the day, totals or injury episode', () => {
+  const base=freeze(P.record(metaOf([run('injury','2026-09-12',today)]),pid,today,'injury','train',10,today,'하루'));
+  const am=freeze(P.record(base,pid,today,'ok','train',20,today,'정상 훈련','오전'));
+  const both=freeze(P.record(am,pid,today,'rehab','train',30,today,'개인 재활','오후'));
+  const read=(slot,day=today)=>P.resolve(both,pid,day,'train','injury',today,true,slot);
+  assert.deepEqual(read('오전'),{s:'ok',kind:'train',source:'session',note:'정상 훈련',slot:'오전'});
+  assert.deepEqual(read('오후'),{s:'rehab',kind:'train',source:'session',note:'개인 재활',slot:'오후'});
+  assert.equal(read('').note,'하루');assert.equal(read('새벽').source,'record');assert.equal(read('저녁').s,'injury');
+  assert.equal(read('오전','2026-09-14').source,'status');
+  assert.equal(read('오전','2026-09-16').source,'none');
+  assert.strictEqual(both.participationDays[today],base.participationDays[today]);
+  assert.strictEqual(both.participationDays[today+'@오전'],am.participationDays[today+'@오전']);
+  assert.deepEqual(P.episodes(both,pid,'injury',today),P.episodes(base,pid,'injury',today));
+  const totals=m=>P.totals(m,pid,'2026-09-12',today,'train','injury',today,true);
+  assert.deepEqual(totals(both),totals(base));
+});
+
+test('malformed training slots cannot overwrite a day or read as an inferred session', () => {
+  const invalid=freeze({participationDays:{[today+'@오전']:{[pid]:{s:'oops'}}}});
+  assert.equal(P.resolve(invalid,pid,today,'train','ok',today,true,'오전').source,'none');
+  for(const slot of ['__proto__',false,'오전@오후','noon',{}]){
+    assert.throws(()=>P.record({},pid,today,'injury','train',1,today,'',slot));
+    assert.equal(P.resolve({},pid,today,'train','ok',today,true,slot).source,'none');
+  }
+  assert.throws(()=>P.record({},pid,'2026-09-16','ok','train',1,today,'','오전'));
+});

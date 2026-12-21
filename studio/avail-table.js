@@ -6,6 +6,26 @@
    데이터는 모두 있던 것(상태 · 그날 사유 · 부상 기록 · 조 · 학년 · 포지션) — 새 저장 칸 없음. 새 시험 avail-table-3308. */
 'use strict';
 var AV_TABLE_COLS=7,AV_TABLE_PHONE_COLS=3;
+function avSlotPicker(){
+  var choices=AV_SLOTS.map(function(slot){
+    var on=slot===availSlot;
+    return '<button type="button" data-av-slot-pick="'+slot+'" aria-pressed="'+on+'"'+(on?' class="on"':'')+'>'+(slot||'하루')+'</button>';
+  }).join('');
+  var help=availSlot?'✓는 '+availSlot+'에 따로 기록한 상태입니다. 나머지는 하루 기준으로 표시합니다.':'훈련 시간대를 선택하면 해당 훈련의 인원과 부상자를 따로 기록할 수 있습니다.';
+  return '<div class="av-slots"><span class="av-vseg" role="group" aria-label="훈련 시간대">'+choices+'</span><small>'+help+'</small></div>';
+}
+function avPickerHTML(p,day,slot,isToday,selected,returning){
+  return '<div class="av-pick-title"><b id="avPickerTitle">'+esc(p.name||'선수')+' · '+esc(avDayLabel(day)+(slot?' '+slot+' 훈련':''))+'</b><button type="button" data-av-cancel aria-label="닫기">×</button></div><p class="av-pick-help">'+(slot?esc(slot)+' 훈련에만 적용합니다. 하루 상태와 다른 시간대는 그대로입니다.':isToday?'휴식은 오늘만, 불참은 직접 바꿀 때까지 유지돼요. 재활·부상은 복귀 예상일에 다시 물어요.':'선택한 날짜만 수정합니다.')+'</p><div class="av-pick-states" role="group" aria-label="가용 상태">'+AV_ST_ORDER.map(function(k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(k===selected)+'"'+(k===selected?' class="on"':'')+'>'+(k==='ok'&&returning?'복귀 · 가능':AV_ST_LB[k])+'</button>';}).join('')+'</div>'+(isToday?'<div class="av-pick-ret" data-av-ret hidden><b>복귀 예상</b><div class="av-pick-retb" role="group" aria-label="복귀 예상"></div></div>':'')+'<label class="av-pick-note">사유·메모<textarea data-av-note maxlength="2000" rows="3" placeholder="예: 오른쪽 발목 부상"></textarea></label><p class="av-pick-feedback" data-av-save-error role="status" aria-live="polite"></p><div class="av-pick-actions"><button type="button" data-av-cancel>닫기</button><button type="button" data-av-save>기록하기</button></div>';
+}
+function avDaysHTML(days,today,trainDays,offDays,sumOk,sumRec){
+  var h="",pct=function(a,b){return b?Math.round(a/b*100):0;},avgOk=trainDays?Math.round(sumOk/trainDays*10)/10:0;
+  h+='<dl class="av-kpi"><div><dt>훈련·경기 일정</dt><dd>'+trainDays+'<span>일</span></dd></div><div><dt>일정일 평균 가용</dt><dd>'+avgOk+'<span>명</span></dd></div><div><dt>상태 확인 인원 중 가용</dt><dd>'+pct(sumOk,sumRec)+'<span>%</span></dd></div><div><dt>OFF · 일정 없음</dt><dd>'+offDays+'<span>일</span></dd></div></dl><div class="av-pn av-date-panel"><div class="hd">날짜별 '+(availSlot?esc(availSlot)+' ':'')+'가용인원<small>날짜를 누르면 명단이 열립니다</small></div>';
+  days.forEach(function(x){var c=x.c,rest=c.rest+c.rehab+c.injury+c.out,scheduled=avScheduled(x.kind),selected=x.ymd===(availDay||today),label=avDayLabel(x.ymd)+' 명단 보기';
+    h+='<button type="button" class="av-row'+(selected?' is-selected':'')+'" data-av-date="'+x.ymd+'" aria-label="'+esc(label)+'" aria-pressed="'+selected+'"><span class="d">'+(x.d.getMonth()+1)+'/'+x.d.getDate()+'<small>'+['일','월','화','수','목','금','토'][x.d.getDay()]+'</small></span><span class="k '+x.kind+'">'+(x.kind==='match'?'경기':x.kind==='train'?'훈련':x.kind==='off'?'OFF':'일정 없음')+'</span><span class="av-bar" aria-hidden="true">'+(c.rec?'<i class="ok" style="width:'+pct(c.ok,c.rec)+'%"></i><i class="re" style="width:'+pct(c.rehab+c.rest,c.rec)+'%"></i><i class="inj" style="width:'+pct(c.injury,c.rec)+'%"></i><i class="out" style="width:'+pct(c.out,c.rec)+'%"></i>':'')+'</span><span class="v">'+('<b>'+c.ok+'</b> 가능<small>쉼 '+rest+'</small><small>미기록 '+(c.scheduled-c.rec)+'</small>')+'</span></button>';
+  });
+  h+='<div class="av-lg"><span><i style="background:#1f8a4c"></i>가능</span><span><i style="background:#c77d00"></i>재활·휴식</span><span><i style="background:#d4403a"></i>부상</span><span><i style="background:#8A9099"></i>불참</span></div></div><p class="av-note">날짜별 인원은 선택한 시간대가 기준입니다. 선수별 누적과 부상 리포트는 하루 기준입니다. 평균·비율은 선수의 훈련·경기 일정일만 집계합니다. 부상·재활의 주말을 포함한 누적 일수는 선수별 누적에서 확인하세요. 체크하지 않으면 기본 참여입니다. 하루에서 오늘 수정한 상태는 선수단·오늘 화면에도 반영됩니다. 과거 날짜 정정은 그날만 바꿉니다.</p>';
+  return h;
+}
 /* 조 칩 — 편집 권한이 있으면 단추(누르면 조 고르개), 없으면 글자만 */
 function avGrpChip(p){
   var g=plGrpOf(p),lb=g?(tmGrpLabel(g)||g):'조 없음',can=typeof tmAudienceEditable==='function'&&tmAudienceEditable();
@@ -24,6 +44,7 @@ function avOutDays(p,day){
   return n;
 }
 function avInjCell(p,day,r){
+  if(r&&r.source==='session')return '';   /* 이 훈련에만 남긴 기록에 하루 단위 부상·불참 기간을 붙이지 않는다 */
   if(r&&r.s==='out'){var n=avOutDays(p,day);return n>1?'<span class="av-inj nopart"><small>'+n+'일째</small></span>':'';}   /* 3.372 — 이어지는 불참은 며칠째인지(되돌리기를 잊은 값이 보이게) */
   if(!r||(r.s!=='injury'&&r.s!=='rehab'))return '';
   var e=null;try{e=stEpisodes(p).filter(function(x){return x.from<=day&&(x.open||x.to>=day);}).pop()||null;}catch(_){e=null;}
@@ -201,5 +222,9 @@ if(typeof document!=='undefined'&&document.head){
     +'html.ps-page-scout body #availView:not(#_):not(#__):not(#___):not(#____) .av-day-table.phone .av-grp-chip{height:22px!important;min-height:22px!important;min-width:0!important;padding:0 7px;margin:0 0 0 4px;vertical-align:middle}'   /* team-mobile.css 의 «#availView 단추 44px» (id 넷 · !important) 보다 세게 — 조 칩은 이름 아래 작은 칩 */
     +'html.ps-page-scout #availView .av-day-table.phone .av-player-note{display:block;margin:2px 0 0}'
     +'html.ps-page-scout #availView .av-restbox .av-day-table.phone td{border-bottom-color:rgba(199,125,0,.22)}';
+  avTableCss.textContent+=
+'html.ps-page-scout #availView .av-slots{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;margin:0 0 12px}'
+    +'html.ps-page-scout #availView .av-slots .av-vseg{margin:0}'
+    +'html.ps-page-scout #availView .av-slots small{font-size:var(--t-3);line-height:1.5;color:var(--gray,#646A73)}';
   document.head.appendChild(avTableCss);
 }
