@@ -554,6 +554,27 @@
     }
     var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
     api.reviewList=reviewList;api.restoreNote=restoreNote;api.reportProjection=reportProjection;
+    // Use the same permission-aware archive reader, preparation and guarded
+    // receipt path as explicit review. No raw journal handle on the public API.
+    if(root&&root.PSApprovedRelease)root.PSApprovedRelease.mount(root,function(uid,wid){
+      var c=context(),permission=d.permission();
+      if(!c||c.uid!==uid||c.wid!==wid||permission==null||!ready()||capturing())return null;
+      var journal=d.journal(c.wid);
+      function current(){
+        try{return same(c,context())&&ready()&&!capturing()&&d.permission()===permission;}
+        catch(_){return false;}
+      }
+      async function snapshot(){
+        await load();
+        if(!current())throw issue('items_stale_owner');
+        var rows=await journal.list(c);
+        if(!current())throw issue('items_stale_owner');
+        var receipts=new Map();
+        choiceById.forEach(function(choice,id){receipts.set(id,choice.archiveId);});
+        return {rows:rows,receipts:receipts,resolved:new Set(resolved)};
+      }
+      return {current:current,snapshot:snapshot,read:function(id){return journal.read(c,id);},prepare:prepare,resolve:resolve};
+    });
     latest=api;return api;
   }
   return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,reportProjection:reportProjection,held:latestHeld,archived:latestArchived,splitReceipt:splitReceipt};
