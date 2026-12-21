@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import {startFixture,openApp,WT,A,COACH,SIZES} from '../fixtures/team-app.mjs';
+const engine=process.env.PS_BROWSER_ENGINE||'chromium',browsers={};
+SIZES.sharedKit={...SIZES.desktop,engine};
+const fx=await startFixture({secondCoach:true,members:[
+  {user_id:A,name:'가상 팀장',email:'a@example.invalid',role:'owner'},
+  {user_id:COACH,name:'가상 코치',email:'coach@example.invalid',role:'member'}
+]});
+const row=k=>fx.db.get(WT+'|'+k),doc=k=>JSON.parse(row(k).v);
+const players=()=>[...fx.db.values()].filter(r=>r.workspace_id===WT&&r.k.startsWith('sq:')).map(r=>JSON.parse(r.v));
+async function open(secondCoach,team){
+  const {page,context}=await openApp(fx,'sharedKit',{browsers,secondCoach,tilt3d:false});
+  await page.waitForFunction(()=>PSSync.state().kind==='ok'&&!PSSync.pending().count);
+  await page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());
+  const f=await (await page.waitForSelector('#fBoard')).contentFrame();
+  await f.waitForFunction(()=>window.__psKitOpen&&window.__boardReady&&window.__boardRestoreDone&&(!boardPrivateOwner()||(window._boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner))));
+  assert.equal(await page.evaluate(()=>PSSync.session().uid),secondCoach?COACH:A);
+  await f.evaluate(team=>window.__psKitOpen({team}),team);
+  await f.waitForSelector('#psKitEd .ke-publish');
+  return {page,f,context};
+}
+let phase='prepare',active;
+try{
+  const perms=doc('cs_perms_v1');
+  perms.members[COACH]={role:'staff',scopes:['board','schedule','team','scout','gamemodel','terms']};
+  perms.rosterEdit='staff';
+  row('cs_perms_v1').v=JSON.stringify(perms);
+  const roster=doc('scout_tool_v1');
+  roster.meta.headline='공유 전 팀 문구';
+  delete roster.meta.kit;
+  row('scout_tool_v1').v=JSON.stringify(roster);
+  const owner=await open(false,'red'),coach=await open(true,'blue');
+  active=coach;
+  const original=players();
+  const untouched=()=>owner.f.evaluate(()=>[__getTeamStyle('blue'),__getGkStyle('blue'),state.players,state.drawings]);
+  const before=await untouched();
+  phase='edit and share pair';
+  const {f,page}=coach;
+  await f.click('#psKitEd [data-combo="0"]');
+  await f.click('#psKitEd [data-pat="check"]');
+  await f.click('#psKitEd [data-collar="polo"]');
+  await f.click('#psKitEd [data-gk="1"]');
+  await f.click('#psKitEd [data-combo="3"]');
+  const expected=await f.evaluate(()=>PSTeamUniform.pair({...state.teamKit.blue,...__getTeamStyle('blue')},{...state.teamKit['gk:blue'],...__getGkStyle('blue')}));
+  assert.equal(expected.field.pat,'check');
+  assert.equal(expected.field.collar,'polo');
+  assert.equal(doc('scout_tool_v1').meta.kit,undefined);
+  page.removeAllListeners('dialog');
+  page.once('dialog',d=>d.dismiss());
+  await f.click('#psKitEd .ke-publish');
+  assert.equal(doc('scout_tool_v1').meta.kit,undefined);
+  page.once('dialog',d=>d.accept());
+  await f.click('#psKitEd .ke-publish');
+  await f.waitForFunction(()=>!document.querySelector('.ke-publish').disabled);
+  assert.match(await f.locator('.ke-msg').innerText(),/공유했습니다/);
+  const saved=doc('scout_tool_v1').meta;
+  assert.deepEqual(saved.kit,{main:expected.field.main,gk:expected.gk.main,uniformV1:expected});
+  assert.equal(saved.headline,roster.meta.headline);
+  phase='second account reads, then applies to red only';
+  active=owner;
+  await owner.page.evaluate(()=>PSSync.syncNow('synthetic-kit-read'));
+  await owner.f.waitForSelector('#psKitEd .ke-load');
+  assert.notEqual(await owner.f.evaluate(()=>__getTeamStyle('red').pat),'check');
+  await owner.f.click('#psKitEd .ke-load');
+  const got=await owner.f.evaluate(()=>PSTeamUniform.pair({...state.teamKit.red,...__getTeamStyle('red')},{...state.teamKit['gk:red'],...__getGkStyle('red')}));
+  assert.deepEqual(got,expected);
+  assert.deepEqual(await untouched(),before);
+  assert.deepEqual(players(),original);
+  console.log(JSON.stringify({engine,passed:true,field:got.field.pat,collar:got.field.collar,gk:got.gk.main,players:original.length}));
+}catch(e){
+  console.error(phase,await active?.page.evaluate(()=>PSSync.state()),await active?.f.locator('.ke-msg').textContent());
+  throw e;
+}finally{
+  for(const browser of Object.values(browsers))await browser.close();
+  await fx.close();
+}

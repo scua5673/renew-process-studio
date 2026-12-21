@@ -290,7 +290,7 @@ function renderSeasonPlan(){
    일정은 읽기만 한다. 지금 보기(조)를 따른다(schedViewDay). 빈 양식은 없다. */
 function yearDocHTML(mode){
   const plan=mode==='plan', E=wkbdEsc, Y=yearAnchor;
-  const t=(typeof teamGet==='function'&&teamGet())||{};
+  const t=(typeof teamGet==='function'&&teamGet(true))||{};
   const today=new Date(); today.setHours(0,0,0,0);
   const tIso=yearQuickFormatIso(today);
   const sp=spYear(Y);

@@ -24,7 +24,10 @@ function schedRenderYears(){
   __schedYears=__schedYears.filter(function(y){return options.indexOf(y)>=0;});
   var opened=box.querySelector('details[open]');
   box.innerHTML='<span>학년</span>'+schedYearButtons(__schedYears,'schedSetYear',options)
-    +'<details'+(opened?' open':'')+'><summary>학년 설정 방법</summary><p>선수단 편집 권한이 있는 코치가 팀 운영 → 선수단 → ⋯ → 학교급에서 변경할 수 있어요. 대학교를 선택하면 4학년까지, 초등학교는 6학년까지 표시됩니다.</p></details>';
+    +'<details'+(opened?' open':'')+'><summary>학년 설정 방법</summary>'
+    +'<p>팀 소유자와 임원은 팀 운영 → 선수단 → ⋯ → 학교급에서 직접 변경할 수 있어요. 대학교는 4학년까지, 초등학교는 6학년까지 표시돼요.</p>'
+    +'<p>코칭스태프인데 학교급 메뉴가 안 보이면 팀 소유자에게 내 역할과 ‘팀’ 편집 범위, 선수단 편집 권한을 확인해 달라고 하세요. 별도 신청은 필요 없어요.</p>'
+    +'<p>학교급만 바꿀 때는 소유자나 임원이 직접 변경하는 걸 권장해요. 팀 전체에 편집 권한을 줄 필요는 없어요.</p></details>';
 }
 function schedSetYear(y){__schedYears=schedToggleYears(__schedYears,y);schedRenderYears();syncViews(false);}
 function schedPickYears(){if(!PSTeamAudience.maxYear(schedAudienceDoc().meta))return '';return '<div class="wf-sec"><div class="pksub sm">참여 학년</div><div class="fmtpick">'+schedYearButtons(__sessionTeamPick.schoolYears,'wksSessionYearToggle')+'</div><p>선택한 팀 안에서 참여할 학년입니다. 전체 학년을 고르면 학년 제한이 없습니다.</p></div>';}

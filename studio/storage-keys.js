@@ -93,7 +93,8 @@
     ['cs_drill_form_v1','device','ls','draft','board.html'],
     ['cs_editor_draft_v1','device','idb','draft','board.html'],   /* boardStore — IndexedDB 먼저, localStorage 는 실패 때만(거울 아님). 11/17 표를 고침(ls 로 잘못 적혀 있었다) */
     ['cs_editor_work_v1','device','idb','draft','board.html'],
-    ['cs_emblem','device','ls','pref','board.html'],
+    ['cs_emblem','device','ls','pref','team-emblem.js'],
+    ['cs_emblem_pos','device','ls','pref','team-emblem.js'],
     ['cs_errlog_v1','device','ls','diag','storage.js'],
     ['cs_gamemodel_personal_v1','pdoc','idb','data','gamemodel.html',{mirror:1}],   /* 3.080 — 계정(개인 공간)의 같은 이름 키와 맞춘다(PSSync.gmPersonal) */
     ['cs_grass_m','device','ls','pref','board.html'],

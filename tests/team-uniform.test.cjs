@@ -1,0 +1,72 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Kit = require('../studio/team-uniform.js');
+const key='scout_tool_v1';
+const pair=Kit.pair({main:'#012345',pat:'chev',sleeve:'#aa4400',collar:'v'},{main:'#abc123',shorts:'#445566'});
+
+test('only validated kit styles cross from saved teams and boards',()=>{
+  const v=Kit.library(JSON.stringify({players:[{id:'personal'}],kit:{main:'#dd7700',gkMain:'#0099aa',pattern:'check',text:'#220011',gkPattern:'url(x)',secret:1}}));
+  assert.equal(v.field.pat,'check');
+  assert.equal(v.field.txt,'#220011');
+  assert.equal(v.gk.main,'#0099aa');
+  assert.equal(v.gk.pat,'solid');
+  assert.doesNotMatch(JSON.stringify(v),/personal|secret|url/);
+  const filtered=Kit.pair({main:'red',collar:'other',trim:'#abc',socks:'url(x)',drawings:[1]},{txt:'red',stroke:'blue',pat:[]});
+  assert.deepEqual(filtered,Kit.pair());
+  assert.equal(Kit.unpack({}),null);
+  assert.equal(Kit.unpack({main:'#cc2222',uniformV1:pair}).field.main,'#cc2222');
+  assert.equal(Kit.unpack({gk:'#998811'}).gk.main,'#998811');
+});
+
+test('both roles apply to just the selected team, including reset of stale extras',()=>{
+  const state={teamColors:{blue:'#333333'},teamKit:{blue:{trim:'#000000'},red:{trim:'#eeeeee'}},players:[1],ball:{x:2},drawings:[1]};
+  Kit.apply(state,'red',pair);
+  assert.equal(state.teamColors.red,'#012345');
+  assert.equal(state.gkColors.red,'#abc123');
+  assert.equal(state.teamPattern.red,'chev');
+  assert.equal(state.teamColors.blue,'#333333');
+  assert.deepEqual(state.teamKit,{blue:{trim:'#000000'},red:{sleeve:'#aa4400',collar:'v'},'gk:red':{shorts:'#445566'}});
+  Kit.apply(state,'red',Kit.pair());
+  assert.deepEqual(state.teamKit,{blue:{trim:'#000000'}});
+  assert.deepEqual([state.players,state.ball,state.drawings],[[1],{x:2},[1]]);
+});
+
+function app(){
+  const meta={headline:'team name',kit:{main:'#abcdef',other:'preserved'}};
+  const scope={mode:'team',name:'Example',seal:'coach-one',edit:true};
+  const result={writes:[],scope,meta,selection:{...pair,side:'blue',private:'never share'}};
+  const frame={PSStorage:{async sharedReady(){},async sharedVerified(){}},teamSaveOwner:()=>scope.seal,
+    teamBrandSave(field,value,owner,before){
+      assert.equal(owner,scope.seal);
+      assert.equal(JSON.stringify(meta.kit),before);
+      result.writes.push(field);meta[field]=value;return true;
+    }};
+  result.w={localStorage:{getItem:k=>k===key?JSON.stringify({meta,players:[]}):null},
+    PSTeamEmblem:{read:()=>scope,editor:async()=>frame,async synchronize(){if(result.mutate)result.mutate();}},
+    parent:{psTeamBrandEditor:()=>frame},confirm:()=>true};
+  result.publish=()=>Kit.share(result.w,()=>result.selection);
+  return result;
+}
+test('sharing publishes only the kit onto the latest roster metadata',async()=>{
+  const a=app();
+  await a.publish();
+  assert.deepEqual(a.writes,['kit']);
+  assert.deepEqual(a.meta.kit,{main:pair.field.main,gk:pair.gk.main,other:'preserved',uniformV1:pair});
+  assert.equal(a.meta.headline,'team name');
+  assert.deepEqual(Kit.read(a.w).value,pair);
+});
+test('personal space, permission loss, workspace switch, stale selection or a competing kit prevent publish',async()=>{
+  for(const change of [a=>a.scope.edit=false,a=>a.scope.seal='two',a=>a.meta.kit.main='#abcdef'.toUpperCase(),a=>a.selection={...pair,side:'red'}]){
+    const a=app();a.mutate=()=>change(a);
+    await assert.rejects(a.publish());
+    assert.deepEqual(a.writes,[]);
+  }
+  const a=app();
+  a.w.confirm=()=>false;
+  assert.equal(await a.publish(),'');
+  a.scope.mode='personal';
+  assert.equal(Kit.read(a.w),null);
+  await assert.rejects(a.publish());
+  assert.deepEqual(a.writes,[]);
+});

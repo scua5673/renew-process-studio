@@ -36,7 +36,8 @@
 <script src="storage-keys.js"></script>
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
-<script src="autosave-status.js?v=3.502"></script>
+<script src="team-emblem.js"></script>
+<script src="autosave-status.js?v=3.503"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -540,7 +541,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.502';</script>
+<script>window.PS_BUILD='3.503';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -2910,14 +2911,20 @@ window.psFailAlert=function(lead,e,stage){
       }
       openTeamButton(b);
     });
-    function applyWorkspaceShell(){
+    window.psTeamBrandEditor=function(){return ensureAppFrame('scout');};
+    window.psOpenTeamEmblem=function(){
+      var b=teamKeyBtn('today'); if(!b)return;
+      PSTeamEmblem.open(window,function(){openTeamButton(b);return fScout;});
+    };
+    function applyWorkspaceShell(brand){
+      brand=brand||PSTeamEmblem.read(window);
       var w=activeWorkspace(),team=!!(w&&w.kind==='team');
       document.body.classList.toggle('ps-space-team',team);
       document.body.classList.toggle('ps-space-personal',!team);
       var nm=document.getElementById('teamNavName');if(nm){
         var wn=w?(w.name||'내 작업'):'내 작업';
         /* 1.891 — 팀 엠블럼(scout_tool_v1.meta.emblem)을 이름 앞에 */
-        var em='',tc='',hl=''; try{ var st=JSON.parse(localStorage.getItem('scout_tool_v1')||'null'); em=(st&&st.meta&&st.meta.emblem)||''; tc=(st&&st.meta&&st.meta.color)||''; hl=String((st&&st.meta&&st.meta.headline)||'').slice(0,40); }catch(_){}
+        var em=team&&brand.mode==='team'?brand.emblem:'',hl=brand.headline||'';
         /* 1.893 — 엠블럼이 없으면 점선 ＋ 자리(사용자: 헤더에서 넣게). 누르면 팀 홈으로 가서 엠블럼 팝오버를 연다 */
         /* 1.895 — 헤더는 엠블럼만 · 2.270 — 자유 문구(meta.headline)를 엠블럼 옆에(사용자 번복) */
         var esc=function(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
@@ -2926,14 +2933,12 @@ window.psFailAlert=function(lead,e,stage){
         var nameHTML=team?('<b class="tn-name" title="'+esc(wn)+' — 엠블럼·색·문구 바꾸기">'+esc(wn)+'</b>'):'';
         nm.innerHTML=(em?'<img class="tn-emblem" alt="팀 엠블럼" title="'+esc(wn)+' — 엠블럼·색·문구 바꾸기" src="'+String(em).replace(/"/g,'&quot;')+'">'+nameHTML+motto:(team?'<span class="tn-emblem tn-emblem-add" title="팀 엠블럼 넣기" role="button" tabindex="0">＋</span>'+nameHTML+motto:'<b>팀 운영</b>'));
         nm.setAttribute('aria-label','팀 운영 · '+wn+(hl?' · '+hl:'')); nm.classList.toggle('only-emblem',!!(em||team)); nm.classList.toggle('with-motto',!!motto); nm.classList.toggle('with-name',!!team);
-        try{ var emEl=nm.querySelector('.tn-emblem'); if(emEl){ emEl.style.cursor='pointer'; emEl.onclick=function(){ try{ var tb=teamNav&&teamNav.querySelector('[data-team-key="today"]'); if(tb)openTeamButton(tb); }catch(_){}
-          /* 2.270 — 팝오버를 엠블럼 바로 아래로: iframe 좌표계로 환산해 보낸다 */
-          setTimeout(function(){ try{ var r=emEl.getBoundingClientRect(), fr=fScout.getBoundingClientRect(); fScout.contentWindow.postMessage({source:'app',type:'openTeamEmblem',x:Math.round(r.left-fr.left),y:Math.round(r.bottom-fr.top+8)},'*'); }catch(_){ try{ fScout.contentWindow.postMessage({source:'app',type:'openTeamEmblem'},'*'); }catch(__){} } },350); };
+        try{ var emEl=nm.querySelector('.tn-emblem'); if(emEl){ emEl.style.cursor='pointer'; emEl.onclick=window.psOpenTeamEmblem;
           var nmEl=nm.querySelector('.tn-name'); if(nmEl)nmEl.onclick=emEl.onclick;   /* 2.277 — 팀 이름도 같은 문 */
         } }catch(_){}
       }
       /* 2.270 — 팀 색을 헤더 띠에(사용자 "헤더 색상"): 어두우면 글자 흰색 · 2.277 — 함수로 빼서 팝오버가 바로 부른다 */
-      try{ var tc3=''; try{ var st3=JSON.parse(localStorage.getItem('scout_tool_v1')||'null'); tc3=(st3&&st3.meta&&st3.meta.color)||''; }catch(_){} psTeamTint(tc3,team); }catch(_){}
+      try{ psTeamTint(brand.color,team); }catch(_){}
     }
     /* 2.277 — 팀 색 칠하기 한 곳(사용자 "팀색을 바꾸면 헤더색상이 바뀌게"). team 을 안 주면 지금 워크스페이스로 판단 */
     function psTeamTint(color,team){
@@ -2970,7 +2975,7 @@ window.psFailAlert=function(lead,e,stage){
       try{ psTeamTint(d.color,true); }catch(_){}
       if('headline' in d){ try{ psTeamMotto(d.headline); }catch(_){} }
     },false); }catch(_){}
-    try{ window.addEventListener('storage',function(e){ if(e&&e.key==='scout_tool_v1'){ try{applyWorkspaceShell();}catch(_){} } }); }catch(_){}
+    PSTeamEmblem.watch(window,applyWorkspaceShell);
     var __psBoardLiveMuted=false;
     function refreshPrivateBoard(){
       try{
@@ -7976,21 +7981,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.502"></script>
-<script src="autosave-merge.js?v=3.502"></script>
-<script src="autosave-runtime.js?v=3.502"></script>
-<script src="autosave-recovery.js?v=3.502"></script>
+<script src="autosave-journal.js?v=3.503"></script>
+<script src="autosave-merge.js?v=3.503"></script>
+<script src="autosave-runtime.js?v=3.503"></script>
+<script src="autosave-recovery.js?v=3.503"></script>
 <script src="roster-outbox.js"></script>
 <script src="items-approved-release.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.502"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.503"></script>
 <script src="team-files.js"></script>
 <link rel="stylesheet" href="player-note-import.css">
 <script src="player-note-file.js"></script><script src="player-note-import.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.502">
+<link rel="stylesheet" href="support.css?v=3.503">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">
@@ -8259,7 +8264,7 @@ html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__){m
 html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__):not(#___){min-height:44px!important}
 }
 </style>
-<link rel="stylesheet" href="team-mobile.css?v=3.502">
+<link rel="stylesheet" href="team-mobile.css?v=3.503">
 <link rel="stylesheet" href="mobile-navigation.css">
 <script src="board-phone-nav.js"></script><script src="mobile-navigation.js"></script>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">

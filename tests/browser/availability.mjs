@@ -137,6 +137,25 @@ try{
       assert.match(ck.outText,/A팀 1명.*부상 1.*B팀 1명.*재활 1/,'cockpit phone: absent groups with status');assert.equal(ck.tiles,0,'cockpit phone: no colour tiles');assert.equal(ck.bars,0,'cockpit phone: no bar either — the two blocks already count');}
     else assert.deepEqual({ok:ck.ok,out:ck.out,tiles:ck.tiles,bars:ck.bars},{ok:null,out:null,tiles:0,bars:2},'cockpit desktop keeps the per-group boxes — one bar per group instead of five colour tiles (2.979)');
     await frame.locator('[data-av-date="2026-09-11"]').waitFor();
+    // At noon the morning remains available, separately editable, and never
+    // starts a continuous injury or changes the afternoon session.
+    const slot=label=>frame.locator('[data-av-slot-pick="'+label+'"]').click();
+    const playerState=()=>frame.locator('#avDailyCard [data-av-st=p1]').innerText();
+    const preset=async()=>JSON.parse(await frame.locator('[data-av-new]').getAttribute('data-av-roster'));
+    await slot('오전');await choose(frame,'p1','injury','오전 발목 통증');
+    assert.match(await playerState(),/✓.*부상/);assert.equal(await frame.locator('#stInjOv').count(),0);
+    assert.deepEqual(await preset(),{gk:0,field:2,rehab:1,out:2,availSlot:'오전'});
+    assert.equal(await frame.locator('.av-gsum tfoot td.inj').innerText(),'2');
+    await slot('오후');assert.match(await playerState(),/가능/);
+    assert.deepEqual(await preset(),{gk:1,field:2,rehab:1,out:1,availSlot:'오후'});
+    await choose(frame,'p1','ok','오후 정상 참여');
+    await slot('오전');assert.match(await playerState(),/부상/);
+    assert.equal(await frame.locator('tr[data-av-pid=p1] .av-player-note').innerText(),'오전 발목 통증');
+    assert.equal((await resolved(frame,'p1',TODAY)).s,'ok');
+    await page.screenshot({path:path.join(out,width+'-am-availability.png')});
+    await frame.locator('[data-av-day="-1"]').click();
+    assert.equal(await frame.locator('[data-av-slot-pick="오전"]').getAttribute('aria-pressed'),'true');
+    await choose(frame,'p1','rest','전날 오전만 휴식');await slot('');
     const dateButton=frame.locator('[data-av-date="2026-09-11"]');await dateButton.focus();await dateButton.press('Enter');await frame.locator('#avDailyCard').waitFor();
     assert.match(await frame.locator('#avDailyCard').innerText(),/9월\s*11일|9\/11/);
     const untouched=await frame.evaluate(()=>localStorage.getItem('scout_tool_v1'));
@@ -162,6 +181,14 @@ try{
     await page.reload();frame=await ready(page);await frame.evaluate(()=>{availRange=14;setView('avail');});
     assert.equal((await resolved(frame,'p2','2026-09-11')).s,'ok');assert.equal((await resolved(frame,'p2','2026-09-11')).note,note);
     await frame.locator('[data-av-mode=days]').click();await frame.locator('[data-av-day="0"]').count().then(async n=>{if(n)await frame.locator('[data-av-day="0"]').click();});
+    await slot('오전');assert.match(await playerState(),/부상/);
+    await frame.locator('[data-av-date="2026-09-14"]').click();assert.match(await playerState(),/휴식/);
+    await choose(frame,'p1','rehab','전날 오전 정정');
+    await slot('오후');assert.match(await playerState(),/가능/);
+    await frame.locator('[data-av-day="0"]').click();
+    assert.equal(await frame.locator('tr[data-av-pid=p1] .av-player-note').innerText(),'오후 정상 참여');
+    await slot('오전');assert.match(await playerState(),/부상/);
+    await slot('');assert.match(await playerState(),/가능/);
     await choose(frame,'p1','injury','오늘 부상 시작');assert.equal(await frame.evaluate(()=>data.players.find(p=>p.id==='p1').status),'injury');
     // 2.943 — 새 부상은 부상 기록 창: 부위를 고르기 전에는 «기록하기»가 잠겨 있고, 고르면 그 부상의 첫날에 붙는다
     await frame.locator('#stInjOv').waitFor();assert.equal(await frame.locator('#stInjOv [data-inj-ok]').isDisabled(),true);
@@ -201,7 +228,7 @@ try{
     await frame.locator('.av-pick').waitFor({state:'hidden'});await frame.evaluate(()=>{scoutStore.ready=fixtureOriginalReady;fixtureReleaseReady();});
     await frame.waitForFunction(()=>!avSaving);assert.equal(await frame.evaluate(()=>localStorage.getItem('scout_tool_v1')),beforeRace.raw);assert.equal(await frame.locator('.av-pick').count(),0);
     assert.deepEqual(errors,[]);
-    results.push({engine,width,passed:true,pastDayOnly:true,notePersisted:true,cancelDoesNotSave:true,dateKeyboardAccessible:true,groupScheduleTotals:true,injuryThroughWeekend:true,normalReturnClosesFuture:true,noStaleBanner:true,htmlEscaped:true,ownerChangeDuringSaveBlocked:true,geometry});
+    results.push({engine,width,passed:true,separateTrainingSlots:true,pastDayOnly:true,notePersisted:true,cancelDoesNotSave:true,dateKeyboardAccessible:true,groupScheduleTotals:true,injuryThroughWeekend:true,normalReturnClosesFuture:true,noStaleBanner:true,htmlEscaped:true,ownerChangeDuringSaveBlocked:true,geometry});
     console.log(JSON.stringify({engine,width,passed:true}));await context.close();
   }
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({scope:'Local actual scout.html with synthetic players, dates and storage. All external requests blocked.',results},null,2));
