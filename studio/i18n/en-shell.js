@@ -8,6 +8,9 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"일부 선수 기록의 미리보기를 만들지 못했습니다. 해제 전 목록에서 원문을 확인해 주세요.":"Some player records could not be previewed. Check the originals in the list before releasing holds.",
+"보관된 장점·보완점 보기":"View archived strengths and areas for improvement",
+"항목별로 최근에 보관된 글입니다. 보류를 해제해도 팀에 자동으로 올라가지 않습니다. 필요한 글은 복사해 두고, 해제 후 선수 프로필을 확인해 빠진 내용만 붙여 넣으세요.":"These are the most recently archived notes for each field. Releasing holds does not post them to the team. Copy any notes you need, then check the player profile after release and paste only what is missing.",
 "보관함 폴더 순서":"Vault folder order",
 "미분류":"Unfiled",
 "\"홈 화면에 추가\"":"\"Add to Home Screen\"",
@@ -2322,6 +2325,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 },{
 "선수 입력 보류 {}건 모두 해제 · 지금 기기 내용 유지": "Release all {} player holds · keep this device's data",
 "보류 해제 중… {} / {}": "Releasing holds… {} / {}",
+"보류를 해제하지 못했습니다. 보관된 입력은 그대로입니다. 앱 데이터를 지우지 말고 오류 제보에 남은 건수와 앱 버전을 알려 주세요.":"No holds could be released. Your archived entries are still available. Keep your app data and report the remaining count and app version.",
 "보류 {}건을 해제했고 {}건은 확인하지 못해 남겨 두었습니다. 남은 항목의 원문과 저장 상태를 확인해 주세요.":"Released {} holds. {} entries remain on hold because they could not be verified. Check the originals and save status for those entries.",
 "선택한 보류 {}건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.": "Released all {} selected holds. Originals kept. Check the save status for team sync.",
 "선수 입력 {}건이 확인을 기다려요. 해당 선수의 번호와 가용인원이 다른 코치 화면과 다를 수 있어요.": "{} player entries need review. Their numbers and availability may differ on other coaches’ screens."

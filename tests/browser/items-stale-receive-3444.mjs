@@ -137,13 +137,34 @@ try{
   proof.steps.push({step:'other-coach',visible});
   assert.deepEqual(visible,[{num:'88',memo:''},{num:'77',memo:''},{num:'93',memo:''}]);
   assert.deepEqual(await availability(roster),['injury',until]);
-  serverEdit(OTHER,p=>{p.status='ok';delete p.statusUntil;});
+  // An open player form used to keep pointing at the old player after a sync.
+  await team.evaluate(()=>openPlayer('vp02'));
+  await roster.evaluate(()=>openPlayer('vp02'));
+  serverEdit(OTHER,p=>{p.status='ok';delete p.statusUntil;p.profile={...p.profile,strengths:'Synthetic pass'};});
   for(const client of [page,peer.page])await client.evaluate(()=>PSSync.syncNow('synthetic-player-return'));
   for(const frame of [team,roster])await frame.waitForFunction(()=>{
     const p=data.players.find(x=>x.id==='vp02');
     return plStatusOf(p)==='ok'&&!p.statusUntil&&avResolve(p,stYmd()).s!=='injury';
   },null,{timeout:15000});
   assert.deepEqual(await availability(team),await availability(roster));
+  for(const frame of [team,roster]){
+    assert.equal(await frame.evaluate(()=>player('vp02').profile.strengths),'Synthetic pass');
+    assert.equal(await frame.locator('#plStrengths').inputValue(),'Synthetic pass','open profile follows the confirmed player');
+  }
+  // A second edit from the rebound form must write the current row and reach
+  // another coach without re-opening, importing, or reloading either form.
+  const field=team.locator('#plStrengths');
+  await field.fill('Synthetic press');
+  assert.equal(await team.evaluate(()=>player('vp02').profile.strengths),'Synthetic press');
+  await field.blur();
+  await poll(async()=>{
+    await page.evaluate(()=>PSSync.syncNow('profile-form-write'));
+    return JSON.parse(fx.db.get(WT+'|'+OTHER).v).profile?.strengths==='Synthetic press';
+  },'the profile form writes a team row despite an unrelated hold',15000);
+  await peer.page.evaluate(()=>PSSync.syncNow('profile-form-receive'));
+  await roster.waitForFunction(()=>document.querySelector('#plStrengths').value==='Synthetic press',null,{timeout:15000});
+  assert.equal(await roster.evaluate(()=>player('vp02').num),'77');
+  for(const frame of [team,roster])await frame.evaluate(()=>closePlayer());
   assert.equal((await screen()).vp01.memo,'SYNTHETIC QUEUED A');
   await numbers.filter({hasText:/^93$/}).scrollIntoViewIfNeeded();
   await peer.page.screenshot({path:path.join(OUT,engine+'-other-coach.png'),animations:'disabled'});

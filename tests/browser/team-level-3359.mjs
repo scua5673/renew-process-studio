@@ -60,6 +60,21 @@ try{
   await pickLevel('대학교');await frame.waitForFunction(()=>data.meta.level==='univ');
   st=await seasonText();assert.match(st,/3학년 2명[^→]*→ 4학년/);assert.match(st,/졸업 1명/);
 
+  step='university-schedule';
+  await page.locator(phone?'#teamBottom [data-tb="training"]':'#teamNav [data-team-key="training"]').click();
+  const schedule=await (await page.waitForSelector('#fProcess')).contentFrame();
+  const filters=schedule.locator('#schedYears');
+  await filters.locator('summary').click();
+  assert.match(await filters.innerText(),/선수단 → ⋯ → 학교급.*대학교.*4학년/);
+  assert.equal(await filters.getByRole('button',{name:'5학년',exact:true}).count(),0);
+  const fourth=filters.getByRole('button',{name:'4학년',exact:true});
+  await fourth.click();
+  assert.equal(await fourth.getAttribute('aria-pressed'),'true');
+  assert.ok(await schedule.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.screenshot({path:shots+'/team-university-'+size+'.png'});
+  await page.locator(phone?'#teamBottom [data-tb="players"]':'#teamNav [data-team-key="players"]').click();
+  await frame.locator('#pwTeam').waitFor();
+
   // ④ 성인팀 — 학년 칸 · 학년 보기 없음 · 값은 그대로 · 시즌만 넘어간다
   step='adult';
   await pickLevel('성인팀');await frame.waitForFunction(()=>data.meta.level==='adult');
