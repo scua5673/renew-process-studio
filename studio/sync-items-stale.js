@@ -108,6 +108,11 @@
       }
       return JSON.stringify(q);
     }
+    function fields(p){
+      var pr=p.profile||{};
+      return [p.num,p.memo,pr.strengths,pr.develop];
+    }
+    function blank(v){return v==null||typeof v==='string'&&!v.trim();}
     try{
       var b=read(base),l=read(authored),r=read(current);
       for(var p of [b,l,r]){
@@ -121,6 +126,10 @@
         return same&&same.needsArchive===false&&same.raw===authored?authored:null;
       }
       if(!confirmed())return null;
+      // A missing or cleared entry may come from an incomplete copy. Keep
+      // the originals for review instead of merging a deletion into an edit.
+      var left=fields(l),right=fields(r);
+      if(fields(b).some(function(v,i){return !blank(v)&&(blank(left[i])||blank(right[i]));}))return null;
       var unchanged=rest(b,b);
       if(rest(l,b)!==unchanged&&rest(r,b)!==unchanged)return null;
       var plan=planner({base:base,local:authored,remote:current});

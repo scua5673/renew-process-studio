@@ -218,6 +218,15 @@ test('same values converge but differences in the same field, identity or couple
   assert.equal((await parallelEdit(p=>p.num='11',p=>p.num='22')).run(),null);
   assert.equal((await parallelEdit(p=>p.status='injury',p=>p.statusUntil='2026-12-31')).run(),null);
 });
+test('an independent edit cannot conceal a cleared or missing number, memo or profile entry',async()=>{
+  for(const remove of [p=>delete p.memo,p=>p.memo='',p=>delete p.profile.strengths,
+    p=>p.profile.develop=' ',p=>delete p.profile,p=>delete p.num,p=>p.num=null]){
+    const edit=p=>{p.status='injury';};
+    assert.equal((await parallelEdit(edit,remove)).run(),null);
+    assert.equal((await parallelEdit(remove,edit)).run(),null);
+  }
+  assert.equal((await parallelEdit(p=>p.profile.strengths='pass',p=>delete p.memo)).run(),null);
+});
 test('a stale note cannot merge across a changed owner, permission, receipt, deletion, hold or strict recovery',async()=>{
   for(const damage of [
     x=>x.h.move({epoch:'next'}),x=>x.job.permission='reviewer',x=>x.job.pendingIntent.owner.wid='other',
