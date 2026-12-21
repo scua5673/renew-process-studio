@@ -1,9 +1,9 @@
-/* Read the current team's roster and scouting candidates; copy only board labels through the existing team-load path.
+/* Keep the selection read-only. Training makes teams in the drawing, the regular board keeps its existing positions.
    3.312 — one «명단 불러오기» window (사용자 11/17 «전체 · 조별 · 부상 제외 · 스카우팅만 … 선택해서 다양하게» → 목업 A «창 하나»):
    condition chips (출처 · 조 · 영입 단계 · 상태 · 포지션 · 학년) decide the default checks and single checks are the exceptions.
    The training card's two rows become one «불러오기» row: quick chips (전체 · 조 · 스카우팅 → 팀 1 at once, with the remembered
    상태 rule) + «고르기…» (this window). 상태 is the day's availability (session.date · PSParticipation — the 가용인원 rules);
-   the chosen conditions are remembered on this device (ps_roster_pick_v1). Nothing new is saved into any document. */
+   the chosen conditions are remembered on this device (ps_roster_pick_v1). No change is written to the source roster. */
 (function(root,factory){
   var api=factory(root?root.PSTeamAudience:require('./team-audience.js'));if(typeof module==='object'&&module.exports)module.exports=api;
   if(root){root.PSBoardScoutImport=api;if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',function(){api.install(root);});else api.install(root);}
@@ -114,9 +114,9 @@
       var list=cardRows(),keys=groupsOf(list).filter(function(k){return k!=='__none';}),all=FIXED.concat(keys.filter(function(k){return FIXED.indexOf(k)<0;}));
       box.textContent='';box.appendChild(el('span','ep-roster-label ep-sq-lb','불러오기'));var host=el('span','ep-sq-btns');box.appendChild(host);
       function chip(label,cls,title,has,fn){var b=el('button','ep-sq-btn'+(cls?' '+cls:''),label);b.type='button';b.title=title;b.__has=has;b.disabled=!has||!editable();b.onclick=function(){fn(b);};host.appendChild(b);}
-      chip('전체','ep-sq-all','등록된 모든 선수를 팀 1 에 올리고 인원을 채웁니다 — 부상 · 재활 · 불참을 뺄지는 «고르기…»의 상태 조건을 따릅니다',!!list.length,function(b){quick({src:'team',grp:''},b);});
-      all.forEach(function(k){var has=keys.indexOf(k)>=0,lb=groupLabel(k);chip(lb,'',has?lb+' 선수를 팀 1 에 올리고 인원을 채웁니다':lb+'에 등록된 선수가 없습니다',has,function(b){quick({src:'team',grp:k},b);});});
-      if(allowed('scout'))chip('스카우팅','ep-sq-scout','스카우팅 후보를 모두 팀 1 에 올립니다',true,function(b){quick({src:'scout',grp:''},b);});
+      chip('전체','ep-sq-all','선수단 뎁스 순으로 11명씩 팀을 나눠 조끼를 입힙니다 — 부상 · 재활 · 불참을 뺄지는 «고르기…»의 상태 조건을 따릅니다',!!list.length,function(b){quick({src:'team',grp:''},b);});
+      all.forEach(function(k){var has=keys.indexOf(k)>=0,lb=groupLabel(k);chip(lb,'',has?lb+' 선수를 11명씩 나눠 팀별 조끼를 입힙니다':lb+'에 등록된 선수가 없습니다',has,function(b){quick({src:'team',grp:k},b);});});
+      if(allowed('scout'))chip('스카우팅','ep-sq-scout','스카우팅 후보를 11명씩 나눠 팀별 조끼를 입힙니다',true,function(b){quick({src:'scout',grp:''},b);});
       chip('고르기…','ep-sq-pick','출처 · 조 · 상태 · 포지션 · 학년을 골라 불러옵니다',true,function(b){open(null,b);});
       card.mode='new';card.box=box;
     }
@@ -144,20 +144,24 @@
       return {team:team,scout:scout,all:team.concat(scout||[])};
     }
     var opening=false;
-    /* 빠른 칩 — 창 없이 같은 규칙으로 팀 1 에 바로(상태는 기억된 «가능만 / 전부») */
+    // The training editor also exposes group shortcuts inside board settings.
+    win.psTrainingGroup=function(grp,button){
+      if(!training()||!allowed('team'))return false;
+      quick({src:'team',grp:grp},button);return true;
+    };
     async function quick(c0,button){
       if(opening||!editable()||document.getElementById('boardScoutDialog'))return;
       var m=memory(win.localStorage.getItem(MEM)),c={src:c0.src,grp:c0.grp||'',stage:'',avail:m.avail,pos:'',years:[]};
       if(!allowed(c.src))return;
       opening=true;button.disabled=true;var target=destination(),isTraining=training(),src=null;
-      try{src=await load(c);}catch(_){win.toast(c.src==='scout'?'스카우팅 명단을 확인하지 못했습니다. 팀 자료가 준비된 뒤 다시 눌러 주세요.':'선수단 명단을 확인하지 못했습니다. 팀 자료가 준비된 뒤 다시 눌러 주세요.');}finally{opening=false;refresh();}
+      try{src=await load(c);}catch(_){win.toast(c.src==='scout'?'스카우팅 명단을 확인하지 못했습니다. 팀 자료가 준비된 뒤 다시 눌러 주세요.':'선수단 명단을 확인하지 못했습니다. 팀 자료가 준비된 뒤 다시 눌러 주세요.');}finally{opening=false;button.disabled=false;refresh();}
       if(!src||!editable()||target!==destination())return;
       var data=build(src,dayOf(isTraining),today());if(c.src==='scout'&&!data.scout){win.toast('스카우팅 명단을 확인하지 못했습니다. 팀 자료가 준비된 뒤 다시 눌러 주세요.');return;}
       var s=select(data.all,c);
       if(!s.pool.length){win.toast(c.src==='scout'?'스카우팅에 등록된 후보가 없습니다':c.grp?groupLabel(c.grp)+' 선수가 없습니다 — 팀 탭에서 조를 지정하세요':'선수단에 선수가 없습니다 — 팀 탭에서 선수를 추가하세요');return;}
       if(!s.on.length){win.toast('훈련 가능한 선수가 없습니다 — «고르기…»에서 상태를 «전부»로 두면 모두 올라옵니다');return;}
       try{src.check();if(!editable()||target!==destination())throw Error();}catch(_){win.toast('팀 · 권한 또는 명단이 바뀌어 불러오지 않았어요. 다시 눌러 주세요.');return;}
-      apply(win,s.on,'blue',nameOf(c),isTraining?poolCounts(s.pool,new Set(s.on.map(function(p){return p.id;}))):null,s.pool.length-s.on.length);
+      apply(win,s.on,'blue',nameOf(c),isTraining?poolCounts(s.pool,new Set(s.on.map(function(p){return p.id;}))):null,s.pool.length-s.on.length,src.team);
     }
     async function open(c0,button){
       if(opening||!editable()||document.getElementById('boardScoutDialog'))return;
@@ -177,7 +181,7 @@
       var d=el('dialog');d.id='boardScoutDialog';d.setAttribute('aria-labelledby','boardScoutTitle');
       d.innerHTML='<form><header><div><h2 id="boardScoutTitle">명단 불러오기</h2><p class="bsi-sub"></p></div><label class="bsi-side">배치할 팀<select name="side" aria-label="배치할 팀"><option value="blue">팀 1</option><option value="red">팀 2</option></select></label><button type="button" class="btn" data-close aria-label="명단 불러오기 닫기">닫기</button></header><div class="bsi-body"><div class="bsi-conds"></div><input class="bsi-search" name="search" type="search" placeholder="이름·소속팀·등번호 검색" aria-label="명단 검색"><div class="bsi-selection"><span data-count aria-live="polite"></span><button type="button" class="btn" data-all>모두</button><button type="button" class="btn" data-none>없음</button></div><div class="bsi-list"></div></div><footer><p class="bsi-foot"></p><p data-error role="status"></p><div><button type="button" class="btn" data-cancel>취소</button><button type="submit" class="btn primary" data-load>불러오기</button></div></footer></form>';
       d.querySelector('.bsi-sub').textContent=isTraining?dateLabel(day)+' 훈련 · 상태는 그날 가용인원 기준':'작업 보드 · 상태는 오늘 가용인원 기준';
-      d.querySelector('.bsi-foot').textContent=isTraining?'체크한 명단으로 훈련 인원을 채웁니다 — 조건 안에서 체크하지 않은 선수는 재활 · 부상·불참으로 셉니다. 보드의 선택한 팀 자리에 이름 · 등번호를 입히고, 자리가 부족하면 대기 줄에 둡니다.':'선택한 팀의 기존 자리에 이름 · 등번호를 입힙니다. 자리가 부족하면 대기 줄에 두고, 기존 선수 불러오기처럼 다른 장면 · 페이지에도 반영됩니다.';
+      d.querySelector('.bsi-foot').textContent=isTraining?'선택한 팀부터 포지션별 뎁스 순으로 11명씩 배치하고 팀마다 다른 색 조끼를 입힙니다. 체크하지 않은 선수는 재활 또는 부상·불참으로 셉니다.':'선택한 팀의 기존 자리에 이름 · 등번호를 입힙니다. 자리가 부족하면 대기 줄에 두고, 기존 선수 불러오기처럼 다른 장면 · 페이지에도 반영됩니다.';
       var conds=d.querySelector('.bsi-conds'),form=d.querySelector('form'),search=form.elements.search,box=d.querySelector('.bsi-list'),loadBtn=d.querySelector('[data-load]');
       function condRow(key,label,sub){var w=el('div','bsi-cond');w.setAttribute('data-cond',key);var l=el('span','bsi-lbl',label);if(sub)l.appendChild(el('small','',sub));var h=el('div','bsi-chips');h.setAttribute('role','group');h.setAttribute('aria-label',label);w.append(l,h);conds.appendChild(w);return {w:w,h:h};}
       var R={src:condRow('src','출처'),grp:condRow('grp','조'),stage:condRow('stage','영입 단계'),avail:condRow('avail','상태','그날 가용인원 기준'),pos:condRow('pos','포지션'),year:condRow('year','학년')};
@@ -228,13 +232,42 @@
       form.onsubmit=function(e){e.preventDefault();if(e.isComposing||opening)return;
         try{src.check();if(!editable()||target!==destination())throw Error('지금은 이 보드를 편집할 수 없습니다.');
           var pl=pool(data.all,c),chosen=pl.filter(function(p){return selected.has(p.id)&&p.name;}),side=form.elements.side.value;if(!chosen.length||!['blue','red'].includes(side))return;
-          remember(c);apply(win,chosen,side,nameOf(c),isTraining?poolCounts(pl,selected):null,pl.length-chosen.length);close();
+          if(apply(win,chosen,side,nameOf(c),isTraining?poolCounts(pl,selected):null,pl.length-chosen.length,src.team)===false)return;
+          remember(c);close();
         }catch(err){d.querySelector('[data-error]').textContent=err.message||'명단을 다시 열어 주세요.';}
       };
       reset();document.body.appendChild(d);d.showModal();search.focus();
     }
   }
-  function apply(win,list,side,label,counts,left){
+  function trainingTeams(win,list,side,label,counts,left,team){
+    var choice=win.document.getElementById(side==='red'?'formAway':'formHome');
+    var form=String(team?.meta?.form||team?.form||'').replace(/[^0-9]/g,'');
+    var slots=[FORM[form],FORM[choice?.value],FORM['433']].find(f=>Array.isArray(f)&&f.length===11);
+    var groups;
+    var before=state.tokenScale,first=!state.players.some(p=>!p.coach),next=uid,result;
+    try{
+      groups=win.PSTrainingDepth.assign(list,team,slots,{code:win.posCode,base:win.posBase,group:win.posGroup});
+      if(first)win._editorTokBoost();
+      result=win.PSTrainingLayout.build(win,state.players,side,groups,{
+        pitch:win.PR(),vertical:state.orientation==='v',flip:state.spFlip,ball:state.ball,
+        nameSize:win._nameK(),above:win.__namePos==='above',scale:p=>win._normTokS(p)
+      },()=>next++);
+    }catch(e){
+      var message=win.document.querySelector('#boardScoutDialog [data-error]');
+      if(message)message.textContent=e.message;else win.toast(e.message);
+      return false;
+    }finally{state.tokenScale=before;}
+    win.pushUndo();
+    if(first)win._editorTokBoost();
+    state.players=result.players;uid=next;
+    result.frames(anim.frames,animActive);
+    win.syncEpRosterUI({counts:counts,syncInputs:true,persist:true});
+    sel=null;multiSel=[];
+    win.renderTokens();win.renderDrawings();win.autoSaveAnimFrame();if(win.boardSaveLive)win.boardSaveLive();
+    win.toast(label+' · '+list.length+'명 배치 · '+groups.map(g=>g.length+'명').join(' / ')+(left?' · 제외 '+left+'명':''));
+  }
+  function apply(win,list,side,label,counts,left,team){
+    if(counts)return trainingTeams(win,list,side,label,counts,left,team);
     var st=state,L=win.PSTeamLoad,cur=st.players.filter(function(p){return p.team===side&&!p.coach;}),fe=win.document.getElementById(side==='red'?'formAway':'formHome'),flip=cur.length?win._sqTokFlip(cur):side==='red';
     var plan=L.plan(cur.length?win._sqTokSlots(cur,flip):(FORM[fe&&fe.value]||FORM['433']),list,{keep:cur.length>0,code:win.posCode,base:win.posBase,group:win.posGroup}),fresh=[];
     win.pushUndo();cur.forEach(function(p,i){L.dress(p,list[plan.pick[i]]);});

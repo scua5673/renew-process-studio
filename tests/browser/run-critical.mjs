@@ -31,7 +31,7 @@ suites.identity.push('update-delivery','update-client-lifecycle','one-window-327
 suites.identity.push('crash-crumb-lag-3321');   /* 3.321 — 데스크톱 탭 종료 기록: 방금 떠난 창(잠금은 놓였는데 표식 삭제가 늦게 닿음)은 죽은 탭이 아니다 · 남은 표식은 그대로 보낸다 — one-window-3276 흔들림의 까닭 */
 suites.records.push('multipitch-rotation','board-settings-pitches');
 suites.records.push('sched-session-recovery');
-suites.board.push('board-scout-import','board-roster-import');
+suites.board.push('board-scout-import','board-roster-import','training-depth-bibs');
 suites.identity.push('sched-scope-staff-3417');   /* 3.417 — «일정»을 지정받은 코치는 일정 잠금과 상관없이 편집(제보 d78d27f4) */
 suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 다시 그려져도 «명단 · 포지션» 누름이 살아 있다 */
 suites.identity.push('match-list-click-3434');   /* 3.434 — 경기 목록 줄을 누르는 사이 다시 그려져도 누름이 산다(같은 글이면 목록을 그대로) */

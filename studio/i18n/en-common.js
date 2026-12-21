@@ -8,6 +8,10 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "훈련용 포메이션은 11자리가 필요합니다.": "A training formation needs 11 positions.",
+  "겹치지 않게 놓을 공간이 부족합니다. 인원을 나눠 불러와 주세요.": "There is not enough room to space the players out. Import fewer at a time.",
+  "배치할 빈 팀이 없습니다.": "No team slots are available.",
+  "빈 팀이 부족합니다. 인원을 나눠 불러와 주세요.": "There are not enough free teams. Import fewer players at a time.",
   "훈련 장면을 찾을 수 없어요.": "Training scenes were not found.",
   "선 또는 도구를 먼저 선택하세요.": "Select a line or equipment first.",
   "로그인 상태를 다시 확인하세요.": "Check your sign-in.",
