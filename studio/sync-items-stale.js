@@ -18,6 +18,7 @@
      sync.js 는 예산이 없어(PSItems 에 못 붙임) 모듈이 접근자를 낸다. 인스턴스가 아직 없으면 «모른다» = 거짓(fail-closed). */
   function latestHeld(r){try{return !!latest&&latest.held(r)===true;}catch(_){return false;}}
   function latestArchived(j){try{return !!latest&&latest.archived(j)===true;}catch(_){return false;}}
+  function reportProjection(result,players){try{return !!latest&&latest.reportProjection(result,players)===true;}catch(_){return false;}}
   // Replaying a device outbox can combine a held player's sources with new edits.
   // Never pass the whole receipt to settle/ack when only a subset was handled.
   function splitReceipt(receipt){
@@ -91,6 +92,45 @@
        예전엔 보류가 한 건이라도 있으면 다른 코치가 바꾼 모든 선수가 이 기기 화면에 올라오지 않았다(제보 babc20db · 열하루). 모르는 동안(안 읽힘 · 보관 중)은 예전처럼 전부 막는다. */
     function count(q){if(q&&ready()&&!capturing())return 0;return context()?Math.max(capturing(),ready()?active().length:1):0;}
     function mark(m){if(ready()&&!capturing())active().forEach(function(r){r.blocked.forEach(function(k){m['sq:'+k]=1;});});return m;}
+    // A confirmed row can still be hidden by a deletion or an outbox overlay.
+    // Only the final roster model can attest to its displayed profile fields.
+    var projections=new WeakMap(),lastProjection=null;
+    function rememberProjection(r,observed){
+      if(!root||!root.PSSync||r.pending||!r.rows||!ready()||loadedPermission==null||capturing())return;
+      var n=Object.keys(observed).length;if(!n)return;
+      var rows=new Map();
+      for(var p of r.players){
+        var k='sq:'+p.id;if(!r.confirmed[k]||r.held[k])continue;
+        var profile=p.profile||{};
+        rows.set(p.id,{name:p.name,strengths:profile.strengths,develop:profile.develop});
+      }
+      projections.set(r,{owner:loaded,journal:records,rows:rows,observed:n,tombs:Object.keys(r.tombs).length});
+    }
+    function reportProjection(r,players){
+      var sample=projections.get(r);if(!sample)return;projections.delete(r);
+      var sync=root.PSSync,ws=sync.activeWsObj(),session=sync.session(),c=sample.owner;
+      if(!ws||ws.kind!=='team'||ws.id!==c.wid||!session||session.uid!==c.uid||sync.dataUnlocked()!==true||
+         !same(c,context())||!ready()||capturing()||records!==sample.journal||!Array.isArray(players))return;
+      var s=sync.state();
+      if(!s||!(s.kind==='ok'&&Number.isFinite(s.at)||s.kind==='ask'&&Number.isFinite(s.itemsProjectionAt)))return;
+      var seen=new Set(),matched=0,pairs=0;
+      for(var p of players){
+        if(p&&p.type==='target')continue;
+        if(!p||!id(p.id)||p._del||seen.has(p.id))return;
+        seen.add(p.id);
+        var row=sample.rows.get(p.id),profile=p.profile||{};
+        if(!row||row.name!==p.name||row.strengths!==profile.strengths||row.develop!==profile.develop)continue;
+        matched++;
+        if(text(row.strengths)&&row.strengths.trim()&&text(row.develop)&&row.develop.trim())pairs++;
+      }
+      // No names, keys, notes, hashes or versions leave this function. The
+      // verified journal counts refer to this device, not the team outbox.
+      var meta={players:seen.size,observed:sample.observed,tombs:sample.tombs,matched:matched,pairs:pairs,held:active().length,released:resolved.size};
+      var signature=JSON.stringify(meta);
+      if(lastProjection&&same(lastProjection.owner,c)&&lastProjection.signature===signature)return;
+      sync.event('items_projection',{feature:'sync',status:'ok',meta:meta});
+      lastProjection={owner:c,signature:signature};return true;
+    }
     // A key seen in IndexedDB but unreadable is not evidence of a missing player.
     // Keep its current screen entry and exclude it from automatic row creation.
     function project(pairs,observed,meta,result){
@@ -113,6 +153,7 @@
         }
         result.rows++;
       }
+      try{rememberProjection(result,observed);}catch(_){projections.delete(result);}
       return result;
     }
     function fenced(k){
@@ -512,8 +553,8 @@
       return {resolved:true};
     }
     var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
-    api.reviewList=reviewList;api.restoreNote=restoreNote;
+    api.reviewList=reviewList;api.restoreNote=restoreNote;api.reportProjection=reportProjection;
     latest=api;return api;
   }
-  return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,held:latestHeld,archived:latestArchived,splitReceipt:splitReceipt};
+  return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,reportProjection:reportProjection,held:latestHeld,archived:latestArchived,splitReceipt:splitReceipt};
 });
