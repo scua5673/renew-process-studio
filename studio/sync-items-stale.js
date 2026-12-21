@@ -349,6 +349,68 @@
     }
     // Only the active workspace's verified journal can identify live holds.
     // Keep the archive accessible for export even if resolution cannot be verified.
+    // Finish archiving pending keystrokes before presenting a review. Keep the
+    // originals readable even if a non-review write fails during this step.
+    async function reviewList(list,flush){
+      var c=context(),incomplete=false;
+      if(flush){
+        try{await flush(true);}catch(_){incomplete=true;}
+        guard(c);
+      }
+      var rows=await reviews(await list());
+      if(incomplete)rows.forEach(function(row){
+        if(row.itemsReview==='held')row.itemsReview='unknown';
+        row.archiveIncomplete=true;
+      });
+      return rows;
+    }
+    var noteSources=new WeakMap();
+    // Restoring one field is a separate, explicit edit. Both reads must agree
+    // with confirmed team rows. Never replay the archived player or a roster.
+    async function restoreNote(note,live){
+      var source=noteSources.get(note),items=root&&root.PSItems,sync=root&&root.PSSync;
+      if(!source||!items||!sync||source.raw!==JSON.stringify(note))throw issue('items_stale_changed');
+      function current(){
+        guard(source.ctx);selection(live);
+        if(d.permission()==null||d.permission()!==source.permission||!sync.dataUnlocked()||!items.active())throw issue('items_stale_owner');
+      }
+      var key='sq:'+note.id;
+      async function confirmed(afterWrite){
+        current();
+        var round=await sync.syncNow('items-note-review');
+        current();
+        if(!round||round.error||round.skip||round.noauth||round.offline||round.locked||round.nows)throw issue('items_stale_review');
+        var rows=await items.readAll();
+        current();
+        if(!rows||rows.pending||rows.held[key]||!resolved.has(source.id)||fenced(key))throw issue('items_stale_review');
+        // The push advances the revision after this round's metadata read.
+        // Read once more to observe that revision without repeating the edit.
+        if(!rows.confirmed[key]&&afterWrite)return confirmed(false);
+        if(!rows.confirmed[key])throw issue('items_stale_review');
+        var player=rows.players.find(function(p){return p.id===note.id;});
+        if(!player||player.name!==note.name||player._del||player.type==='target'||
+           (player.profile!=null&&(typeof player.profile!=='object'||Array.isArray(player.profile))))throw issue('items_stale_changed');
+        return player;
+      }
+      current();
+      var orig=await d.journal(source.ctx.wid).read(source.ctx,source.id);
+      current();
+      if(!orig||orig.localRaw!==source.localRaw||orig.remoteRaw!==source.remoteRaw)throw issue('items_stale_archive');
+      var base=await confirmed(),value=base.profile&&base.profile[note.field];
+      if(value===note.value)return 'same';
+      if(value!=null&&value!=='')return 'occupied';
+      var box=outboxFor(),prefix=box.read().key;
+      if(!prefix||(await d.storage.keys(prefix)).some(function(k){return k.startsWith(prefix);}))throw issue('items_stale_review');
+      current();
+      if(box.read().rows.some(function(r){return r.id===note.id;}))throw issue('items_stale_review');
+      var change=Object.assign({},base,{profile:Object.assign({},base.profile)});
+      change.profile[note.field]=note.value;
+      await items.writeReady([change],{changedIds:[note.id],basePlayers:[base],exactBase:true});
+      try{
+        var saved=await confirmed(true);
+        return saved.profile&&saved.profile[note.field]===note.value?'saved':'pending';
+      }catch(_){return 'pending';}
+    }
     async function reviews(rows){
       var c=context(),permission=d.permission();
       if(!c||!rows.some(function(r){return r.reason===REASON;}))return rows;
@@ -374,7 +436,10 @@
                 var value=a.profile[field];
                 if(typeof value!=='string'||!value.trim()||b&&b.profile&&b.profile[field]===value)return;
                 if(!result.notes)result.notes=[];
-                result.notes.push({id:k,name:String(a.name||''),field:field,value:value});
+                var note={id:k,name:String(a.name||''),field:field,value:value};
+                noteSources.set(note,{ctx:c,permission:permission,id:row.id,raw:JSON.stringify(note),localRaw:record.localRaw,remoteRaw:record.remoteRaw});
+                result.noteTime=p.at;result.noteSequence=p.sequence;
+                result.notes.push(note);
               });
             }catch(_){result.notesUnavailable=true;}
           });
@@ -447,6 +512,7 @@
       return {resolved:true};
     }
     var api={load:load,capture:capture,background:background,foreground:foreground,before:before,skip:skip,retired:retired,archived:archived,held:held,count:count,mark:mark,project:project,reviewKeys:reviewKeys,fenced:fenced,hold:hold,keys:keys,state:state,reviews:reviews,prepare:prepare,resolve:resolve};
+    api.reviewList=reviewList;api.restoreNote=restoreNote;
     latest=api;return api;
   }
   return {create:create,REASON:REASON,CARRIERS:CARRIERS,watchProjection:watchProjection,held:latestHeld,archived:latestArchived,splitReceipt:splitReceipt};
