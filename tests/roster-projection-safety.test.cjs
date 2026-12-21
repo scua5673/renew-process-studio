@@ -108,6 +108,20 @@ test('2.954 — an unchanged deleted-player copy takes the later server tombston
   await h.round();assert.equal(h.idb.get(key),tomb,'서버의 지움을 받는다');assert.equal(h.c.holdList().some(x=>x.k===key),false,'검토 기록이 남지 않는다');assert.equal(h.c.meta().h[key],h.c.hash(tomb));assert.equal(h.c.meta().c[key],30);
   await h.round();assert.equal(h.server.get(key).v,tomb);assert.equal(h.requests.some(r=>r.stage.startsWith('kv_push')&&r.url.includes('sq%3Agone')),false,'다시 올리지 않는다');assert.equal(h.main().players.length,1);
 });
+test('a deleted player can receive only the missing label without a review, upload or reactivation',async()=>{
+  for(const unsent of [false,true]){
+    const h=fixture([p('active')]),key='sq:gone',old={...p('gone'),posId:'pos_cb'};
+    const mine=raw(unsent?{...old,memo:'unsent'}:old),team=raw({...old,posName:'CB'});
+    h.local.set(PD,raw({gone:25}));h.idb.set(key,mine);
+    h.server.set(key,{workspace_id:'team-a',k:key,v:team,cupd:20});
+    await h.round();await h.round();
+    assert.equal(h.idb.get(key),unsent?mine:team);
+    assert.equal(h.server.get(key).v,team);
+    assert.equal(h.c.holdList().some(x=>x.k===key),unsent);
+    assert.deepEqual(h.main().players.map(x=>x.id),['active']);
+    assert.equal(h.requests.some(r=>r.stage.startsWith('kv_push')&&r.url.includes('sq%3Agone')),false);
+  }
+});
 test('first observation of an already-cached confirmed remote player signals projection after exact metadata',async()=>{
   const h=fixture([p('a')]),extra=p('remote','Remote player','B'),key='sq:remote',v=raw(extra);h.idb.set(key,v);h.server.set(key,{workspace_id:'team-a',k:key,v,cupd:10});const m=h.c.meta();m.h[key]=h.c.hash(v);m.c[key]=10;h.c.setMeta(m);
   assert.equal(await h.c.itemsApply('boot'),false);const revisions=[];h.hooks.localWrite=k=>{if(k==='ps_items_rev')revisions.push(h.c.meta().c[key]);};

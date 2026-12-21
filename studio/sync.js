@@ -5023,7 +5023,7 @@ function itemsWriteJob(players,owner,options){
     /* A prior patch may have committed this row before another row or its
        index failed. Its proven CAS transitions remain valid predecessors. */
     _itemsPatchFailures.forEach(function(old){if(job.predecessors.indexOf(old)<0)job.predecessors.push(old);});
-    if(options.exactBase===true)job.predecessors=[];
+    if(options.exactBase===true){job.exactBase=true;job.predecessors=[];}
     if(job.strict||!Array.isArray(options.changedIds)||!Array.isArray(options.basePlayers))throw syncIssue('sync_storage','items_patch_ids','변경한 선수와 편집 기준을 확인할 수 없습니다');
     function patchId(id){return typeof id==='string'&&id.trim()===id&&!!id&&['__proto__','constructor','prototype'].indexOf(id)<0;}
     if(job.deletedIds.some(function(id){return !patchId(id);}))throw syncIssue('sync_storage','items_patch_ids','삭제할 선수 ID를 확인할 수 없습니다');
@@ -5061,8 +5061,7 @@ function itemsWriteJob(players,owner,options){
   if(job.deletedIds.length&&!job.patch)ids=Object.create(null);
   job.deletedIds.forEach(function(id){ids[id]=1;});
   if(job.patch){
-    /* The displayed/outbox baseline is the only predecessor the edit knew.
-       Reading a newer IDB row now cannot authorize overwriting its fields. */
+    /* Never replace the original edit baseline with a fresh read. */
     job.ready=Promise.resolve();
   }else if(job.strict){
     if(!Array.isArray(options.expectedRows))throw syncIssue('sync_storage','items_write_snapshot','선수 복구 기준을 확인할 수 없습니다');
@@ -5070,9 +5069,7 @@ function itemsWriteJob(players,owner,options){
     Object.keys(ids).forEach(function(id){if(!Object.prototype.hasOwnProperty.call(job.expected,id))job.expected[id]=null;});
     job.ready=Promise.resolve();
   }else{
-    /* Start reading before the 1.2s debounce. A retry keeps these exact
-       preimages; it must never rebase an old whole-player snapshot onto a new
-       server/other-tab row merely because its later get() succeeds. */
+    /* Full snapshots keep the exact pre-debounce baseline across retries. */
     job.ready=Promise.all(Object.keys(ids).map(function(id){
       if(!window.storage||!window.storage.get)return Promise.reject(syncIssue('sync_storage','items_write_snapshot','선수 저장 기준을 읽을 수 없습니다'));
       return window.storage.get(ITEMP+id).then(function(r){if(!itemsWriteCurrent(owner))throw syncIssue('sync_workspace_changed','items_write_snapshot','선수 저장 기준을 읽는 동안 계정이나 팀이 바뀌었습니다');job.expected[id]=r&&r.value!=null?r.value:null;});
@@ -5082,8 +5079,7 @@ function itemsWriteJob(players,owner,options){
 }
 function itemsWritePreimage(job,id,raw){
   var known=Object.prototype.hasOwnProperty.call(job.expected,id),value=known?job.expected[id]:null,allowed=known?[value]:[];
-  /* Owner-scoped durable pending records may retain earlier authored values
-     after a reload loses the in-memory CAS chain. Never adopt a fresh read. */
+  /* Durable history survives a reload. */
   if(job.patch&&job.history&&job.history[id])allowed=allowed.concat(job.history[id]);
   var earlier=job.strict?[]:job.predecessors.filter(function(p){return p.owner&&job.owner&&p.owner.seal===job.owner.seal&&p.owner.epoch===job.owner.epoch;});
   earlier.concat([job]).forEach(function(p){(p.written||[]).forEach(function(w){if(w.id!==id)return;
@@ -5147,8 +5143,7 @@ function itemsWrite(players,options){
   if(!ITEMS_ACTIVE)return Promise.resolve({skipped:'disabled'});
   var owner=itemsWriteOwner();if(!owner)return Promise.resolve({skipped:'owner'});
   var job;try{job=itemsWriteJob(players,owner,options);}catch(e){syncDiagnostic('items-write',e);return Promise.resolve(null);}
-  /* An explicit confirmation is not a debounced roster snapshot. Imported rows
-     may be absent from the index, and the next ordinary save must not erase it. */
+  /* Never debounce explicit edits or deletions. */
   if(job.patch||job.deletedIds.length){itemsWriteDrain().catch(function(){});return itemsWriteEnqueue(job).catch(function(e){syncDiagnostic('items-write',e);return null;});}
   if(_itemsPending&&(_itemsPending.owner.seal!==owner.seal||_itemsPending.owner.epoch!==owner.epoch))itemsWriteDrain().catch(function(){});
   if(_itemsPending){var replaced=_itemsPending;_itemsActiveJobs=_itemsActiveJobs.filter(function(x){return x!==replaced;});job.predecessors=job.predecessors.filter(function(x){return x!==replaced;});}
@@ -5220,6 +5215,7 @@ function itemsWriteNow(players,owner,job){
   function rowChanged(stage,message,row){var e=syncIssue('sync_local_changed',stage,message);e.psItemId=row.k.slice(ITEMP.length);e.psItemDeleted=!!row.explicit;return e;}
   return Promise.resolve().then(function(){requireOwner();return typeof itemsStaleAPI==='function'?itemsStaleAPI().before(job):null;}).then(function(retired){return retired?{reviewResolved:true,superseded:true}:itemsServerCheck();}).then(function(ready){
     requireOwner();if(ready&&ready.reviewResolved)return ready;if(!ready)return {skipped:'server'};
+    var stale=job.patch&&job.pendingIntent&&typeof itemsStaleAPI==='function'&&itemsStaleAPI();
     var idx=itemsIdx(),now=job.at,seen={},next={},rows=[],wrote=0,review=itemsReviewKeys(),reviewHeld={},deleted={},explicit=!!(job.deletedIds&&job.deletedIds.length),changed=Object.create(null);
     if(explicit||job.patch)next=Object.assign({},idx);
     job.changedIds.forEach(function(id){changed[id]=1;});
@@ -5252,12 +5248,16 @@ function itemsWriteNow(players,owner,job){
           requireOwner();if(!absent)throw rowChanged('items_write_stale_job','선수별 서버 원문이 있어 최신 명단 확인이 필요합니다.',row);
           job.expected[id]=null;row.expected=null;
         });
-        throw rowChanged('items_write_stale_job','입력 뒤 선수 정보가 바뀌었습니다. 최신 명단과 내 입력을 확인해 주세요.',row);
+        var merged=stale&&stale.reconcile&&!itemsDeletedLive(row.k,raw)&&stale.reconcile(job,id,row.v,raw,function(){
+          var m=meta(),k=row.k,c=_itemsObserved;
+          return c&&itemsWriteCurrent(c.owner)&&Number.isFinite(c.versions[k])&&m.c[k]===c.versions[k]&&m.h[k]===hash(raw);
+        });
+        if(merged){row.authored=row.v;row.v=merged;next[id]=hash(merged);}
+        else throw rowChanged('items_write_stale_job','입력 뒤 선수 정보가 바뀌었습니다. 최신 명단과 내 입력을 확인해 주세요.',row);
       }
       row.expected=raw;
     });}));}).then(function(){
-    /* Every CAS uses the validated request-time preimage, never a fresh value
-       adopted after the debounce. Own earlier queued batches may advance it. */
+    /* CAS only the exact preflight row, then verify the result. */
     return rows.reduce(function(chain,row){return chain.then(function(){
       requireOwner();return Promise.resolve().then(function(){
         if(!row.explicit&&itemsReviewKeys()[row.k]){var id=row.k.slice(ITEMP.length);reviewHeld[id]=1;if(Object.prototype.hasOwnProperty.call(idx,id))next[id]=idx[id];else delete next[id];row.review=true;return;}
@@ -5271,13 +5271,13 @@ function itemsWriteNow(players,owner,job){
         if(row.review)return;
         requireOwner();return window.storage.get(row.k).then(function(check){
           requireOwner();if(!check||check.value!==row.v)throw syncIssue('sync_storage','items_write_verify','선수 저장 내용을 확인하지 못했습니다');
+          if(stale&&stale.rememberJoin)stale.rememberJoin(job,row.k.slice(ITEMP.length),row.authored,row.v);
         });
       });
     });},Promise.resolve()).then(function(){return itemsWriteCheckSnapshot(job);}).then(function(){
       requireOwner();
       if(job.patch){
-        /* Another tab may advance an unrelated index entry while these row
-           transactions wait. Only this patch's verified IDs may change it. */
+        /* Preserve unrelated index edits from other tabs. */
         var latest=Object.assign({},itemsIdx());
         job.changedIds.forEach(function(id){if(!reviewHeld[id]&&Object.prototype.hasOwnProperty.call(next,id))latest[id]=next[id];});
         job.deletedIds.forEach(function(id){delete latest[id];});next=latest;
@@ -7662,10 +7662,12 @@ function syncNowCore(reason){
             if(!dirty&&srvChanged&&row){ if(roundKvWrite(k,row.v,writes,loc)){ applied++; m.h[k]=hash(row.v); m.c[k]=row.cupd; } }
             return; }
           if(itemsDeletedLive(k,loc)){
-            /* A known deletion is never undone by an automatic insert/PATCH,
-               even when the server tombstone is our previously confirmed base. */
+            /* Never upload a deleted player's live copy. */
             if(row&&typeof row.v==='string'){
-              if(!dirty&&typeof itemsServerDeleted==='function'&&itemsServerDeleted(row)){   /* 2.954 — 기기 사본이 확인된 옛 판 그대로(!dirty)이고 서버가 지움이면 그 지움을 받는다(위 주석). 안 올린 변경이 있으면 예전처럼 검토로 보관 */
+              var cacheLabel=itemsStaleAPI().addsLabel;
+              var takeCopy=cacheLabel&&cacheLabel(k.slice(ITEMP.length),loc,row.v)&&!itemsReviewKeys()[k];
+              if(!dirty&&typeof itemsServerDeleted==='function'&&itemsServerDeleted(row))takeCopy=true;
+              if(takeCopy){
                 if(roundKvWrite(k,row.v,writes,loc)){ applied++; m.h[k]=hash(row.v); m.c[k]=row.cupd; }
                 return;
               }
