@@ -8,6 +8,10 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"선수단 뎁스 순으로 11명씩 팀을 나눠 조끼를 입힙니다 — 부상 · 재활 · 불참을 뺄지는 «고르기…»의 상태 조건을 따릅니다":"Use the depth chart to form teams of 11 in different bibs. The status filter in «Choose…» controls availability.",
+"스카우팅 후보를 11명씩 나눠 팀별 조끼를 입힙니다":"Split scouting candidates into teams of 11 with different bibs",
+"선택한 팀부터 포지션별 뎁스 순으로 11명씩 배치하고 팀마다 다른 색 조끼를 입힙니다. 체크하지 않은 선수는 재활 또는 부상·불참으로 셉니다.":"Starting with the selected team, players are grouped into teams of 11 by position and depth. Each team wears different bibs. Unchecked players count as in rehab, injured or absent.",
+"훈련 가능한 선수가 없습니다":"No players available for training",
 "이 훈련 보기":"View this training",
 "훈련 애니메이션":"Training animation",
 "▶ 애니메이션 재생":"▶ Play animation",
@@ -340,6 +344,8 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "명단을 다시 열어 주세요.":"Please open the roster again."
 },{
 "{}월 {}일":"{}/{}",
+"{} 선수를 11명씩 나눠 팀별 조끼를 입힙니다":"Split {} into teams of 11 with different bibs",
+"{} · {}명 배치 · {}{}":"{} · {} players placed · {}{}",
 "{} 선수를 팀 1 에 올리고 인원을 채웁니다":"Puts the {} players on Team 1 and fills the headcount",
 "{}에 등록된 선수가 없습니다":"No players registered in {}",
 "{} 선수가 없어요 — 팀 탭에서 조를 지정하세요":"No {} players — assign groups in the Team tab",
