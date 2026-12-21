@@ -9,6 +9,19 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"훈련 시간대":"Training time",
+"하루":"All day",
+"훈련 시간대를 선택하면 해당 훈련의 인원과 부상자를 따로 기록할 수 있습니다.":"Choose a training time to record attendance and injuries for that session.",
+"훈련 시간대를 확인해 주세요.":"Check the training time.",
+"전체 명단":"Full squad",
+"구간 내 교체":"Substitutions",
+"이 구간은 배치 기록이 없어 명단만 표시합니다.":"Only the squad is shown because no formation was recorded for this period.",
+"이 구간에는 배정된 선수가 없습니다.":"No players assigned to this period.",
+"이 구간에는 실시간 배치 기록이 없습니다.":"No live formation was recorded for this period.",
+"아직 시작하지 않은 구간입니다.":"This period has not started yet.",
+"실시간 기록에서 경기 방식과 선발을 설정하면 구간별 배치를 볼 수 있어요.":"Set the match format and starters in the live tracker to view formations by period.",
+"출전 예정":"Expected to play",
+"시작 전 배치":"Starting positions",
 "포지션 삭제":"Delete position","포지션 편집":"Edit position","포지션 카드를 삭제했어요":"Position card deleted","선수단 뎁스에서 이 포지션 카드를 삭제합니다.":"Delete this position card from the squad depth chart.","명은 미배치로 옮겨집니다. 선수 기록은 유지됩니다.":" players will be moved to unassigned. Player records are kept.","포지션을 삭제할까요?":"Delete this position?",},{},{});
 /* 3.281 — 가용인원 기록 창의 까닭 문장(scout.html avSaveReason) */
 (function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;

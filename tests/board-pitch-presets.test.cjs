@@ -44,7 +44,8 @@ function setup({stored={}}={}){
   let c;
   const context={psPhoneBoardReadOnly:()=>false,document,localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)},
     $:id=>document.getElementById(id),dc:copy,CX:555,CY:370,PITCH_SPECS:{fifa:{}},world:null,
-    sel:null,multiSel:[],uid:2,performance:{now:()=>0},setTimeout(fn){timers.push(fn);},hookBuild(){},tryBuildUI(){},
+    sel:null,multiSel:[],uid:2,performance:{now:()=>0},setTimeout(fn){timers.push(fn);},hookBuild(){},tryBuildUI(){},drawEmblem(){},
+    PSTeamEmblem:{board(w,draw){const brand=require('../studio/team-emblem.js').read(w);draw(brand.emblem,brand.position);return {};}},
     normPitchView:v=>v||'full',pitchViewKey:()=>c.state.pitchView||'full',defaultTokenScale:()=>0.46,
     mergeCustomEquip:(items)=>items,loadCustomEquipLib:()=>[],anNorm:a=>(a&&typeof a==='object'&&Object.keys(a).length)?a:null,   /* 3.029 — 분석 그래픽 켬 상태(스냅) */
     buildPitch(){},buildLines(){},buildGrid(){},renderPitchImg(){},applyView(){},renderTokens(){},renderDrawings(){},

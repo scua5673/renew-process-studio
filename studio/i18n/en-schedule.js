@@ -9,7 +9,9 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
 "학년 설정 방법":"How to change grades",
-"선수단 편집 권한이 있는 코치가 팀 운영 → 선수단 → ⋯ → 학교급에서 변경할 수 있어요. 대학교를 선택하면 4학년까지, 초등학교는 6학년까지 표시됩니다.":"Coaches with roster editing access can change this under Team → Squad → ⋯ → School level. University shows up to year 4 and elementary school up to year 6.",
+"팀 소유자와 임원은 팀 운영 → 선수단 → ⋯ → 학교급에서 직접 변경할 수 있어요. 대학교는 4학년까지, 초등학교는 6학년까지 표시돼요.":"Team owners and executives can change the school level under Team → Squad → ⋯ → School level. University goes up to year 4 and elementary school up to year 6.",
+"코칭스태프인데 학교급 메뉴가 안 보이면 팀 소유자에게 내 역할과 ‘팀’ 편집 범위, 선수단 편집 권한을 확인해 달라고 하세요. 별도 신청은 필요 없어요.":"If you’re on the coaching staff and can’t see School level, ask your team owner to check your role, Team editing access and squad editing permissions. No separate application is needed.",
+"학교급만 바꿀 때는 소유자나 임원이 직접 변경하는 걸 권장해요. 팀 전체에 편집 권한을 줄 필요는 없어요.":"For a school level change, we recommend having the owner or an executive make the change. There’s no need to grant editing access to the entire team.",
 "저장 창이 이미 열려 있어요 — 그 창에서 폴더를 고르세요":"The save window is already open — choose a folder there",
 "저장 창이 이미 열려 있습니다 — 그 창에서 폴더를 고르세요":"The save window is already open — choose a folder there",
 "창이 떴으면 그 창에서 폴더를 고르세요. 크롬이 창을 열지 않으면 다운로드 폴더로 받을 수 있어요.":"If the save window opened, choose a folder there. If Chrome doesn't open it, you can save to your Downloads folder instead.",

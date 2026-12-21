@@ -101,6 +101,14 @@
       }
       if(lv===ABSENT)return rv;
       if(rv===ABSENT)return lv;
+      // Each training observation and the field/GK kit are saved as a unit.
+      // Do not pair one coach's status with the other's note, or combine two
+      // designs. As for scalar fields, preserve the server value on conflict
+      // and let the journal archive the exact drafts before applying it.
+      if(o.key==='scout_tool_v1'&&(path==='/meta/kit'||/^\/meta\/participationDays\/\d{4}-\d{2}-\d{2}@(새벽|오전|오후|저녁)\/[^/]+$/.test(path))){
+        if(equal(rv,bv))return lv;
+        conflict(path,'same-field');return rv;
+      }
       if(object(lv)&&object(rv)&&(object(bv)||bv===ABSENT)){
         var out=Object.create(null),keys=Array.from(new Set(Object.keys(rv).concat(Object.keys(lv),bv===ABSENT?[]:Object.keys(bv))));
         keys.forEach(function(k){var value=merge(bv!==ABSENT&&own(bv,k)?bv[k]:ABSENT,own(lv,k)?lv[k]:ABSENT,own(rv,k)?rv[k]:ABSENT,pointer(path,k));if(value!==ABSENT)out[k]=value;});return out;

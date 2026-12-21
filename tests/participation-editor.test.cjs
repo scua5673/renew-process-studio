@@ -17,7 +17,7 @@ function harness(){
     save:opts=>{writes++;if(failSave)return false;ls.set('scout_tool_v1',JSON.stringify({...c.data,players:c.data.players.filter(p=>p.type!=='target')}));return true;}
   });
   /* 2.942 — 상태를 바꾸면 복귀 예상(statusUntil)도 같이 정한다: 그 도우미를 같은 화면 코드에서 가져온다 */
-  vm.runInContext('var ST_DAILY={rest:1,out:1},ST_SPAN={injury:1,rehab:1};'+src.slice(src.indexOf('function stApplyUntil('),src.indexOf('function stMD(')),c);
+  vm.runInContext(src.slice(src.indexOf('var ST_DAILY='),src.indexOf('function plStatusOf('))+src.slice(src.indexOf('function stApplyUntil('),src.indexOf('function stMD(')),c);
   vm.runInContext(code,c);return {c,ls,doc,get:()=>JSON.parse(ls.get('scout_tool_v1')),writes:()=>writes,today:d=>{today=d;},hook:f=>{readyHook=f;},deny:()=>{can=false;role='player';},failSave:()=>{failSave=true;},failReady:()=>{failReady=true;}};
 }
 test('past record preserves all status runs, notes, other player and current state',async()=>{
@@ -114,4 +114,48 @@ test('reason dialog cannot write after the active team changes',async()=>{
   const h=harness();await h.c.stSetAt('p','injury','2026-09-15',h.c.avEditContext('p','2026-09-15'),'저장본');
   const ui=reasonEditor(h),writes=h.writes();h.ls.set('ps_active_ws','other');ui.input.value='이전 팀 초안';await ui.ok.onclick();
   assert.equal(h.writes(),writes);assert.equal(ui.overlay.removed,true);
+});
+
+test('a slot-only injury and a previous morning correction leave today, player rows and afternoon untouched',async()=>{
+  const h=harness(),day='2026-09-15',yesterday='2026-09-14',opts=[],save=h.c.save;
+  h.c.save=o=>{opts.push({...o});return save(o);};
+  const edit=(d,slot,state,note)=>h.c.stSetAt('p',state,d,h.c.avEditContext('p',d,slot),note,'2026-10-01');
+  await edit(day,'오전','injury','오전 부상');await edit(day,'오후','ok','오후 복귀');
+  await edit(yesterday,'오전','out','불참');await edit(yesterday,'오전','rehab','정정');
+  const d=h.get();
+  assert.deepEqual(d.players,h.doc.players);assert.deepEqual(d.meta.statusRuns,h.doc.meta.statusRuns);
+  assert.deepEqual(opts,Array(4).fill({skipTargets:true,skipItems:true}));
+  assert.equal(d.meta.participationDays[day],undefined);
+  assert.equal(d.meta.participationDays[day+'@오전'].p.n,'오전 부상');
+  assert.equal(d.meta.participationDays[day+'@오후'].p.n,'오후 복귀');
+  assert.equal(d.meta.participationDays[yesterday+'@오전'].p.s,'rehab');
+  assert.equal(d.meta.participationDays[yesterday+'@오전'].q,undefined);
+  await h.c.stSetAt('p','rest',day,h.c.avEditContext('p',day),'하루 휴식');
+  assert.equal(h.get().meta.participationDays[day+'@오전'].p.s,'injury');
+  assert.equal(h.get().meta.participationDays[day+'@오후'].p.s,'ok');
+});
+
+test('a change in the same slot blocks stale saves, another slot merges independently',async()=>{
+  const day='2026-09-15';
+  for(const slot of ['오전','오후']){
+    const h=harness(),ctx=h.c.avEditContext('p',day,'오전');
+    h.hook(async n=>{if(n!==1)return;const d=h.get();
+      d.meta=model.record(d.meta,'p',day,'rehab','train',1,day,'다른 코치',slot);
+      h.ls.set('scout_tool_v1',JSON.stringify(d));
+    });
+    const save=h.c.stSetAt('p','out',day,ctx,'개인 사정');
+    if(slot==='오전'){await assert.rejects(save,/기록이 바뀌었습니다/);assert.equal(h.writes(),0);}
+    else{await save;assert.equal(h.get().meta.participationDays[day+'@오전'].p.s,'out');}
+    assert.equal(h.get().meta.participationDays[day+'@'+slot].p.n,'다른 코치');
+  }
+});
+
+test('a stale model, wrong slot or team change cannot silently write the daily record',async()=>{
+  const h=harness(),day='2026-09-15',ctx=h.c.avEditContext('p',day,'오전');
+  assert.throws(()=>h.c.avEditContext('p',day,'night'));
+  h.c.PSParticipation={...model,resolve:(...args)=>model.resolve(...args.slice(0,7))};
+  await assert.rejects(h.c.stSetAt('p','injury',day,ctx),/새로고침/);
+  h.c.PSParticipation=model;h.ls.set('ps_ws_switch_epoch_v1','2');
+  await assert.rejects(h.c.stSetAt('p','injury',day,ctx));
+  assert.equal(h.writes(),0);assert.deepEqual(h.get(),h.doc);
 });

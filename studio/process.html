@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="data-lock-guard.js"></script>
 <script>try{if(parent!==window&&parent.PSSupportDiagnostics&&parent.PSSupportDiagnostics.attachFrame)parent.PSSupportDiagnostics.attachFrame(window);}catch(_){}</script>
-<script src="storage.js"></script><script src="schedule-lib-slim.js"></script><script src="schedule-board-play.js"></script><script src="schedule-vacation.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script>
+<script src="storage.js"></script><script src="schedule-lib-slim.js"></script><script src="schedule-board-play.js"></script><script src="schedule-vacation.js"></script><script src="match-kind.js"></script><script src="training-intensity.js"></script><script src="team-emblem.js"></script>
 <link rel="stylesheet" href="team-audience.css"><script src="team-audience.js"></script><script src="schedule-audience.js"></script>
 <script src="review-training.js"></script>
 <script src="daily-effort.js"></script>
@@ -3991,7 +3991,7 @@ function boardResetAll(){
   });
 }
 var TEAM_KEY='cs_team_v1';
-function teamGet(){ try{return JSON.parse(localStorage.getItem(TEAM_KEY))||{};}catch(_){return {};} }
+function teamGet(print){var t={};try{t=JSON.parse(localStorage.getItem(TEAM_KEY))||{};if(print&&!t.logo){var b=PSTeamEmblem.read(window);if(b.mode==='team')t.logo=b.emblem;}}catch(_){}return t;}
 function teamSet(t){ try{localStorage.setItem(TEAM_KEY,JSON.stringify(t)); try{window.PSSaveState.ok('team-info');}catch(__){} return true; }catch(e){ try{ var n=Date.now(); if(!window.__psQwT||n-window.__psQwT>15000){ window.__psQwT=n; toast('⚠︎ 저장 공간 부족 — 팀 정보가 저장되지 않았어요'); } }catch(__){} try{window.PSSaveState.fail('team-info',e);}catch(__){} return false; } }
 function boardTeamSetup(){
   var t=teamGet(); var sheet=document.getElementById('sheet');
@@ -7812,7 +7812,7 @@ function weekBoardDocHTML(){
   if(__pBlank)return weekBoardBlankHTML();   /* 2.911 — 빈 양식은 실제 상태를 읽지 않는다(recomputeMD 도 안 부른다) */
   try{recomputeMD();}catch(_){}
   const VW=week.map(schedViewDay);   /* 2.878 — 지금 보기(조)로 본 주. 전체 보기에서는 원본 그대로 */
-  const t=teamGet(), esc=wkbdEsc;
+  const t=teamGet(true), esc=wkbdEsc;
   const teamMark = t.logo ? `<img src="${__psImgSrc(t.logo)}">${t.name?`<span>${esc(t.name)}</span>`:''}` : (t.name?`<span>${esc(t.name)}</span>`:'');
   const fg=(typeof __schedGrp==='string'&&__schedGrp)?__schedGrp:'';
   /* 세션 RPE → [바탕, 띠, 글자]. 세 칸만 — 연속 그라데이션은 종이에서 옆 칸과 구별이 안 된다(2.909) */
@@ -8053,7 +8053,7 @@ function monthDocHTML(){
   }
   let mhead=pHeader(monthLabel()+pGrpTag(),'월간 일정',{noNext:true,right:right});
   if(typeof __posterOn==='function'&&__posterOn()){   /* 3.091 — 깔끔하게: 머리 한 줄(엠블럼 · 팀 이름 · 이 달). 3.371 — 오른쪽 «경기» 덩이는 뺀다(사용자 «월간일정 우측 상단에 경기는 필요없어» · 2.909 «다음 경기 줄 없음»과 같은 결정 — 경기는 달력 칸에 있다) */
-    const t=teamGet(), g=(typeof __schedGrp==='string'&&__schedGrp)?__schedGrp:'';
+    const t=teamGet(true), g=(typeof __schedGrp==='string'&&__schedGrp)?__schedGrp:'';
     mhead=PSSchedPoster.head({team:{name:t.name,logo:t.logo?__psImgSrc(t.logo):''},title:'월간 일정'+(g?' · '+g:''),big:monthLabel()});
   }
   return `<div class="ponepage">`+mhead+
@@ -10491,7 +10491,7 @@ html body .wks .wks-fill:not(#_):hover{border-color:var(--c-act,var(--ps-navy,#1
 @media (max-width:600px){ html body .wks .wks-fill:not(#_){height:40px} }
 </style>
 
-<link rel="stylesheet" href="team-mobile.css?v=3.502">
+<link rel="stylesheet" href="team-mobile.css?v=3.503">
 <script src="schedule-match-time.js"></script><script src="schedule-fill-team.js"></script><script src="schedule-day-kind.js"></script><script src="schedule-fill-autosave.js"></script><script src="schedule-del-undo.js"></script><script src="schedule-syncline-steady.js"></script><script src="schedule-thumb-ref.js"></script><script src="week-intensity.js"></script><script src="schedule-lib-page.js"></script><script src="schedule-meeting.js"></script>
 
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">

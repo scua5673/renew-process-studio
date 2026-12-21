@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>게임모델 · PROCESS STUDIO</title>
-<script src="storage.js"></script>
+<script src="storage.js"></script><script src="team-emblem.js"></script>
 <script src="football-language.js"></script>
 
 <link rel="stylesheet" href="/vendor/fonts.css?v=2.552b"><link rel="stylesheet" href="/vendor/tokens.css?v=3.173">
@@ -3027,7 +3027,7 @@ window.addEventListener('message',function(e){var d=e.data||{};if(d.type==='psTe
       var team='',emblem=null,color='2563EB';
       /* 2.294 — 개인 게임모델은 팀 것을 끌어오지 않는다(엠블럼·팀 색 포함). 팀 스코프만 옛 동작 유지 */
       if(!GM_PERSONAL){
-        try{ var sc=JSON.parse(localStorage.getItem('cs_scoutdb_v1')||'null'); if(sc&&sc.meta){ team=sc.meta.teamName||''; emblem=sc.meta.emblem||null; if(sc.meta.color)color=String(sc.meta.color).replace('#',''); } }catch(_){}
+        try{ var brand=PSTeamEmblem.read(window); if(brand.mode==='team'){team=brand.name||'';emblem=brand.emblem||null;if(brand.color)color=String(brand.color).replace('#','');} }catch(_){}
         try{ if(!team){ var sq=JSON.parse(localStorage.getItem('cs_squad_v1')||'null'); team=(sq&&sq.name)||''; } }catch(_){}
       }
       if(meta.team!=null&&String(meta.team).trim())team=String(meta.team).trim();   /* 입력값이 있으면 그것이 이긴다 */

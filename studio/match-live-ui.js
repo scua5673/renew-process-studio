@@ -466,6 +466,8 @@ window.PSMatchLiveUI = (function (L) {
     host.classList.toggle('on', !!m && visible && !player);
     document.querySelector('[data-match-step="review"] > span').textContent = player ? '03' : '04';
     recap(m);
+    const showRoster=()=>window.PSMatchPeriodRoster?.render(m,player,l=>positions(m,fmtOf(m),l));
+    showRoster();
     if (!host.classList.contains('on')) { studio.dispose(); host.replaceChildren(); return; }
     const fmt = fmtOf(m), l = preview || m.live || L.create(fmt), pos = positions(m,fmt,l);
     const people = tmOurs().filter(p => p.id && String(p.name || '').trim());
@@ -501,6 +503,7 @@ window.PSMatchLiveUI = (function (L) {
       persist:()=>{
         m.live=l;
         matchQueueSave();
+        showRoster();
         const manual=select=>{
           if (select.value) { select.add(new Option('직접 배치',''),0); select.value=''; }
         };
@@ -906,7 +909,10 @@ window.PSMatchLiveUI = (function (L) {
     } else if (key === 'end') {
       const last = l.period === l.count;
       return confirm(last ? '경기를 종료하고 최종 점수를 기록할까요?' : L.label(l)+'을 마치고 휴식할까요?',()=>{
+        const period=l.period;
+        const layout=window.PSMatchPeriodRoster?.capture(l,state=>positions(m,c.fmt,state));
         if (!L.clock(l,'end',now)) return;
+        if (layout) l.periodLayouts={...l.periodLayouts,[period]:layout};
         if (last && !matchGoalSum(m).any) {
           if (m.scoreUs === '' || m.scoreUs == null) m.scoreUs = '0';
           if (m.scoreThem === '' || m.scoreThem == null) m.scoreThem = '0';

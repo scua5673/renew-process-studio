@@ -46,3 +46,19 @@ test('배선 — 학년 목록을 손으로 적은 자리가 남지 않았다',(
   const pw=read('player-workspace.js');assert.ok(pw.includes("item('level','학교급'"));assert.ok(pw.includes('PSTeamAudience.yearOpts(source().meta)'));
   const ra=read('roster-audience.js');assert.ok(ra.includes('function tmYearOpts()'));assert.equal((ra.match(/TM_YEAR_OPTS/g)||[]).length,1,'옛 상수는 선언만 남는다');
 });
+test('일정의 학년 도움말은 권한 확인 방법을 한·영으로 안내하고 학년 필터와 분리한다',()=>{
+  const vm=require('node:vm'),box={querySelector:()=>({open:true})};
+  const c=vm.createContext({window:{},PSTeamAudience:A,document:{getElementById:id=>id==='schedYears'?box:{}},
+    localStorage:{getItem:()=>JSON.stringify({meta:{level:'univ'}})}});
+  for(const file of ['schedule-audience.js','i18n/en-schedule.js'])
+    vm.runInContext(fs.readFileSync(path.join(root,'studio',file),'utf8'),c);
+  c.schedRenderYears();
+  const [filters,help]=box.innerHTML.split('<details open>');
+  assert.match(filters,/4학년/);
+  assert.match(help,/팀 소유자와 임원.*팀 운영 → 선수단 → ⋯ → 학교급/);
+  assert.match(help,/코칭스태프.*역할.*‘팀’ 편집 범위.*선수단 편집 권한.*별도 신청/);
+  assert.match(help,/팀 전체에 편집 권한을 줄 필요는 없어요/);
+  assert.doesNotMatch(help,/<button|onclick|role="button"/);
+  for(const [,text] of help.matchAll(/<(?:summary|p)>([^<]+)/g))
+    assert.ok(c.window.PS_I18N_EXTRA[text]?.en,text);
+});
