@@ -11,9 +11,10 @@ const fx=await startFixture({secondCoach:true,members:[
   {user_id:COACH,name:'가상 코치',email:'coach@example.invalid',role:'member'}
 ]});
 const row=k=>fx.db.get(WT+'|'+k),doc=k=>JSON.parse(row(k).v);
-const roster=doc('scout_tool_v1'),[one,two,three]=roster.players;
-const notes1={strengths:'원래 장점',develop:'첫 터치\n시야 확보'};
-const notes2={strengths:'왼발 패스',develop:'선택하지 않는 글'};
+const roster=doc('scout_tool_v1'),[one,two,three,four]=roster.players;
+const notes1={strengths:'원래 장점',develop:'첫 터치\n시야 확보',dob:'2004. 3. 2.',height:'178',weight:'70'};
+const notes2={strengths:'왼발 패스',develop:'선택하지 않는 글',dob:'2003-05-15',height:'181',weight:'75'};
+const recent1={height:'180'},recent2={dob:'2003-05-16',weight:'77'};
 const protectedNote='다른 코치가 저장한 글';
 function seed(){
   row('scout_tool_v1').v=JSON.stringify(roster);
@@ -32,7 +33,11 @@ async function exportTeam(){
   const buffer=await readFile(await file.path()),pkg=JSON.parse(buffer.toString());
   assert.equal(pkg.type,'process-studio-team-export');
   assert.equal(pkg.workspace.id,WT);
-  assert.equal(JSON.parse(pkg.keys.scout_tool_v1).players.find(p=>p.id===one.id).profile.develop,notes1.develop);
+  const exported=JSON.parse(pkg.keys.scout_tool_v1).players;
+  for(const [p,fields] of [[one,notes1],[two,notes2]]){
+    const profile=exported.find(row=>row.id===p.id).profile;
+    for(const [field,value] of Object.entries(fields))assert.equal(profile[field],value);
+  }
   await context.close();
   return {name:'team.json',mimeType:'application/json',buffer};
 }
@@ -67,11 +72,12 @@ async function preview(page,file){
   await state(page,'ready');
   const choices=page.locator('#psNoteImport input[type=checkbox][data-player]:enabled');
   assert.deepEqual(await choices.evaluateAll(all=>all.map(c=>c.dataset.player+'.'+c.dataset.field).sort()),
-    ['vp01.develop','vp02.develop','vp02.strengths'],'기존 값과 이름이 바뀐 선수는 선택할 수 없다');
+    ['vp01.develop','vp01.dob','vp01.weight','vp02.develop','vp02.height','vp02.strengths','vp04.weight'],
+    '기존 값과 이름이 바뀐 선수는 선택할 수 없다');
   assert.equal(await page.locator('#psNoteImport input[type=checkbox]:checked').count(),0);
   assert.equal(await page.locator('#psNoteApply').isDisabled(),true);
   await page.locator('#psNoteSelectAll').click();
-  assert.equal(await page.locator('#psNoteImport input[data-player]:checked').count(),3);
+  assert.equal(await page.locator('#psNoteImport input[data-player]:checked').count(),7);
 }
 async function sync({page}){
   await page.waitForFunction(()=>PSSync.state().kind!=='busy');
@@ -81,13 +87,15 @@ try{
   const perms=doc('cs_perms_v1');
   perms.members[COACH]={role:'staff',scopes:['board','schedule','team','scout','gamemodel','terms']};
   row('cs_perms_v1').v=JSON.stringify(perms);
-  one.profile={...notes1};two.profile={...notes2};three.profile={strengths:'이름이 바뀐 선수의 예전 글'};
+  one.profile={...notes1};two.profile={...notes2};
+  three.profile={strengths:'이름이 바뀐 선수의 예전 글',dob:'2001-04-05',height:'177',weight:'71'};
+  four.profile={weight:'69'};
   seed();
   const file=await exportTeam();
 
-  one.profile={strengths:protectedNote,develop:'',career:'최근 이력'};one.num='81';
-  two.profile={};two.status='injury';two.memo='최근 메모';
-  three.name='변경된 이름';three.profile={};
+  one.profile={strengths:protectedNote,develop:'',career:'최근 이력',dob:'',...recent1};one.num='81';
+  two.profile={...recent2};two.status='injury';two.memo='최근 메모';
+  three.name='변경된 이름';three.profile={};four.profile={};
   seed();
   const owner=await view(false),coach=await view(true),{page}=coach;
   const before=snapshot();
@@ -99,13 +107,14 @@ try{
 
   await preview(page,file);
   await page.locator('#psNoteImport input[data-player="vp02"][data-field="develop"]').uncheck();
+  await page.locator('#psNoteImport input[data-player="vp04"][data-field="weight"]').uncheck();
   await page.locator('#psNoteApply').click();
   await state(page,'saved');
   await page.locator('#psNoteClose').click();
   const expected=structuredClone(before);
-  expected.find(p=>p.id===one.id).profile.develop=notes1.develop;
-  expected.find(p=>p.id===two.id).profile.strengths=notes2.strengths;
-  assert.deepEqual(snapshot(),expected,'서버에 확인된 두 칸 외에는 모든 선수의 기록이 그대로다');
+  Object.assign(expected.find(p=>p.id===one.id).profile,{develop:notes1.develop,dob:notes1.dob,weight:notes1.weight});
+  Object.assign(expected.find(p=>p.id===two.id).profile,{strengths:notes2.strengths,height:notes2.height});
+  assert.deepEqual(snapshot(),expected,'선택한 다섯 칸 외에는 기존 값과 선택하지 않은 빈칸 모두 그대로다');
   for(const client of [coach,owner]){
     await sync(client);
     const {frame}=client;
@@ -113,13 +122,19 @@ try{
     if(client===coach)await frame.evaluate(()=>openPlayer('vp01'));
     assert.equal(await frame.locator('#plStrengths').inputValue(),protectedNote);
     assert.equal(await frame.locator('#plDevelop').inputValue(),notes1.develop);
+    assert.equal(await frame.locator('#plDob').inputValue(),notes1.dob);
+    assert.equal(await frame.locator('#plHt').inputValue(),recent1.height);
+    assert.equal(await frame.locator('#plWt').inputValue(),notes1.weight);
     await frame.evaluate(()=>openPlayer('vp02'));
     assert.equal(await frame.locator('#plStrengths').inputValue(),notes2.strengths);
     assert.equal(await frame.locator('#plDevelop').inputValue(),'');
+    assert.equal(await frame.locator('#plDob').inputValue(),recent2.dob);
+    assert.equal(await frame.locator('#plHt').inputValue(),notes2.height);
+    assert.equal(await frame.locator('#plWt').inputValue(),recent2.weight);
     assert.deepEqual(client.logs.filter(x=>x.type==='pageerror'&&!/ResizeObserver loop/.test(x.text)),[]);
   }
-  assert.deepEqual(snapshot(),expected,'두 코치가 다시 동기화해도 선택한 글이 유지된다');
-  console.log(JSON.stringify({test:'player-note-import',engine,ok:true,clients:2,selected:2}));
+  assert.deepEqual(snapshot(),expected,'두 코치가 다시 동기화해도 선택한 글과 선수 정보가 유지된다');
+  console.log(JSON.stringify({test:'player-note-import',engine,ok:true,clients:2,selected:5}));
 }finally{
   for(const browser of Object.values(browsers))await browser.close();
   await fx.close();

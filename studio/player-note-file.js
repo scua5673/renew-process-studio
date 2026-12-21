@@ -8,12 +8,13 @@
 })(typeof window!=='undefined'?window:null,function(){
   'use strict';
   var MAX_FILE=120*1024*1024,MAX_RAW=1500000; // team-files.js
-  var INVALID='선수 글을 확인할 수 없습니다. 원본 JSON 파일을 다시 선택해 주세요.';
+  var INVALID='선수 프로필을 확인할 수 없습니다. 원본 JSON 파일을 다시 선택해 주세요.';
   var SIZE='파일이나 선수 자료가 너무 큽니다. 선수 메뉴에서 저장한 파일을 선택해 주세요.';
   var CORRUPT='파일이 변경되었거나 손상됐습니다. 원본 파일을 다시 선택해 주세요.';
   var TEAM='현재 선택한 팀과 다른 팀의 파일입니다.';
   var ACCOUNT='이 백업을 만든 계정으로 로그인해 주세요.';
-  var AMBIGUOUS='선수 ID가 없거나 중복되어 선수 글을 구분할 수 없습니다.';
+  var AMBIGUOUS='선수 ID가 없거나 중복되어 선수를 구분할 수 없습니다.';
+  var labels=Object.freeze({strengths:'장점',develop:'보완점',dob:'생년월일',height:'키(cm)',weight:'몸무게(kg)'});
   class NoteError extends Error{
     constructor(message){super(message);this.noteMessage=message;}
   }
@@ -43,17 +44,38 @@
     requireValid(id(key)&&!seen.has(key),AMBIGUOUS);
     seen.add(key);
   }
+  // A saved edit can be a single keystroke. Validate complete dates and
+  // measurements without reformatting the coach's original text.
+  function validField(field,value){
+    if(typeof field!=='string'||!own(labels,field)||typeof value!=='string'||value.includes('\u0000'))return false;
+    if(field==='strengths'||field==='develop')return !!value.trim();
+    if(value.length>32||/[\u0000-\u001f\u007f]/.test(value))return false;
+    var s=value.trim();
+    if(field==='dob'){
+      var m=/^(\d{4})(\d{2})(\d{2})$/.exec(s)||
+        /^(\d{4})\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})\.?$/.exec(s)||
+        /^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/.exec(s)||
+        /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s)||
+        /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(s);
+      if(!m||+m[1]<1900)return false;
+      var date=new Date(+m[1],+m[2]-1,+m[3]);
+      return date.getFullYear()===+m[1]&&date.getMonth()+1===+m[2]&&date.getDate()===+m[3]&&date<=new Date();
+    }
+    // Same units and bounds as idp-body.js. The profile displays its own units.
+    if(!/^[1-9]\d{1,2}(?:\.\d{1,2})?$/.test(s))return false;
+    return field==='height'?+s>=100&&+s<=220:+s>=20&&+s<=150;
+  }
   function extract(out,p,prior){
     if(p._del||p.type==='target'||p.grad)return;
     requireValid(typeof p.name==='string'&&p.name.trim());
     if(p.profile==null)return;
     requireValid(record(p.profile));
     if(prior&&prior.profile!=null)requireValid(record(prior.profile));
-    ['strengths','develop'].forEach(function(field){
+    Object.keys(labels).forEach(function(field){
       var value=p.profile[field];
       if(value==null)return;
-      requireValid(typeof value==='string'&&!value.includes('\u0000'));
-      if(!value.trim()||prior&&prior.profile&&prior.profile[field]===value)return;
+      if(field==='strengths'||field==='develop')requireValid(typeof value==='string'&&!value.includes('\u0000'));
+      if(!validField(field,value)||prior&&prior.profile&&prior.profile[field]===value)return;
       out.push({id:p.id,name:p.name,field:field,value:value});
     });
   }
@@ -158,12 +180,12 @@
         case 'process-studio-autosave-recovery':
           return archive(pkg,scope,journal);
         default:
-          throw new NoteError('선수 파일, 팀 전체 내보내기 또는 선수 글이 담긴 백업 JSON을 선택해 주세요.');
+          throw new NoteError('선수 파일, 팀 전체 내보내기 또는 선수 프로필이 담긴 백업 JSON을 선택해 주세요.');
       }
     }catch(e){
       if(e instanceof NoteError)throw e;
       throw new NoteError(INVALID);
     }
   }
-  return {read:read,MAX_FILE:MAX_FILE};
+  return {read:read,MAX_FILE:MAX_FILE,labels:labels,validField:validField};
 });

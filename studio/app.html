@@ -36,7 +36,7 @@
 <script src="storage-keys.js"></script>
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
-<script src="autosave-status.js?v=3.501"></script>
+<script src="autosave-status.js?v=3.502"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -540,7 +540,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.501';</script>
+<script>window.PS_BUILD='3.502';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -1427,7 +1427,7 @@ window.psFailAlert=function(lead,e,stage){
       <button id="bkUp" title="팀 메뉴 파일 가져오기" aria-label="파일 가져오기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9M6 13l6-6 6 6M4 3h16"/></svg>파일 가져오기</button>
       <input type="file" id="bkFile" accept="application/json" style="display:none">
       <button id="bkAll" title="팀 전체 자료(JSON)와 명단 · 평가(CSV)를 내려받기 — 임원만" aria-label="팀 전체 내보내기" style="display:none">팀 전체 내보내기</button>
-      <button type="button" id="bkNotes" style="display:none">선수 글 불러오기</button>
+      <button type="button" id="bkNotes" style="display:none">선수 프로필 불러오기</button>
       <button id="bkTest" title="저장 무결성 점검" aria-label="저장 점검" style="display:none">점검</button>
       <button id="bkStash" title="워크스페이스 전환 때 이 기기에 남긴 자동 백업에서 복구" aria-label="전환 백업 복구" style="display:none">전환 백업 복구</button>
       <button id="bkErase" title="서버와 이 기기의 내 데이터를 영구 삭제 (개인정보 파기 요청)" aria-label="내 데이터 삭제" style="display:none;color:#C24A46">내 데이터 삭제</button>
@@ -7976,21 +7976,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.501"></script>
-<script src="autosave-merge.js?v=3.501"></script>
-<script src="autosave-runtime.js?v=3.501"></script>
-<script src="autosave-recovery.js?v=3.501"></script>
+<script src="autosave-journal.js?v=3.502"></script>
+<script src="autosave-merge.js?v=3.502"></script>
+<script src="autosave-runtime.js?v=3.502"></script>
+<script src="autosave-recovery.js?v=3.502"></script>
 <script src="roster-outbox.js"></script>
 <script src="items-approved-release.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.501"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.502"></script>
 <script src="team-files.js"></script>
 <link rel="stylesheet" href="player-note-import.css">
 <script src="player-note-file.js"></script><script src="player-note-import.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.501">
+<link rel="stylesheet" href="support.css?v=3.502">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">
@@ -8259,7 +8259,7 @@ html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__){m
 html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__):not(#___){min-height:44px!important}
 }
 </style>
-<link rel="stylesheet" href="team-mobile.css?v=3.501">
+<link rel="stylesheet" href="team-mobile.css?v=3.502">
 <link rel="stylesheet" href="mobile-navigation.css">
 <script src="board-phone-nav.js"></script><script src="mobile-navigation.js"></script>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">

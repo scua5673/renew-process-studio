@@ -447,3 +447,53 @@ test('opening review waits for pending edits and retains read-only originals whe
  assert.equal(h.api.count(),1);
  await assert.rejects(h.api.reviewList(list,async()=>h.move({wid:'other'})),e=>e.psStage==='items_stale_owner');
 });
+
+test('released measurements require the original editable team and a verified receipt, never a stale draft',async()=>{
+ const h=fixture();
+ async function archive(profile,previous,sequence,at){
+   const job=h.job(true);job.players[0].profile=profile;job.sequence=sequence;job.at=at;
+   job.expected.p1=raw({...JSON.parse(BASE),profile:previous});
+   const meta=await h.api.capture(job,stale(job));
+   await assert.rejects(h.api.releasedProfiles(h.context),e=>e.psStage==='items_stale_review');
+   const value=await h.journal.read(h.context,meta.id),view=await h.api.prepare(meta,value,()=>true);
+   await h.api.resolve(meta,value,view,()=>true);
+ }
+ const first={height:'177',weight:'70',dob:'2002-03-05',email:'ignored'};
+ await archive(first,{},1,10);
+ const a={...first,height:'178',weight:''};
+ await archive(a,first,3,12);
+ await archive({...first,height:'17'},first,2,11); // delayed retry
+ const snapshot=new Map(h.disk);
+ const current=await h.api.releasedProfiles(h.context);
+ assert.deepEqual(current.map(n=>[n.field,n.value]),[['dob','2002-03-05'],['height','178']]);
+ assert.deepEqual(h.disk,snapshot);
+ await archive({...a,height:'181'},first,3,12); // ambiguous order
+ assert.deepEqual((await h.api.releasedProfiles(h.context)).map(n=>n.field),['dob']);
+ for(const wrong of [{wid:'elsewhere'},{uid:'other'}]){
+   await assert.rejects(h.api.releasedProfiles({...h.context,...wrong}),e=>e.psStage==='items_stale_owner');
+ }
+ h.setPermission(null);
+ await assert.rejects(h.api.releasedProfiles(h.context),e=>e.psStage==='items_stale_owner');
+ assert.equal(h.disk.get(ROW),B);
+});
+
+test('a targeted edit back to the empty baseline cancels an older suggestion, a roster snapshot does not',async()=>{
+ const h=fixture();
+ async function archive(profile,sequence,patch){
+   const job=h.job(patch);
+   job.players[0].profile=profile;job.sequence=sequence;job.at=sequence;
+   job.expected.p1=raw({...JSON.parse(A),profile:{height:'',weight:''}});
+   const meta=await h.api.capture(job,stale(job));
+   const value=await h.journal.read(h.context,meta.id),view=await h.api.prepare(meta,value,()=>true);
+   await h.api.resolve(meta,value,view,()=>true);
+ }
+ const suggested=async()=>(await h.api.releasedProfiles(h.context)).map(n=>[n.field,n.value]);
+ await archive({height:'178',weight:''},1,true);
+ await archive({height:'',weight:''},2,false);
+ assert.deepEqual(await suggested(),[['height','178']]);
+ await archive({height:'',weight:'70'},3,true);
+ assert.deepEqual(await suggested(),[['weight','70']]);
+ await archive({height:'',weight:''},4,true);
+ assert.deepEqual(await suggested(),[]);
+ assert.equal(h.disk.get(ROW),B);
+});

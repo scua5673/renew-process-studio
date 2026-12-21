@@ -20,8 +20,8 @@ async function rejected(file,files){
 }
 
 // Use the current exporter and downloaded JSON, including the image checksum.
-async function exportsFromApp(){
-  const downloads=[],source={scout_tool_v1:JSON.stringify(roster([player])),psimg_1:'data:image/png;base64,AA=='};
+async function exportsFromApp(p=player){
+  const downloads=[],source={scout_tool_v1:JSON.stringify(roster([p])),psimg_1:'data:image/png;base64,AA=='};
   const app={crypto,TextEncoder,Blob,navigator:{},__psTeamSection:()=> 'players',
     PSSync:{session:()=>({uid:'exporter'}),activeWsObj:()=>({id:ctx.wid,kind:'team',name:'가상 팀'}),
       dataUnlocked:()=>true,idpLink:{can:()=>true},teamKeys:()=>['scout_tool_v1']},
@@ -49,6 +49,31 @@ test('실제 선수 메뉴 파일과 팀 전체 JSON을 같은 팀의 다른 코
   await rejected({...team,version:0},files);
   await rejected({...section,schema:1},files);
   await rejected({...section,section:'match'},files);
+});
+
+test('선수 파일과 팀 내보내기, 내 백업에서 프로필 다섯 칸만 원문으로 읽는다',async()=>{
+  const body={dob:' 2004. 2. 29. ',height:'181.5',weight:'75'};
+  const p={...player,profile:{...player.profile,...body,blood:'private'}};
+  const expected=two.concat(Object.entries(body).map(([field,value])=>({id:p.id,name:p.name,field,value})));
+  const {team,section,files}=await exportsFromApp(p);
+  for(const file of [team,section,backup([p])])assert.deepEqual(await read(file,files),expected);
+});
+
+test('완전한 날짜와 측정값만 허용하고 불완전한 입력이 다른 항목을 막지 않는다',async()=>{
+  for(const dob of ['20040229','2004-02-29','2004/2/29','2004. 2. 29.','2004년 2월 29일']){
+    assert.equal(reader.validField('dob',dob),true,dob);
+  }
+  for(const dob of ['2004','04.2.29','2004022','2004. 2.','2004-02-0','2003-02-29','2004/4/31',
+    '2004-00-01','2004-13-01','2004-01-32','2004.2/29','2004년 2월 29','2999-01-01','2004-02-29\n']){
+    assert.equal(reader.validField('dob',dob),false,dob);
+  }
+  for(const [field,values] of Object.entries({
+    height:['1','18','180.','180kg','220.1','1e2','+170','170 171',180],
+    weight:['7','75.','75cm','151','1e2','-78','0x40',75],
+    email:['a@b.c'],constructor:['180']
+  }))for(const v of values)assert.equal(reader.validField(field,v),false,field+' '+v);
+  const p={...player,profile:{...player.profile,dob:'2003-2-29',height:'17',weight:'6'}};
+  assert.deepEqual(await read(backup([p])),two);
 });
 
 test('선수 파일의 본문, 연결 정보, 이미지가 바뀌면 가져오지 않는다',async()=>{
@@ -99,6 +124,17 @@ test('보류 백업 저장 파일에서 직접 바꾼 글만 선택하며 두 �
     l=>l.authored.p1=JSON.stringify({...player,id:'p3'}),l=>l.expected.p1='private',
     (l,r)=>delete r.values.p2,(l,r)=>r.provenance='other'
   ])await rejected(await held(mutate));
+});
+
+test('해제 후에도 보관되는 선수 입력 파일에서 직접 바꾼 생년월일과 몸무게만 읽는다',async()=>{
+  const body={dob:'2003-04-05',height:'176',weight:'68.5'};
+  const file=await held(local=>{
+    local.expected.p1=JSON.stringify({...player,profile:{height:body.height}});
+    local.authored.p1=JSON.stringify({...player,profile:body});
+  });
+  const original=JSON.stringify(file);
+  assert.deepEqual(await read(file),['dob','weight'].map(field=>({id:player.id,name:player.name,field,value:body[field]})));
+  assert.equal(JSON.stringify(file),original);
 });
 
 test('모호한 선수, 위험한 키, 큰 원문, 잘못된 파일은 원문 노출 없이 거절한다',async()=>{
