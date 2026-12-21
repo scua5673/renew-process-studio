@@ -395,7 +395,7 @@
       var d=new Date(),p=function(n){return String(n).padStart(2,'0');},stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes());
       var base=(String(w.name||'팀').replace(/[\\/:*?"<>|\s]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'팀')+'-전체-'+stamp;
       var build='';try{build=String(window.PS_BUILD||(window.parent&&window.parent.PS_BUILD)||'');}catch(_){}
-      download(base+'.json',JSON.stringify({type:'process-studio-team-export',version:1,date:d.toISOString(),build:build,workspace:{id:w.id,name:w.name||''},note:'읽기용 사본입니다 — «파일 가져오기»에 쓰지 않습니다',keys:raw}),'application/json');
+      download(base+'.json',JSON.stringify({type:'process-studio-team-export',version:1,date:d.toISOString(),build:build,workspace:{id:w.id,name:w.name||''},note:'같은 팀의 «선수 글 불러오기»에서 빈 장점·보완점만 선택할 수 있습니다.',keys:raw}),'application/json');
       var scout=null;try{scout=raw.scout_tool_v1?JSON.parse(raw.scout_tool_v1):null;}catch(_){scout=null;}
       var files=[base+'.json'];
       if(scout&&Array.isArray(scout.players)){

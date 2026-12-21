@@ -8,6 +8,26 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"선수 글 불러오기":"Import player notes",
+"같은 팀의 «선수 글 불러오기»에서 빈 장점·보완점만 선택할 수 있습니다.":"Use Import player notes in the same team to fill empty strengths and areas for improvement.",
+"팀 편집 권한과 로그인 상태를 확인해 주세요.":"Make sure you are signed in and can edit this team.",
+"현재 선택한 팀과 다른 팀의 파일입니다.":"This file belongs to a different team.",
+"이 백업을 만든 계정으로 로그인해 주세요.":"Sign in with the account that created this backup.",
+"선수 ID가 없거나 중복되어 선수 글을 구분할 수 없습니다.":"A player ID is missing or duplicated. The notes cannot be matched.",
+"파일에 선수 명단이 없습니다. 선수 메뉴에서 다시 저장해 주세요.":"This file does not contain a roster. Save a new file from Players.",
+"파일이나 선수 자료가 너무 큽니다. 선수 메뉴에서 저장한 파일을 선택해 주세요.":"This file or roster is too large. Choose a file saved from Players.",
+"선수 파일, 팀 전체 내보내기 또는 선수 글이 담긴 백업 JSON을 선택해 주세요.":"Choose a Players file, full team export, or JSON backup containing player notes.",
+"선수 글을 확인할 수 없습니다. 원본 JSON 파일을 다시 선택해 주세요.":"Could not verify the player notes. Select the original JSON file.",
+"파일이 변경되었거나 손상됐습니다. 원본 파일을 다시 선택해 주세요.":"The file was changed or damaged. Select the original file.",
+"팀 저장을 확인하지 못했습니다. 인터넷 연결과 보류된 변경을 확인한 뒤 파일을 다시 선택해 주세요.":"Could not verify the team data. Check your connection and held changes before selecting the file again.",
+"선수 정보나 권한이 바뀌었습니다. 파일을 다시 선택해 확인해 주세요.":"Player details or permissions changed. Select the file again for review.",
+"일부 변경이 기기에 남아 있을 수 있습니다. 저장 상태와 팀 반영 여부를 확인해 주세요.":"Some edits may still be on this device. Check the save status and verify the team received them.",
+"같은 팀의 선수 파일이나 팀 전체 내보내기 JSON을 선택하세요. 내 백업과 보관된 선수 입력 파일도 사용할 수 있습니다.":"Choose a Players file or full team JSON export for this team. You can also use your own backup or archived player edit.",
+"JSON 파일 선택":"Choose JSON file",
+"선수 ID와 이름이 같은 빈칸만 채웁니다. 기존 글과 보류 상태는 그대로 둡니다.":"Only empty fields with a matching player ID and name can be filled. Existing notes and holds stay unchanged.",
+"선택한 글 불러오기":"Import selected notes",
+"명단과 다르거나 보류 중인 선수는 제외했습니다. 저장 상태를 확인해 주세요.":"Unmatched players and players on hold were skipped. Check the sync status.",
+"파일과 팀 저장 내용을 확인하고 있습니다.":"Checking the file and the team data.",
 "일부 선수 기록의 미리보기를 만들지 못했습니다. 해제 전 목록에서 원문을 확인해 주세요.":"Some player records could not be previewed. Check the originals in the list before releasing holds.",
 "보관된 장점·보완점 보기":"View archived strengths and areas for improvement",
 "보류를 모두 해제한 뒤 필요한 글만 선택해 팀에 복구하세요. 같은 선수의 빈칸만 채우며 이미 있는 글은 바꾸지 않습니다.":"After releasing all holds, choose which notes to restore to the team. Only empty fields for the same player will be filled. Existing notes stay unchanged.",
@@ -1990,6 +2010,8 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "🔄 코드 바꾸기 (기존 코드 무효화)":"🔄 Change code (invalidates the old one)",
 "🛠 관리자 페이지":"🛠 Admin page"
 },{
+"빈칸 {}개 · 기존 글 {}개 유지 · 확인 불가 {}개":"{} empty · {} kept · {} unverified",
+"선택한 글 {}개를 팀에 저장했습니다.":"Saved {} notes to the team.",
 "\"{}\" 리뷰 사본을 만들었어요":"Created a review copy of \"{}\"",
 "\"{}\" 리뷰 사본을 만들었습니다":"Created a review copy of \"{}\"",
 "\"{}\" 페이지가 없어요 — 페이지 바의 [미팅 세트]로 한 번에 만들 수 있어요":"No page named \"{}\" — you can create them all at once with [Meeting set] in the page bar",

@@ -1,0 +1,28 @@
+#bkup #bkNotes{grid-column:1/-1}
+#psNoteImport{box-sizing:border-box;width:min(540px,calc(100vw - 24px));max-height:88vh;max-height:88dvh;padding:0;border:1px solid var(--c-line);border-radius:var(--r-card);background:var(--c-surface);color:var(--c-ink);font:500 var(--t-5)/1.5 Pretendard,system-ui,sans-serif;box-shadow:0 24px 72px rgba(10,22,54,.22);overscroll-behavior:contain}
+#psNoteImport[open]{display:flex;flex-direction:column}
+#psNoteImport::backdrop{background:rgba(12,23,45,.5)}
+#psNoteImport header,#psNoteImport footer{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px}
+#psNoteImport header{border-bottom:1px solid var(--c-line)}
+#psNoteTitle{font-size:var(--t-7);letter-spacing:-.03em;margin:0}
+#psNoteImport section{padding:14px 18px 0;overflow-wrap:anywhere}
+#psNoteImport p{margin:6px 0 10px;color:var(--c-muted);font-size:var(--t-4)}
+#psNoteImport .psni-team{font-weight:800}
+#psNoteFile{display:block;box-sizing:border-box;width:100%;font:inherit;cursor:pointer}
+#psNoteFile::file-selector-button{font:inherit;font-weight:700;background:var(--c-surface-2);color:inherit;border:1px solid var(--c-line);border-radius:var(--r-control);min-height:40px;padding:6px 14px;cursor:pointer;margin-right:10px}
+#psNoteImport #psNoteState{color:inherit;font-weight:700}
+#psNoteImport #psNoteState[data-state=error],#psNoteImport #psNoteState[data-state=pending]{color:var(--c-bad)}
+#psNoteList{padding:0 18px;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#psNoteList label{display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:12px 6px;border-top:1px solid var(--c-line)}
+#psNoteList label:has(:checked){background:var(--c-surface-2)}
+#psNoteList label>span{min-width:0}
+#psNoteList strong{display:flex;flex-wrap:wrap;gap:8px}
+#psNoteList strong span+span{color:var(--c-muted);font-size:var(--t-4)}
+#psNoteList .psni-value{display:block;white-space:pre-wrap;user-select:text;margin-top:4px}
+#psNoteList input{appearance:auto;width:20px;height:20px;margin:1px 0;flex:none;accent-color:var(--c-act)}
+#psNoteImport footer{border-top:1px solid var(--c-line);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+#psNoteImport button{cursor:pointer;border:1px solid var(--c-line);border-radius:var(--r-control);background:var(--c-surface-2);color:inherit;min-height:42px;padding:8px 13px;font:inherit;font-weight:700}
+#psNoteImport #psNoteApply{background:var(--c-act);color:var(--c-surface);border-color:transparent}
+#psNoteImport button:disabled{opacity:.48;cursor:default}
+@media(max-width:420px){#psNoteImport footer{padding:10px;gap:5px;font-size:var(--t-4)}#psNoteImport button{padding:8px 10px}}
+@media(max-height:560px){#psNoteImport[open]{display:block;overflow:auto}#psNoteImport footer{position:sticky;bottom:0;background:var(--c-surface)}}
