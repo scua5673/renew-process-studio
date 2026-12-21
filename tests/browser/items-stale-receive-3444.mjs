@@ -64,13 +64,19 @@ try{
   // 2) 다른 코치가 서버에서 다른 선수(vp02)와 보류된 선수(vp01)의 번호를 바꾼다
   const conf=()=>team.evaluate(async()=>{const r=await itemsPI().readAll();return r?{nconf:Object.keys(r.confirmed).length,pending:r.pending,rows:r.rows}:null;});
   proof.steps.push({step:'held-read',read:await conf()});const callsAt=fx.calls.length,editAt=Date.now(),rounds=[];
-  serverEdit(OTHER,p=>{p.num='77';});
+  const until=await team.evaluate(()=>stAddDays(stYmd(),7));
+  serverEdit(OTHER,p=>{p.num='77';p.status='injury';p.statusUntil=until;});
   serverEdit(KEY,p=>{p.num='88';});
   for(let n=3;n<=5;n++){const t=Date.now(),r=await page.evaluate(n=>Promise.resolve(PSSync.syncNow('items-receive-round-'+n)).then(v=>String(v),e=>'ERR '+(e&&(e.psStage||e.message))),n);rounds.push({n,ms:Date.now()-t,r,read:await conf()});}
   const got=await poll(async()=>{const s=await screen();return s.vp02&&s.vp02.num==='77'?s:false;},'the other player change reaches the roster screen while a hold exists',20000)
     .catch(async e=>{const s=await screen(),st=await page.evaluate(async()=>({state:PSSync.state(),row:(await storage.get('sq:vp02'))?.value}));st.diag=await team.evaluate(async()=>{const r=await itemsPI().readAll();return {rows:r&&r.rows,pending:r&&r.pending,held:r&&r.held,conf02:r&&r.confirmed['sq:vp02'],nconf:r&&Object.keys(r.confirmed).length,p02:r&&r.players.find(p=>p.id==='vp02')?.num,ready:typeof scoutDataLoaded==='undefined'?null:scoutDataLoaded,boot:scoutBootPending,mig:typeof scMainMigrationPending==='undefined'?null:scMainMigrationPending,applied:await itemsApply('probe').catch(e=>String(e)),now:(data.players.find(p=>p.id==='vp02')||{}).num};});st.rounds=rounds;st.held=proof.steps.find(x=>x.step==='held-read');st.calls=fx.calls.slice(callsAt).map(c=>(c.t-editAt)+' '+c.m+' '+c.p.split('/').pop()+' '+(c.q||'').slice(0,70));st.sync=await page.evaluate(()=>(PSSync.diagLog?PSSync.diagLog():[]).slice(-12));st.srv=fx.db.get(WT+'|'+OTHER).cupd;st.logs=logs.slice(-12);save('receive-failure.json',{screen:s,st});throw Error(e.message+' '+JSON.stringify({screen:s,st}));});
   proof.steps.push({step:'received',screen:got});save('received.json',got);
   assert.equal(got.vp02.num,'77','보류 중에도 다른 선수의 변경은 화면에 올라온다');
+  const availability=frame=>frame.evaluate(()=>{
+    const p=data.players.find(x=>x.id==='vp02');
+    return [avResolve(p,stYmd()).s,p.statusUntil||''];
+  });
+  assert.deepEqual(await availability(team),['injury',until]);
   assert.equal(got.vp01.num,heldScreen.vp01.num,'보류된 선수는 서버 값(88)으로 자동 교체하지 않는다');assert.notEqual(got.vp01.num,'88');
   assert.equal(got.vp01.memo,'SYNTHETIC QUEUED A','보류된 선수는 이 기기가 입력한 내용(기기 묶음)을 그대로 보인다');
   const after=await page.evaluate(()=>({state:PSSync.state()}));
@@ -130,6 +136,36 @@ try{
   }));
   proof.steps.push({step:'other-coach',visible});
   assert.deepEqual(visible,[{num:'88',memo:''},{num:'77',memo:''},{num:'93',memo:''}]);
+  assert.deepEqual(await availability(roster),['injury',until]);
+  // An open player form used to keep pointing at the old player after a sync.
+  await team.evaluate(()=>openPlayer('vp02'));
+  await roster.evaluate(()=>openPlayer('vp02'));
+  serverEdit(OTHER,p=>{p.status='ok';delete p.statusUntil;p.profile={...p.profile,strengths:'Synthetic pass'};});
+  for(const client of [page,peer.page])await client.evaluate(()=>PSSync.syncNow('synthetic-player-return'));
+  for(const frame of [team,roster])await frame.waitForFunction(()=>{
+    const p=data.players.find(x=>x.id==='vp02');
+    return plStatusOf(p)==='ok'&&!p.statusUntil&&avResolve(p,stYmd()).s!=='injury';
+  },null,{timeout:15000});
+  assert.deepEqual(await availability(team),await availability(roster));
+  for(const frame of [team,roster]){
+    assert.equal(await frame.evaluate(()=>player('vp02').profile.strengths),'Synthetic pass');
+    assert.equal(await frame.locator('#plStrengths').inputValue(),'Synthetic pass','open profile follows the confirmed player');
+  }
+  // A second edit from the rebound form must write the current row and reach
+  // another coach without re-opening, importing, or reloading either form.
+  const field=team.locator('#plStrengths');
+  await field.fill('Synthetic press');
+  assert.equal(await team.evaluate(()=>player('vp02').profile.strengths),'Synthetic press');
+  await field.blur();
+  await poll(async()=>{
+    await page.evaluate(()=>PSSync.syncNow('profile-form-write'));
+    return JSON.parse(fx.db.get(WT+'|'+OTHER).v).profile?.strengths==='Synthetic press';
+  },'the profile form writes a team row despite an unrelated hold',15000);
+  await peer.page.evaluate(()=>PSSync.syncNow('profile-form-receive'));
+  await roster.waitForFunction(()=>document.querySelector('#plStrengths').value==='Synthetic press',null,{timeout:15000});
+  assert.equal(await roster.evaluate(()=>player('vp02').num),'77');
+  for(const frame of [team,roster])await frame.evaluate(()=>closePlayer());
+  assert.equal((await screen()).vp01.memo,'SYNTHETIC QUEUED A');
   await numbers.filter({hasText:/^93$/}).scrollIntoViewIfNeeded();
   await peer.page.screenshot({path:path.join(OUT,engine+'-other-coach.png'),animations:'disabled'});
   assert.deepEqual(peer.logs.filter(x=>x.type==='pageerror'),[]);

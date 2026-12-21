@@ -15,6 +15,11 @@ html.ps-page-community body{--cl-accent:var(--c-community-accent);--cl-on-accent
 #cvMask #prCvTabs{flex:0 0 auto;background:var(--c-surface-2);padding:8px 16px}
 #cvMask #prCvTabs button[aria-pressed="true"]{background:var(--cl-accent);border-color:var(--cl-accent);color:var(--cl-on-accent)}
 #cvMask .cv-frame{flex:none;display:block;width:100%;height:clamp(320px,50vw,530px);min-height:0;border:0;background:var(--c-bg)}
+#cvMask #cvStage{position:relative;overflow:hidden}
+#cvMask #cvFrame,#cvMask #cvWait{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cvMask #cvFrame[aria-busy]{opacity:0;pointer-events:none}
+#cvMask #cvWait:not([hidden]){display:grid;place-content:center;justify-items:center;gap:12px;color:var(--c-muted);font-size:var(--t-4);background:var(--c-surface-2)}
+#cvMask #cvWait:before{content:'';width:48px;height:30px;border:2px solid currentColor;border-radius:4px;background:linear-gradient(90deg,transparent 48%,currentColor 48% 52%,transparent 52%),radial-gradient(circle,transparent 5px,currentColor 5px 6px,transparent 6px);opacity:.6}
 #cvMask #cdBody{flex:none}
 #cvMask .cd-facts{display:flex;gap:20px 30px;flex-wrap:wrap;padding:16px 24px;background:var(--c-surface-2);border-bottom:1px solid var(--c-line)}
 #cvMask .cd-facts:empty{display:none}
@@ -44,7 +49,7 @@ html.ps-page-community body{--cl-accent:var(--c-community-accent);--cl-on-accent
 #cvMask .cd-actions button{border:0;background:transparent;font:inherit;font-size:var(--t-3);color:var(--c-muted);padding:6px;cursor:pointer}
 /* The native board remains the renderer. Only this modal's frame hides its old text column. */
 html.ps-page-board.cd-player body.comm-viewing #editorModal{background:var(--c-bg);border-radius:0}
-html.cd-player #toast{display:none}
+html.cd-player #toast,html.cd-player body #boardPageStrip{display:none!important}
 html.ps-page-board.cd-player body.comm-viewing #editorModal #editorPanel{display:none!important}
 html.ps-page-board.cd-player body.comm-viewing #editorModal #modalStage{display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;overflow:hidden!important;padding:0!important;background:var(--c-bg)}
 html.ps-page-board.cd-player body.comm-viewing #editorModal #editorBoardWrap{flex:1 1 auto!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;padding:0!important;overflow:hidden!important}
@@ -87,3 +92,16 @@ html.ps-page-board.cd-player body.comm-viewing #commPlayControls{bottom:12px}
   @media(max-width:345px){html.ps-page-board.cd-player body.comm-viewing #commLook #commLookBtn .cl-now{display:none}}   /* 좁은 폰: 재생 중 «일시정지 · 정지»와 겹치지 않게 알약은 «보기»만 */
   html.ps-page-board.cd-player body.comm-viewing #tokenLayer .token text{paint-order:stroke;stroke:color-mix(in srgb,var(--c-ink) 85%,transparent);stroke-width:2.6px;stroke-linejoin:round}
 }
+/* The course iframe uses a horizontal pitch on every device. Keep the playhead
+   below the touchline and leave the existing appearance menu accessible. */
+html.ps-page-board.ct-player.cd-player body.comm-viewing #editorModal.ep-ro #editorBoardWrap #boardStage{height:calc(100% - 48px)!important;flex:none!important;padding-bottom:0!important}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commPlayControls{box-sizing:border-box;bottom:0;left:0;width:100%;height:48px;padding:0 82px 0 3px;display:flex;gap:1px;border-radius:0;background:var(--c-act);transform:none;align-items:center;box-shadow:none}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commPlayControls button{background:transparent;color:var(--c-surface);font-size:0;padding:0;flex:0 0 35px;align-items:center;justify-content:center;min-width:0;height:44px}
+html.ct-player #commPlayControls button svg{margin:0!important}
+html.ct-player #commPlayControls input{flex:1;min-width:24px;height:38px;appearance:auto;accent-color:var(--c-surface)}
+html.ct-player #commPlayControls span{color:var(--c-surface);font-size:var(--t-2);white-space:nowrap;font-variant-numeric:tabular-nums;padding:0 4px}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook{top:auto;bottom:5px;right:6px}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook #commLookBtn{height:37px;border:1px solid var(--c-muted);padding:0 6px}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook #commLookBtn .cl-now{display:none}
+html.ps-page-board.ct-player.cd-player body.comm-viewing #commLook #commLookPop{top:auto;bottom:42px;max-height:calc(100dvh - 54px);overflow:auto}
+@media(max-width:290px){html.ct-player #commPlayControls span{display:none}}

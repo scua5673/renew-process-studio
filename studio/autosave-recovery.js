@@ -127,10 +127,36 @@
         /* 3.281 — 선수 입력 보류를 한 번에(운영 기록: 한 기기가 8일 동안 보류를 풀지 않아 팀 변경 819건이 올라가지 못했고 가용인원 체크가 되돌아갔다 —
            항목마다 원문을 열어 세 번 누르는 길은 코치가 쓰지 않았다). 사람이 누를 때만, 항목마다 원래 확인 길(prepare → resolve)을 그대로 지난다:
            지금 기기 사본을 유지하고 그 입력의 보류만 푼다. 하나라도 확인이 어긋나면 그 항목은 보류로 남는다. 원문은 지우지 않는다. */
+        // Group identical historical retries. Show the original wording in
+        // read-only controls only, without choosing a version or sending it.
+        var notes=new Map();
+        rows.forEach(function(row){
+          (row.notes||[]).forEach(function(note){
+            var key=JSON.stringify([note.id,note.field]);
+            if(!notes.has(key)||notes.get(key).at<row.at)notes.set(key,{note:note,at:row.at});
+          });
+        });
+        if(rows.some(function(row){return row.notesUnavailable;})){
+          body.insertBefore(node('p','일부 선수 기록의 미리보기를 만들지 못했습니다. 해제 전 목록에서 원문을 확인해 주세요.'),list);
+        }
+        if(notes.size){
+          var panel=node('details'),heading=node('summary','보관된 장점·보완점 보기');
+          heading.style.cursor='pointer';panel.appendChild(heading);
+          panel.appendChild(node('p','항목별로 최근에 보관된 글입니다. 보류를 해제해도 팀에 자동으로 올라가지 않습니다. 필요한 글은 복사해 두고, 해제 후 선수 프로필을 확인해 빠진 내용만 붙여 넣으세요.'));
+          notes.forEach(function(entry){
+            var note=entry.note,field=node('label'),who=node('span',note.name),input=node('textarea');
+            who.translate=false;field.appendChild(who);
+            field.appendChild(node('span',' · '+new Date(entry.at).toLocaleString('ko-KR')+' · '));
+            field.appendChild(node('span',note.field==='strengths'?'장점':'보완할 점'));
+            input.readOnly=true;input.rows=2;input.value=note.value;input.style.cssText='display:block;width:100%;font:inherit;color:inherit;background:transparent';
+            field.appendChild(input);panel.appendChild(field);
+          });
+          body.insertBefore(panel,list);
+        }
         var held=rows.filter(actionable),labels=new Map();
         function label(row){return new Date(row.at).toLocaleString('ko-KR')+' · '+description(row);}
         if(held.length&&typeof o.prepareItemsReview==='function'&&typeof o.resolveItemsReview==='function'){
-          var help=node('p','보류된 선수는 다른 코치가 바꾼 번호가 보이지 않을 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 남깁니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.');
+          var help=node('p','보류된 선수는 다른 코치가 바꾼 번호와 부상·복귀 상태가 다르게 보일 수 있어요. 해제하면 현재 기기 사본을 유지하고 이전 입력은 원문으로 보관합니다. 이전 입력 중 필요한 내용은 먼저 확인해 주세요.');
           var box=node('div',undefined,'psar-actions'),all=node('button');all.type='button';all.setAttribute('data-psar-action','resolve-all-items');box.appendChild(all);
           body.insertBefore(help,list);body.insertBefore(box,list);
           refreshHolds=function(row){
@@ -146,8 +172,7 @@
             if(!current(gen)||all.disabled||working||!held.length)return;working=true;refreshHolds();var ticket=++readTicket;selected=null;originals=null;detail.replaceChildren();
             function live(){return current(gen)&&ticket===readTicket;}
             var done=0,left=0,total=held.length;
-            held.reduce(function(chain,row,i){return chain.then(function(){
-              if(!live())return;message('보류 해제 중… '+(i+1)+' / '+total,gen);
+            function release(row){
               return Promise.resolve().then(function(){if(live())return o.read(row);}).then(function(value){
                 if(!live())return;if(!exact(row,value))throw new Error('autosave_original_mismatch');
                 return Promise.resolve(o.prepareItemsReview(row,value,live)).then(function(prepared){
@@ -156,9 +181,19 @@
                   return Promise.resolve(o.resolveItemsReview(row,value,prepared,live)).then(function(result){if(!live())return;if(!result||result.resolved!==true)throw new Error('items_review_unconfirmed');resolved(row);done++;});
                 });
               }).catch(function(){left++;});
-            });},Promise.resolve()).then(function(){
+            }
+            // Keep the number of live IDB requests bounded. Each entry still
+            // needs its own guarded read, immutable original and verified receipt.
+            async function run(){
+              for(var i=0;i<total&&live();i+=24){
+                message('보류 해제 중… '+(i+1)+' / '+total,gen);
+                await Promise.all(held.slice(i,i+24).map(release));
+              }
+            }
+            run().then(function(){
               if(!live())return;working=false;refreshHolds();
-              message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 잠시 뒤 다시 눌러 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
+              if(!done&&left)message('보류를 해제하지 못했습니다. 보관된 입력은 그대로입니다. 앱 데이터를 지우지 말고 오류 제보에 남은 건수와 앱 버전을 알려 주세요.',gen);
+              else message(left?('보류 '+done+'건을 해제했고 '+left+'건은 확인하지 못해 남겨 두었습니다. 남은 항목의 원문과 저장 상태를 확인해 주세요.'):('선택한 보류 '+done+'건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.'),gen);
               try{if(typeof o.afterItemsResolved==='function')o.afterItemsResolved(done,left);}catch(_){}
               if(done)syncReleased();
             });

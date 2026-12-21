@@ -9128,9 +9128,6 @@ function uiSetName(){
   if(!current())return;
   modal({title:'표시 이름', body:'작전판·보관함에서 <b>만든 사람</b>으로 표시될 이름입니다. (이메일 대신)', input:getDisplayName(), placeholder:'예: 김철수 코치', maxlength:20, ok:'저장', onOk:function(v){ setDisplayName(v); try{renderUI();}catch(_){} }});
 }
-/* 관리 페이지 링크 노출용 이메일 화이트리스트(표시 전용 — 접근 권한은 서버 ps_is_admin이 판정) */
-var ADMIN_EMAILS=['scua5673@gmail.com'];
-function isAdminEmail(e){ try{ return !!e && ADMIN_EMAILS.indexOf(String(e).toLowerCase())>=0; }catch(_){ return false; } }
 function div(pop){ var d=document.createElement('div'); d.className='ap-div'; pop.appendChild(d); }
 function wsColor(id){ var h=0,i=id.length; while(i)h=(h*31+id.charCodeAt(--i))>>>0; var cs=['#3a6df0','#e0569f','#34a56f','#BA7517','#7F77DD','#d12f38','#2f9e8f']; return cs[h%cs.length]; }
 
@@ -9971,6 +9968,27 @@ function uiLeave(wa){
 
 var _popOpen=false,_accountLogoutHint=false,_accountFrameDismiss=null;
 var _providerRefreshKey='';
+/* 열려 있는 계정 메뉴를 다시 그릴 때만 같은 조회를 함께 쓴다.
+   관리자 페이지에서도 서버가 권한을 별도로 확인한다. */
+var _menuGrant=null;
+function checkAdminMenu(button,uid,fresh){
+  if(!button)return;
+  button.style.display='none';
+  if(!uid||!_popOpen||(getSess()||{}).uid!==uid)return;
+  if(fresh){
+    _menuGrant={uid:uid,allowed:Promise.resolve().then(function(){
+      if((getSess()||{}).uid===uid)return rpc('ps_whoami',{});
+    }).then(function(rows){
+      var me=rows&&rows[0];
+      return !!(me&&me.uid===uid&&me.is_admin===true);
+    }).catch(function(){return false;})};
+  }
+  var grant=_menuGrant;
+  if(!grant||grant.uid!==uid)return;
+  grant.allowed.then(function(ok){
+    if(ok&&grant===_menuGrant&&_popOpen&&(getSess()||{}).uid===uid)button.style.display='';
+  });
+}
 function openAccountLogout(){
   if(externalSwitchFrozen||!document.getElementById('psAcctWrap'))return false;
   _accountLogoutHint=true;_popOpen=true;renderUI();return true;
@@ -10031,7 +10049,7 @@ function renderUI(){
       pop.appendChild(logoutHint);
     }
     /* 1.850 — 팝업 안 버튼을 누르면(권한 관리·팀원·초대 등 모달이 뜨는 것들) 계정 팝업은 먼저 닫는다 — 모달 위에 팝업이 3층으로 남지 않게 */
-    function closePop(){ _popOpen=false; try{ pop.classList.remove('on'); }catch(_){} }
+    function closePop(){ _popOpen=false; _menuGrant=null; try{ pop.classList.remove('on'); }catch(_){} }
     function pb(label,cls,fn,parent){ var b=document.createElement('button'); b.type='button'; b.className='ap-b'+(cls?' '+cls:''); b.textContent=label; b.onclick=function(e){e.stopPropagation();closePop();fn();}; (parent||pop).appendChild(b); return b; }
     if(!s){
       var sub=document.createElement('div'); sub.className='ap-sub';
@@ -10143,7 +10161,7 @@ function renderUI(){
       }
       div(pop);
       /* 관리자에게만 관리 페이지 링크(실제 데이터 접근은 서버 RPC가 재검증) */
-      if(isAdminEmail(s.email)) pb('🛠 관리자 페이지','',function(){ try{ window.open('/admin.html','_blank'); }catch(_){ location.href='/admin.html'; } });
+      var adminButton=pb('🛠 관리자 페이지','',function(){ try{ window.open('/admin.html','_blank'); }catch(_){ location.href='/admin.html'; } });
       var logoutButton=pb('로그아웃','',function(){
         if(_accountLogoutHint&&!dataUnlocked()){_popOpen=true;renderUI();return;}
         _popOpen=false;signOut();
@@ -10154,11 +10172,16 @@ function renderUI(){
       er.style.cssText='border:0;background:transparent;font-size:11px;font-weight:600;color:#a84440;opacity:.8;padding:4px 0 0;';
     }
     wrap.appendChild(pop);
+    if(!_popOpen||!s||(_menuGrant&&_menuGrant.uid!==s.uid))_menuGrant=null;
+    checkAdminMenu(adminButton,s&&s.uid,false);
     btn.onclick=function(e){ e.stopPropagation(); _popOpen=!_popOpen; pop.classList.toggle('on',_popOpen);
-      if(_popOpen){ if(_accountFrameDismiss)_accountFrameDismiss(); try{ if(window.__psCloseAppSettings)window.__psCloseAppSettings(); }catch(_){} try{ if(window.__psCloseBoardSettings)window.__psCloseBoardSettings(); }catch(_){} } };
+      if(!_popOpen)_menuGrant=null;
+      if(_popOpen){
+        checkAdminMenu(adminButton,s&&s.uid,true);
+        if(_accountFrameDismiss)_accountFrameDismiss(); try{ if(window.__psCloseAppSettings)window.__psCloseAppSettings(); }catch(_){} try{ if(window.__psCloseBoardSettings)window.__psCloseBoardSettings(); }catch(_){} } };
     window.__psCloseAcctPop=closePop;
     if(window.PSPopoverDismiss){if(!_accountFrameDismiss)_accountFrameDismiss=PSPopoverDismiss.watch(document,function(){if(window.__psCloseAcctPop)window.__psCloseAcctPop();});_accountFrameDismiss();}
-    if(!wrap.__docClose){ wrap.__docClose=1; document.addEventListener('click',function(e){ if(_popOpen&&!wrap.contains(e.target)){ _popOpen=false; var p=wrap.querySelector('.acct-pop'); if(p)p.classList.remove('on'); } }); }
+    if(!wrap.__docClose){ wrap.__docClose=1; document.addEventListener('click',function(e){ if(_popOpen&&!wrap.contains(e.target)){ _popOpen=false; _menuGrant=null; var p=wrap.querySelector('.acct-pop'); if(p)p.classList.remove('on'); } }); }
   }catch(_){}
 }
 

@@ -114,6 +114,48 @@ try{
     await shot('practices');await cardShot('.idea-practice','practices');
     await c.click('#practiceKinds [data-kind="프로팀 훈련"]');
     assert.equal(await c.locator('.idea-practice').count(),130);
+    if(mode.size==='desktop'){
+      // A 1677px window gives the embedded board 1016px. This is where
+      // the editor used to float a second text panel over the right goal.
+      await page.setViewportSize({width:1677,height:884});
+      const loaded=[];
+      const track=req=>{
+        const u=new URL(req.url());
+        if(u.searchParams.get('community_view')==='1')loaded.push(u.searchParams.get('post'));
+      };
+      page.on('request',track);
+      let resume;
+      const hold=new Promise(resolve=>{resume=resolve;});
+      await context.route('**/community-detail.css*',async route=>{await hold;await route.fallback();},{times:1});
+      const select=code=>c.locator('[data-practice="'+code+'"] .field-open').click();
+      await select('PS024');
+      await c.waitForSelector('#cvMask.on #cvWait');
+      assert.equal(await c.locator('#cvFrame').evaluate(f=>getComputedStyle(f).opacity),'0');
+      await c.frameLocator('#cvFrame').locator('#cdPlayerStyle').waitFor({state:'attached'});
+      await page.waitForTimeout(550);
+      assert.equal(await c.locator('#cvWait').isVisible(),true,'a slow stylesheet keeps the incomplete board covered');
+      resume();
+      await c.waitForSelector('#cvMask.on #cvFrame:not([aria-busy])');
+      const v=await(await c.locator('#cvFrame').elementHandle()).contentFrame();
+      const visible=await v.evaluate(()=>({
+        width:innerWidth, editor:getComputedStyle(document.getElementById('editorPanel')).display,
+        toolbar:document.getElementById('boardPageStrip').getClientRects().length,
+        field:document.getElementById('boardStage').clientWidth,
+        ready:!document.documentElement.classList.contains('comm-boot')
+      }));
+      assert.ok(visible.width>=1000 && visible.field>visible.width-50 && visible.ready,JSON.stringify(visible));
+      assert.equal(visible.editor,'none');
+      assert.equal(visible.toolbar,0);
+      assert.equal(await c.locator('#cvWait').isVisible(),false);
+      await select('PS024');
+      await c.click('#csPrev');
+      await c.waitForSelector('#cvMask.on #cvFrame[src*="PS088"]:not([aria-busy])');
+      await c.click('#cvClose');
+      await c.waitForSelector('#cvMask:not(.on)',{state:'attached'});
+      page.off('request',track);
+      assert.deepEqual(loaded,['club-PS024','club-PS088'],'one board load per new selection');
+      await page.setViewportSize({width:mode.width,height:900});
+    }
     await c.fill('#commSearch','PS088');
     // The shared feed and practice catalog can finish while the chosen board is in flight.
     let repainted=false;
@@ -197,28 +239,47 @@ try{
     await c.click('#cvClose');
     await c.fill('#commSearch','');
     await c.click('#prTabTraining');await c.waitForSelector('.pt-training');
+    const closeCourse=async()=>{
+      await c.locator(mode.size==='phone'?'#csList':'#cvClose').click();
+      await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
+    };
+    const courseLayout=async()=>{
+      await c.waitForSelector('#cvMask.ct-reader.cs-inline.on');
+      assert.deepEqual((await c.locator('#cdBody .cd-tabs button').allTextContents()).slice(0,3),['훈련 방법','코칭 포인트','난이도 조절']);
+      assert.deepEqual(await c.locator('.ct-facts dt').allTextContents(),['인원','권장 크기','시간','준비물']);
+      assert.equal(await c.locator('.cv-head #cdCopy').count(),1);
+      const frame=await c.locator('#cvFrame').boundingBox(),info=await c.locator('.ct-info').boundingBox();
+      assert.ok(frame.width>frame.height,'native board is horizontal');
+      assert.ok(info.x>=frame.x+frame.width-1||info.y>=frame.y+frame.height-1,'facts beside or below board');
+      assert.ok(await c.locator('.cv-shell').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      return frame.width;
+    };
+    if(mode.size!=='phone')await c.waitForSelector('#cvMask.ct-reader.on');
+    if(!await c.locator('#commTopics').evaluate(el=>el.open))await c.locator('#commTopics > summary').click();
     await c.locator('select[aria-label="훈련 목적 선택"]').selectOption(T.catalog.posts[0].purpose);
     await c.waitForSelector('.pt-training');
     const drill=await fit('.pt-training');
     assert.ok((await c.locator('.pt-training .field-facts').first().textContent()).includes(T.catalog.posts[0].min+'–'+T.catalog.posts[0].max+'명')||T.catalog.posts[0].min===T.catalog.posts[0].max,'real catalog player range');
     await shot('training');await cardShot('.pt-training','training');await c.locator('.pt-training').first().click();await c.waitForSelector('#cvMask.on');
-    await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
-    await c.locator('.pt-collection').nth(1).click();await c.waitForSelector('.pt-club-card');
+    const courseWidth=await courseLayout();
+    await closeCourse();
+    await c.locator('#ctCategory').selectOption('club');await c.waitForSelector('.pt-club-card');
     assert.equal(await c.locator('.pt-club-card').count(),18);
     assert.equal(await c.locator('.pt-club-card a').count(),0);
-    await c.locator('.pt-club-types button').nth(1).click();
+    await c.locator('#processTrainingFilters .pt-club-types button').nth(1).click();
     assert.equal(await c.locator('#commCount').textContent(),'훈련 60개');
     await c.click('.pt-club-more');
     assert.equal(await c.locator('.pt-club-card').count(),36);
-    await c.locator('.pt-club-types button').first().click();
+    await c.locator('#processTrainingFilters .pt-club-types button').first().click();
     const club=await fit('.pt-club-card');
     await c.locator('.pt-club-card img').first().evaluate(e=>e.decode());
-    assert.deepEqual(await c.locator('.pt-collection').allTextContents(),['목적별','구단별']);
+    assert.deepEqual(await c.locator('#ctCategory option').allTextContents(),['목적별','구단별']);
     await cardShot('.pt-club-card','clubs');
     await c.locator('.pt-club-card .field-open').first().click();
     await c.waitForSelector('#cvMask.on');
     assert.match(await c.locator('#cdBody .cd-author').textContent(),/프로세스 훈련/);
-    await c.click('#cvClose');
+    assert.ok(Math.abs(await courseLayout()-courseWidth)<2);
+    await closeCourse();
     await c.click('#prTabFifa');await c.waitForSelector('.fi-anim .fi-play');
     assert.equal(await c.locator('#prTabFifa').getAttribute('aria-pressed'),'true');
     assert.equal(await c.locator('#commFieldKinds').isVisible(),false,'member types belong to the member feed');
@@ -226,22 +287,28 @@ try{
     assert.equal(await c.locator('#grid .cc-coach').count(),0,'FIFA contains only catalog exercises');
     const fifa=await fit('.fi-anim');await shot('fifa-play');await cardShot('.fi-anim','fifa-play');
     for(const other of [practice,drill,club,fifa])assert.ok(Math.abs(other.cardWidth-coachCard.cardWidth)<=1,'uniform field card width');
-    const play=c.locator('.fi-anim .fi-play').first(),source=c.locator('.fi-anim .fi-go').first();
-    assert.ok((await play.boundingBox()).height>=44&&(await source.boundingBox()).height>=44,'FIFA actions are tappable');
-    await play.click();await c.waitForSelector('#cvMask.on');await c.locator('#cvClose').click();
-    await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
-    const fifaPick=c.locator('.fi-anim').first();
-    await fifaPick.locator('.field-number').nth(1).click();
-    assert.equal(await fifaPick.locator('.field-number').nth(1).getAttribute('aria-pressed'),'true');
-    assert.equal(await c.locator('#cvMask.on').count(),0);
+    const play=c.locator('.fi-anim .fi-play').first();
+    assert.ok((await play.boundingBox()).height>=44,'FIFA action is tappable');
+    await play.click();
+    assert.ok(Math.abs(await courseLayout()-courseWidth)<2);
+    const source=c.locator('#cdBody .fi-go');
+    assert.equal(await source.getAttribute('href'),await c.locator('.fi-anim .fi-go').first().getAttribute('href'));
+    assert.ok((await source.boundingBox()).height>=44);
+    const firstTitle=await c.locator('#cvTitle').innerText();
+    const step=c.locator('#prCvTabs button').nth(1);
+    await step.click();
+    await c.waitForSelector('#prCvTabs button:nth-child(2)[aria-pressed=true]');
+    assert.equal(await c.locator('#cvTitle').innerText(),firstTitle);
+    const stage=await c.locator('#cvFrame').getAttribute('src');
     const [sourcePopup]=await Promise.all([context.waitForEvent('page'),source.click()]);await sourcePopup.waitForLoadState('domcontentloaded');
     assert.equal(sourcePopup.url(),await source.getAttribute('href'));await sourcePopup.close();
-    assert.equal(await c.locator('#cvMask.on').count(),0,'FIFA original does not also open the native viewer');
+    assert.equal(await c.locator('#cvFrame').getAttribute('src'),stage,'FIFA source leaves the selected stage intact');
+    await closeCourse();
     const external=c.locator('.fi-card:not(.fi-anim)').first();await scrollCard('.fi-card:not(.fi-anim)');
     const link=await fit('.fi-card:not(.fi-anim)');
     assert.equal(await external.locator('.fi-src').textContent(),'외부 자료');
     assert.equal(await external.locator('.fi-play').count(),0,'external-only cards cannot promise native playback');
-    assert.ok(link.height<fifa.height,'external cards stay compact beside diagrams');
+    assert.ok(link.cardWidth<=fifa.cardWidth+1,'external cards fit in the same catalog');
     await page.screenshot({path:path.join(out,`${mode.width}-${mode.dark?'dark':'light'}-fifa-link.png`)});
     await cardShot('.fi-card:not(.fi-anim)','fifa-link');
     const [popup]=await Promise.all([context.waitForEvent('page'),external.click()]);await popup.waitForLoadState('domcontentloaded');assert.equal(popup.url(),await external.getAttribute('href'));await popup.close();

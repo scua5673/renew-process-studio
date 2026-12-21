@@ -297,6 +297,27 @@ test('cached retry: permission or owner mismatch never inherits a settled-intent
  h.setPermission(PERMISSION);h.move({seal:'cached-retry-new-generation',epoch:'new-epoch'});assert.equal(h.api.retired(replay),false);await assert.rejects(h.api.before(replay));assert.equal(h.disk.get(ROW),B);
 });
 
+test('a verified whole-roster hold only fences players with a pending change or divergent original',async()=>{
+ for(const mode of ['unchanged','different device','different draft','partial write','missing receipt','patch','explicit source']){
+  const h=fixture(),job=h.job(mode==='patch'),p2=raw({id:'p2',name:'Synthetic other',status:'ok'}),injured=raw({...JSON.parse(p2),status:'injury'});
+  const captured=stage(h.outbox,A,BASE);
+  if(mode!=='missing receipt')job.pendingIntent=captured;
+  job.players.push(JSON.parse(mode==='different draft'?injured:p2));job.expected.p2=p2;
+  if(mode==='explicit source')job.pendingIntent=h.outbox.stage({players:job.players,basePlayers:[JSON.parse(BASE),JSON.parse(p2)],changedIds:['p1','p2'],deletedIds:[]});
+  if(mode==='partial write')job.written.push({id:'p1',before:BASE,after:A});
+  if(job.patch)job.changedIds.push('p2');
+  h.disk.set('sq:p2',mode==='different device'?injured:p2);
+  await h.api.capture(job,stale(job));
+  const fresh=Q.create(h.deps);await fresh.load();
+  assert.equal(fresh.fenced(ROW),true,mode);
+  assert.equal(fresh.fenced('scout_tool_v1'),true,mode);
+  assert.equal(fresh.fenced('sq:p2'),mode!=='unchanged',mode);
+  assert.equal(!!fresh.mark({})['sq:p2'],mode!=='unchanged',mode);
+  assert.equal(fresh.keys().includes('sq:p2'),mode!=='unchanged',mode);
+  assert.equal(fresh.count(),1);assert.equal(h.outbox.pending(),true);
+ }
+});
+
 test('cached subset: resolved ordinary roster keeps exact p1 intent retired for its cached patch without retiring any new authored content',async()=>{
  const h=fixture(),intent=stage(h.outbox,A,BASE),p2=raw({id:'p2',name:'Synthetic unchanged',memo:'original p2'}),p2C=raw({id:'p2',name:'Synthetic unchanged',memo:'new p2 input'}),ordinary=h.job(false);
  ordinary.pendingIntent=intent;ordinary.players.push(JSON.parse(p2));ordinary.expected.p2=p2;h.disk.set('sq:p2',p2);
@@ -343,4 +364,68 @@ test('quarantine notify loop: exact load completion and guarded child reload set
  for(const [id,fn] of [...timers]){timers.delete(id);fn();}assert.equal(updates,1);assert.ok(projectionRead);await projectionRead;
  await new Promise(resolve=>setTimeout(resolve,0));assert.equal(events,2);assert.equal(timers.size,0,'the same completion at/scope cannot queue another child reload');assert.equal(updates,1);
  await new Promise(resolve=>setTimeout(resolve,20));assert.equal(events,2,'the actual publish/reload cycle stays bounded');assert.equal(updates,1);assert.equal(timers.size,0);assert.equal(h.calls.filter(c=>['set','cas','atomic-commit'].includes(c.method)).length,0);assert.equal(h.disk.get(ROW),B);
+});
+
+test('explicit review after normal outbox cleanup retires only the archived edit and survives reload',async()=>{
+ const {h,job,intent,row,value}=await outboxArchived();
+ assert.equal(h.outbox.ack(intent),1);
+ assert.equal(h.localDisk.has(intent.keys[0]),false);
+ const newer=stage(h.outbox,C,BASE),unchanged=[...h.localDisk];
+ const view=await h.api.prepare(row,value,()=>true);
+ assert.equal(h.api.count(),1);
+ await h.api.resolve(row,value,view,()=>true);
+ const fresh=Q.create(h.deps);
+ assert.equal(await fresh.load(),0);
+ assert.ok(fresh.retired(job));
+ assert.deepEqual([...h.localDisk],unchanged);
+ assert.deepEqual(h.outbox.read(),newer);
+ assert.deepEqual(await h.journal.read(h.context,row.id),value);
+ assert.equal(h.disk.get(ROW),B);
+});
+
+test('partial cleanup leaves later edits pending and verifies surviving exact sources',async()=>{
+ const {h,intent}=await outboxArchived();
+ const second=stage(h.outbox,C,BASE),job=h.job(true);
+ job.pendingIntent=second;job.players=[JSON.parse(C)];job.sequence++;
+ await h.api.capture(job,stale(job));
+ h.outbox.ack(intent);
+ const last=stage(h.outbox,D,BASE);
+ for(const row of await h.archiveRows()){
+   const value=await h.journal.read(h.context,row.id);
+   const view=await h.api.prepare(row,value,()=>true);
+   await h.api.resolve(row,value,view,()=>true);
+ }
+ assert.equal(await Q.create(h.deps).load(),0);
+ assert.equal(h.disk.get(ROW),B);
+ assert.deepEqual(h.outbox.read().rows[0].sources,[last.rows[0].sources.at(-1)]);
+});
+
+for(const mode of ['changed','rescue','race','restored'])test('historical review refuses '+mode+' sources',async()=>{
+ const {h,job,intent,row,value}=await outboxArchived(),key=intent.keys[0],batch=h.localDisk.get(key);
+ if(mode==='changed'){
+   const doc=JSON.parse(batch);doc.rows[0].player.memo='other';h.localDisk.set(key,raw(doc));
+ }else h.outbox.ack(intent);
+ if(mode==='rescue')h.disk.set(key,batch);
+ if(mode==='race')h.hooks.atomic=()=>h.disk.set(key,batch);
+ if(mode==='restored')h.hooks.atomic=()=>h.localDisk.set(key,batch);
+ const view=await h.api.prepare(row,value,()=>true);
+ await assert.rejects(h.api.resolve(row,value,view,()=>true));
+ assert.equal((await resolutionRows(h)).length,0);
+ assert.equal(h.api.retired(job),false);
+ assert.equal(h.api.count(),1);
+ assert.equal(h.disk.get(ROW),B);
+});
+
+test('archived profile notes stay local to editable reviews for the active team',async()=>{
+ const h=fixture(),job=h.job(true);
+ const profile={strengths:'<em>First touch</em>',develop:'unchanged',email:'omit this'};
+ job.players[0].profile=profile;
+ job.expected.p1=raw({...JSON.parse(BASE),profile:{develop:'unchanged'}});
+ await h.api.capture(job,stale(job));
+ const [row]=await h.archiveRows(),mine={...row,wid:h.context.wid},other={...row,wid:'other'};
+ const [active,foreign]=await h.api.reviews([mine,other]);
+ assert.deepEqual(active.notes,[{id:'p1',name:'Synthetic original',field:'strengths',value:profile.strengths}]);
+ assert.equal(foreign.notes,undefined);
+ h.setPermission(null);
+ assert.equal((await h.api.reviews([mine]))[0].notes,undefined);
 });

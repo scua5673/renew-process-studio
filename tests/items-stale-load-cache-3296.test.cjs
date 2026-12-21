@@ -24,6 +24,21 @@ function fixture(){
  return {api,deps,journal,context,disk,calls,job,stale,bodyReads,keyLists,archives:()=>[...disk.keys()].filter(k=>k.indexOf(':archive:')>=0).length};
 }
 async function hold(h,n){for(let i=1;i<=n;i++){const j=h.job(i);await h.api.capture(j,h.stale(j));}}
+test('parallel reviews share new scans while keeping a separate receipt and CAS per original',async()=>{
+ const h=fixture();await hold(h,24);
+ const rows=await h.journal.list(h.context),before=h.keyLists();
+ const values=await Promise.all(rows.map(row=>h.journal.read(h.context,row.id)));
+ const views=await Promise.all(rows.map((row,i)=>h.api.prepare(row,values[i],()=>true)));
+ const result=await Promise.allSettled(rows.map((row,i)=>h.api.resolve(row,values[i],views[i],()=>i!==5)));
+ assert.equal(result.filter(x=>x.status==='fulfilled'&&x.value.resolved).length,23);
+ assert.equal(result[5].status,'rejected');
+ assert.equal(h.keyLists()-before,3,'one scan per phase, including a fresh scan after receipt writes');
+ assert.equal(h.api.count(),1);assert.equal(h.archives(),47);
+ assert.equal(h.disk.get(ROW),B);
+ const fresh=Q.create(h.deps);assert.equal(await fresh.load(),1);
+ const pending=(await fresh.reviews(rows.map(row=>({...row,wid:h.context.wid})))).filter(r=>r.itemsReview==='held');
+ assert.deepEqual(pending.map(r=>r.id),[rows[5].id]);
+});
 test('a repeated load lists keys only — no archive body is read twice',async()=>{
  const h=fixture();await hold(h,30);assert.equal(h.api.count(),30);
  const before=h.bodyReads(),lists=h.keyLists();

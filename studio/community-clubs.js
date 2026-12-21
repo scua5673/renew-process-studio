@@ -122,7 +122,8 @@
         fields.appendChild(clear);
       }
       controls.appendChild(fields);
-      const shown=available.filter(p=>!group || p.group===group);
+      const subset=available.filter(p=>!group || p.group===group);
+      const shown=o.course ? o.course.ordered(doc,subset,p=>p.club+' '+p.title) : subset;
       count.textContent='훈련 '+shown.length+'개';
       if (!shown.length) shelf.appendChild(node('p','pt-empty','조건에 맞는 훈련이 없어요. 검색어나 인원, 경기 국면을 바꿔 보세요.'));
       for (const p of shown.slice(0,limit)) {
@@ -132,7 +133,7 @@
         const note=node('span','pt-club-note');
         note.setAttribute('role','status');
         const card=o.field.card(doc,{
-          className:'pt-club-card pt-training',title:p.club+' '+p.title,
+          className:'pt-club-card pt-training',courseKey:p.code,courseLabel:p.club+' · '+p.kind,title:p.club+' '+p.title,
           context:o.field.join([p.code,p.theme,p.kind,...topics]),summary:p.question,alt:p.question,
           author:o.field.join([p.coach,p.season,p.label]),meta,age:p.age,minutes:p.minutes,info:p.players?'':p.slot,
           image:()=>o.picture ? o.picture(p) : 'training-thumbs/'+p.code+'.webp',

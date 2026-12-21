@@ -8,6 +8,8 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"학년 설정 방법":"How to change grades",
+"선수단 편집 권한이 있는 코치가 팀 운영 → 선수단 → ⋯ → 학교급에서 변경할 수 있어요. 대학교를 선택하면 4학년까지, 초등학교는 6학년까지 표시됩니다.":"Coaches with roster editing access can change this under Team → Squad → ⋯ → School level. University shows up to year 4 and elementary school up to year 6.",
 "저장 창이 이미 열려 있어요 — 그 창에서 폴더를 고르세요":"The save window is already open — choose a folder there",
 "저장 창이 이미 열려 있습니다 — 그 창에서 폴더를 고르세요":"The save window is already open — choose a folder there",
 "창이 떴으면 그 창에서 폴더를 고르세요. 크롬이 창을 열지 않으면 다운로드 폴더로 받을 수 있어요.":"If the save window opened, choose a folder there. If Chrome doesn't open it, you can save to your Downloads folder instead.",
