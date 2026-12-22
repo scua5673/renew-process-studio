@@ -107,7 +107,9 @@ body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);ou
   #sessionView{--lk-tab-height:2.5rem}
   #sessionView #lk-collections{height:var(--lk-tab-height);flex-wrap:nowrap;overflow-x:auto}
   #lk-collections button{white-space:nowrap}
-  #lk-collections ~ #drillFiles :is(.vx-tree,.vx-preview){max-height:calc(100dvh - 76px - var(--lk-tab-height) - 16px)!important}
+  #lk-collections ~ #drillFiles{--lk-pane-height:calc(100dvh - 76px - var(--lk-tab-height) - 16px)}
+  #lk-collections ~ #drillFiles .vx-tree{height:var(--lk-pane-height)}
+  #lk-collections ~ #drillFiles .vx-preview{max-height:var(--lk-pane-height)}
 }
 #lk-collections button,#lk-training-files button,#lk-training-files input{background:var(--nx-panel);color:var(--nx-ink);border:1px solid var(--nx-line);border-radius:9px;padding:8px 12px;font-size:var(--t-4)}
 #lk-collections button[aria-pressed=true]{background:var(--nx-ink);color:var(--nx-panel)}
