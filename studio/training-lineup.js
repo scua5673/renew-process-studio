@@ -2,6 +2,7 @@
 // while each set assigns available players to the board's current player tokens.
 (() => {
   'use strict';
+  if (self.origin==='null' && new URLSearchParams(location.search).has('admin_preview')) return;
   const id=k=>document.getElementById(k);
   const copy=o=>JSON.parse(JSON.stringify(o));
   const node=(tag,key)=>Object.assign(document.createElement(tag),{id:key});
