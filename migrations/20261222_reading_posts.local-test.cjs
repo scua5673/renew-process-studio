@@ -11,6 +11,9 @@ const sql=require('node:fs').readFileSync(__dirname+'/20261222_reading_posts.sql
  create table storage.objects(bucket_id text,name text); alter table storage.objects enable row level security;
  grant usage on schema storage to anon,authenticated;grant all on storage.objects to anon,authenticated;`);
  await db.exec(sql);
+ const trashScript=suffix=>require('node:fs').readFileSync(__dirname+'/20261222_reading_trash'+suffix+'.sql','utf8');
+ await db.exec(trashScript(''));
+ await db.exec(trashScript(''));
  const run=async s=>(await db.query(s)).rows;
  const role=async (r,isAdmin=false)=>db.exec("reset role; set test.admin='"+(isAdmin?'yes':'no')+"'; set role "+r);
  const feed=async()=> (await run('select ps_reading_feed() as value'))[0].value;
@@ -47,5 +50,34 @@ const sql=require('node:fs').readFileSync(__dirname+'/20261222_reading_posts.sql
  await assert.rejects(run("insert into ps_reading_posts(title) values ('Incomplete')"));
  await assert.rejects(run("update ps_reading_posts set audio_path='aaaaaaaa-2222-4333-8444-555555555555.wav',seconds=30 where number=1"));
  await role('anon');assert.equal((await feed()).posts.length,9);
+ const trash=()=>run('select number,title,revision from ps_reading_posts where deleted_at is not null order by deleted_at desc');
+ const change=(rev,restore=false)=>"update ps_reading_posts set hidden=true,deleted_at="+(restore?"null":"'now'")+" where number="+n+" and revision="+rev+" returning number";
+ await assert.rejects(run(change(3)));
+ await role('authenticated');
+ assert.deepEqual(await run(change(3)),[]);
+ await role('authenticated',true);
+ await assert.rejects(run("update ps_reading_posts set deleted_at=now() where number="+n));
+ assert.deepEqual(await run(change(3)),[{number:n}]);
+ assert.deepEqual(await run(change(3)),[]);
+ assert.equal((await feed()).posts.length,8);
+ assert.deepEqual(await trash(),[{number:n,title:'Title',revision:4}]);
+ await assert.rejects(run("update ps_reading_posts set hidden=false where number="+n));
+ for(const r of ['anon','authenticated']){
+   await role(r);
+   assert.deepEqual(await trash(),[]);
+   assert.deepEqual(await media(),[]);
+   assert.deepEqual(await run('select body from ps_reading_posts where number='+n),[]);
+   if(r==='anon')await assert.rejects(run(change(4,true)));else assert.deepEqual(await run(change(4,true)),[]);
+ }
+ await role('authenticated',true);
+ assert.deepEqual(await run(change(4,true)),[{number:n}]);
+ assert.deepEqual(await trash(),[]);
+ assert.equal((await feed()).posts.find(p=>p.number===n).hidden,true);
+ await role('anon'); assert.equal((await feed()).posts.length,8); assert.deepEqual(await media(),[]);
+ await role('authenticated',true);
+ await run("update ps_reading_posts set hidden=false where number="+n);
+ await role('anon');assert.equal((await feed()).posts.length,9);assert.equal((await media()).length,1);
+ await db.exec('reset role');await db.exec(trashScript('.rollback'));
+ await role('authenticated',true);await assert.rejects(run(change(6)));
  await db.close();console.log('Reading posts: public, member, admin, signed media access, stale edit and restore passed');
 })().catch(e=>{console.error(e.message);process.exitCode=1;});
