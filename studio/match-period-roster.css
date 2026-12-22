@@ -20,3 +20,22 @@ body.mb2-meet #matchPeriodRoster,.player-view #matchPeriodRoster{display:none}
 .mpr-squad p,.mpr-sub{color:var(--muted)}
 .mpr-names{margin:7px 0 14px}
 .mpr-sub{margin-top:6px}
+.mpr-tools,.mpr-card header,.mpr-bench,.mpr-pool{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mpr-tools{gap:12px;color:var(--muted);line-height:1.5}
+.mpr-tools select{font:inherit;font-weight:700;padding:7px 12px;border:1px solid var(--line);border-radius:8px;color:var(--txt);background:var(--soft)}
+.mpr-tip{margin:10px 0 6px;font-weight:650}
+.mpr-pool{overflow:auto;max-height:140px;padding:4px 0;align-content:flex-start}
+.mpr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:12px;margin-top:12px}
+.mpr-card{border:1px solid var(--line);border-radius:12px;min-width:0;padding:10px;background:var(--panel)}
+.mpr-card header{justify-content:space-between;margin-bottom:8px}
+.mpr-card header b{font-size:var(--t-5)}
+.mpr-card header small,.mpr-list{font-size:var(--t-3);line-height:1.65}
+.mpr-list{overflow-wrap:anywhere;margin:8px 0}
+.mpr-card .mpr-pitch{width:100%;max-width:400px;margin:auto;aspect-ratio:1/1.18}
+#matchPeriodRoster .mpr-player{display:grid;font:inherit;background:none;border:0;min-height:0;color:white;padding:0;min-width:0;line-height:1.1;justify-items:center}
+#matchPeriodRoster .mpr-player small{font-size:var(--t-3);font-weight:700;max-width:6em;line-height:1.35;padding:0 3px;border-radius:4px;background:rgba(0,0,0,.38)}
+#matchPeriodRoster [draggable=true]{cursor:grab;touch-action:manipulation}
+#matchPeriodRoster .mpr-player[aria-pressed=true] b,#matchPeriodRoster .mpr-over{outline:3px solid var(--c-act);outline-offset:2px}
+#matchPeriodRoster .mpr-player[aria-pressed=true] b{background:white;color:var(--ink)}
+#matchPeriodRoster .mpr-bench button{font-size:var(--t-3);min-height:32px;padding:4px 7px}
+.mpr-bench{border-top:1px solid var(--line);padding-top:8px;overflow-wrap:anywhere}

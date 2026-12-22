@@ -466,7 +466,7 @@ window.PSMatchLiveUI = (function (L) {
     host.classList.toggle('on', !!m && visible && !player);
     document.querySelector('[data-match-step="review"] > span').textContent = player ? '03' : '04';
     recap(m);
-    const showRoster=()=>window.PSMatchPeriodRoster?.render(m,player,l=>positions(m,fmtOf(m),l));
+    const showRoster=()=>window.PSMatchPeriodRoster?.render(m,player,l=>positions(m,fmtOf(m),l),{fmt:m&&fmtOf(m),readonly});
     showRoster();
     if (!host.classList.contains('on')) { studio.dispose(); host.replaceChildren(); return; }
     const fmt = fmtOf(m), l = preview || m.live || L.create(fmt), pos = positions(m,fmt,l);

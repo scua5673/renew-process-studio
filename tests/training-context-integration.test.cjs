@@ -63,12 +63,21 @@ test('main editor with empty session groups inherits saved day group',()=>{
   const h=harness();h.tr.grp=[];h.c.wksFillRender(false);
   assert.match(h.sheet.innerHTML,/2026-09-02 · B팀/);assert.match(h.sheet.innerHTML,/B 지난주/);
 });
-test('main OFF/match/pick-only flows do not read IDP reference keys',()=>{
+test('main OFF, match-only and pick-only flows do not read IDP reference keys',()=>{
   for(const mode of ['OFF','경기','pick']){
-    const h=harness();if(mode==='pick')h.c.__fillNoSes=true;else h.days[2].board.sched=mode;
+    const h=harness();if(mode!=='OFF')h.c.__fillNoSes=true;
+    if(mode!=='pick')h.days[2].board.sched=mode;
+    if(mode==='경기')h.days[2].match={time:'15:00'};
     h.c.wksFillRender(false);assert.doesNotMatch(h.sheet.innerHTML,/session-focus-reference/);
     assert.ok(!h.reads.some(k=>k.startsWith('cs_idp_')));
   }
+});
+test('editing a training session on a match day still uses the session group',()=>{
+  const h=harness();h.days[2].board.sched='경기';h.days[2].match={time:'15:00'};
+  h.c.wksFillRender(false);
+  assert.match(h.sheet.innerHTML,/A 지난주/);
+  assert.doesNotMatch(h.sheet.innerHTML,/B 지난주|wfOpp/);
+  assert.deepEqual(h.writes,[]);
 });
 for(const change of [{uid:''},{role:'player'},{role:'unknown'},{ready:false},{kind:'personal'}])test('adapter denies private-key reads for '+JSON.stringify(change),()=>{
   const h=harness();Object.assign(h.state,change);assert.equal(h.c.focusRows(h.input()),null);assert.deepEqual(h.reads,[]);

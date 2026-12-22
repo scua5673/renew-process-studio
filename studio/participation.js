@@ -159,25 +159,42 @@
     if(last&&t!==null&&span(last.s)&&span(currentStatus)&&last.b<t)last.b=t;
     var infoRoot=has(meta,'injuryInfo')?meta.injuryInfo:null,info=has(infoRoot,pid)&&object(infoRoot[pid])?infoRoot[pid]:{};
     var out=[],cur=null;
-    function close(){
+    function close(next){
       if(!cur)return;
+      // Earlier clients sometimes stamped both injury and return on the last day.
+      // The return day counts as available and is shown separately.
+      var back=next&&next.s==='ok'&&next.a>=cur.a&&next.a<=cur.b+1?next.a:null;
+      if(back!==null&&back<=cur.b&&back>cur.a){
+        var overlap=cur.b-back+1;
+        cur.b=back-1;
+        var rehab=Math.min(cur.rehab,overlap);
+        cur.rehab-=rehab;cur.injury=Math.max(0,cur.injury-overlap+rehab);
+      }
       var from=dateString(cur.a),to=dateString(cur.b),hit=null;
       if(has(info,from)&&object(info[from]))hit=info[from];
       else Object.keys(info).sort().forEach(function(k){var d=dateNumber(k);if(!hit&&d!==null&&d>=cur.a&&d<=cur.b&&object(info[k]))hit=info[k];});
       var open=t!==null&&cur.b===t&&span(currentStatus);
       var e={from:from,to:to,open:open,days:cur.b-cur.a+1,injury:cur.injury,rehab:cur.rehab,notes:cur.notes,part:'',side:'',when:'',memo:''};
       if(hit){['part','side','when','z'].forEach(function(k){if(typeof hit[k]==='string')e[k]=hit[k];});if(typeof hit.n==='string')e.memo=hit.n;}
+      if(back!==null){e.returnedOn=dateString(back);e.open=false;}
       out.push(e);cur=null;
     }
     runs.forEach(function(r){
-      if(!span(r.s)){close();return;}
+      if(!span(r.s)){close(r);return;}
       if(cur&&r.a<=cur.b+1){if(r.b>cur.b)cur.b=r.b;}
       else{close();cur={a:r.a,b:r.b,injury:0,rehab:0,notes:[]};}
       cur[r.s]+=r.b-r.a+1;
       if(r.n&&cur.notes.indexOf(r.n)<0)cur.notes.push(r.n);
     });
     close();
-    return out;
+    Object.keys(info).forEach(function(day){
+      var d=dateNumber(day),same=info[day]?.sameDay;
+      if(d===null||(t!==null&&d>t)||!same||!span(same.s)||out.some(function(e){return e.from<=day&&day<=e.to;}))return;
+      cur={a:d,b:d,injury:0,rehab:0,notes:note(same)?[same.n]:[]};
+      cur[same.s]=1;
+      close({s:'ok',a:d});
+    });
+    return out.sort(function(a,b){return a.from.localeCompare(b.from);});
   }
   return {record:record,resolve:resolve,totals:totals,episodes:episodes};
 });
