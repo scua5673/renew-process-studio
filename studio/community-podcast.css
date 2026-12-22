@@ -338,3 +338,24 @@ body.fmdark .comm-podcast {
   .reading-pair {gap:0}
   .reading-pair label {flex-basis:100%}
 }
+
+#commPodcast .reading-links [data-delete], .reading-trash .reading-remove {
+  color:color-mix(in srgb,var(--c-bad) 80%,var(--c-ink));
+  background:color-mix(in srgb,var(--c-bad) 9%,var(--c-surface));
+}
+#commPodcast [data-trash] {
+  font:inherit;font-size:var(--t-3);font-weight:650;color:var(--c-muted);
+  min-height:44px;padding:0 12px;border:1px solid var(--c-line);
+  border-radius:var(--r-2);background:var(--c-surface);cursor:pointer;
+}
+#commPodcast .podcast-collection:has([data-trash]:not([hidden])) span {display:none}
+.reading-editor.reading-trash {
+  width:min(460px,calc(100% - 24px));padding:0 18px;
+  max-height:calc(100dvh - 24px);overscroll-behavior:contain;
+}
+.reading-trash section {padding:var(--sp-4) 0;line-height:1.55}
+.reading-trash section p {color:var(--c-muted);margin:var(--sp-2) 0;font-size:var(--t-4)}
+.reading-trash section div {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--c-line)}
+.reading-trash section strong {overflow-wrap:anywhere}
+.reading-trash section button {flex-shrink:0}
+.reading-trash footer:empty {display:none}
