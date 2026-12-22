@@ -18,11 +18,13 @@ try{
  page.removeAllListeners('dialog');page.on('dialog',d=>d.accept());
  await context.route('**/rest/v1/rpc/ps_reading_feed',route=>{
    const admin=route.request().headers().authorization==='Bearer fixture-access-A';
-   return route.fulfill({json:{admin,posts:posts.filter(p=>admin||!p.hidden)}});
+   return route.fulfill({json:{admin,posts:posts.filter(p=>!p.deleted_at&&(admin||!p.hidden))}});
  });
  await context.route('**/rest/v1/ps_reading_posts?*',route=>{
    const req=route.request(),url=new URL(req.url());
    const current=posts.find(p=>'eq.'+p.number===url.searchParams.get('number'));
+   if(req.method()==='GET'&&url.searchParams.get('deleted_at')==='not.is.null')
+     return route.fulfill({json:posts.filter(p=>p.deleted_at)});
    if(req.method()==='GET')return route.fulfill({json:current?[current]:[]});
    if(req.headers().authorization!=='Bearer fixture-access-A') return route.fulfill({status:403});
    if(req.method()==='PATCH'){
@@ -84,8 +86,40 @@ try{
  if(mobile)await l('#csList').click();
  await l('.reading-search').fill('리버');
  assert.equal(await l('.podcast-episode:not([hidden])').count(),1);
+ const bin=l('.reading-trash');
+ await l('.reading-search').fill('');
+ if(mobile) await l('[data-select="9"]').click();
+ await l('[data-delete]').click();
+ assert.match(await bin.innerText(),/9화 · 다시 쓰기/);
+ await bin.getByRole('button',{name:'취소'}).click();
+ assert.equal(posts[0].deleted_at,undefined);
+ await l('[data-delete]').click();
+ posts[0].revision++;
+ await bin.getByRole('button',{name:'휴지통으로 이동'}).click();
+ await bin.getByText(/이미 변경된/).waitFor();
+ assert.equal(posts[0].deleted_at,undefined);
+ posts[0].revision--;
+ await bin.getByRole('button',{name:'휴지통으로 이동'}).click();
+ await l('[data-select="9"]').waitFor({state:'detached'});
+ assert.equal(posts[0].hidden,true);
+ assert.equal(posts[0].deleted_at,'now');
+ assert.equal(await l('[data-audio-episode="9"]').count(),0);
+ await l('[data-trash]').click();
+ await bin.getByRole('button',{name:'복원'}).waitFor();
+ assert.equal(await bin.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+ await bin.getByRole('button',{name:'복원'}).click();
+ await l('[data-feature-title]').filter({hasText:'다시 쓰기'}).waitFor();
+ assert.equal(posts[0].deleted_at,null);
+ assert.equal(posts[0].hidden,true);
+ assert.equal(await l('[data-visibility]').innerText(),'다시 공개');
+ await l('[data-visibility]').click();
+ await ctx.waitForFunction(()=>!document.querySelector('[data-select="9"]').textContent.includes('숨김'));
+ if(mobile) await l('#csList').click();
+ await l('[data-trash]').click();
+ await bin.getByText('휴지통이 비어 있어요.').waitFor();
+ await bin.locator('[data-cancel]').click();
  assert.deepEqual(logs.slice(start).filter(x=>x.type==='pageerror'),[]);
- console.log('Admin create, preview, safe text, original link, playback, attach, edit, hide/restore and search passed');
+ console.log('Admin create, preview, safe text, original link, playback, attach, edit, hide/restore, search, cancel, stale deletion, trash and private restore passed');
 } finally {
  await Promise.all(Object.values(browsers).map(b=>b.close()));
  await fx.close();
