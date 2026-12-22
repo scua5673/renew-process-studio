@@ -384,6 +384,8 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "전체 선택":"Select all",
 "전체 자료":"All items",
 "전체 학년":"All year groups",
+"한 명만 선택하세요":"Select one player",
+"선수 토큰을 선택하세요":"Select a player token",
 "작전판 도구":"Tactics board tools",
 "작전판 도구 접기":"Collapse tactics board tools",
 "작전판 도구 펼치기":"Expand tactics board tools",
