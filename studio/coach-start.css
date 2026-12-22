@@ -20,8 +20,9 @@ body.ps-player-idp-only #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{dis
 .pc-home .pc-choices button{display:grid;gap:14px;text-align:left;font-size:var(--t-7);padding:clamp(14px,1.5vw,20px);border-radius:16px}
 .pc-home .pc-choices span,.pc-home .pc-recent-head{justify-content:space-between}
 .pc-home .pc-choices span:after{content:"";width:9px;height:9px;border:solid var(--c-muted);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
-.pc-home .pc-choices svg{--pc-field:color-mix(in srgb,var(--c-ok) 77%,black);background:repeating-linear-gradient(90deg,transparent 0 10%,rgba(255,255,255,.035) 10% 20%),var(--pc-field);border-radius:10px;display:block;width:100%}
-.pc-home .pc-choices button+button svg{--pc-field:color-mix(in srgb,var(--c-act) 80%,black)}
+.pc-home .pc-choices svg{display:block;width:100%;border-radius:10px;box-shadow:0 0 0 1px var(--c-line);overflow:hidden}
+.pc-home .pc-board{background:repeating-linear-gradient(90deg,#27733c 0 7.29%,#317e42 7.29% 14.58%)}
+.pc-home .pc-training{background:#fff}
 .pc-home .pc-recent-head button{border:none;background:none;padding-inline:8px;color:var(--c-muted)}
 .pc-home .pc-recent{display:grid;gap:8px;margin-top:12px;color:var(--c-muted);font-size:var(--t-5)}
 .pc-home .pc-recent button{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:16px;text-align:left;min-height:58px;align-items:center;padding-inline:18px}

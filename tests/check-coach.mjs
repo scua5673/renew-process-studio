@@ -27,6 +27,12 @@ try{
  assert.ok(await p.locator('#appSeg [data-app=home][aria-current=page]').isVisible());
  assert.equal(await p.locator('.frames > iframe:visible').count(),0);
  assert.equal(await p.locator('.pc-recent button').count(),2);
+ const choices=p.locator('.pc-choices');
+ assert.equal(await choices.locator('svg[aria-hidden=true]').count(),2);
+ assert.equal(await choices.locator('#pcGrass image').getAttribute('href'),await f.evaluate(()=>PITCH_IMG.real));
+ assert.equal(await choices.locator('.pc-board text').count(),11);
+ assert.equal(await choices.locator('.pc-training #pcGrid').count(),1);
+ assert.equal(await choices.locator('use[href="#pcBib"]').count(),11);
  await p.locator('.pc-choices button').first().click();
  await p.locator('#fBoard').waitFor();
  assert.ok(await p.locator('.pc-home').isHidden());
