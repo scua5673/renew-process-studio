@@ -33,16 +33,65 @@
  const choices=make('section','','pc-choices'),list=make('section','','pc-recent');
  const recent=make('div','','pc-recent-head'),all=make('button','보관함 전체 ›');
  recent.append(make('h2','최근 작업'),all);
- const pitch='<svg viewBox="0 0 340 150" aria-hidden="true"><g fill="none" stroke="white" stroke-opacity=".55" stroke-width="1.4"><rect x="12" y="10" width="316" height="130" rx="2"/><path d="M170 10v130 M12 40h46v70H12 M328 40h-46v70h46"/><circle cx="170" cy="75" r="22"/></g>';
+ // Static examples use the editor's 105 × 68 m pitch at four units per metre.
+ const lines=`<rect x="30" y="14" width="420" height="272"/>
+   <path d="M240 14V286"/><circle cx="240" cy="150" r="36.6"/><circle cx="240" cy="150" r="1.65" fill="currentColor" stroke="none"/>
+   ${['','translate(480 0) scale(-1 1)'].map(t=>`<g transform="${t}">
+     <path d="M30 69.4H96V230.6H30M30 113.4H52V186.6H30M96 120.75a36.6 36.6 0 0 1 0 58.5M30 135.35H20v29.3h10M30 18a4 4 0 0 0 4-4M30 282a4 4 0 0 1 4 4"/>
+     <circle cx="74" cy="150" r="1.6" fill="currentColor" stroke="none"/>
+   </g>`).join('')}`;
+ const formation=[[1,67,150],[3,144,52],[4,127,114],[5,127,186],[2,144,248],[6,205,150],
+   [8,265,82],[10,265,218],[11,352,56],[9,377,150],[7,352,244]];
+ const boardArt=`<defs>
+   <pattern id="pcGrass" patternUnits="userSpaceOnUse" x="30" width="70" height="70"><image width="70" height="70"/></pattern>
+   <pattern id="pcMow" width="60" height="300" x="30" patternUnits="userSpaceOnUse"><path fill="#043c20" opacity=".16" d="M0 0h30v300H0Z"/></pattern>
+   <radialGradient id="pcLight" r="70%"><stop stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#002b19" stop-opacity=".34"/></radialGradient>
+   </defs>
+   <rect width="480" height="300" fill="url(#pcGrass)"/>
+   <rect width="480" height="300" fill="url(#pcMow)"/><rect width="480" height="300" fill="url(#pcLight)"/>
+   <g color="white" stroke="currentColor" stroke-width="1.6" opacity=".91" fill="none">${lines}</g>
+   <g font-size="13" font-weight="800" text-anchor="middle">
+     ${formation.map(([n,x,y])=>`<g transform="translate(${x} ${y})">
+       <circle cy="2" r="14.5" fill="#08261e" opacity=".42"/>
+       <circle r="13.5" fill="${n===1?'#ffce44':'#152747'}" stroke="white" stroke-width="2"/>
+       <text y="4.6" fill="${n===1?'#152747':'white'}">${n}</text>
+     </g>`).join('')}
+   </g>`;
+ // 4v4+3. The two end players and central player are neutral.
+ const trainingArt=`<defs>
+   <pattern id="pcGrid" width="8.4" height="8" x="30" y="14" patternUnits="userSpaceOnUse"><path d="M0 8V0H8" fill="none" stroke="#dce3ec" stroke-width="1.2"/></pattern>
+   <marker id="pcArrow" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path fill="#1d3552" d="M0 0L10 5 0 10 2 5Z"/></marker>
+   <g id="pcCone"><ellipse cy="6" rx="9" ry="2.6" fill="#263545" opacity=".17"/><path fill="#ff8429" stroke="#c8550e" d="M-8 6h16v-2H6L1-7h-2L-6 4h-2Z"/><path stroke="white" stroke-width="2" d="M-4 1h8"/></g>
+   <path id="pcBib" d="M-10 -17L-5 -18Q0 -8 5 -18L10 -17Q8 -8 14 -5L13 16Q0 19 -13 16L-14 -5Q-8 -8 -10 -17Z" transform="scale(.76)" stroke="#203741" stroke-width="1.6"/>
+   </defs>
+   <rect width="480" height="300" fill="url(#pcGrid)"/>
+   <g color="#8b95a3" stroke="currentColor" stroke-width="1.4" opacity=".66" fill="none">${lines}</g>
+   <rect x="105" y="42" width="270" height="216" fill="#6b9fd8" fill-opacity=".1" stroke="#6486ad" stroke-width="1.7"/>
+   ${[[105,42],[375,42],[375,258],[105,258]].map(([x,y])=>`<use href="#pcCone" x="${x}" y="${y}"/>`).join('')}
+   <g fill="none" stroke="#1d3552" stroke-width="2.4" stroke-linecap="round" marker-end="url(#pcArrow)">
+     <path d="M120 138L164 95"/><path d="M192 94L227 136"/><path d="M253 136L290 95"/>
+     <path d="M195 212Q248 228 270 185" stroke-dasharray="5 6"/>
+   </g>
+   ${[['#38bdf8',[[178,82],[303,82],[178,214],[307,216]]],['#ff718a',[[159,146],[218,177],[275,148],[332,165]]],['#facc15',[[105,150],[240,150],[375,150]]]].map(([color,players])=>players.map(([x,y])=>`<use href="#pcBib" fill="${color}" x="${x}" y="${y}"/>`).join('')).join('')}`;
  function choose(name,train){
-   const b=make('button'),dots=train?[[88,46],[197,40],[138,74],[197,108],[88,105],[249,74]]:[[44,75],[89,30],[108,57],[108,95],[89,122],[159,75],[190,38],[190,110],[254,31],[266,76],[254,120]];
-   const path='<path d="M88 46L197 40L138 74L197 108L88 105Z" stroke="white" stroke-width="2" stroke-dasharray="6 4" fill="none"/>';
+   const b=make('button');
    b.append(make('span',name));
-   b.insertAdjacentHTML('beforeend',pitch+(train?path:'')+dots.map(([x,y],i)=>'<circle stroke="white" stroke-width="1.5" fill="'+(train&&i>=3?'var(--c-warn)':'var(--c-ink)')+'" cx="'+x+'" cy="'+y+'" r="7"/>').join('')+'</svg>');
+   b.insertAdjacentHTML('beforeend',`<svg class="${train?'pc-training':'pc-board'}" viewBox="0 0 480 300" aria-hidden="true">
+     ${train?trainingArt:boardArt}
+     <g transform="translate(${train?'124 159':'223 141'})"><circle r="6.6" fill="white" stroke="#203040"/><path fill="#152130" d="M0-3 3-1 2 2.5H-2L-3-1ZM-3-5H3L0-6ZM4-3 6 1 6-3ZM-4-3-6 1-6-3ZM-4 3-4 5-1 6ZM4 3 4 5 1 6Z"/></g>
+   </svg>`);
    b.onclick=train?startTraining:goBoard;
    choices.append(b);
  }
  choose('작전판',false);choose('훈련 설계',true);
+ // Reuse the bundled grass tile already loaded by the board. Never read the user's pitch or photos.
+ const grass=choices.querySelector('#pcGrass image');
+ function loadGrass(){
+   if(home.hidden||grass.hasAttribute('href'))return;
+   const turf=board()?.PITCH_IMG?.real;
+   if(turf)grass.setAttribute('href',turf);
+ }
+ byId('fBoard')?.addEventListener('load',loadGrass);
  content.append(header,choices,recent,list);home.append(content);
  const open=nav('홈','M3 11 12 3l9 8v10h-6v-7H9v7H3Z');
  open.dataset.app='home';
@@ -90,6 +139,7 @@
    owner=home.hidden?null:scope();
    if(!owner)return;
    const active=()=>current===ticket&&!home.hidden&&owner===scope();
+   loadGrass();
    home.scrollTop=0;
    remember.checked=localStorage.getItem('ps_coach_start_v1:'+owner)==='1';
    list.textContent='최근 작업을 불러오는 중입니다.';
