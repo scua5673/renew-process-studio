@@ -1132,7 +1132,8 @@
   `;
   document.head.append(panelStyles);
   setupEditorTabs();
-  setupBoardTools();
+  // The live match and embedded previews also load board.html and need the full pitch.
+  if(window.frameElement?.id==='fBoard')setupBoardTools();
   // Tags already travel with each training page through draft, vault and schedule saves.
   const classes=parent.PWTraining,phases=id('epPhases');
   if(classes&&phases){
