@@ -11,7 +11,7 @@ try{
   await wait(1500);
   const bar=()=>page.evaluate(()=>[...document.querySelectorAll('#appSeg button')].filter(b=>{const c=getComputedStyle(b),r=b.getBoundingClientRect();return c.display!=='none'&&r.width>0;}).map(b=>(b.querySelector('span')||b).textContent.trim()));
   if(size==='desktop'){
-    assert.deepEqual(await bar(),['보드','보관함','팀 운영','IDP','커뮤니티'],'데스크톱 사이드바는 그대로 — 더보기 없음(«학습»은 learning-off.js 로 뺐다)');
+    assert.deepEqual(await bar(),['홈','보드','훈련 설계','보관함','팀 운영','IDP','커뮤니티'],'데스크톱은 홈과 훈련 설계를 포함하고 더보기 없음(«학습»은 learning-off.js 로 뺐다)');
     console.log(JSON.stringify({engine,size,passed:true}));
   }else{
     assert.deepEqual(await bar(),['보드','폰보드','보관함','커뮤니티','팀 운영','더보기'],'폰 하단 여섯 메뉴(3.327 «폰보드»가 «보드» 다음 칸 — «프로필»은 더보기 안으로)');
