@@ -34,6 +34,9 @@
           s={tr:{},slot,rows:[],native:false};bySlot.set(slot,s);list.push(s);
         }
         const source=b[info]?.[i]||{};
+        // Older imports also leave a zero-minute library reference in b.libs.
+        if(field==='libs'&&source.libId&&!+source.minutes&&!+source.secs&&
+          s.rows.some(row=>row.source.fromLib===source.libId&&row.title===title))return;
         const sets=Math.max(1,parseInt(source.sets,10)||1);
         s.rows.push({title,source,sets,seconds:((+source.minutes||0)*60+(+source.secs||0))*sets,
           note:field==='trains'?b.trainThemes?.[i]:''});
@@ -100,8 +103,14 @@
   function drill(row,index,date,canEdit){
     const {title,source,sets,seconds}=row,lib=source.fromLib||source.libId;
     const box=el('div','pc-drill');
-    const toggle=button('pc-drill-title','',null);
-    toggle.append(el('span','pc-index',String(index+1).padStart(2,'0')),el('b','',title));
+    const name=button('pc-drill-title','',null);
+    const toggle=lib?button('pc-drill-expand','',null):name;
+    if(lib){
+      name.dataset.ck='drill';name.dataset.lib=lib;name.title='보관함 원본 열기 ↗';
+      toggle.setAttribute('aria-label',title+' · 훈련 방법');
+      box.classList.add('pc-linked');
+    }
+    name.append(el('span','pc-index',String(index+1).padStart(2,'0')),el('b','',title));
     const timing=[duration(Math.round(seconds)),sets+'세트'].filter(Boolean).join(' · ');
     const time=canEdit?button('pc-time',timing,()=>calendar(date)):el('span','pc-time',timing);
     if(canEdit)time.title='일정에서 시간 수정';
@@ -125,12 +134,10 @@
       line('코칭 포인트',design.coaching||page.coaching||page.task||source.coaching||source.task||ref.task);
       line('메모',row.note||source.note||source.aim);
       if(!notes.childElementCount)notes.append(el('span','','등록된 훈련 설명이 없습니다.'));
-      if(lib){
-        const open=el('button','pc-link','보관함 원본 열기 ↗');
-        open.type='button';open.dataset.ck='drill';open.dataset.lib=lib;notes.append(open);
-      }
     };
-    box.append(toggle,time,notes);return box;
+    box.append(name,time);
+    if(lib)box.append(toggle);
+    box.append(notes);return box;
   }
   function peoplePanel(people,fill,loading){
     const panel=el('div','pc-people'),head=el('div','pc-title');
