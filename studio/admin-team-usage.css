@@ -1,0 +1,44 @@
+#app.admin-teams-mode>.stats{display:none}
+#app>#viewTeamUsage{width:100%;grid-template-columns:minmax(255px,30%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px}
+#viewTeamUsage .panel{margin:0;min-width:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+#viewTeamUsage .atu-list{padding:0}
+#viewTeamUsage .atu-detail{padding:20px;scroll-margin:60px;outline-offset:-2px}
+.atu-summary,#viewTeamUsage>.loading,#viewTeamUsage>.atu-warn{grid-column:1/-1}
+#viewTeamUsage h2{font-size:1.24rem;margin:6px 0;letter-spacing:-.025em;overflow-wrap:anywhere}
+#viewTeamUsage p{font-size:.78rem;line-height:1.65;color:var(--dim);margin:0;overflow-wrap:anywhere}
+.atu-controls,.atu-title,.atu-list button>span,.atu-controls>div,.atu-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.atu-controls{margin-top:14px;flex-wrap:wrap}
+.atu-controls>div,.atu-actions,.atu-title{flex-wrap:wrap;justify-content:flex-start}
+.atu-controls input,.atu-controls button{background:var(--panel);color:var(--txt);border:1px solid var(--line);font:inherit;font-size:.78rem;padding:8px 12px;min-height:36px;border-radius:8px}
+.atu-controls button b{font-variant-numeric:tabular-nums;margin-left:5px}
+.atu-controls button[aria-pressed=true]{color:var(--blue2);border-color:var(--blue2);background:var(--panel2)}
+.atu-controls input{flex:0 1 240px}
+.atu-list button{display:grid;gap:6px;font:inherit;font-size:.88rem;text-align:left;border:0;background:transparent;color:var(--txt);padding:14px;width:100%;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.atu-list button:hover,.atu-controls button:hover{background:var(--panel2)}
+.atu-list button[aria-pressed=true]{background:var(--chip);box-shadow:inset 3px 0 var(--blue2)}
+.atu-list small,.atu-detail time,.atu-detail li span,.atu-kpi dt{color:var(--dim);font-size:.75rem}
+.atu-status{font-size:.72rem;white-space:nowrap;color:var(--dim);font-weight:700}
+.atu-status:before{content:'';display:inline-block;background:currentColor;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.atu-week{color:var(--green)}.atu-month{color:var(--blue2)}
+.atu-unknown,#viewTeamUsage .atu-warn{color:var(--amber)}
+.atu-title{justify-content:space-between}
+.atu-kpi{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-radius:10px;padding:14px;gap:10px}
+.atu-kpi dd{margin:5px 0 0;font-size:1.25rem;font-weight:750;font-variant-numeric:tabular-nums}
+.atu-detail h3{font-size:.88rem;margin:22px 0 8px}
+.atu-detail ul{list-style:none;padding:0;margin:0}
+.atu-detail li{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(80px,1fr) auto;gap:8px;font-size:.81rem;border-top:1px solid var(--line);padding:11px 0;overflow-wrap:anywhere}
+.atu-detail time{font-variant-numeric:tabular-nums}
+@media(max-width:900px){
+ #app>#viewTeamUsage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto}
+ #viewTeamUsage .atu-list{max-height:35dvh}
+ #viewTeamUsage .atu-detail{padding:14px}
+ .atu-controls input{flex:1 1 100%}
+ .atu-controls>div{gap:6px}
+ .atu-controls button{padding:8px;min-height:40px}
+ .atu-detail .hbtn{min-height:40px}
+}
+@media(max-width:530px){
+ .atu-kpi{grid-template-columns:repeat(2,1fr)}
+ .atu-detail li{grid-template-columns:1fr auto;gap:4px}
+ .atu-detail time{grid-column:1/-1}
+}

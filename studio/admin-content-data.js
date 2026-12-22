@@ -7,7 +7,7 @@
   var LIMITS={depth:12,nodes:6000,entries:2000,array:2000,json:16*1024*1024};
   var WRAPPERS=['value','result','data','json','ps_admin_library_item'];
   var FIELDS=[
-    ['method','훈련 방법'],['spDesc','세트피스 설명'],['overview','목적'],
+    ['cap','자막'],['method','훈련 방법'],['spDesc','세트피스 설명'],['overview','목적'],
     ['func','기능'],['description','설명'],['desc','추가 설명'],['setup','구성'],
     ['coaching','코칭 포인트'],['coachingPoint','추가 코칭'],['prog','진행'],
     ['progression','발전'],['note','노트'],['memo','메모'],['memoQuick','빠른 메모'],
@@ -77,6 +77,8 @@
   function metadata(node,prior){
     var out=Object.assign({},prior||{});
     ['minutes','sets','rpe','focus','dur'].forEach(function(k){var value=read(node,k);if(typeof value==='string'||(typeof value==='number'&&isFinite(value)))out[k==='dur'?'duration':k]=value;});
+    var hold=read(read(node,'anim'),'hold');
+    if(typeof hold==='number'&&hold>0)out.hold=hold;
     return out;
   }
   function model(input){
@@ -123,7 +125,18 @@
     function emit(node,path,label,rows,meta){
       if(out.length>=LIMITS.entries){truncated=true;return;}
       var snap=snapOf(node),thumb=thumbOf(node),entry={id:path,label:label,thumb:thumb,snap:snap,descriptionRows:rows.slice(),meta:Object.assign({},meta)};
-      out.push(entry);if(thumb||snap)stats.scenes++;if(meta.kind==='frame')stats.frames++;if(meta.kind==='slide')stats.slides++;
+      var cover=read(node,'cover');
+      if(read(cover,'v')===1)entry.scene={cover:cover};
+      else if(snap){
+        entry.scene={snap:snap};
+        if(meta.kind==='frame'){
+          ['curves','hl','blink','moveSpeed','dur','cap','__hold','__practice'].forEach(function(k){
+            if(own(node,k))entry.scene[k]=read(node,k);
+          });
+          if(!entry.scene.__hold&&meta.hold)entry.scene.__hold=meta.hold;
+        }
+      }
+      out.push(entry);if(thumb||entry.scene)stats.scenes++;if(meta.kind==='frame')stats.frames++;if(meta.kind==='slide')stats.slides++;
     }
     function visit(node,path,label,rows,meta,depth,extraGroups){
       if(out.length>=LIMITS.entries||nodes++>=LIMITS.nodes||depth>LIMITS.depth){truncated=true;return;}
