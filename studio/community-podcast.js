@@ -67,7 +67,15 @@
   function create(host, api) {
     let episodes=[], admin=false, epoch=0, who='', requestPlay=0, lastFetch=0;
     const publishing=root.PSCommunityPublishing;
-    const board=publishing.create({...api,refresh:number=>load(number,true)});
+    const board=publishing.create({...api,refresh:(number,notice,removed)=>{
+      if(removed) {
+        lastFetch=0;
+        select('.reading-search').value='';
+        populate(episodes.filter(p=>p.number!==removed),selected?.number===removed?0:selected?.number,false);
+        root.communitySplit.list();
+      }
+      load(number,true,notice);
+    }});
     const incoming=Number(new URLSearchParams(root.location.search).get('podcast'));
     let initial=true;
     const players = new Map();
@@ -114,7 +122,7 @@
             <p class="podcast-error" role="status" hidden>오디오를 불러오지 못했어요. 잠시 후 다시 재생해 주세요.</p>
           </section>
           <input class="reading-search" type="search" aria-label="글 검색" placeholder="제목·인물·주제 검색">
-          <header class="podcast-collection"><h3 id="podcastEpisodesTitle">회차 목록</h3><span>최신순</span></header>
+          <header class="podcast-collection"><h3 id="podcastEpisodesTitle">회차 목록</h3><span>최신순</span><button type="button" data-trash hidden>휴지통</button></header>
           <p class="reading-status" role="status"></p>
           <ol class="podcast-episodes" id="podcastEpisodes" aria-labelledby="podcastEpisodesTitle" reversed></ol>
           <p class="podcast-credit">기존 1~7화 오디오는 Google NotebookLM으로 제작했습니다.</p>
@@ -125,6 +133,7 @@
               <a data-original target="_blank" rel="noopener noreferrer" hidden>원본 보기 ↗</a>
               <button data-edit type="button" hidden>수정</button>
               <button data-visibility type="button" hidden>숨기기</button>
+              <button data-delete type="button" hidden>삭제</button>
             </div>
             <h3 id="podcastReadTitle" lang="ko" translate="no"><span data-article-title></span></h3>
             <p class="podcast-read-status" role="status"></p>
@@ -187,6 +196,8 @@
         if (!button) return;
         const data = button.dataset;
         if (admin && data.write!==undefined) {board.open();return;}
+        if (admin && data.trash!==undefined) {board.trash();return;}
+        if (admin && selected && data.delete!==undefined) {board.trash(selected);return;}
         if (admin && data.edit!==undefined) {edit(selected);return;}
         if (admin && data.visibility!==undefined) {board.visibility(selected);return;}
         if (data.select || data.rowPlay) {
@@ -237,19 +248,24 @@
       episodes=list;
       ui.rows=list.map(row);
       select('#podcastEpisodes').replaceChildren(...ui.rows);
-      select('[data-write]').hidden=!admin;
+      select('[data-write]').hidden=select('[data-trash]').hidden=!admin;
       ui.feature.hidden=!list.length;
       select('.podcast-article').hidden=!list.length;
       list.forEach(ui.bindPlayer);
       const target=list.find(post=>post.number===number);
       const next=target || list.find(post=>!post.hidden) || list[0];
       if(next) selectEpisode(next,open && !!target);
-      else {selected=null; openArticle=null; root.communitySplit.select(null,false); updateMini();}
+      else {
+        selected=null; openArticle=null;
+        select('.podcast-read-body').replaceChildren();
+        select('.podcast-film').replaceChildren();
+        root.communitySplit.select(null,false); updateMini();
+      }
       filter();
       if(number && !target) select('.reading-status').textContent='요청한 글은 현재 공개되지 않았어요.';
     }
 
-    async function load(number, saved=false) {
+    async function load(number, saved=false, notice='') {
       const ticket=++epoch;
       const id=who=board.account();
       const previous=selected;
@@ -265,7 +281,7 @@
         const desired=saved ? number : selected!==previous ? selected?.number : initial ? incoming : selected?.number;
         populate(list,desired,!!desired && (saved || initial));
         initial=false;
-        if(saved) select('.reading-status').textContent=number ? '저장했어요.' : '글을 숨겼어요.';
+        if(saved) select('.reading-status').textContent=notice || (number ? '저장했어요.' : '글을 숨겼어요.');
       } catch (_) {
         if(epoch!==ticket || host.hidden) return;
         if(!episodes.length && initial) populate(archive,number || incoming,!!incoming);
@@ -281,7 +297,8 @@
       board.close();
       admin=false;
       lastFetch=0;
-      select('[data-write]').hidden=select('[data-edit]').hidden=select('[data-visibility]').hidden=true;
+      select('[data-write]').hidden=select('[data-trash]').hidden=true;
+      select('[data-edit]').hidden=select('[data-visibility]').hidden=select('[data-delete]').hidden=true;
       if(episodes.some(p=>p.hidden)) {
         openArticle=null;
         select('.podcast-read-body').replaceChildren();
@@ -317,7 +334,7 @@
       selected = episode;
       ui.play.hidden=!episode.hasAudio;
       ui.shareToggle.hidden=!!episode.hidden;
-      select('[data-edit]').hidden=select('[data-visibility]').hidden=!admin;
+      select('[data-edit]').hidden=select('[data-visibility]').hidden=select('[data-delete]').hidden=!admin;
       select('[data-visibility]').textContent=episode.hidden ? '다시 공개' : '숨기기';
       select('[data-feature-meta]').textContent = meta(episode);
       select('[data-feature-speaker]').textContent = episode.speaker;
