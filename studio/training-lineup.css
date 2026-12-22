@@ -135,7 +135,7 @@ body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);ou
    handles pitch fitting, hit testing and snapshots after every fold. */
 #boardView{--bt-width:clamp(280px,26vw,334px)}
 #boardView>#boardStage.bt-split{margin-right:calc(var(--bt-width) + 12px)}
-#boardTools[hidden],#boardToolsToggle[hidden],body.ps-insp-on :is(#boardTools,#boardToolsToggle){display:none}
+#boardTools[hidden],#boardToolsToggle[hidden],body.ps-insp-on:not(.ps-selection-open) :is(#boardTools,#boardToolsToggle){display:none}
 #boardTools,#boardToolsToggle{
   position:fixed;z-index:24;right:12px;box-sizing:border-box;
   color:var(--nx-ink,var(--txt));background:var(--nx-panel,var(--panel));
@@ -158,7 +158,17 @@ body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);ou
 #boardTools>header button:hover,#boardToolsToggle:hover{color:var(--nx-green)}
 #boardTools .lk-tools-head select{background:var(--lk-light)}
 #boardTools #lk-tools .lk-tools-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
-#boardTools #lk-tools .lk-tools-grid button{height:clamp(46px,calc((100dvh - 410px) / 6),62px)}
+#boardTools #lk-tools .lk-tools-grid button{height:clamp(46px,calc((100dvh - 467px) / 6),62px)}
 #boardTools #lk-tools button svg.lk-grip{right:2px;width:7px}
 #boardTools #lk-tools .lk-drag-tip{font-size:var(--t-2)}
 @media(any-pointer:coarse){#boardTools>header button{min-height:40px}#boardToolsToggle{min-width:44px}}
+
+#lk-tools #lk-photo{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--lk-edge);margin-bottom:8px}
+#lk-tools #lk-photo :is(img,b){width:31px;height:31px;border-radius:50%;flex:none;object-fit:cover;box-shadow:inset 0 0 0 1px var(--lk-edge)}
+#lk-tools #lk-photo b{color:var(--lk-accent);background:var(--lk-selected);font:700 var(--t-3)/31px var(--nx-font);text-align:center}
+#lk-tools #lk-photo span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 var(--t-3)/1.4 var(--nx-font)}
+:is(#editorPanel,#boardTools) #lk-tools #lk-photo button{height:32px;flex:none;font-size:var(--t-3);padding:0 8px}
+:is(#editorPanel,#boardTools) #lk-tools #lk-photo button[data-upload]:enabled{color:var(--lk-accent);background:var(--lk-selected);border-color:var(--lk-accent)}
+:is(#editorPanel,#boardTools) #lk-tools #lk-photo button:disabled{cursor:default;color:var(--lk-muted);background:var(--lk-light)}
+:is(#editorPanel,#boardTools) #lk-tools #lk-photo [hidden]{display:none}
+@media(any-pointer:coarse){:is(#editorPanel,#boardTools) #lk-tools #lk-photo button{min-height:40px}}

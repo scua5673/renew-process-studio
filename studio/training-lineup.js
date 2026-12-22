@@ -710,6 +710,43 @@
   const editorTabs=node('div','lk-tabs'),palette=node('div','lk-tools');
   const drawButton=key=>id('toolSeg')?.querySelector('button[data-tool="'+key+'"]');
   const stampButton=key=>id('cmd-stamp-group')?.querySelector('[data-stamp-kind="'+key+'"]');
+  // Share the native cropper, undo stack and scene updates. The shortcut
+  // works on a single selected token, never an entire multi-selection.
+  function syncTokenPhoto(selection){
+    const row=palette.querySelector('#lk-photo');
+    if(!row)return;
+    const players=selection||selectedPlayers(true);
+    const p=players.length===1?players[0]:null;
+    const preview=row.querySelector('img'),num=row.querySelector('b');
+    const src=typeof p?.img==='string'&&p.img.startsWith('data:image/')?p.img:'';
+    if(src){
+      if(preview.getAttribute('src')!==src)preview.src=src;
+      preview.style.backgroundColor=p.imgBg||'';
+    }else if(preview.hasAttribute('src'))preview.removeAttribute('src');
+    preview.hidden=!src;
+    num.hidden=!!src||!p;
+    if(!num.hidden)num.textContent=p.num??'';
+    const label=row.querySelector('span');
+    label.textContent=p?(p.name||'선수 사진'):(players.length?'한 명만 선택하세요':'선수 토큰을 선택하세요');
+    label.title=label.textContent;
+    const upload=row.querySelector('[data-upload]');
+    upload.disabled=!p;
+    upload.textContent=p?.img?'사진 바꾸기':'사진 올리기';
+    row.querySelector('[data-remove-photo]').hidden=!p?.img;
+  }
+  function bindTokenPhoto(){
+    palette.insertAdjacentHTML('afterbegin',`<div id="lk-photo">
+      <img alt="" hidden><b hidden></b><span></span>
+      <button type="button" data-upload></button>
+      <button type="button" data-remove-photo aria-label="사진 빼기" title="사진 빼기" hidden>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+      </button>
+    </div>`);
+    const run=key=>{if(selectedPlayers(true).length===1)id(key)?.click()};
+    palette.querySelector('[data-upload]').onclick=()=>run('photoBtn');
+    palette.querySelector('[data-remove-photo]').onclick=()=>run('photoDelBtn');
+    syncTokenPhoto();
+  }
   function renderPalette(){
     palette.innerHTML=`<div class="lk-tools-head"><strong>그리기</strong>
       <button type="button" data-dock="undoBtn" aria-label="실행 취소" title="실행 취소"></button>
@@ -720,6 +757,7 @@
       </div>
       <div class="lk-tools-head"><strong>선수와 장비</strong><select aria-label="선수 팀"></select></div>
       <p class="lk-drag-tip">운동장으로 끌어 놓거나 선택 후 운동장을 누르세요.</p><div class="lk-tools-grid" aria-label="배치 도구" role="group"></div>`;
+    bindTokenPhoto();
     const [draw,place]=palette.querySelectorAll('.lk-tools-grid');
     const team=palette.querySelector('select');
     for(const el of document.querySelectorAll('#benchCat .tpill[data-cat]')){
@@ -854,6 +892,7 @@
     for(const b of editorTabs.children)b.setAttribute('aria-pressed',String(b.dataset.tab===key));
     if(tools){
       if(!palette.childElementCount)renderPalette();
+      else syncTokenPhoto();
       syncPalette();
     }
   }
@@ -923,7 +962,7 @@
       if(!palette.childElementCount&&stampButton('player')&&drawButton('move')){
         renderPalette();
       }
-      syncPalette();place();
+      syncTokenPhoto();syncPalette();place();
     }
     function place(){
       if(boardTools.hidden)return;
@@ -1233,5 +1272,5 @@
     select('all');
   }
   trainingVault();
-  window.PSLinked={start,prepare,leave,cancel:()=>done(false)};
+  window.PSLinked={start,prepare,leave,syncTokenPhoto,cancel:()=>done(false)};
 })();
