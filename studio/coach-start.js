@@ -9,10 +9,15 @@
    if(tag==='button')e.type='button';return e;
  };
  const nav=(name,path,action)=>{
-   const b=make('button',name,'pc-link');
+   const b=make('button','','pc-link');
+   b.append(make('span',name));
    b.setAttribute('aria-label',name);
    b.insertAdjacentHTML('afterbegin','<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="'+path+'"/></svg>');
-   b.onclick=e=>{e.stopPropagation();action()};
+   b.onclick=e=>{
+     e.stopPropagation();
+     if(!scope()){byId('psAcctWrap')?.querySelector('.acct-btn')?.click();return}
+     action();
+   };
    return b;
  };
  const home=make('dialog','','pc-home');
@@ -45,8 +50,27 @@
  home.append(header,choices,recent,list);document.body.append(home);
  const open=nav('홈','M3 11 12 3l9 8v10h-6v-7H9v7H3Z',show);
  const train=nav('훈련 설계','M3 4h18v16H3zM12 4v16M3 9h4v6H3m18-6h-4v6h4',()=>choices.lastElementChild.click());
- menu.prepend(open);
- menu.querySelector('[data-app=board]:not([data-train])')?.after(train);
+ // Let the native phone bar capture its destinations before adding desktop actions.
+ // Its grid deliberately renders every button, so CSS alone would leave a second row.
+ function mountRail(){
+   const wide=matchMedia('(min-width:768px)');
+   function sync(){
+     if(!wide.matches||document.body.classList.contains('ps-player-idp-only')){
+       open.remove();train.remove();
+       if(home.open)home.close();
+       return;
+     }
+     const pitch=menu.querySelector('[data-app=board]:not([data-train])');
+     if(!pitch)return;
+     if(open.nextElementSibling!==pitch)pitch.before(open);
+     if(pitch.nextElementSibling!==train)pitch.after(train);
+   }
+   wide.addEventListener('change',sync);
+   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+   sync();
+ }
+ if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',mountRail,{once:true});
+ else mountRail();
  const scope=()=>window.PSSync?.dataUnlocked?.()&&window.PSSync.session()?.uid+'|'+window.PSSync.activeWs();
  async function ready(){
    for(let i=0;i<80;i++){

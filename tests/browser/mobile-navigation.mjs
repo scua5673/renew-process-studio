@@ -8,7 +8,7 @@ const engine=process.env.PS_BROWSER_ENGINE||'chromium';
 SIZES.phone.engine=engine;
 SIZES.phone.ctx={...SIZES.phone.ctx,viewport:{width:390,height:844},deviceScaleFactor:1};
 const fx=await startFixture(),browsers={},results=[];
-// «학습»은 뺐다(사용자 «학습은 빼자» — studio/learning-off.js PS_LEARNING_ENABLED=false). 폰 하단은 다섯 칸, 넓은 화면 레일도 다섯.
+// «학습»은 뺐다(사용자 «학습은 빼자» — studio/learning-off.js PS_LEARNING_ENABLED=false). 폰 하단은 다섯 칸, 넓은 화면에는 홈과 훈련 설계 바로가기도 둔다.
 const expected=['보드','폰보드','보관함','커뮤니티','팀 운영','더보기'];   /* 3.320 — 폰(기기)은 «보드» 다음 칸이 «폰보드», «프로필»은 «더보기» 안(3.280 의 프로필 칸은 폰보드 단추가 없는 창에서만) */
 let app;
 async function bar(page){
@@ -110,7 +110,7 @@ try{
   // Breakpoint changes restore original desktop order, including global IDP.
   await page.setViewportSize({width:1100,height:820});
   await page.waitForFunction(()=>!document.body.classList.contains('ps-mobile-six'));
-  assert.deepEqual((await bar(page)).map(b=>b.label),['보드','보관함','팀 운영','IDP','커뮤니티']);
+  assert.deepEqual((await bar(page)).map(b=>b.label),['홈','보드','훈련 설계','보관함','팀 운영','IDP','커뮤니티']);
   assert.equal(await page.locator('#teamBottom').isVisible(),false);
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>document.body.classList.contains('ps-mobile-six'));
