@@ -90,10 +90,10 @@ body.lk-phone #lk-panel .lk-card button b{width:18px;height:18px}
 }
 
 
-#editorPanel .lk-drag-tip{margin:0 0 6px;color:var(--nx-mute);font:500 11px/1.45 var(--nx-font)}
-#editorPanel #lk-tools [aria-label="배치 도구"] button{position:relative;cursor:grab;touch-action:none}
-#editorPanel #lk-tools [aria-label="배치 도구"] button:active{cursor:grabbing}
-#editorPanel #lk-tools button svg.lk-grip{position:absolute;top:5px;right:4px;width:8px;height:12px;opacity:.45;pointer-events:none}
+:is(#editorPanel,#boardTools) .lk-drag-tip{margin:0 0 6px;color:var(--nx-mute);font:500 11px/1.45 var(--nx-font)}
+:is(#editorPanel,#boardTools) #lk-tools [aria-label="배치 도구"] button{position:relative;cursor:grab;touch-action:none}
+:is(#editorPanel,#boardTools) #lk-tools [aria-label="배치 도구"] button:active{cursor:grabbing}
+:is(#editorPanel,#boardTools) #lk-tools button svg.lk-grip{position:absolute;top:5px;right:4px;width:8px;height:12px;opacity:.45;pointer-events:none}
 body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);outline-offset:-4px}
 #lk-panel button[data-person],#lk-bench button[data-person]{cursor:grab;touch-action:none}
 #lk-panel .lk-card{min-width:0}
@@ -130,3 +130,35 @@ body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);ou
 #lk-panel button[data-person]{touch-action:pan-y}
 #lk-panel button[data-person]>svg{touch-action:none}
 #lk-panel .lk-bib-picker button{padding:4px}
+
+/* Board palette lives outside #boardStage. The existing stage resize observer
+   handles pitch fitting, hit testing and snapshots after every fold. */
+#boardView{--bt-width:clamp(280px,26vw,334px)}
+#boardView>#boardStage.bt-split{margin-right:calc(var(--bt-width) + 12px)}
+#boardTools[hidden],#boardToolsToggle[hidden],body.ps-insp-on :is(#boardTools,#boardToolsToggle){display:none}
+#boardTools,#boardToolsToggle{
+  position:fixed;z-index:24;right:12px;box-sizing:border-box;
+  color:var(--nx-ink,var(--txt));background:var(--nx-panel,var(--panel));
+  font:600 var(--t-4)/1.4 var(--nx-font,system-ui);
+  border:1px solid var(--nx-line,var(--line));border-radius:16px;
+  box-shadow:var(--sh-2)
+}
+#boardTools{
+  width:var(--bt-width);padding:0 13px 12px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scroll-padding-top:54px
+}
+#boardTools>header{position:sticky;top:0;z-index:1;background:var(--lk-bg);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 0;border-bottom:1px solid var(--lk-edge);margin-bottom:8px}
+#boardTools>header strong{font-size:var(--t-5);font-weight:700}
+#boardTools>header button,#boardToolsToggle{
+  display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  min-height:34px;padding:6px 10px;font:600 var(--t-3)/1.4 var(--nx-font,system-ui)
+}
+#boardTools>header button{color:var(--lk-ink);background:var(--lk-light);border:0;border-radius:8px}
+#boardToolsToggle{top:44%;right:0;flex-direction:column;padding:12px 7px;border-radius:12px 0 0 12px;min-width:42px}
+#boardTools>header button:hover,#boardToolsToggle:hover{color:var(--nx-green)}
+#boardTools .lk-tools-head select{background:var(--lk-light)}
+#boardTools #lk-tools .lk-tools-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#boardTools #lk-tools .lk-tools-grid button{height:clamp(46px,calc((100dvh - 410px) / 6),62px)}
+#boardTools #lk-tools button svg.lk-grip{right:2px;width:7px}
+#boardTools #lk-tools .lk-drag-tip{font-size:var(--t-2)}
+@media(any-pointer:coarse){#boardTools>header button{min-height:40px}#boardToolsToggle{min-width:44px}}
