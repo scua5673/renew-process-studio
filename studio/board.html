@@ -9004,10 +9004,21 @@ function boardFlushLive(){
 try{window.__boardFlushLive=boardFlushLive;}catch(_){}
 try{window.addEventListener("pagehide",boardFlushLive);window.addEventListener("beforeunload",boardFlushLive);}catch(_){}
 try{document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")boardFlushLive();});}catch(_){}
-function boardRestoreTeamKit(){
+function boardRestoreTeamKit(emptyOnly){
   if(window.__matchSurface||!window.PSTeamUniform)return;
   var lock=window.__capLock;window.__capLock=1;
-  try{if(PSTeamUniform.restore(window,state,null))renderTokens();}finally{window.__capLock=lock;}
+  try{var ok=PSTeamUniform.restore(window,state,null,emptyOnly);if(ok)renderTokens();return ok;}finally{window.__capLock=lock;}
+}
+function boardFinishTeamKit(){
+  if(window.__matchSurface||new URLSearchParams(location.search).get('community_view')==='1')return;
+  var generation=_boardPrivateGeneration;
+  PSTeamUniform.finishBoot(window,function(){
+    if((generation!==_boardPrivateGeneration&&_boardPrivateOwner)||_boardUserTouched||_boardPrivateRecord||_boardPrivateBase?.raw||
+       _vaultBoardContext||_vaultBoardRestoring||window.__vaultEdit||
+       document.body.matches('.comm-viewing,.editing,.meet-mode')||(window.__csView||'board')!=='board')return false;
+    if(window.__boardRestoring||!parent.PSSync.dataUnlocked())return;
+    return boardRestoreTeamKit(true);
+  });
 }
 async function restoreLiveBoard(){
   if(window.__matchSurface)return false;
@@ -16902,6 +16913,7 @@ window.__psSignalBoardReady=function(){
   if(!window.__boardRestoreDone||window.__boardReadySent)return;
   function readyPaint(){
     if(window.__boardReadySent)return;window.__boardReadySent=true;
+    try{boardFinishTeamKit();}catch(e){console.warn('team kit',e);}
     try{window.__psBoardPopover&&window.__psBoardPopover.close&&window.__psBoardPopover.close();}catch(_){}
     try{window.__psToggleBoardSettings&&window.__psToggleBoardSettings('force-close');}catch(_){}   /* 2.220 — 고정 모드도 부팅 정리는 통과(상태 일관) */
     try{document.querySelectorAll('#viewMenu.on,#moreMenu.on,#cmd-board-settings-pop.on,.popmenu.on').forEach(function(m){m.classList.remove('on');m.setAttribute('aria-hidden','true');});}catch(_){}

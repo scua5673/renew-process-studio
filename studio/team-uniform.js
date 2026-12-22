@@ -54,9 +54,9 @@
       else delete state.teamKit[key];
     }
   }
-  function read(w) {
+  function read(w, restoring) {
     const state = w.PSTeamEmblem.read(w);
-    if (state.mode !== 'team' || !w.parent.psTeamBrandEditor) return null;
+    if (state.mode !== 'team' || (!restoring && !w.parent.psTeamBrandEditor)) return null;
     const roster = JSON.parse(w.localStorage.getItem(KEY) || 'null');
     if (!roster || !Array.isArray(roster.players)) return null;
     const kit = (roster.meta || {}).kit || null;
@@ -84,17 +84,18 @@
       return true;
     } catch (_) { return false; }
   }
-  function restore(w, state, version) {
+  function restore(w, state, version, emptyOnly) {
     try {
       const scope = preferenceScope(w), raw = scope && w.localStorage.getItem('ps_board_team_kit_v1:' + scope);
-      if (!raw) return;
-      const prefs = JSON.parse(raw), kit = read(w)?.value;
+      if (!raw) return false;
+      // The board may boot before the shell has mounted its roster editor.
+      const prefs = JSON.parse(raw), kit = read(w,true)?.value;
       if (!kit) return;
       let changed = false;
       for (const side of w.PSTeams.KEYS) {
         if (!Object.hasOwn(prefs,side)) continue;
         // A newer saved board can carry its own custom kit.
-        if (prefs[side] !== (version ?? null) &&
+        if ((emptyOnly || prefs[side] !== (version ?? null)) &&
             (state.teamKit?.[side] || state.teamKit?.['gk:'+side] ||
              ['Colors','Color2','Pattern','TxtC','StrokeC'].some(k=>state['team'+k]?.[side] || state['gk'+k]?.[side]))) continue;
         apply(state,side,kit);
@@ -102,6 +103,27 @@
       }
       return changed;
     } catch (_) { return false; }
+  }
+  // Finish a cold start when the board appeared before the shared roster.
+  // Only fill a blank side. Stop on a change of account, team, board or user edit.
+  function finishBoot(w, fill) {
+    const host=w.parent;
+    if (!host || host===w || !host.PSSync) return;
+    const scope=preferenceScope(w);
+    if (!scope || !w.localStorage.getItem('ps_board_team_kit_v1:'+scope)) return;
+    function stop() {
+      host.removeEventListener('ps-sync-state',check);
+      w.removeEventListener('storage',onStorage);
+      w.removeEventListener('pagehide',stop);
+    }
+    function onStorage(e) { if (!e.key || e.key===KEY) check(); }
+    function check() {
+      if (scope!==preferenceScope(w) || fill()!==undefined) stop();
+    }
+    host.addEventListener('ps-sync-state',check);
+    w.addEventListener('storage',onStorage);
+    w.addEventListener('pagehide',stop);
+    check();
   }
   const changed = '팀 설정이나 선택한 유니폼이 바뀌었습니다. 다시 확인해 주세요.';
   function current(w, before) {
@@ -128,5 +150,5 @@
     if (!now || now.seal !== before.seal || JSON.stringify(now.value) !== JSON.stringify(styles)) throw Error(changed);
     return '필드와 GK 유니폼을 팀에 공유했습니다.';
   }
-  return {pair, library, unpack, apply, read, current, share, remember, restore};
+  return {pair, library, unpack, apply, read, current, share, remember, restore, finishBoot};
 });

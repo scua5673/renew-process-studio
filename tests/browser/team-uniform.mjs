@@ -75,13 +75,15 @@ try{
     await client.page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());
     const board=await (await client.page.waitForSelector('#fBoard')).contentFrame();
     client.f=board;
-    await board.waitForFunction(()=>window.__psKitOpen&&window.__boardRestoreDone&&(!boardPrivateOwner()||(_boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner))));
+    await board.waitForFunction(()=>window.__psKitOpen&&window.__boardReadySent&&!window.__boardRestoring&&parent.PSSync.dataUnlocked()&&
+      (!boardPrivateOwner()||(_boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner))));
+    await client.page.waitForFunction(()=>!document.body.classList.contains('ps-booting')&&!document.querySelector('#loading')?.offsetWidth);
+    await client.page.locator('body > div[style*="2147483646"]').filter({hasText:'PROCESSSTUDIO'}).waitFor({state:'detached'});
+    await board.waitForFunction(s=>!!state.teamColors?.[s]&&!!state.gkColors?.[s],side,{timeout:10000});
     const pair=await board.evaluate(s=>PSTeamUniform.pair({...state.teamKit?.[s],...__getTeamStyle(s)},{...state.teamKit?.['gk:'+s],...__getGkStyle(s)}),side);
     if(side==='red'){
       await board.evaluate(()=>window.__psKitOpen({team:'red'}));
       await board.waitForSelector('#psKitEd .ke-load');
-      await client.page.waitForFunction(()=>!document.body.classList.contains('ps-booting') && !document.querySelector('#loading')?.offsetWidth);
-      await client.page.locator('body > div[style*="2147483646"]').filter({hasText:'PROCESSSTUDIO'}).waitFor({state:'detached'});
       await board.locator('#psKitEd').screenshot({path:OUT+'/kit-after-restart.png',animations:'disabled'});
     }
     assert.deepEqual(pair,expected,'field + GK after restart on '+side);
