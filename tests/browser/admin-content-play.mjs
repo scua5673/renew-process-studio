@@ -24,7 +24,13 @@ const browser=await pw[engine].launch({headless:true,...(engine==='chromium'&&pr
 try{
  const context=await browser.newContext({viewport:{width:1280,height:900}}),page=await context.newPage(),errors=[],blocked=[];
  page.setDefaultTimeout(15000);
- page.on('pageerror',e=>errors.push(e.message));
+ // WebKit can defer a resize notification when the board frame changes size.
+ // As in board-drag-performance, distinguish only this exact browser diagnostic.
+ let deferredResizes=0;
+ page.on('pageerror',e=>{
+   if(engine==='webkit'&&e.message==='ResizeObserver loop completed with undelivered notifications.')deferredResizes++;
+   else errors.push(e.message);
+ });
  let reads=0;
  await context.addInitScript(uid=>{if(top===self)localStorage.setItem('ps_sync_session',JSON.stringify({uid,at:'fixture',rt:'fixture',exp:Date.now()+86400000}));},uid);
  await context.route('**/*',r=>{
@@ -50,7 +56,23 @@ try{
  await page.locator('[data-admin-tab="all"]').click();
  await page.locator('.ac-row').first().click();
  const play=page.locator('[data-ac-action="play"]'),ready=page.locator('iframe.ac-original.ready');
- await ready.waitFor();
+ async function assertSettled(){
+   await ready.waitFor();
+   const sizes=await ready.evaluate(async el=>{
+     const sizes=[];
+     for(let i=0;i<6;i++){
+       await new Promise(requestAnimationFrame);
+       const {width,height}=el.getBoundingClientRect();
+       sizes.push([width,height]);
+     }
+     return sizes;
+   });
+   const [width,height]=sizes.at(-1);
+   assert.ok(width>0&&height>0);
+   assert.deepEqual(sizes.at(-2),[width,height]);
+   assert.deepEqual(sizes.at(-3),[width,height]);
+ }
+ await assertSettled();
  const frame=await (await ready.elementHandle()).contentFrame();
  assert.equal(await frame.evaluate(()=>self.origin),'null');
  assert.equal(await frame.evaluate(()=>localStorage.getItem('ps_sync_session')),null);
@@ -88,6 +110,7 @@ try{
  assert.equal(await vertical.evaluate(()=>document.documentElement.dataset.pitch),'white');
  assert.ok(await vertical.evaluate(()=>{const b=document.querySelector('#board').viewBox.baseVal;return b.height>b.width;}));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await assertSettled();
  await ready.scrollIntoViewIfNeeded();
  await page.screenshot({path:path.join(out,'portrait.png')});
  assert.deepEqual(await vertical.evaluate(scaleFactors),[1,1,1]);
@@ -97,9 +120,10 @@ try{
  await page.setViewportSize({width:1600,height:1000});
  await page.locator('#acPage').selectOption('0');await ready.waitFor();
  await page.locator('[data-ac-action="focus"]').click();await ready.waitFor();
+ await assertSettled();
  const wide=await (await ready.elementHandle()).contentFrame();
  assert.equal(await wide.locator('#tokenLayer [data-id="p1"]').getAttribute('transform'),before);
  await page.locator('[data-admin-tab="ws"]').click();assert.equal(await page.locator('.ac-original').count(),0);
  assert.equal(reads,1);assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
- console.log(JSON.stringify({engine,passed:true,cases:['isolated','original','curve','stop','navigation','portrait','cover','scale','wide','deactivate']}));
+ console.log(JSON.stringify({engine,passed:true,deferredResizes,cases:['isolated','original','curve','stop','navigation','portrait','cover','scale','wide','deactivate']}));
 }finally{await browser.close();}
