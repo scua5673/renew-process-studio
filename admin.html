@@ -286,8 +286,9 @@
 <link rel="stylesheet" href="studio/admin-operations.css?v=2.816">
 <link rel="stylesheet" href="studio/admin-support.css?v=20261014">
 <link rel="stylesheet" href="studio/support-image.css?v=3.153">
-<link rel="stylesheet" href="studio/admin-content.css?v=2.890">
+<link rel="stylesheet" href="studio/admin-content.css?v=3.516">
 <link rel="stylesheet" href="studio/admin-density.css?v=3.238">
+<link rel="stylesheet" href="studio/admin-team-usage.css">
 <link rel="stylesheet" href="studio/admin-today.css?v=3.238">
 <link rel="stylesheet" href="studio/admin-stale-clients.css?v=3.201">
 </head>
@@ -330,6 +331,7 @@
       <div class="admin-nav-group" aria-hidden="true">사람 · 팀</div>
       <button data-admin-tab="users" onclick="setTab('users')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.2"/><path d="M3 20a6 6 0 0112 0M15 19a5 5 0 016 0"/></svg>사용자</button>
       <button data-admin-tab="ws" onclick="setTab('ws')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V6l8-3 8 3v14"/><path d="M9 20v-5h6v5M8 9h1M15 9h1"/></svg>팀 관리</button>
+      <button data-admin-tab="teams" onclick="setTab('teams')" title="팀운영 관리" aria-label="팀운영 관리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg>팀운영</button>
       <button data-admin-tab="idp" onclick="setTab('idp')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/><path d="M12 15v6"/></svg>IDP</button>
       <button data-admin-tab="all" onclick="setTab('all')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>콘텐츠</button>
       <div class="admin-nav-group" aria-hidden="true">지표</div>
@@ -576,6 +578,8 @@
     </div>
   </div>
 
+  <div class="wrap hide" id="viewTeamUsage"></div>
+
   <!-- 워크스페이스 뷰 -->
   <div class="wrap hide" id="viewWs">
     <div class="col">
@@ -640,8 +644,10 @@
 <script src="studio/support-image.js?v=3.153"></script>
 <script src="studio/support.js?v=3.153"></script>
 <script src="studio/admin-support.js?v=3.249"></script>
-<script src="studio/admin-content-data.js?v=2.854"></script>
-<script src="studio/admin-content.js?v=2.890"></script>
+<script src="studio/admin-team-usage.js"></script>
+<script src="studio/admin-preview.js"></script>
+<script src="studio/admin-content-data.js?v=3.516"></script>
+<script src="studio/admin-content.js?v=3.516"></script>
 <script src="studio/oauth-gate.js"></script>
 <script>
 /* ===== 설정 (publishable/anon 키만 — secret 키는 절대 두지 않음) ===== */
@@ -656,6 +662,7 @@ function adminLockSession(message){
   adminSessionLocked=true;adminAuthEpoch++;
   try{if(window.PSAdminUserDetail)PSAdminUserDetail.close();}catch(_){}
   try{if(adminSupport){adminSupport.destroy();adminSupport=null;}}catch(_){}
+  try{if(adminTeams){adminTeams.deactivate();adminTeams=null;}}catch(_){}
   try{if(adminContent){adminContent.destroy();adminContent=null;}ADMIN_CONTENT_OWNERS=[];}catch(_){}
   try{adminActions=null;if($('admActBody'))$('admActBody').innerHTML='';setSupportCounts(null);}catch(_){}
   try{adminCommunity=null;if($('commBody'))$('commBody').innerHTML='';setCommCounts(null);}catch(_){}
@@ -748,7 +755,7 @@ function openAdminUser(uid){
     onContentItem:function(wid,lid){preview(wid,encodeURIComponent(lid));},
     onContentAll:function(id){setTab('all');resetContentFilters();var a=$('alAuthor');if(a){a.value='id:'+id;renderAllLib();}}});
 }
-var adminOps=null,adminSupport=null,adminContent=null;
+var adminOps=null,adminSupport=null,adminContent=null,adminTeams=null;
 function adminRpc(name,body){return adminRequest('rpc/'+name,{method:'POST',body:JSON.stringify(body||{})});}
 function adminSupportContext(){
   var s=getSess();
@@ -982,6 +989,7 @@ function showDenied(uid){
 function reloadAll(){
   if(curTab==='support'){loadAdminSupport();return;}
   if(curTab==='comm'){loadComm();return;}
+  if(curTab==='teams')adminTeams.load();
   HOME=null;ERR=null;USE=null;IDP_USERS=null;IDP_CACHE={};
   refreshSupportBadge();refreshCommBadge();loadTodayIncident();
   todaySet('overdue',undefined);   /* 3.090 — 아래 loadAdminOps 가 곧 채운다(홈이 먼저 열려 한 번 더 부르지 않게) */
@@ -1014,6 +1022,7 @@ function reloadAll(){
     adminSource('users',res[1].ok||(res[4].ok&&res[4].v.length>0),USERS,'사용자','users');
     if(libTicket===adminLibraryTicket)adminSource('library',res[2].ok,ALL_LIB,'콘텐츠','all');
     adminHydrateWorkspaces();renderStats();
+    if(curTab==='teams')loadAdminTeams();
     loadAdminOps();
     if(res[0].ok) renderWsList();
     else $('wsList').innerHTML='<div class="empty">팀 정보를 불러오지 못했습니다.<br>'+fnMiss('ps_admin_activity_ws')+'</div>';
@@ -1026,7 +1035,7 @@ function reloadAll(){
   });
   loadActivity();
   loadWhoLog();                /* 1.636 — 홈의 '최근 활동'(누가 뭘 만들었나) */
-  HOME=null; setTab(curTab==='all'&&!ALL_LIB.length?'home':curTab); /* 새로고침 때 보고 있던 화면 유지 */
+  HOME=null; if(curTab!=='teams')setTab(curTab==='all'&&!ALL_LIB.length?'home':curTab); /* 새로고침 때 보고 있던 화면 유지 */
 }
 function reloadAllLib(){
   var ticket=++adminLibraryTicket,epoch=adminAuthEpoch;
@@ -1044,7 +1053,26 @@ function renderStats(){
 function stat(n,l){ return '<div class="stat"><div class="n">'+n+'</div><div class="l">'+esc(l)+'</div></div>'; }
 
 /* ===== 탭 ===== */
+function loadAdminTeams(){
+  if(!adminSupportContext().ready)return;
+  if(!adminTeams)adminTeams=PSAdminTeamUsage.create({
+    host:$('viewTeamUsage'),context:adminSupportContext,request:adminRequest,date:fmtDateT,person:adminPersonName,
+    open:function(which,id){
+      if(which==='library'){
+        setTab('all');resetContentFilters();$('alWorkspace').value=id;renderAllLib();
+      }else{
+        $('wsSearch').value='';$('wsKind').value='team';setTab('ws');selectWs(id);
+        if(innerWidth<=900)$('wsDetail').scrollIntoView({block:'start'});
+      }
+    }
+  });
+  var source=ADMIN_SOURCES.workspaces;
+  adminTeams.load(!source?undefined:source.ok?WS:null);
+}
 function setTab(t){
+  if(adminTeams&&t!=='teams')adminTeams.deactivate();
+  $('viewTeamUsage').classList.toggle('hide',t!=='teams');
+  $('app').classList.toggle('admin-teams-mode',t==='teams');
   if(adminSupport&&curTab==='support'&&t!=='support')adminSupport.deactivate();
   if(adminContent&&curTab==='all'&&t!=='all')adminContent.deactivate();
   curTab=t; $('app').classList.toggle('admin-home-mode',t==='home'); $('app').classList.toggle('admin-content-mode',t==='all');
@@ -1054,8 +1082,9 @@ function setTab(t){
   if($('viewSupport'))$('viewSupport').classList.toggle('hide',t!=='support');
   if($('viewComm'))$('viewComm').classList.toggle('hide',t!=='comm');
   [].forEach.call(document.querySelectorAll('[data-admin-tab]'),function(b){b.classList.toggle('on',b.dataset.adminTab===t);});
-  var topTitle=$('adminTopTitle'); if(topTitle) topTitle.textContent=({support:'오류 제보',comm:'커뮤니티 신고',back:'백엔드 건강',errors:'오류 분석',home:'운영 홈',use:'사용 방식',act:'활동 분석',all:'콘텐츠 관리',ws:'팀 관리',users:'사용자 관리',idp:'IDP 관리'}[t]||'관리자');
+  var topTitle=$('adminTopTitle'); if(topTitle) topTitle.textContent=({support:'오류 제보',comm:'커뮤니티 신고',back:'백엔드 건강',errors:'오류 분석',home:'운영 홈',use:'사용 방식',act:'활동 분석',all:'콘텐츠 관리',ws:'팀 관리',teams:'팀운영 관리',users:'사용자 관리',idp:'IDP 관리'}[t]||'관리자');
   $('viewHome').classList.toggle('hide',t!=='home'); $('viewAct').classList.toggle('hide',t!=='act'); $('viewAll').classList.toggle('hide',t!=='all'); $('viewWs').classList.toggle('hide',t!=='ws'); $('viewUsers').classList.toggle('hide',t!=='users'); $('viewIdp').classList.toggle('hide',t!=='idp');
+  if(t==='teams')loadAdminTeams();
   if(t==='idp') loadIdpList();
   if(t==='home') loadHome();
   if(t==='use') loadUse();
@@ -2072,7 +2101,7 @@ function renderAllLib(){
     if(!adminSupportContext().ready)return;
     if(!adminContent)adminContent=PSAdminContent.create({window:window,host:$('alBody'),rpc:adminRpc,context:adminSupportContext,
       controls:{search:$('alSearch'),type:$('alType'),sort:$('alSort'),deleted:$('alShowDel'),workspace:$('alWorkspace'),author:$('alAuthor'),folder:$('alFolder'),from:$('alFrom'),to:$('alTo'),count:$('alCount'),ownerNotice:$('alOwnerNotice')},
-      owner:adminOwnerInfo,workspace:wsInfo,typeName:typeName,date:fmtDateT,snapPreview:snapPreview,
+      owner:adminOwnerInfo,workspace:wsInfo,typeName:typeName,date:fmtDateT,preview:window.PSAdminPreview,
       onDelete:function(r){softDelLib(r.workspace_id,encodeURIComponent(r.lib_id));},onRestore:function(r){restoreLib(r.workspace_id,encodeURIComponent(r.lib_id));}});
     adminContent.update(ALL_LIB,adminOwnersReady);return;
   }
@@ -2558,70 +2587,6 @@ function findThumb(o,depth){
     for(var k in o){ var r=findThumb(o[k],depth+1); if(r)return r; } }
   return null;
 }
-function findSnap(o,depth){
-  if(o==null||depth>7)return null;
-  if(Array.isArray(o)){for(var i=0;i<o.length&&i<40;i++){var a=findSnap(o[i],depth+1);if(a)return a;}return null;}
-  if(typeof o!=='object')return null;
-  if(Array.isArray(o.players)||Array.isArray(o.equipment)||o.ball)return o;
-  if(o.snap&&typeof o.snap==='object'){var direct=findSnap(o.snap,depth+1);if(direct)return direct;}
-  for(var k in o){var r=findSnap(o[k],depth+1);if(r)return r;}
-  return null;
-}
-/* 과거 항목은 snap만 있고 thumb가 없는 경우가 있다. 관리자에서 최소한 실제 배치를
-   확인할 수 있도록 저장 좌표로 안전한 축약 필드 SVG를 만든다. */
-function snapPreview(snap){
-  if(!snap||typeof snap!=='object')return null;
-  var ps=Array.isArray(snap.players)?snap.players:[], ball=snap.ball;
-  if(!ps.length&&!ball)return null;
-  /* 작전판의 좌표계를 그대로 쓴다(1m=10단위, 라인 밖 여유 30).
-     예전에는 저장된 좌표의 최대값으로 정규화하고 가장자리에 붙여 잘랐다.
-     그래서 운동장 밖 여백에 둔 토큰이 전부 위·아래 라인에 일렬로 붙어,
-     3-4-3 라인업이 골라인에 늘어선 것처럼 보였다. */
-  var MPP=10, M=30, FL=105, FW=68;
-  var W=FL*MPP+M*2, H=FW*MPP+M*2;             // 1110 x 740
-  var mx=0,my=0;
-  ps.forEach(function(p){mx=Math.max(mx,Math.abs(+p.x||0));my=Math.max(my,Math.abs(+p.y||0));});
-  if(ball){mx=Math.max(mx,Math.abs(+ball.x||0));my=Math.max(my,Math.abs(+ball.y||0));}
-  /* 아주 오래된 항목은 0~100 백분율로 저장돼 있다 — 그때만 환산한다 */
-  var pct=(mx<=110&&my<=110), sx=pct?W/100:1, sy=pct?H/100:1;
-  var L=M, T=M, R=W-M, B=H-M, CX=W/2, CY=H/2;
-  var PA=16.5*MPP, PAH=40.32*MPP/2, GA=5.5*MPP, GAH=18.32*MPP/2, R9=9.15*MPP;
-  var lines='<g fill="none" stroke="rgba(255,255,255,.72)" stroke-width="2.5">'
-    +'<rect x="'+L+'" y="'+T+'" width="'+(R-L)+'" height="'+(B-T)+'"/>'
-    +'<path d="M'+CX+' '+T+'V'+B+'"/>'
-    +'<circle cx="'+CX+'" cy="'+CY+'" r="'+R9+'"/>'
-    +'<rect x="'+L+'" y="'+(CY-PAH)+'" width="'+PA+'" height="'+(PAH*2)+'"/>'
-    +'<rect x="'+(R-PA)+'" y="'+(CY-PAH)+'" width="'+PA+'" height="'+(PAH*2)+'"/>'
-    +'<rect x="'+L+'" y="'+(CY-GAH)+'" width="'+GA+'" height="'+(GAH*2)+'"/>'
-    +'<rect x="'+(R-GA)+'" y="'+(CY-GAH)+'" width="'+GA+'" height="'+(GAH*2)+'"/>'
-    +'</g>';
-  /* 저장된 좌표가 여백 밖까지 나가면 그만큼 화면을 넓힌다 — 자르지 않는다 */
-  var x0=0,y0=0,x1=W,y1=H,PAD=20;
-  function grow(vx,vy){ vx=(+vx||0)*sx; vy=(+vy||0)*sy;
-    if(vx-PAD<x0)x0=vx-PAD; if(vy-PAD<y0)y0=vy-PAD;
-    if(vx+PAD>x1)x1=vx+PAD; if(vy+PAD>y1)y1=vy+PAD; }
-  ps.forEach(function(p){grow(p.x,p.y);});
-  if(ball)grow(ball.x,ball.y);
-  var out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+x0.toFixed(0)+' '+y0.toFixed(0)+' '+(x1-x0).toFixed(0)+' '+(y1-y0).toFixed(0)+'">'
-    +'<rect x="'+x0.toFixed(0)+'" y="'+y0.toFixed(0)+'" width="'+(x1-x0).toFixed(0)+'" height="'+(y1-y0).toFixed(0)+'" fill="#0f1720"/>'
-    +'<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#167a43"/>'+lines;
-  var cols=(snap.teamColors&&typeof snap.teamColors==='object')?snap.teamColors:{};
-  function dark(hex){var m=/^#?([0-9a-f]{6})$/i.exec(String(hex||''));if(!m)return false;
-    var n=parseInt(m[1],16);return (0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))<140;}
-  function txt(v){return String(v==null?'':v).replace(/[<>&"']/g,'');}
-  ps.slice(0,60).forEach(function(p){
-    var x=(+p.x||0)*sx, y=(+p.y||0)*sy, team=String(p.team||'').toLowerCase();
-    var fill=cols[team]||cols[p.team]||((team==='red'||team==='home')?'#d81b42':(team==='blue'||team==='away')?'#f4f7fb':'#f2c94c');
-    if(!/^#[0-9a-f]{3,8}$/i.test(String(fill)))fill='#f2c94c';
-    out+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="14" fill="'+fill+'" stroke="#fff" stroke-width="2"/>';
-    var nm=txt(p.num).trim();
-    if(nm)out+='<text x="'+x.toFixed(1)+'" y="'+(y+4.5).toFixed(1)+'" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="12.5" font-weight="800" fill="'+(dark(fill)?'#fff':'#16213a')+'">'+nm+'</text>';
-    var pn=txt(p.name).trim();
-    if(pn)out+='<text x="'+x.toFixed(1)+'" y="'+(y+31).toFixed(1)+'" text-anchor="middle" font-family="Pretendard,sans-serif" font-size="11.5" font-weight="700" fill="#fff" stroke="rgba(10,16,28,.75)" stroke-width="3" paint-order="stroke">'+pn+'</text>';
-  });
-  if(ball)out+='<circle cx="'+((+ball.x||0)*sx).toFixed(1)+'" cy="'+((+ball.y||0)*sy).toFixed(1)+'" r="7" fill="#fff" stroke="#111" stroke-width="2"/>';
-  return out+'</svg>';
-}
 function contentPreview(it){
   if(!it||typeof it!=='object')return '<div class="content-preview"><div class="cp-empty">미리보기할 내용이 없습니다.</div></div>';
   var defs=[
@@ -2659,8 +2624,7 @@ function preview(wid,lidEnc){ var lid=decodeURIComponent(lidEnc);
   openModal('<div class="loading">불러오는 중…</div>');
   rpc('ps_admin_library_item',{p_wid:wid,p_lib_id:lid}).then(function(raw){
     var parsed=adminItemPayload(raw),row=parsed.row,item=parsed.body;
-    var th=findThumb(item,0), snap=findSnap(item,0), sc=sceneInfo(item);
-    if(!th&&snap)th=snapPreview(snap);
+    var th=findThumb(item,0), sc=sceneInfo(item);
     if(!meta.folder&&row.folder)meta.folder=row.folder;
     if(!meta.type&&row.type)meta.type=row.type;
     if(!meta.name&&row.name)meta.name=row.name;

@@ -85,3 +85,14 @@
 .ac-play{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .ac-grid .ac-play button{min-height:36px;padding:0 14px;border-color:var(--blue2);color:var(--blue2);font-size:12px;font-weight:700}
 .ac-play small{color:var(--dim);font-size:11px}
+
+/* The editor supplies its own pitch and viewBox, even in the narrow column. */
+.ac-original{display:block;width:100%;margin:auto;max-width:calc(62dvh * var(--ac-ratio,1.5));max-height:62dvh;border:0;pointer-events:none;aspect-ratio:3/2}
+.ac-original:not(.ready){visibility:hidden}
+.ac-figure figcaption[hidden]{display:none}
+.ac-original.ready+figcaption{padding:8px}
+.ac-grid.ac-focused .ac-page{display:block}
+.ac-grid.ac-focused .ac-page>.ac-visual{position:static}
+.ac-grid.ac-focused .ac-figure :is(img,iframe){max-height:76dvh}
+.ac-grid.ac-focused .ac-page>.ac-description{margin-top:16px}
+.ac-grid.ac-focused .ac-original{max-width:calc(76dvh * var(--ac-ratio,1.5))}

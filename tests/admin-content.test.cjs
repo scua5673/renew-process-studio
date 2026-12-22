@@ -36,7 +36,7 @@ function setup(rows, options = {}) {
   const host=new Host(),calls=[],pending=[],controls={};
   for(const name of ['search','type','sort','workspace','author','folder','from','to','deleted','count','ownerNotice'])controls[name]={value:'',innerHTML:'',textContent:'',checked:false};
   let context={uid:ADMIN,epoch:1,ready:true};
-  const controller=content.create({window:{document:{}},host,controls,model,context:()=>context,owner,workspace,typeName:v=>v,date:v=>v,snapPreview:options.snapPreview,
+  const controller=content.create({window:{document:{}},host,controls,model,context:()=>context,owner,workspace,typeName:v=>v,date:v=>v,preview:options.preview,
     rpc:(name,args)=>{
       calls.push({name,args});
       if(options.rpc)return options.rpc(name,args);
@@ -239,32 +239,26 @@ test('an embedded SVG data URL is placed only in an escaped image attribute',asy
 });
 
 test('a malformed saved snapshot cannot hide its description or reject the completed selection',async()=>{
-  let attempts=0;
-  const a=row(A,'a','Malformed snapshot'),f=setup([a],{snapPreview:snapshot=>{
-    attempts++;
-    return snapshot.players.map(player=>player.x).join(',');
-  }});
+  const a=row(A,'a','Malformed snapshot'),f=setup([a]);
   const request=f.controller.open(A,'a');await tick();
   f.pending[0].resolve(payload(a,'DESCRIPTION_SURVIVES_BROKEN_SNAPSHOT',{thumb:'',snap:{players:[null]}}));
   await assert.doesNotReject(request);
-  assert.equal(attempts,1,'The real fallback path attempted to render the saved placement');
   assert.match(f.host.innerHTML,/배치 데이터가 있지만 표시할 수 있는 그림이 없습니다/);
   assert.match(f.host.innerHTML,/DESCRIPTION_SURVIVES_BROKEN_SNAPSHOT/);
   assert.doesNotMatch(f.host.innerHTML,/콘텐츠를 불러오는 중|다시 불러오기/);
   f.controller.destroy();
 });
 
-test('animation frames are grouped for playback and interpolate players by id',()=>{
+test('the board receives frame timing, curves, highlights and original coordinates intact',()=>{
   const snap=(x,bx)=>({players:[{id:'p1',x,y:100,team:'red'},{id:'p2',x:500,y:300,team:'blue'}],ball:{x:bx,y:100}});
-  const detail=model.model({name:'가상 전환',anim:{frames:[{snap:snap(100,100),dur:1},{snap:snap(300,300),dur:2},{snap:snap(500,500)}]}});
+  const detail=model.model({name:'가상 전환',anim:{hold:1.3,frames:[{snap:snap(100,100),dur:1,curves:{p1:{mx:30,my:50}},hl:['p1'],moveSpeed:2},{snap:snap(300,300),dur:2},{snap:snap(500,500)}]}});
   const idx=detail.pages.findIndex(p=>p.meta.kind==='frame');
   assert.ok(idx>=0);
   const frames=content.framesOf(detail.pages,idx);
   assert.equal(frames.length,3);
   assert.equal(frames[1].meta.duration,2,'per-scene move time is kept');
-  const mid=content.lerpSnap(frames[0].snap,frames[1].snap,.5);
-  assert.equal(mid.players[0].x,200);assert.equal(mid.players[1].x,500);assert.equal(mid.ball.x,200);
-  assert.equal(frames[0].snap.players[0].x,100,'interpolation does not mutate saved frames');
+  assert.deepEqual(frames[0].scene,{snap:snap(100,100),dur:1,curves:{p1:{mx:30,my:50}},hl:['p1'],moveSpeed:2,__hold:1.3});
+  assert.equal(frames[1].scene.snap.ball.x,300);
   assert.equal(content.framesOf(model.model({name:'정지',thumb:svg}).pages,0),null,'a static page has no playback');
 });
 
@@ -272,11 +266,18 @@ test('a frame page offers playback only when a scene renderer is available',asyn
   const r=row(A,'anim','Anim');
   const snap=x=>({players:[{id:'p1',x,y:100}],ball:{x,y:100}});
   const item={name:'Anim',anim:{frames:[{snap:snap(100)},{snap:snap(300)}]}};
-  const withRenderer=setup([r],{rpc:()=>Promise.resolve({workspace_id:A,lib_id:'anim',item}),snapPreview:()=>svg});
+  const withRenderer=setup([r],{rpc:()=>Promise.resolve({workspace_id:A,lib_id:'anim',item}),preview:{mount(){}}});
   await withRenderer.controller.open(A,'anim');await tick();
   assert.match(withRenderer.host.innerHTML,/data-ac-action="play"/);
   assert.match(withRenderer.host.innerHTML,/2장면/);
   const without=setup([r],{rpc:()=>Promise.resolve({workspace_id:A,lib_id:'anim',item})});
   await without.controller.open(A,'anim');await tick();
   assert.doesNotMatch(without.host.innerHTML,/data-ac-action="play"/);
+});
+
+test('a distinct resting board can play only the sequence saved with that page',()=>{
+  const s=x=>({players:[{id:'p',x,y:30}]});
+  const pages=model.pages({pages:[{snap:s(1),anim:{frames:[{snap:s(2)},{snap:s(3)}]}},{snap:s(4),frames:[{snap:s(5)},{snap:s(6)}]}]});
+  assert.deepEqual(content.framesOf(pages,0).map(f=>f.snap.players[0].x),[2,3]);
+  assert.deepEqual(content.framesOf(pages,3).map(f=>f.snap.players[0].x),[5,6]);
 });
