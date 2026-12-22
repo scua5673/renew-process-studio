@@ -71,15 +71,19 @@ try{
     active=client;phase='restart '+side;
     if(client===coach)client.page.on('dialog',d=>d.type()==='beforeunload'?d.accept():d.dismiss());
     await client.page.reload();
-    await client.page.waitForFunction(()=>PSSync.state().kind==='ok'&&!PSSync.pending().count);
+    // Startup sync can reopen the shell. Wait on the current frame before keeping its handle.
+    await client.page.waitForFunction(()=>window.PSSync?.dataUnlocked()&&PSSync.state().kind==='ok'&&!PSSync.pending().count);
     await client.page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());
+    await client.page.waitForFunction(s=>{
+      const b=document.getElementById('fBoard')?.contentWindow;
+      return window.PSSync?.dataUnlocked()&&!document.body.classList.contains('ps-booting')&&
+        b?.__psKitOpen&&b.__boardReadySent&&!b.__boardRestoring&&
+        (!b.boardPrivateOwner()||(b._boardPrivateLoaded&&b.boardPrivateCurrent(b._boardPrivateOwner)))&&
+        b.__getTeamStyle(s).pat==='check';
+    },side);
+    await client.page.locator('body > div[style*="2147483646"]').filter({hasText:'PROCESSSTUDIO'}).waitFor({state:'detached'});
     const board=await (await client.page.waitForSelector('#fBoard')).contentFrame();
     client.f=board;
-    await board.waitForFunction(()=>window.__psKitOpen&&window.__boardReadySent&&!window.__boardRestoring&&parent.PSSync.dataUnlocked()&&
-      (!boardPrivateOwner()||(_boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner))));
-    await client.page.waitForFunction(()=>!document.body.classList.contains('ps-booting')&&!document.querySelector('#loading')?.offsetWidth);
-    await client.page.locator('body > div[style*="2147483646"]').filter({hasText:'PROCESSSTUDIO'}).waitFor({state:'detached'});
-    await board.waitForFunction(s=>!!state.teamColors?.[s]&&!!state.gkColors?.[s],side,{timeout:10000});
     const pair=await board.evaluate(s=>PSTeamUniform.pair({...state.teamKit?.[s],...__getTeamStyle(s)},{...state.teamKit?.['gk:'+s],...__getGkStyle(s)}),side);
     if(side==='red'){
       await board.evaluate(()=>window.__psKitOpen({team:'red'}));
@@ -91,7 +95,7 @@ try{
   }
   console.log(JSON.stringify({engine,passed:true,field:got.field.pat,collar:got.field.collar,gk:got.gk.main,players:original.length}));
 }catch(e){
-  console.error(phase,await active?.page.evaluate(()=>PSSync.state()),await active?.f.locator('.ke-msg').allTextContents());
+  console.error(phase,await active?.page.evaluate(()=>window.PSSync?.state()).catch(()=>null),await active?.f.locator('.ke-msg').allTextContents().catch(()=>null));
   throw e;
 }finally{
   for(const browser of Object.values(browsers))await browser.close();
