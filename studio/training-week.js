@@ -141,6 +141,40 @@
         }
       }
     }
+    function updateStatus(date,slot,tr,id,value){
+      const status={...tr.sessionPlan?.status,[id]:value};
+      if(!value)delete status[id];
+      tr.sessionPlan={...tr.sessionPlan,status};
+      tr.players=roster(date,slot,tr).filter(p=>p.status==='ok').length;
+    }
+    async function setSessionStatus({scope,date,slot,start,id,previous,value}){
+      const key=owner();check(key);
+      await win.psFlushPendingReady();
+      check(key);
+      const sync=app.PSSync,offset=offsetOfDate(new Date(date+'T12:00:00'));
+      const w=Math.floor(offset/7),i=offset-w*7,day=weeksMap[w]?.[i];
+      if(scope!==sync.session().uid+':'+sync.activeWsObj().id||!Object.hasOwn(states,value)||
+        __schedIncoming||!day||day.off||day.board?.sched==='OFF'||wkDayYmd(w,i)!==date)
+        throw Error('일정이 변경되었어요. 최신 일정을 다시 열어 주세요.');
+      const tr=uniqueSession(day,slot);
+      if((tr.time||'')!==start||!schedSesActive(tr,day)||!schedGrpShow(tr,i,day))
+        throw Error('선택한 세션이 변경되었거나 현재 일정 필터에 없습니다. 일정을 확인해 주세요.');
+      const player=roster(date,slot,tr).find(p=>p.id===id);
+      if(!player||player.status!==previous)throw Error('가용 선수가 바뀌었어요. 명단을 다시 확인해 주세요.');
+      if(value===previous)return;
+      const before={sessionPlan:tr.sessionPlan,players:tr.players};
+      updateStatus(date,slot,tr,id,value);
+      const changed=tr.sessionPlan;
+      try{
+        if(!save()||!saveFlush())throw Error('저장 공간을 확인해 주세요.');
+        await win.psFlushPendingReady();
+        check(key);
+      }catch(error){
+        if(key===owner()&&tr.sessionPlan===changed)Object.assign(tr,before);
+        throw error;
+      }
+      if(w===wk)syncViews(false);
+    }
     function rosterPanel(){
       const sheet=doc.getElementById('sheet');
       const bar=sheet?.querySelector('.wf-bar');
@@ -173,10 +207,7 @@
           select.dataset.player=p.id;row.dataset.status=p.status;
           select.onchange=()=>{
             if(!canWrite())return schedBlockNotice();
-            const status={...tr.sessionPlan?.status,[p.id]:select.value};
-            if(!select.value)delete status[p.id];
-            tr.sessionPlan={...tr.sessionPlan,status};
-            tr.players=roster(date,slot,tr).filter(p=>p.status==='ok').length;
+            updateStatus(date,slot,tr,p.id,select.value);
             save();draw();
           };
           row.append(name,select);list.append(row);
@@ -201,7 +232,7 @@
       const nativeRender=win.wksFillRender;
       win.wksFillRender=function(...args){const out=nativeRender.apply(this,args);rosterPanel();return out};
       new MutationObserver(rosterPanel).observe(sheet,{childList:true});
-      win.PSWeekLink={read,write,fill,current,owner,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
+      win.PSWeekLink={read,write,fill,current,owner,setSessionStatus,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
         range(mode,i){focusScheduleDate(wk,i);doc.querySelector('#vtoggle [data-v="'+mode+'"]')?.click()}};
     }
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',install);else install();
