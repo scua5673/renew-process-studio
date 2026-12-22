@@ -205,7 +205,79 @@
         if(token===generation) refresh(post.hidden ? saved : 0);
       }catch(e){if(token===generation) alert(message(e));}
     }
-    return {account, feed, article, audioUrl, open, close, visibility};
+function trash(post) {
+      close();
+      owner=account();
+      if(!owner) return;
+      const token=generation;
+      const dialog=editor=document.createElement('dialog');
+      dialog.className='reading-editor reading-trash';
+      dialog.setAttribute('aria-labelledby','readingTrashTitle');
+      dialog.innerHTML='<header><h2 id="readingTrashTitle"></h2><button type="button" data-cancel aria-label="닫기">×</button></header>'+
+        '<section></section><p role="status"></p><footer></footer>';
+      const title=dialog.querySelector('h2'), list=dialog.querySelector('section');
+      const status=dialog.querySelector('[role=status]'), footer=dialog.querySelector('footer');
+      function action(text,fn) {
+        const b=document.createElement('button');
+        b.type='button'; b.textContent=text; b.onclick=fn;
+        return b;
+      }
+      function cancel() { if(!sending) close(); }
+      dialog.oncancel=e=>{e.preventDefault();cancel();};
+      dialog.querySelector('[data-cancel]').onclick=cancel;
+      function name(row) {
+        const p=document.createElement('strong');
+        p.translate=false;
+        p.textContent=row.number+'화 · '+row.title;
+        return p;
+      }
+      async function move(row,restore) {
+        if(sending || generation!==token) return;
+        sending=true;
+        status.textContent=restore?'복원하고 있어요…':'삭제하고 있어요…';
+        for(const b of dialog.querySelectorAll('button')) b.disabled=true;
+        try {
+          const saved=await save(row,{hidden:true,deleted_at:restore?null:'now'});
+          if(generation!==token) return;
+          close();
+          if(restore) refresh(saved,'숨김 상태로 복원했어요.');
+          else refresh(0,'휴지통으로 옮겼어요.',saved);
+        }catch(e){
+          if(generation!==token) return;
+          sending=false;
+          for(const b of dialog.querySelectorAll('button')) b.disabled=false;
+          status.textContent=e.message==='stale'?'이미 변경된 글입니다. 목록을 새로고침해 주세요.':message(e);
+        }
+      }
+      if(post) {
+        title.textContent='이 글을 삭제할까요?';
+        const note=document.createElement('p');
+        note.textContent='글과 첨부 음원이 목록에서 사라집니다. 휴지통에서 복원할 수 있어요.';
+        list.append(name(post),note);
+        const remove=action('휴지통으로 이동',()=>move(post,false));
+        remove.className='reading-remove';
+        footer.append(action('취소',cancel),remove);
+      } else {
+        title.textContent='휴지통';
+        const hint=document.createElement('p');
+        hint.textContent='복원한 글은 숨김 상태로 돌아옵니다. 공개하려면 글에서 다시 공개를 누르세요.';
+        list.append(hint);
+        status.textContent='글을 불러오는 중이에요.';
+        api('/rest/v1/ps_reading_posts?select=number,title,revision&deleted_at=not.is.null&order=deleted_at.desc','GET')
+          .then(rows=>{
+            if(generation!==token || account()!==owner) return;
+            status.textContent=rows.length?'':'휴지통이 비어 있어요.';
+            for(const row of rows) {
+              const line=document.createElement('div');
+              line.append(name(row),action('복원',()=>move(row,true)));
+              list.append(line);
+            }
+          }).catch(()=>{if(generation===token) status.textContent='휴지통을 불러오지 못했어요. 다시 시도해 주세요.';});
+      }
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+    return {account, feed, article, audioUrl, open, close, visibility, trash};
   }
   root.PSCommunityPublishing={create,renderText,sourceUrl};
 })(window);
