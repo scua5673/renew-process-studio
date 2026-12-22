@@ -8,6 +8,20 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "일정 열기": "Open schedule",
+  "주간 상세": "Week details",
+  "일정에서 시간 수정": "Edit time in schedule",
+  "등록된 훈련 설명이 없습니다.": "No drill instructions yet.",
+  "보관함 원본 열기 ↗": "Open original in library ↗",
+  "선수 명단을 불러오는 중…": "Loading players…",
+  "가용 선수 체크 ›": "Check availability ›",
+  "훈련 가능한 선수가 없습니다.": "No players available to train.",
+  "가용": "Available",
+  "불러오는 중": "Loading",
+  "일정에서 확인 ›": "View schedule ›",
+  "훈련 블록이 아직 없어요": "No drills yet",
+  "세션 채우기 ›": "Plan session ›",
+  "선택한 세션이 변경되었거나 현재 일정 필터에 없습니다. 일정을 확인해 주세요.": "This session changed or is hidden by your schedule filters. Check the schedule.",
   "훈련용 포메이션은 11자리가 필요합니다.": "A training formation needs 11 positions.",
   "겹치지 않게 놓을 공간이 부족합니다. 인원을 나눠 불러와 주세요.": "There is not enough room to space the players out. Import fewer at a time.",
   "배치할 빈 팀이 없습니다.": "No team slots are available.",
@@ -491,6 +505,9 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "팀 자료는 로그인한 뒤에 보입니다.":"Team data appears after you sign in.",
 "로그인하러 가기":"Go to sign in"
 },{
+  "{}년 {}월": "{2}/{1}",
+  "{}주차": "Week {}",
+  "훈련 {}회": "Training × {}",
 "\"{}\" 노트를 지울까요?":"Delete note \"{}\"?",
 "PDF 저장됨 ✓ — {}":"PDF saved ✓ — {}",
 "{} 검색":"Search {}",

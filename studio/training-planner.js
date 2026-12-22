@@ -235,12 +235,11 @@ async function fillSession(i,focus,create=false){
   }catch(e){root.hidden=false;announce(e.message)}
 }
 const edit=create=>fillSession(active,'',!!create);
-async function enter(date,slot){
-  await catalogue();
+async function calendarAt(date,team){
   await pending;
   if(!calendar()||document.body.dataset.psApp!=='process')window.__psShowApp('process');
   const link=await wait(()=>calendar());
-  if(!link.owner())throw Error('팀 일정 편집 권한을 확인해 주세요.');
+  if(!link.owner()||(team&&window.PSSync.activeWsObj()?.id!==team))throw Error('팀 일정 편집 권한을 확인해 주세요.');
   bridge=link;
   let at;
   if(date){
@@ -248,9 +247,27 @@ async function enter(date,slot){
     const offset=Math.round((Date.parse(date)-Date.parse(first))/86400000);
     if(Number.isFinite(offset)){at=((offset%7)+7)%7;link.go(Math.floor(offset/7),at)}
   }
+  return at;
+}
+async function enter(date,slot){
+  await catalogue();
+  const at=await calendarAt(date);
   showWeek(at,slot);
 }
 window.PSPlanner={open:(date,slot)=>enter(date,slot).catch(e=>window.alert(e.message)),
+  async notes(id){
+    if(!Number.isInteger(id)||id<=0)return {};
+    if(!book[id])await catalogue();
+    const {method,task}=book[id]||{};
+    return {method,task};
+  },
+  async session(date,slot,focus,player,team){
+    const i=await calendarAt(date,team);
+    const snap=bridge.read(),day=snap.week[i];
+    if(snap.team!==team||day?.date!==date||day.sessions?.filter(s=>s.slot===slot).length!==1)
+      throw Error('선택한 세션이 변경되었거나 현재 일정 필터에 없습니다. 일정을 확인해 주세요.');
+    bridge.fill(snap,i,slot,false,focus,player);
+  },
   async roster(date,slot){
     await enter(date,slot);await fillSession(active,'roster');
   }};

@@ -8,8 +8,6 @@
   const copy=value=>JSON.parse(JSON.stringify(value));
   const slotOf=t=>String(t?.slot||'');
   const fields=['trains','trainSlot','trainData','trainThemes'];
-  const states={ok:'훈련',injury:'부상',rehab:'재활',rest:'휴식',out:'불참'};
-  const time=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t||'')?t:'17:00';
   function blocks(board,slot){
     const rows=[];
     (board.trains||[]).forEach((name,i)=>{
@@ -42,6 +40,7 @@
     return matches[0];
   }
   function mount(win){
+    const {states,time}=win.PSSessionPlayers;
     const doc=win.document, app=win.parent;
     function owner(){
       const sync=app.PSSync,ws=sync?.activeWsObj?.(),uid=sync?.session?.()?.uid;
@@ -53,23 +52,9 @@
     function check(key){
       if(!key||key!==owner())throw Error('팀이나 편집 권한이 바뀌었어요. 일정을 다시 열어 주세요.');
     }
-    function roster(day,slot,at,tr){
-      const raw=schedAudienceDoc(),scout=app.document.getElementById('fScout')?.contentWindow;
-      const date=new Date(),today=new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
-      const period=['새벽','오전','오후','저녁'].includes(slot)?slot:
-        +at.slice(0,2)<6?'새벽':+at.slice(0,2)<12?'오전':+at.slice(0,2)<18?'오후':'저녁';
-      const map=tr.sessionPlan?.status||{};
-      const players=(raw.players||[]).filter(p=>p?.id&&!p.grad&&p.type!=='target'&&(p.manual||String(p.name||'').trim())).map(p=>{
-        let st=Object.hasOwn(states,p.status)?p.status:'ok';
-        if(['out','rest'].includes(st)&&p.statusUntil&&p.statusUntil<day)st='ok';
-        const actual=(win.PSParticipation||scout?.PSParticipation)?.resolve(raw.meta||{},p.id,day,'train',st,today,true,period);
-        if(['record','session'].includes(actual?.source)&&Object.hasOwn(states,actual.s))st=actual.s;
-        const custom=Object.hasOwn(map,p.id)&&Object.hasOwn(states,map[p.id]);
-        const pos=raw.positions?.find(q=>q.id===p.posId)?.name||'';
-        return {id:String(p.id),name:String(p.name||'이름 미등록'),no:String(p.num||'–'),status:custom?map[p.id]:st,
-          teamStatus:st,custom,gk:/GK|GOALKEEPER|골키퍼|키퍼/i.test(pos)};
-      });
-      return players;
+    function roster(day,slot,tr){
+      const scout=app.document.getElementById('fScout')?.contentWindow;
+      return PSSessionPlayers.roster(schedAudienceDoc(),day,slot,tr,win.PSParticipation||scout?.PSParticipation);
     }
     function readDay(day,i){
       const date=wkDayYmd(wk,i), b=dayBoard(copy(day)), sessions=[];
@@ -79,7 +64,7 @@
         const slot=slotOf(tr),start=time(tr.time),topics=wksTopicsOf(tr);
         const details=topics.filter(v=>v.startsWith('m:')).flatMap(k=>wksPhasesOf(k.slice(2))).filter(x=>tr.gmPhases?.includes(x.id));
         sessions.push({slot,start,title:String(tr.sessionPlan?.title||tr.aims||''),goal:Number(tr.sessionPlan?.goal)||60,
-          topics,roster:roster(date,slot,start,tr),rows:blocks(b,slot),
+          topics,roster:roster(date,slot,tr),rows:blocks(b,slot),
           fill:{groups:[tr.grp||[]].flat(),years:tr.schoolYears||[],rpe:tr.load?.rpe,place:tr.place,note:tr.note,
             extra:topics.filter(v=>!v.startsWith('m:')).map(v=>({name:wksTopicName(v)})),details,
             meets:pick(b.meets,b.meetSlot,slot),libs:pick(b.libs,b.libSlot,slot)}});
@@ -90,7 +75,7 @@
             start:time(day.match?.time),opp:String(day.match?.opp||''),items:[]};
         }
         const start=time(wksCommonTime());
-        sessions.push({slot:null,start,title:'',goal:60,topics:[],rows:[],roster:roster(date,'',start,{})});
+        sessions.push({slot:null,start,title:'',goal:60,topics:[],rows:[],roster:roster(date,'',{time:start})});
       }
       return {date,sessions};
     }
@@ -117,7 +102,7 @@
           if(__schedYears.length)tr.schoolYears=__schedYears.slice();
           day.trainings.push(tr);b.sched='훈련';day.rest=false;
         }else tr=uniqueSession(day,c.slot);
-        const players=roster(wkDayYmd(wk,c.i),slotOf(tr),time(tr.time),tr).filter(p=>p.status==='ok').map(p=>p.id);
+        const players=roster(wkDayYmd(wk,c.i),slotOf(tr),tr).filter(p=>p.status==='ok').map(p=>p.id);
         if(JSON.stringify(players)!==JSON.stringify(c.members))throw Error('가용 선수가 바뀌었어요. 명단을 다시 확인해 주세요.');
         replaceBlocks(b,slotOf(tr),c.rows);
         patched.set(c.i,day);
@@ -141,12 +126,20 @@
       current({key:snap.key,version:expected});
       return read();
     }
-    function fill(snap,i,slot,create,focus){
+    function fill(snap,i,slot,create,focus,player){
       current(snap);focusScheduleDate(wk,i);
       if(create)wksAddSession(i);
       else if(slot===null)wksFillPick(i);
       else wksFill(i,slot,focus);
-      if(focus==='roster')doc.querySelector('#psSessionRoster')?.scrollIntoView({block:'start'});
+      if(focus==='roster'){
+        const panel=doc.getElementById('psSessionRoster');
+        const select=player&&Array.from(panel?.querySelectorAll('[data-player]')||[]).find(el=>el.dataset.player===player);
+        panel?.scrollIntoView({block:'start'});
+        if(select){
+          select.focus({preventScroll:true});
+          select.scrollIntoView({block:'nearest'});
+        }
+      }
     }
     function rosterPanel(){
       const sheet=doc.getElementById('sheet');
@@ -159,7 +152,7 @@
       el.id='psSessionRoster';el.className='wf-sec';
       const canWrite=()=>key===owner()&&day===week[di]&&date===wkDayYmd(wk,di)&&_fillTr()===tr&&slot===__fillSlot;
       function draw(){
-        const people=roster(date,slot,time(tr.time),tr);
+        const people=roster(date,slot,tr);
         el.innerHTML='<div class="pr-title"><label>훈련명<input maxlength="70" placeholder="팀 훈련"></label><label>목표 시간(분)<input type="number" min="1" max="600"></label></div>'+
           '<h4>가용 선수 '+people.filter(p=>p.status==='ok').length+' / '+people.length+'</h4><small>이 세션의 계획에만 반영됩니다. 실제 기록은 팀 운영에서 관리하세요.</small><div class="pr-players"></div>';
         const inputs=el.querySelectorAll('input');
@@ -183,7 +176,7 @@
             const status={...tr.sessionPlan?.status,[p.id]:select.value};
             if(!select.value)delete status[p.id];
             tr.sessionPlan={...tr.sessionPlan,status};
-            tr.players=roster(date,slot,time(tr.time),tr).filter(p=>p.status==='ok').length;
+            tr.players=roster(date,slot,tr).filter(p=>p.status==='ok').length;
             save();draw();
           };
           row.append(name,select);list.append(row);
