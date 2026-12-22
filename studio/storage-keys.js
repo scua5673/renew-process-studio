@@ -195,6 +195,7 @@
     ['ps_count_scale','device','ls','pref','sync.js'],
     ['ps_device_tag','device','ls','session','sync.js'],
     ['ps_display_name','device','ls','session','gamemodel.html'],
+    ['ps_board_side_tools_v1','device','ls','pref','training-lineup.js'],
     ['ps_dock_folded_v1','device','ls','pref','board.html'],
     ['ps_dock_tip_hint_v1','device','ls','seen','board.html'],
     ['ps_edit_snap_v1','device','ls','pref','board-training-edit.js'],

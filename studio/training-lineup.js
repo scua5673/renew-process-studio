@@ -826,7 +826,7 @@
     palette.querySelectorAll('svg').forEach(icon=>icon.setAttribute('aria-hidden','true'));
   }
   function syncPalette(){
-    if(!editor.classList.contains('lk-tool-view'))return;
+    if(!editor.classList.contains('lk-tool-view')&&(!boardTools.contains(palette)||boardTools.hidden))return;
     const select=palette.querySelector('select');
     const selectedTeam=window.__getBenchCat2?.();
     if(select&&select.value!==selectedTeam)select.value=selectedTeam;
@@ -882,6 +882,77 @@
       }
     };
   }
+  // Both editors use one palette and the same native commands. Only move it
+  // when switching workspaces, so folding never resets a tool or a drawing.
+  const boardView=id('boardView'),stage=id('boardStage');
+  const boardTools=node('aside','boardTools'),handle=node('button','boardToolsToggle');
+  let sidePref=null;
+  try{sidePref=localStorage.getItem('ps_board_side_tools_v1')}catch{}
+  function setupBoardTools(){
+    const sideIcon='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg>';
+    boardTools.setAttribute('aria-label','작전판 도구');
+    boardTools.innerHTML='<header><strong>작전판 도구</strong><button type="button" aria-label="작전판 도구 접기">'+sideIcon+'<span>접기</span></button></header>';
+    const fold=boardTools.querySelector('button');
+    handle.type='button';handle.title='작전판 도구 펼치기';
+    handle.setAttribute('aria-label',handle.title);
+    handle.innerHTML=sideIcon+'<span>도구</span>';
+    for(const b of [fold,handle])b.setAttribute('aria-controls',boardTools.id);
+    boardTools.hidden=handle.hidden=true;
+    boardView.append(boardTools,handle);
+    const wide=matchMedia('(min-width:990px) and (min-height:600px)');
+    function refresh(){
+      const allowed=document.documentElement.classList.contains('ps-in-shell')&&
+        document.body.matches('.board-view.ps-dock-float:not(.editing,.vault-full,.book-mode,.meet-mode,.comm-viewing,.ps-phone-work,.focus-board,.match-mode)')&&
+        stage.parentElement===boardView&&!id('editorModal').classList.contains('on')&&!window.psPhoneBoardReadOnly?.();
+      const open=allowed&&(sidePref===null?wide.matches:sidePref==='1');
+      const opening=open&&boardTools.hidden;
+      if(!opening&&open&&palette.childElementCount&&boardTools.contains(palette))return;
+      boardTools.hidden=!open;handle.hidden=!allowed||open;
+      stage.classList.toggle('bt-split',open);
+      for(const b of [fold,handle])b.setAttribute('aria-expanded',String(open));
+      if(!allowed&&boardTools.contains(palette)){
+        editorTabs.after(palette);
+        palette.replaceChildren();
+      }
+      if(!open)return;
+      if(!boardTools.contains(palette)){
+        boardTools.append(palette);
+        palette.replaceChildren();
+      }
+      if(!palette.childElementCount&&stampButton('player')&&drawButton('move')){
+        renderPalette();
+      }
+      syncPalette();place();
+    }
+    function place(){
+      if(boardTools.hidden)return;
+      const box=stage.getBoundingClientRect(),dock=id('ps-command-dock')?.getBoundingClientRect();
+      const top=Math.round(box.top)+6;
+      const end=dock?.height&&dock.top>top?Math.min(box.bottom,dock.top):box.bottom;
+      boardTools.style.top=top+'px';
+      boardTools.style.bottom=Math.max(10,Math.round(innerHeight-end)+10)+'px';
+    }
+    function toggle(open){
+      sidePref=open?'1':'0';
+      try{localStorage.setItem('ps_board_side_tools_v1',sidePref)}catch{}
+      refresh();
+      (open?fold:handle).focus({preventScroll:true});
+    }
+    fold.onclick=()=>toggle(false);handle.onclick=()=>toggle(true);
+    const observer=new MutationObserver(refresh);
+    for(const el of [document.body,id('editorModal'),boardView])observer.observe(el,{attributes:true,attributeFilter:['class']});
+    if(window.ResizeObserver){
+      const resize=new ResizeObserver(place);
+      resize.observe(stage);
+      if(id('ps-command-dock'))resize.observe(id('ps-command-dock'));
+    }
+    window.addEventListener('resize',refresh);
+    const stamps=id('cmd-stamp-group');
+    if(stamps)observer.observe(stamps,{childList:true});
+    window.addEventListener('load',refresh,{once:true});
+    refresh();
+  }
+
   function setupEditorTabs(){
     editorTabs.setAttribute('role','group');editorTabs.setAttribute('aria-label','훈련 설계');
     editorTabs.innerHTML=Object.entries({details:'훈련 정보',tools:'훈련 도구',roster:'선수 배치',rotation:'교대 계획'})
@@ -990,7 +1061,7 @@
     html body #editorModal #editorPanel.lk-tool-view>:not(#lk-tools):not(#lk-tabs),
     html body #editorModal #editorPanel.lk-roster>:not(#lk-panel):not(#lk-tabs),
     html body #editorModal #editorPanel:not(.lk-roster)>#lk-panel{display:none!important}
-    #editorModal #editorPanel.lk-editable{
+    #boardTools,#editorModal #editorPanel.lk-editable{
       --lk-bg:var(--nx-panel,var(--panel));--lk-ink:var(--nx-ink,var(--txt));--lk-muted:var(--nx-mute,var(--txt-dim));
       --lk-edge:var(--nx-line,var(--line));--lk-accent:var(--nx-green,#0b765b);
       --lk-selected:color-mix(in srgb,var(--lk-accent) 10%,var(--lk-bg));
@@ -1020,47 +1091,48 @@
     #editorModal #editorPanel.lk-editable>#epFields .ep-memo-pane.on{display:flex;flex-direction:column}
     #editorModal #editorPanel.lk-editable .ep-field:has(#ep_method){order:-2}
     #editorModal #editorPanel.lk-editable .ep-field:has(#ep_coaching){order:-1}
-    #editorModal #editorPanel.lk-tool-view #lk-tools{
+    #boardTools #lk-tools,#editorModal #editorPanel.lk-tool-view #lk-tools{
       display:block!important;flex:0 0 auto;width:100%;color:var(--lk-ink);container-type:inline-size
     }
     #lk-tools .lk-tools-head{display:flex;gap:6px;align-items:center;min-height:30px;margin:0 0 6px}
     #lk-tools .lk-tools-head:first-child{margin-top:5px}
     #lk-tools .lk-pen{display:flex;align-items:center;justify-content:space-between;gap:2px;margin:8px 0 10px}
-    #editorPanel #lk-tools .lk-pen button{height:28px;padding:0 8px}
-    #editorPanel #lk-tools .lk-pen [data-ink]{flex:1;max-width:29px;padding:0;border:0;background:none}
-    #editorPanel #lk-tools .lk-pen [data-ink]::before{
+    :is(#editorPanel,#boardTools) #lk-tools .lk-pen button{height:28px;padding:0 8px}
+    :is(#editorPanel,#boardTools) #lk-tools .lk-pen [data-ink]{flex:1;max-width:29px;padding:0;border:0;background:none}
+    :is(#editorPanel,#boardTools) #lk-tools .lk-pen [data-ink]::before{
       content:"";width:17px;height:17px;border-radius:50%;background:var(--ink-color);
       box-shadow:inset 0 0 0 1px #858b9144
     }
-    #editorPanel #lk-tools .lk-pen [aria-pressed=true]::before{
+    :is(#editorPanel,#boardTools) #lk-tools .lk-pen [aria-pressed=true]::before{
       box-shadow:inset 0 0 0 1px #858b9144,0 0 0 2px var(--lk-bg),0 0 0 3.5px var(--lk-ink)
     }
-    #editorPanel #lk-tools .lk-tools-grid:last-child button{touch-action:none}
+    :is(#editorPanel,#boardTools) #lk-tools .lk-tools-grid:last-child button{touch-action:none}
     #lk-tools .lk-tools-head strong{margin-right:auto;font-size:13px;letter-spacing:-.02em;font-weight:700}
     #lk-tools .lk-tools-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-    #editorPanel #lk-tools :is(button,select){
+    :is(#editorPanel,#boardTools) #lk-tools :is(button,select){
       padding:0;min-width:0;box-sizing:border-box;border:1px solid var(--lk-edge);border-radius:8px;
       color:var(--lk-ink);background:var(--lk-bg);font:600 11px/1.2 var(--nx-font,system-ui);
       white-space:nowrap;letter-spacing:-.025em;cursor:pointer
     }
-    #editorPanel #lk-tools button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;height:clamp(49px,7.3vh,62px)}
-    #editorPanel #lk-tools .lk-tools-head button{width:33px;height:28px}
-    #editorPanel #lk-tools .lk-tools-head select{height:28px;max-width:55%;padding:0 6px;font-size:12px}
+    :is(#editorPanel,#boardTools) #lk-tools button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;height:clamp(49px,7.3vh,62px)}
+    :is(#editorPanel,#boardTools) #lk-tools .lk-tools-head button{width:33px;height:28px}
+    :is(#editorPanel,#boardTools) #lk-tools .lk-tools-head select{height:28px;max-width:55%;padding:0 6px;font-size:12px}
     #lk-tools .lk-tools-grid button svg{width:24px;height:20px;display:block}
     #lk-tools .lk-tools-grid button b{
       font:750 11px/20px var(--nx-font,system-ui);border-radius:50%;width:20px;height:20px;
       text-align:center;box-shadow:inset 0 0 0 1px #0002
     }
-    #editorPanel #lk-tools button:hover{background:var(--lk-light)}
-    #editorPanel #lk-tools button[aria-pressed="true"]{background:var(--lk-selected);border-color:var(--lk-accent);color:var(--lk-accent)}
-    #editorPanel :is(#lk-tools,#lk-tabs) button:focus-visible{outline:2px solid var(--lk-accent);outline-offset:1px}
-    body.lk-phone #editorPanel #lk-tools .lk-tools-grid button{height:45px;gap:2px}
+    :is(#editorPanel,#boardTools) #lk-tools button:hover{background:var(--lk-light)}
+    :is(#editorPanel,#boardTools) #lk-tools button[aria-pressed="true"]{background:var(--lk-selected);border-color:var(--lk-accent);color:var(--lk-accent)}
+    :is(#editorPanel,#boardTools) :is(#lk-tools,#lk-tabs) button:focus-visible{outline:2px solid var(--lk-accent);outline-offset:1px}
+    body.lk-phone :is(#editorPanel,#boardTools) #lk-tools .lk-tools-grid button{height:45px;gap:2px}
     body.lk-phone #lk-tools .lk-tools-grid{gap:4px}
-    body.lk-phone #editorPanel #lk-tools .lk-pen [data-ink]{height:32px}
+    body.lk-phone :is(#editorPanel,#boardTools) #lk-tools .lk-pen [data-ink]{height:32px}
     @container (max-width:271px){#lk-tools .lk-tools-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
   `;
   document.head.append(panelStyles);
   setupEditorTabs();
+  setupBoardTools();
   // Tags already travel with each training page through draft, vault and schedule saves.
   const classes=parent.PWTraining,phases=id('epPhases');
   if(classes&&phases){
