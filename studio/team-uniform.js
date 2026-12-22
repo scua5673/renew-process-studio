@@ -62,6 +62,47 @@
     const kit = (roster.meta || {}).kit || null;
     return {seal:state.seal, edit:state.edit, name:state.name, raw:JSON.stringify(kit), value:unpack(kit)};
   }
+  // The shared colours stay in the roster. Only the chosen side and the version
+  // of the personal board on which it was chosen are device preferences.
+  function preferenceScope(w) {
+    const sync = w.parent.PSSync;
+    const uid = sync.session()?.uid, ws = sync.activeWsObj();
+    if (!uid || !ws?.id || ws.kind !== 'team') return null;
+    return encodeURIComponent(uid) + ':' + encodeURIComponent(ws.id);
+  }
+  function remember(w, side, version, enabled) {
+    try {
+      if (!w.PSTeams.KEYS.includes(side) || w.PSTeamEmblem.read(w).mode !== 'team') return false;
+      const scope = preferenceScope(w);
+      if (!scope) return false;
+      const prefs = JSON.parse(w.localStorage.getItem('ps_board_team_kit_v1:' + scope) || '{}');
+      if (enabled) prefs[side] = version ?? null;
+      else if (Object.hasOwn(prefs,side)) delete prefs[side];
+      else return true;
+      if (Object.keys(prefs).length) w.localStorage.setItem('ps_board_team_kit_v1:' + scope,JSON.stringify(prefs));
+      else w.localStorage.removeItem('ps_board_team_kit_v1:' + scope);
+      return true;
+    } catch (_) { return false; }
+  }
+  function restore(w, state, version) {
+    try {
+      const scope = preferenceScope(w), raw = scope && w.localStorage.getItem('ps_board_team_kit_v1:' + scope);
+      if (!raw) return;
+      const prefs = JSON.parse(raw), kit = read(w)?.value;
+      if (!kit) return;
+      let changed = false;
+      for (const side of w.PSTeams.KEYS) {
+        if (!Object.hasOwn(prefs,side)) continue;
+        // A newer saved board can carry its own custom kit.
+        if (prefs[side] !== (version ?? null) &&
+            (state.teamKit?.[side] || state.teamKit?.['gk:'+side] ||
+             ['Colors','Color2','Pattern','TxtC','StrokeC'].some(k=>state['team'+k]?.[side] || state['gk'+k]?.[side]))) continue;
+        apply(state,side,kit);
+        changed = true;
+      }
+      return changed;
+    } catch (_) { return false; }
+  }
   const changed = '팀 설정이나 선택한 유니폼이 바뀌었습니다. 다시 확인해 주세요.';
   function current(w, before) {
     const now = read(w);
@@ -87,5 +128,5 @@
     if (!now || now.seal !== before.seal || JSON.stringify(now.value) !== JSON.stringify(styles)) throw Error(changed);
     return '필드와 GK 유니폼을 팀에 공유했습니다.';
   }
-  return {pair, library, unpack, apply, read, current, share};
+  return {pair, library, unpack, apply, read, current, share, remember, restore};
 });

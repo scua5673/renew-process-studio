@@ -70,3 +70,22 @@ test('personal space, permission loss, workspace switch, stale selection or a co
   await assert.rejects(a.publish());
   assert.deepEqual(a.writes,[]);
 });
+
+test('uniform preference is per account, team and side and respects later saved custom colours',()=>{
+  const {w,scope}=app(), settings=new Map();
+  let uid='user1', id='team1';
+  w.PSTeams={KEYS:['blue','red']};
+  w.parent.PSSync={session:()=>({uid}),activeWsObj:()=>({id,kind:scope.mode})};
+  const get=w.localStorage.getItem;
+  w.localStorage={getItem:k=>settings.get(k)||get(k),setItem:(k,v)=>settings.set(k,v),removeItem:k=>settings.delete(k)};
+  assert.equal(Kit.remember(w,'red',5,true),true);
+  assert.equal([...settings.values()][0],'{"red":5}');
+  const state={teamColors:{red:'#000000',blue:'#112233'}};
+  Kit.restore(w,state,6);assert.equal(state.teamColors.red,'#000000');
+  uid='user2';Kit.restore(w,state,5);assert.equal(state.teamColors.red,'#000000');
+  uid='user1';id='team2';Kit.restore(w,state,5);assert.equal(state.teamColors.red,'#000000');
+  id='team1';scope.mode='personal';Kit.restore(w,state,5);assert.equal(state.teamColors.red,'#000000');
+  scope.mode='team';Kit.restore(w,state,5);assert.deepEqual(state.teamColors,{red:'#abcdef',blue:'#112233'});
+  assert.equal(Kit.remember(w,'red',null,false),true);
+  assert.equal(settings.size,0);
+});

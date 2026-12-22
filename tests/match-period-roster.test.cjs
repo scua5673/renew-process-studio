@@ -93,3 +93,19 @@ test('이전 경기의 과거 좌표를 추측하지 않고 코너킥 배치는 
   assert.equal(R.periodView(l,1,current).layout,null);
   assert.equal(R.capture({...l,phase:'attack',home:[{x:NaN,y:5},{},{}]},positions),null);
 });
+
+test('planned starters and substitutes swap slots without duplicates or mutating other periods',()=>{
+  const first={start:['a','b','c'],res:['d','e']};
+  const next=R.movePlayer(first,'d',1);
+  assert.deepEqual(next,{start:['a','d','c'],res:['e','b']});
+  assert.deepEqual(R.movePlayer(next,'a',2),{start:['c','d','a'],res:['e','b']});
+  assert.deepEqual(R.movePlayer(next,'d','bench'),{start:['a','','c'],res:['e','b','d']});
+  assert.deepEqual(R.movePlayer(next,'b','remove'),{start:['a','d','c'],res:['e']});
+  assert.deepEqual(first,{start:['a','b','c'],res:['d','e']});
+  assert.equal(R.movePlayer(first,'d',-1),first);
+});
+test('resizing plans keeps overflow on the bench and leaves empty slots in place',()=>{
+  const line={start:['a','','c','d'],res:['d','e','a']};
+  assert.deepEqual(R.lineupFor(line,3),{start:['a','','c'],res:['d','e']});
+  assert.deepEqual(R.lineupFor(line,5),{start:['a','','c','d',''],res:['e']});
+});

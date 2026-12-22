@@ -152,7 +152,10 @@
       else setKit(p, v);
       after();
     }
-    function after() { repaintChips(); paint(); save(); }
+    function after(shared) {
+      if (!shared && win.PSTeamUniform) win.PSTeamUniform.remember(win,ed.team,null,false);
+      repaintChips(); paint(); save();
+    }
     var saveT = 0;
     function save() { win.clearTimeout(saveT); saveT = win.setTimeout(function () { try { boardSaveLive(); } catch (_) {} }, 400); }
     function combo(c) {
@@ -211,18 +214,20 @@
         kitBusy = true;
         showShared();
         if (!api.current(win, before)) throw Error('팀이 변경됐습니다. 다시 확인해 주세요.');
+        var side = sharedSource().side;
         if (publish) {
           status.textContent = '공유 확인 중…';
           status.textContent = await api.share(win, sharedSource, before);
         } else if (before.value) {
-          var side = sharedSource().side;
           armed = false; undoOnce();
           api.apply(state, side, before.value);
           renderTokens();
           if (typeof renderBench === 'function') renderBench();
-          after();
+          after(true);
           status.textContent = PT.name(side) + ' 필드와 GK에 입혔습니다.';
         }
+        if (status.textContent && !api.remember(win,side,win._boardPrivateBase?.cupd,true))
+          status.textContent += ' 이 기기에서 다음 실행에 쓸 설정을 저장하지 못했습니다.';
       } catch (err) { status.textContent = err.message || '팀 유니폼을 확인하지 못했습니다.'; }
       finally { kitBusy = false; showShared(); }
     }

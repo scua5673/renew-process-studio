@@ -8021,6 +8021,7 @@ function stInjInfoSet(pid,from,info){
   var z=typeof PSInjuryBody!=="undefined"&&PSInjuryBody.clean(o.part,info.z);if(z)o.z=z;
   if(INJ_WHEN[info.when])o.when=info.when;
   var n=String(info.n||"").trim().slice(0,200);if(n)o.n=n;
+  if(m[from]?.sameDay)o.sameDay=m[from].sameDay;
   m[from]=o;
 }
 function stRetOptions(cur){var t=stYmd(),o=[[3,"3일"],[7,"1주"],[14,"2주"],[30,"한 달"]].map(function(x){var d=stAddDays(t,x[0]);return [d,x[1]+" · "+stMD(d)];});if(cur&&!o.some(function(x){return x[0]===cur;}))o.unshift([cur,"지금 · "+stMD(cur)]);o.push(["","모름"]);return o;}
@@ -16094,7 +16095,7 @@ function avCurrentStatus(meta,pid,st,today,note){
   var next={s:st,from:today,to:today};if(typeof note==="string"&&note)next.n=note;
   if(!last){arr.push(next);return;}
   if(last.s===st&&(note===undefined||String(last.n||"")===note)){last.to=today;return;}
-  if(last.from===today){last.s=st;if(note!==undefined){if(note)last.n=note;else delete last.n;}return;}
+  if(last.from===today){stKeepReturn(meta,pid,arr,st,today);last.s=st;if(note!==undefined){if(note)last.n=note;else delete last.n;}return;}
   last.to=stAddDays(today,-1);arr.push(next);
 }
 /* 3.281 — 가용인원 기록은 통짜 문서(scout_tool_v1)의 meta 에만 쓴다. 덮어쓰기 위험은 통짜 문서 쪽(rosterPendingRecover · 그 문서의 IDB 확인)에만 있어
@@ -16207,6 +16208,7 @@ function avNowHTML(p){
 }
 function avEpisodeHTML(p,e,can){
   var cur=plStatusOf(p),when=e.open?(stMD(e.from)+'– · '+e.days+'일째'):(stMD(e.from)+'–'+stMD(e.to)+' · '+e.days+'일');
+  if(e.returnedOn)when+=' · '+stMD(e.returnedOn)+' 복귀';
   var flow=[];if(e.injury)flow.push('부상 '+e.injury+'일'+(e.open&&cur==='injury'?'째':''));if(e.rehab)flow.push('재활 '+e.rehab+'일'+(e.open&&cur==='rehab'?'째':''));
   var meta=[];if(INJ_WHEN[e.when])meta.push(INJ_WHEN[e.when]);if(e.open&&p.statusUntil)meta.push('복귀 예상 '+stMD(p.statusUntil));
   return '<li class="av-ep'+(e.open?' open':'')+(e.part?'':' nopart')+'"><div class="av-ep-h"><b>'+esc(stInjLabel(e))+'</b>'+(e.open?'<em>진행 중</em>':'')+'<small>'+esc(when)+'</small>'
@@ -16245,8 +16247,8 @@ function renderAvailPlayers(ours,from,to){
     var hFrom=stDayDiff(from,to)>59?stAddDays(to,-59):from;
     h+='<section class="av-pn av-history" id="avPlayerHistory" tabindex="-1" aria-label="'+esc((p.name||'선수')+' 기록')+'"><div class="hd"><b>'+esc(p.name||'선수')+'</b><small>'+esc([p.num?'#'+p.num:'',avPosition(p),plGrpOf(p)].filter(Boolean).join(' · '))+'</small><small>'+esc(stMD(from)+'–'+stMD(to)+' · 일정 '+t2.scheduled+'일')+'</small></div>'
       +'<div class="av-tiles">'+[['훈련',t2.training,''],['경기',t2.match,''],['휴식 · 불참',m2.rest+' · '+m2.out,''],['재활',m2.rehab,'rehab'],['부상',m2.injury,'injury'],['참여율',pc2==null?'—':pc2+'%','pct']].map(function(x){return '<div class="av-tile '+x[2]+'"><b>'+esc(String(x[1]))+'</b><small>'+esc(x[0])+'</small></div>';}).join('')+'</div>'
-      +'<div class="av-sub">부상 기록 <small>'+(eps.length?eps.length+'건 · 다친 날부터 복귀까지 달력일':'')+'</small></div>'
-      +(eps.length?'<ul class="av-eps">'+eps.slice(0,8).map(function(e){return avEpisodeHTML(p,e,can);}).join('')+'</ul>':'<div class="av-empty">부상 기록이 없어요.</div>')
+      +'<div class="av-sub">부상 기록 <small>'+(eps.length?eps.length+'건 · 부상·재활 기간과 복귀일':'')+'</small></div>'
+      +(eps.length?'<ul class="av-eps">'+eps.map(function(e){return avEpisodeHTML(p,e,can);}).join('')+'</ul>':'<div class="av-empty">부상 기록이 없어요.</div>')
       +'<div class="av-sub">날짜별 기록 <small>'+esc(stMD(hFrom)+'–'+stMD(to))+(hFrom!==from?' · 최근 60일':'')+'</small></div><div class="av-history-list">';
     for(var day=to;day>=hFrom;day=stAddDays(day,-1)){var r=avResolve(p,day);h+='<div class="av-history-row"><button type="button" class="av-history-date" data-av-date="'+esc(day)+'">'+esc(avDayLabel(day))+'</button><span class="av-history-kind">'+(r.kind==='match'?'경기':r.kind==='train'?'훈련':r.kind==='off'?'OFF':'일정 없음')+'</span>'+avEditButton(p,day,r)+'<p>'+(r.note?esc(r.note):'<span class="av-dim">사유·메모 없음</span>')+'</p></div>';}
     h+='</div></section>';
@@ -17006,13 +17008,20 @@ function stRuns(){
   }
   return data.meta.statusRuns;
 }
+/* 당일 복귀도 한 건으로 남긴다. 출석은 최종 상태 한 번만 센다. */
+function stKeepReturn(meta,pid,arr,st,day){
+  var last=arr[arr.length-1],prev=arr[arr.length-2];
+  if(st!=='ok'||!ST_SPAN[last.s]||(prev&&ST_SPAN[prev.s]&&prev.to>=stAddDays(day,-1)))return;
+  var all=meta.injuryInfo||(meta.injuryInfo={}),info=all[pid]||(all[pid]={});
+  info[day]=Object.assign({},info[day],{at:Date.now(),sameDay:{s:last.s,n:last.n||''}});
+}
 function stRunStamp(pid,st,day){
   var runs=data.meta.statusRuns; runs[pid]=runs[pid]||[];
   var arr=runs[pid],last=arr[arr.length-1];
   if(!last){ arr.push({s:st,from:day,to:day}); return; }
   if(day<last.to) return;                          /* 과거로는 쓰지 않는다 */
   if(last.s===st){ if(day>last.to)last.to=day; return; }
-  if(last.from===day){ last.s=st; return; }        /* 같은 날 정정 */
+  if(last.from===day){ stKeepReturn(data.meta,pid,arr,st,day);last.s=st; return; }        /* 같은 날 정정 */
   last.to=stAddDays(day,-1)>last.to?stAddDays(day,-1):last.to;
   arr.push({s:st,from:day,to:day});
 }
@@ -21138,7 +21147,7 @@ function syncPlayerPickerLabel(){
   if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire);
   setTimeout(wire,600);setTimeout(wire,1600);
 })();</script>
-<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.503"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
+<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.505"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded",scPrepare);
 document.addEventListener("DOMContentLoaded",function(){rosterRecoveryMenu();rosterKeepSave();});
@@ -22125,7 +22134,7 @@ html.ps-page-scout body.fmdark .match-shell .mrow.on{background:color-mix(in srg
 </style>
 <link rel="stylesheet" href="team-criteria.css">
 <link rel="stylesheet" href="player-workspace.css"><script src="roster-season.js"></script><script src="player-workspace.js"></script><script src="player-bulk-add.js"></script>
-<link rel="stylesheet" href="team-mobile.css?v=3.503">
+<link rel="stylesheet" href="team-mobile.css?v=3.505">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>

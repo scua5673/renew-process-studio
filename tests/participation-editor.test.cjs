@@ -18,6 +18,7 @@ function harness(){
   });
   /* 2.942 — 상태를 바꾸면 복귀 예상(statusUntil)도 같이 정한다: 그 도우미를 같은 화면 코드에서 가져온다 */
   vm.runInContext(src.slice(src.indexOf('var ST_DAILY='),src.indexOf('function plStatusOf('))+src.slice(src.indexOf('function stApplyUntil('),src.indexOf('function stMD(')),c);
+  vm.runInContext(src.slice(src.indexOf('function stKeepReturn('),src.indexOf('function stRunStamp(')),c);
   vm.runInContext(code,c);return {c,ls,doc,get:()=>JSON.parse(ls.get('scout_tool_v1')),writes:()=>writes,today:d=>{today=d;},hook:f=>{readyHook=f;},deny:()=>{can=false;role='player';},failSave:()=>{failSave=true;},failReady:()=>{failReady=true;}};
 }
 test('past record preserves all status runs, notes, other player and current state',async()=>{
@@ -158,4 +159,28 @@ test('a stale model, wrong slot or team change cannot silently write the daily r
   h.c.PSParticipation=model;h.ls.set('ps_ws_switch_epoch_v1','2');
   await assert.rejects(h.c.stSetAt('p','injury',day,ctx));
   assert.equal(h.writes(),0);assert.deepEqual(h.get(),h.doc);
+});
+
+test('same-day return keeps the injury with its original note, not an extra absence',async()=>{
+  const h=harness(),day='2026-09-15';
+  const edit=async(s,n)=>h.c.stSetAt('p',s,day,h.c.avEditContext('p',day),n);
+  await edit('injury','발목 접질림');
+  await edit('ok','정상 참여');
+  await edit('ok','가볍게 참여');
+  const saved=h.get(),eps=model.episodes(saved.meta,'p','ok',day);
+  assert.deepEqual(eps.map(e=>[e.from,e.to,e.returnedOn]),[
+    ['2026-09-10','2026-09-12','2026-09-13'],[day,day,day]
+  ]);
+  assert.deepEqual(eps[1].notes,['발목 접질림']);
+  assert.equal(eps[1].open,false);
+  assert.equal(model.totals(saved.meta,'p',day,day,'train','ok',day).injury,0);
+  assert.equal(model.resolve(saved.meta,'p',day,'train','ok',day).note,'가볍게 참여');
+});
+test('injury through rehabilitation has a separate actual return date',async()=>{
+  const h=harness();
+  for(const [day,s] of [['2026-09-15','injury'],['2026-09-17','rehab'],['2026-09-21','ok']]){
+    h.today(day);await h.c.stSetAt('p',s,day,h.c.avEditContext('p',day),'');
+  }
+  const e=model.episodes(h.get().meta,'p','ok','2026-09-21').at(-1);
+  assert.deepEqual([e.from,e.to,e.returnedOn,e.injury,e.rehab],['2026-09-15','2026-09-20','2026-09-21',2,4]);
 });

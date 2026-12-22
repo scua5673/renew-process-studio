@@ -34,6 +34,36 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'＋ 세션 추가',exact:true}).first().waitFor();
  assert.deepEqual(await page.evaluate(()=>[2,3,4].map(di=>week[di].trainings[0].grp||null)),[null,['A팀','B팀'],['B팀']]);
  assert.deepEqual(await page.evaluate(()=>[2,3,4].map(di=>week[di].trainings[0].schoolYears||null)),[['1','3','6'],['2'],null]);
+ // 경기와 훈련은 서로 다른 일정이다. 시트만 열 때에는 아무것도 만들지 않는다.
+ await page.evaluate(()=>{const d=week[5];d.match={opp:'가상 FC',kind:'friendly',time:'15:00',grp:['A팀']};d.board={sched:'경기',time:'15:00'};d.trainings=[];d.groupKinds={'A팀':'OFF','B팀':'OFF'};save();syncViews(false);});
+ const matchDay=page.locator('.wks-day.is-match').filter({hasText:'가상 FC'});
+ const add=matchDay.locator('.wks-add button');
+ assert.equal(await add.count(),1,'경기 당일 훈련 추가');
+ await add.tap();
+ assert.equal((await state(5)).n,0);
+ await sheet.getByRole('button',{name:'세션 만들기'}).tap();
+ assert.ok(await sheet.locator('#wfSec-topic').isVisible());
+ assert.equal(await sheet.locator('#wfOpp').count(),0);
+ await sheet.locator('#wfSec-topic button').first().tap();
+ await sheet.locator('.wf-time').tap();
+ await sheet.locator('#sesFree').fill('09:30');
+ await sheet.getByRole('button',{name:'적용',exact:true}).tap();
+ const readMatchDay=()=>page.evaluate(()=>{const d=week[5],t=d.trainings[0];return [d.board.sched,d.match.opp,d.match.time,d.trainings.length,t.time,wksTopicsOf(t).length];});
+ const expected=['경기','가상 FC','15:00',1,'09:30',1];
+ assert.deepEqual(await readMatchDay(),expected);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('process_coach_v1')).weeks[0][5].trainings[0]?.time==='09:30');
+ await page.reload({waitUntil:'domcontentloaded'});await add.waitFor();
+ assert.deepEqual(await readMatchDay(),expected);
+ assert.deepEqual(await page.evaluate(()=>[week[5].groupKinds,PSSchedule.groupDay(week[5],'A팀').match?.time]),[{'B팀':'OFF'},'15:00']);
+ assert.match(await matchDay.innerText(),/09:30/);
+ if(process.env.PS_TEST_OUTPUT){
+   await page.evaluate(()=>document.fonts.ready);
+   await page.screenshot({path:path.join(process.env.PS_TEST_OUTPUT,'match-training.png'),animations:'disabled'});
+ }
+ await page.evaluate(()=>wksFillPick(5));
+ await grpBtn('팀 공통').tap();await kind('훈련').tap();
+ assert.deepEqual(await readMatchDay(),['경기','가상 FC','15:00',2,'09:30',1]);
+ assert.equal(await page.evaluate(()=>week[5].trainings[1].grp||null),null);
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({engine,passed:true,cases:['team-common-survives-kind','multi-team','single-team','reload']}));await context.close();
+ console.log(JSON.stringify({engine,passed:true,cases:['team-common-survives-kind','multi-team','single-team','reload','morning-training-before-match']}));await context.close();
 }finally{await browser.close();}

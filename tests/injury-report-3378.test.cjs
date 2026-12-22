@@ -12,6 +12,15 @@ const ep=o=>Object.assign({from:'2026-11-10',to:'2026-11-25',open:true,days:16,i
 const row=(i,e,o)=>Object.assign({who:who(i),status:e&&e.open?'injury':'',until:'',e:e,missed:{train:3,match:1}},o||{});
 const input=rows=>({teamName:'프로세스FC',today:'2026-11-25',from:'2026-10-29',to:'2026-11-25',soonTo:'2026-12-02',rows});
 
+test('실제 복귀일에만 조회해도 마지막 결장일과 복귀일이 구분된다',()=>{
+  const r=row(1,ep({open:false,from:'2026-10-26',to:'2026-10-28',days:3,returnedOn:'2026-10-29'}));
+  const m=R.team({...input([r]),to:'2026-10-29'});
+  assert.equal(m.kpi.back,1);
+  assert.equal(R.team({...input([r]),from:'2026-10-26',to:'2026-10-28'}).kpi.back,0);
+  assert.ok(R.teamPages(m,measure)[0].ops.some(o=>o.s==='10/29 복귀'));
+  assert.deepEqual(R.epFacts({}, {...r.e,missed:r.missed},false)[1],['복귀한 날','10/29']);
+});
+
 test('팀 셈: 열린 부상은 늘 · 끝난 부상은 기간에 걸친 것만 · 오래된 부상부터',()=>{
   const m=R.team(input([
     row(1,ep({from:'2026-11-20',days:6})),

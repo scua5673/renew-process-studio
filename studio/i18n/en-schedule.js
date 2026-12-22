@@ -8,6 +8,9 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"경기와 별도로 훈련하려면 주간 카드에서":"To train on match day, select",
+"＋ 훈련 추가":"+ Add training",
+"을 고르면 시간·주제·강도를 채울 수 있어요.":"to enter time, topic and intensity.",
 "학년 설정 방법":"How to change grades",
 "팀 소유자와 임원은 팀 운영 → 선수단 → ⋯ → 학교급에서 직접 변경할 수 있어요. 대학교는 4학년까지, 초등학교는 6학년까지 표시돼요.":"Team owners and executives can change the school level under Team → Squad → ⋯ → School level. University goes up to year 4 and elementary school up to year 6.",
 "코칭스태프인데 학교급 메뉴가 안 보이면 팀 소유자에게 내 역할과 ‘팀’ 편집 범위, 선수단 편집 권한을 확인해 달라고 하세요. 별도 신청은 필요 없어요.":"If you’re on the coaching staff and can’t see School level, ask your team owner to check your role, Team editing access and squad editing permissions. No separate application is needed.",

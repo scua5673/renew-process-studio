@@ -41,7 +41,10 @@ try{
   const m=matchBlank();m.id='qa-match';m.fmt='11';m.opponent='동국대';m.formation='4-2-3-1';m.time='14:00';
   m.squad={start:players.slice(0,11).map(p=>p.id),res:['p12','p13']};
   const m2=matchBlank();m2.id='qa-next';m2.opponent='유소년';m2.fmt='8';m2.time='09:00';m2.date=m.date;
-  if(!window.__seeded){window.__seeded=1;data=roster;scoutStore.set('scout_tool_v1',roster);scoutStore.set('cs_team_matches_v1',{version:1,matches:[m,m2]});await scoutStore.ready();}
+  const practice={...m2,id:'qa-plan',time:'11:00',opponent:'연습 경기',planReview:{}};
+  // Seed the two lazy board defaults before comparing the complete match on a read-only visit.
+  obEnsure(practice);mb2Ensure(practice);
+  if(!window.__seeded){window.__seeded=1;data=roster;scoutStore.set('scout_tool_v1',roster);scoutStore.set('cs_team_matches_v1',{version:1,matches:[m,m2,practice]});await scoutStore.ready();}
   await scPrepare();load();data=roster;matchState=null;matchLoad();setView('match');matchOpen('qa-match');
  });
  const stage=step=>f.click('[data-match-step="'+step+'"]');
@@ -55,6 +58,49 @@ try{
  await toggleRoster();
  await roster.locator('.mpr-times button',{hasText:'오전 09:00'}).click();
  assert.equal((await state()).id,'qa-next');
+ await roster.locator('.mpr-times button',{hasText:'오전 11:00'}).click();
+ assert.equal((await state()).id,'qa-plan');
+ const untouched=await state();
+ await pickPeriod('쿼터별 한눈에');
+ assert.deepEqual(await state(),untouched);
+ await roster.locator('.mpr-tools select').selectOption('4');
+ const card=i=>roster.locator('.mpr-card[data-period="'+i+'"]');
+ const source=id=>roster.locator('.mpr-pool [data-mpr-id="'+id+'"]');
+ const spot=(i,j)=>card(i).locator('[data-slot="'+j+'"]');
+ const bench=i=>card(i).getByRole('button',{name:'＋ 후보',exact:true});
+ assert.equal(await roster.locator('.mpr-card').count(),4);
+ await source('p1').dragTo(spot(1,0));
+ assert.equal(await spot(1,0).locator('small').innerText(),'김지호');
+ for(let j=1;j<8;j++){await source('p'+(j+1)).click();await spot(1,j).click();}
+ await source('p9').click();await bench(1).click();
+ assert.deepEqual((await state()).squad.res,['p9']);
+ await card(2).getByRole('button',{name:'첫 구간 복사'}).click();
+ await source('p9').click();await spot(2,1).click();
+ await source('p10').click();await bench(2).click();
+ await flush();
+ const plans=await state();
+ assert.deepEqual(plans.periodPlans[2].res,['p2','p10']);
+ assert.deepEqual(plans.periodPlans[2].start,['p1','p9','p3','p4','p5','p6','p7','p8']);
+ assert.deepEqual(plans.live.starters,plans.squad.start);
+ assert.deepEqual(plans.live.changes,[]);
+ await f.evaluate(()=>{matchState=null;renderMatch()});
+ assert.deepEqual((await state()).periodPlans,plans.periodPlans);
+ assert.equal(await spot(1,1).locator('small').innerText(),'이재윤');
+ assert.equal(await spot(2,1).locator('small').innerText(),'장현준');
+ await pickPeriod('2쿼터');
+ assert.match(await roster.locator('.mpr-squad').innerText(),/출전 계획[\s\S]*장현준[\s\S]*후보[\s\S]*이재윤/);
+ await pickPeriod('쿼터별 한눈에');
+ await roster.locator('.mpr-periods').evaluate(e=>e.scrollIntoView({block:'start'}));
+ await shot('lineup-overview');
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await f.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await card(2).evaluate(e=>e.scrollIntoView({block:'center'}));
+ await shot('lineup-phone');
+ await page.setViewportSize({width:1280,height:1210});
+ await f.evaluate(()=>{window.originalEdit=matchCanEditOne;window.matchCanEditOne=()=>false;renderMatch()});
+ assert.equal(await roster.locator('.mpr-plan [draggable=true]').count(),0);
+ assert.equal(await roster.locator('.mpr-plan button').count(),0);
+ await f.evaluate(()=>{window.matchCanEditOne=window.originalEdit;renderMatch()});
  await roster.locator('.mpr-times button',{hasText:'오후 14:00'}).click();
  assert.equal((await state()).id,'qa-match');
  assert.equal(await roster.locator('.mpr-names span').count(),13);
@@ -529,6 +575,9 @@ try{
  assert.match(await roster.locator('.mpr-sub').textContent(),/김지호.*이재윤/);
  await pickPeriod('3쿼터');
  assert.equal(await roster.locator('.mpr-player').count(),0);
+ await pickPeriod('쿼터별 한눈에');
+ assert.equal(await card(1).locator('.mpr-player small').innerText(),'김지호');
+ assert.equal(await card(2).locator('.mpr-player small').innerText(),'이재윤');
  assert.deepEqual(await state(),beforeView);
  await toggleRoster();
  await stage('live');
