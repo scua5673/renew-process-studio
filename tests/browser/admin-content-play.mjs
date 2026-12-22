@@ -56,6 +56,9 @@ try{
  assert.equal(await frame.evaluate(()=>localStorage.getItem('ps_sync_session')),null);
  const token=frame.locator('#tokenLayer [data-id="p1"]');
  const before=await token.getAttribute('transform');
+ // The embedded width must never shrink players or the ball to phone-editor size.
+ const scaleFactors=()=>[phoneTokFactor(state.players[0]),phoneTokFactor(state.ball),commViewTok()||1];
+ assert.deepEqual(await frame.evaluate(scaleFactors),[1,1,1]);
  assert.equal(await frame.locator('#tokenLayer [data-id="cone"]').count(),1);
  assert.equal(await frame.locator('.tok-hl-ring').count(),1);
  assert.ok(await frame.locator('#drawLayer path').count());
@@ -87,10 +90,16 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await ready.scrollIntoViewIfNeeded();
  await page.screenshot({path:path.join(out,'portrait.png')});
+ assert.deepEqual(await vertical.evaluate(scaleFactors),[1,1,1]);
  await page.locator('#acPage').selectOption('4');await ready.waitFor();
  const cover=await (await ready.elementHandle()).contentFrame();
  assert.ok(await cover.locator('#boardStage > img').isVisible());
+ await page.setViewportSize({width:1600,height:1000});
+ await page.locator('#acPage').selectOption('0');await ready.waitFor();
+ await page.locator('[data-ac-action="focus"]').click();await ready.waitFor();
+ const wide=await (await ready.elementHandle()).contentFrame();
+ assert.equal(await wide.locator('#tokenLayer [data-id="p1"]').getAttribute('transform'),before);
  await page.locator('[data-admin-tab="ws"]').click();assert.equal(await page.locator('.ac-original').count(),0);
  assert.equal(reads,1);assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);
- console.log(JSON.stringify({engine,passed:true,cases:['isolated','original','curve','stop','navigation','portrait','cover','deactivate']}));
+ console.log(JSON.stringify({engine,passed:true,cases:['isolated','original','curve','stop','navigation','portrait','cover','scale','wide','deactivate']}));
 }finally{await browser.close();}

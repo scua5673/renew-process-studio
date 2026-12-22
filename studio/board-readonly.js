@@ -29,6 +29,10 @@
       'html body #boardStage,html body #boardStage #board{display:block!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;border:0!important;border-radius:0!important;visibility:visible!important;opacity:1!important;pointer-events:none!important;background:var(--pitchbg)!important}'+
       '#boardStage #animCapBar{bottom:2%!important;top:auto!important}';
     document.head.appendChild(css);
+    // A narrow embedded board is not a phone editor. Keep the saved scale
+    // relative to the pitch at every preview width, including during playback.
+    document.body.classList.add('ps-desktop-work');
+    window.__psThumbNoEd=true;
     document.body.appendChild(stage);
     document.body.inert=true;
     var channel=new MessageChannel(),port=channel.port1,scene,box,watch;
