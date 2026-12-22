@@ -5,8 +5,8 @@
  if(!menu||!home)return;
  const scope=()=>window.PSSync?.dataUnlocked?.()&&window.PSSync.session()?.uid+'|'+window.PSSync.activeWs();
  const wide=matchMedia('(min-width:768px)');
- // ps-real-phone is refreshed on tab changes only. Use the live width when resizing.
- const eligible=()=>wide.matches&&document.documentElement.dataset.psDevice!=='phone'&&!document.body.matches('.ps-player-idp-only,.ps-mobile-six');
+ // Match the live breakpoint used by mobile-navigation.js, including after rotation.
+ const eligible=()=>wide.matches&&!document.body.matches('.ps-player-idp-only,.ps-mobile-six');
  const goBoard=()=>menu.querySelector('[data-app=board]:not([data-train])')?.click();
  const goVault=()=>byId('psTrainBtn')?.click();
  const make=(tag,name,cls)=>{

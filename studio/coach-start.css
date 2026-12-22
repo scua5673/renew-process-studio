@@ -1,7 +1,7 @@
 #appSeg .pc-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:var(--t-2);cursor:pointer}
 #appSeg .pc-link:first-child{order:-3}
 #appSeg .pc-link svg{display:block}
-body.ps-player-idp-only #appSeg .pc-link,html[data-ps-device=phone] #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{display:none}
+body.ps-player-idp-only #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{display:none}
 @media(max-width:767px){#appSeg .pc-link{display:none}}
 #teamNav .tn-emblem{display:none}
 #appSeg .pc-link:not(:first-child){order:1}
