@@ -26,7 +26,9 @@
     function button(text,title,fn){var b=el('button','',text);b.type='button';b.title=title||text;b.setAttribute('aria-label',title||text);b.onclick=fn;return b;}
     function proxy(target,text){return button(text,text,function(){var n=doc.querySelector(target);if(n)n.click();soon();});}
     var scroll=el('div','ps-sm-body'),identity=el('div','ps-sm-identity'),align=el('section','ps-sm-align'),bib=el('section','ps-sm-bibs'),size=el('div','ps-sm-size'),quick=el('div','ps-sm-quick'),more=el('details','ps-sm-more'),summary=el('summary','','주발 · 장면'),extras=el('div','ps-sm-extras'),bottom=el('div','ps-sm-footer');
-    more.append(summary,extras);scroll.append(identity,align,bib,size,quick,more);
+    var photos=el('div','ps-sm-quick ps-sm-photo'),upload=proxy('#photoBtn','사진 올리기'),removePhoto=proxy('#photoDelBtn','사진 빼기');
+    photos.append(upload,removePhoto);
+    more.append(summary,extras);scroll.append(identity,photos,align,bib,size,quick,more);
     ['left','right','top','bottom'].forEach(function(k){ctl.style.removeProperty(k);});
     body.classList.add('ps-selection-ui');
     ctl.classList.add('ps-selection-menu','sel-near');ctl.setAttribute('role','region');ctl.setAttribute('aria-label','선택 항목 편집');
@@ -70,6 +72,11 @@
         var counts={};list.forEach(o=>{var k=kind(o);counts[k]=(counts[k]||0)+1;});
         var subtitle=many?Object.keys(counts).map(k=>({player:'선수',equip:'장비',drawing:'도형',ball:'공'}[k]||'항목')+' '+counts[k]+(k==='player'?'명':'개')).join(' · '):singlePlayer?[one.pos||'포지션 미지정',one.name||'이름 미지정'].join(' · '):'선택한 항목에 적용';
         text(head.querySelector('.ps-in-sub'),subtitle);head.querySelector('.ps-in-ball').classList.toggle('ps-sm-count',many);
+        hide(photos,!singlePlayer);hide(removePhoto,!singlePlayer||!one.img);
+        if(singlePlayer){
+          var photoAction=one.img?'사진 바꾸기':'사진 올리기';
+          text(upload,photoAction);upload.title=photoAction;upload.setAttribute('aria-label',photoAction);
+        }
         hide(identity,!singlePlayer);hide(align,!many);hide(bib,!players.length);hide(size,doc.getElementById('sizeCtl').style.display==='none');var posOn=!!singlePlayer&&doc.getElementById('posCtl').style.display!=='none';hide(positions,true);hide(posLabel,!posOn);if(identity.dataset.pos!==String(posOn))identity.dataset.pos=String(posOn);hide(feet,!singlePlayer);hide(meter,!many);
         // Names and numbers remain available for mixed selections in the expanded area. 여럿일 때 포지션 칸은 예전처럼 숨은 자리(positions)에.
         ['nameCtl','numCtl','posCtl'].forEach(id=>move(id,many?(id==='posCtl'?positions:extras):identity));
