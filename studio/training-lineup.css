@@ -102,6 +102,13 @@ body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);ou
 #lk-panel .lk-bib-picker{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 #lk-panel button{color:var(--nx-ink)}
 #sessionView #lk-collections{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+/* Keep the sticky folder list and preview inside the vault below its collection tabs. */
+@media(min-width:701px){
+  #sessionView{--lk-tab-height:2.5rem}
+  #sessionView #lk-collections{height:var(--lk-tab-height);flex-wrap:nowrap;overflow-x:auto}
+  #lk-collections button{white-space:nowrap}
+  #lk-collections ~ #drillFiles :is(.vx-tree,.vx-preview){max-height:calc(100dvh - 76px - var(--lk-tab-height) - 16px)!important}
+}
 #lk-collections button,#lk-training-files button,#lk-training-files input{background:var(--nx-panel);color:var(--nx-ink);border:1px solid var(--nx-line);border-radius:9px;padding:8px 12px;font-size:var(--t-4)}
 #lk-collections button[aria-pressed=true]{background:var(--nx-ink);color:var(--nx-panel)}
 #sessionView.lk-collection-open #lk-training-files{display:block;overflow:auto;min-height:0;max-height:75vh}
