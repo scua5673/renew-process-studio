@@ -1,0 +1,25 @@
+html.ps-page-scout body #homeView #ckHome.pc-layout{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:start}
+#homeView #ckHome.pc-layout>.ck-top,#homeView #ckHome.pc-layout>.ck-grid{display:contents}
+#ckHome.pc-layout .pc-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;grid-column:1/-1;grid-row:1}
+#ckHome.pc-layout .pc-actions{display:flex;gap:6px;margin-left:auto}
+#ckHome.pc-layout [data-pc-card]{min-width:0;width:100%;margin:0;box-sizing:border-box}
+#ckHome.pc-layout [hidden][data-pc-card]{display:none}
+#ckHome.pc-layout .pc-head button,.pc-dialog button,.pc-dialog select{padding:8px 12px;border-radius:9px;border:1px solid var(--c-line);color:var(--c-ink);background:var(--c-surface);font-size:var(--t-4);cursor:pointer}
+#ckHome.pc-layout .pc-actions button:last-child,.pc-dialog footer button:last-child{background:var(--c-ink);color:var(--c-surface)}
+.pc-week .wk{width:100%;margin:8px 0}
+.pc-week{overflow:auto}
+.pc-count{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.pc-count[hidden]{display:none}
+.pc-count>div{background:var(--c-surface-2);border-radius:10px;display:grid;gap:5px;text-align:center;padding:14px}
+.pc-count b{font-size:var(--t-7);font-variant-numeric:tabular-nums}
+.pc-count small{font-size:var(--t-3);color:var(--c-muted)}
+.pc-dialog{margin:auto;width:min(380px,94vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;color:var(--c-ink);border:1px solid var(--c-line);border-radius:16px;background:var(--c-surface);padding:0 18px}
+.pc-dialog header,.pc-dialog label,.pc-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
+.pc-dialog header,.pc-dialog footer{position:sticky;top:0;background:var(--c-surface);z-index:2;padding:14px 0}
+.pc-dialog footer{top:auto;bottom:0}
+.pc-dialog p{color:var(--c-muted);font-size:var(--t-4)}
+.pc-dialog::backdrop{background:color-mix(in srgb,var(--c-ink) 28%,transparent)}
+@media(max-width:660px){
+ #ckHome.pc-layout .pc-head strong{display:none}
+ #ckHome.pc-layout .pc-head button{padding:8px 5px;font-size:var(--t-3)}
+}

@@ -1,0 +1,18 @@
+#vtoggle .ps-plan-link,#psPhSeg .ps-plan-link{
+  flex:none;width:auto;min-width:70px;padding:6px 10px;white-space:nowrap;
+  color:var(--c-ok);background:var(--c-surface);border:1px solid var(--c-line);border-radius:9px
+}
+#vtoggle:has(.ps-plan-link),#psPhSeg:has(.ps-plan-link){flex-wrap:wrap;max-width:100%}
+#sheet #psSessionRoster{padding:12px 4px;scroll-margin-top:52px}
+#psSessionRoster .pr-title{display:grid;grid-template-columns:1fr minmax(86px,24%);gap:8px}
+#psSessionRoster h4{font-size:var(--t-5);margin:12px 0 3px}
+#psSessionRoster small{font-size:var(--t-3);color:var(--c-muted)}
+#psSessionRoster label{font-size:var(--t-3);font-weight:600;min-width:0}
+#psSessionRoster input,#psSessionRoster select{min-height:36px;min-width:0;width:100%;margin-top:4px;border:1px solid var(--c-line);border-radius:8px;padding:5px 7px;background:var(--c-surface);color:var(--c-ink);font-size:var(--t-5)}
+#psSessionRoster .pr-players{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:5px;max-height:34vh;overflow:auto;overscroll-behavior:contain}
+#psSessionRoster .pr-players label{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px;background:var(--c-surface-2);border-radius:9px}
+#psSessionRoster .pr-players span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#psSessionRoster .pr-players select{width:68px;flex:none;margin:0;font-size:var(--t-3)}
+#psSessionRoster [data-status=ok] select{color:var(--c-ok)}
+#psSessionRoster [data-status=injury] select{color:var(--c-bad)}
+#psSessionRoster [data-status=rehab] select{color:var(--c-warn)}

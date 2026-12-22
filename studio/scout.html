@@ -2112,6 +2112,7 @@ html.ps-page-scout .match-grid{gap:var(--g-gap)!important}
   html.ps-page-scout body.mb2-meet #mb2Card #mb2Pitch.portrait{width:min(100%,calc((100dvh - 40px)*68/105));justify-self:center}
 </style>
 <script src="player-criteria.js"></script>
+<link rel="stylesheet" href="coach-layout.css"><script src="coach-layout.js"></script>
 </head>
 <body>
 <script>
@@ -6171,6 +6172,8 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
           <div class="field"><label>클럽 경력 (한 줄에 하나 · 최대 4)</label><textarea class="inp" id="plCareer" style="min-height:84px" placeholder="프로세스FC U-12 (Process FC U-12) · 2020–2022"></textarea></div>
           <div class="field"><label>장점 (한 줄에 하나 · 최대 3 · 영문은 괄호)</label><textarea class="inp" id="plStrengths" style="min-height:84px" placeholder="전진 패스 위주의 빌드업 (Progressive build-up from the back)"></textarea></div>
           <div class="field"><label>보완할 점 (한 줄에 하나 · 최대 2)</label><textarea class="inp" id="plDevelop" style="min-height:84px" placeholder="압박 받을 때 첫 터치 방향 (First touch under pressure)"></textarea></div>
+          <div class="field"><label for="plModel">롤모델</label><input class="inp" id="plModel" maxlength="80"></div>
+          <div class="field"><label for="plModelReason">배우고 싶은 점</label><textarea class="inp" id="plModelReason" maxlength="400"></textarea></div>
           <div class="rz-edit-h" style="margin-top:12px">메모</div>
           <div class="field"><label>자유 기록 (선택)</label><textarea class="inp" id="plMemo" placeholder="자유 기록 — 관찰, 강점, 맥락 등"></textarea></div>
           <div class="rz-edit-h" style="margin-top:12px">스카우팅 (선택)</div>
@@ -9889,7 +9892,7 @@ function openPlayer(id,opts){
   /* 1.866 — 계약 상태·만료·시장가치·소속팀 이력 */
   setpf("plClubs","clubs");
   /* 2.617 — 프로필 한 장 칸 */
-  setpf("plNameEn","nameEn");setpf("plNat","nat");setpf("plCareer","career");setpf("plStrengths","strengths");setpf("plDevelop","develop");setpf("plVideo2","video2");
+  setpf("plNameEn","nameEn");setpf("plNat","nat");setpf("plCareer","career");setpf("plStrengths","strengths");setpf("plDevelop","develop");setpf("plModel","roleModel");setpf("plModelReason","roleModelReason");setpf("plVideo2","video2");
   const cst=$("plContract"); if(cst){cst.value=sct.contract||"";cst.onchange=()=>{sct.contract=cst.value;save();drawContractLeft();};}
   const cend=$("plContractEnd"); if(cend){cend.value=sct.contractEnd||"";cend.oninput=()=>{sct.contractEnd=cend.value;save();drawContractLeft();};}
   const cval=$("plValue"); if(cval){cval.value=sct.value||"";cval.oninput=()=>{sct.value=cval.value;save();};}
@@ -20355,6 +20358,7 @@ var okNames=""; if(open){ try{ var PLB={GK:"GK",DEF:"수비",MID:"미드필더",
   /* 2.570 — 14일 스트립은 위 «이번 주» 7칸이 대신한다(ckWeekCells·.strip CSS 는 남김) */
   host.innerHTML=h;
   try{ ckWaitMark(host); }catch(_){}   /* 2.981 — 아직 안 온 자료는 뼈대로 */
+  try{window.PSCoachLayout?.draw(host,_selIso,ss,ours,cnt)}catch(e){console.warn(e)}
   try{ if(window.innerWidth<=600){ var _tc=host.querySelector('.wk-c.sel')||host.querySelector('.wk-c.today'); var _sc=_tc&&_tc.parentElement; while(_sc&&_sc!==host&&_sc.scrollWidth<=_sc.clientWidth+1)_sc=_sc.parentElement; if(_tc&&_sc&&_sc!==host){ var _a=_tc.getBoundingClientRect(),_b=_sc.getBoundingClientRect(); _sc.scrollLeft+=(_a.left+_a.width/2)-(_b.left+_b.width/2); } } }catch(_){}   /* 2.570 · 2.895 — 띠만 가로로 가운데(scrollIntoView 는 세로 페이지도 움직였다) */
   try{ ntcBind(host); }catch(e){ console.warn("공지 붙이기 실패",e); }
   try{ if(window.PSRoutine)PSRoutine.bind(host,PSRoutine.scoutOpts()); }catch(e){ console.warn("하루 일과 붙이기 실패",e); }
@@ -21147,7 +21151,7 @@ function syncPlayerPickerLabel(){
   if(document.readyState!=="loading")wire();else document.addEventListener("DOMContentLoaded",wire);
   setTimeout(wire,600);setTimeout(wire,1600);
 })();</script>
-<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.507"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
+<script src="day-routine.js?v=3.441"></script><script src="match-formats.js"></script><script src="perms.js"></script><script src="match-meet-parts.js"></script><script src="match-lock.js"></script><script src="eval-paper-team.js?v=3.508"></script><script src="match-goals-quick.js"></script><script src="avail-edit-guard.js"></script><script src="match-opp-plus.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded",scPrepare);
 document.addEventListener("DOMContentLoaded",function(){rosterRecoveryMenu();rosterKeepSave();});
@@ -22134,7 +22138,7 @@ html.ps-page-scout body.fmdark .match-shell .mrow.on{background:color-mix(in srg
 </style>
 <link rel="stylesheet" href="team-criteria.css">
 <link rel="stylesheet" href="player-workspace.css"><script src="roster-season.js"></script><script src="player-workspace.js"></script><script src="player-bulk-add.js"></script>
-<link rel="stylesheet" href="team-mobile.css?v=3.507">
+<link rel="stylesheet" href="team-mobile.css?v=3.508">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>

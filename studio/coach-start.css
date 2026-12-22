@@ -1,0 +1,22 @@
+#appSeg .pc-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:var(--t-2);cursor:pointer}
+#appSeg .pc-link:first-child{order:-3}
+#appSeg .pc-link svg{display:block}
+body.ps-player-idp-only #appSeg .pc-link,body.ps-real-phone #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{display:none}
+@media(max-width:767px){#appSeg .pc-link{display:none}}
+#teamNav .tn-emblem{display:none}
+.pc-home{width:min(900px,94vw);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:24px;margin:auto;border:1px solid var(--c-line);border-radius:20px;background:var(--c-bg);color:var(--c-ink);font-family:var(--ps-font)}
+.pc-home button{min-height:38px;cursor:pointer;border:1px solid var(--c-line);border-radius:10px;background:var(--c-surface);color:var(--c-ink);font:600 var(--t-4)/1.5 var(--ps-font);padding:8px 14px}
+.pc-home::backdrop{background:color-mix(in srgb,var(--c-ink) 26%,transparent);backdrop-filter:blur(6px)}
+.pc-home header,.pc-home label,.pc-recent-head{display:flex;align-items:center;gap:10px}
+.pc-home label{margin-left:auto;color:var(--c-muted);font-size:var(--t-4)}
+.pc-recent-head{justify-content:space-between}
+.pc-home .pc-choices{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.pc-home .pc-choices button{display:grid;gap:12px;text-align:left;font-size:var(--t-7);padding:16px;border-radius:16px}
+.pc-home .pc-choices svg{background:color-mix(in srgb,var(--c-ok) 74%,black);border-radius:10px;width:100%}
+.pc-home .pc-choices button+button svg{background:color-mix(in srgb,var(--c-act) 68%,var(--c-ink))}
+.pc-home .pc-recent{display:grid;gap:5px;padding-top:12px;color:var(--c-muted)}
+.pc-home .pc-recent button{display:grid;grid-template-columns:88px minmax(0,1fr) auto;text-align:left;gap:8px;min-height:48px;align-items:center}
+.pc-home button:hover{border-color:var(--c-ok)}
+.pc-home .pc-recent b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-home small{font-size:var(--t-3);color:var(--c-muted)}
+#appSeg .pc-link:not(:first-child){order:1}

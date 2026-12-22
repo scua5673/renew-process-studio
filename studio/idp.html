@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="idp-evidence.css">
 <link rel="stylesheet" href="idp-daily.css">
 <script src="rpt-i18n.js"></script>
-<script src="eval-standard.js"></script><link rel="stylesheet" href="eval-paper.css?v=3.361"><script src="eval-paper.js?v=3.507"></script><!-- 1.974 — PROCESS 평가 표준 v1(팀 평가표·셀프평가 한 벌) -->
+<script src="eval-standard.js"></script><link rel="stylesheet" href="eval-paper.css?v=3.361"><script src="eval-paper.js?v=3.508"></script><!-- 1.974 — PROCESS 평가 표준 v1(팀 평가표·셀프평가 한 벌) -->
 <script src="eval-anchors.js"></script><!-- 2.164 — 수준 앵커 사전(72항목×4문장). "3인지 4인지"의 기준 문장 -->
 <script src="archetypes.js"></script><!-- 2.078 — 포지션 유형(아키타입) 6군×6 = 36 -->
 <script src="learn-model.js"></script><!-- 2.110 — 학습모델 카테고리 사전. 코치 목표가 어느 국면인지 여기에 건다 -->
@@ -4899,6 +4899,7 @@ html.ps-page-idp .mt-rv-i p,html.ps-page-idp .mt-sum,html.ps-page-idp .arc-row-o
 html.ps-page-idp .mt-rv-i span,html.ps-page-idp .mt-lb,html.ps-page-idp .arc-map-h span,html.ps-page-idp .mt-foot,html.ps-page-idp .arc-foot{font-size:var(--g-cap)!important}
 html.ps-page-idp .mt-rv{gap:var(--g-gap)!important}
 </style>
+<link rel="stylesheet" href="coach-profile.css"><script src="coach-profile.js"></script>
 </head>
 <body>
 <script>
@@ -8570,7 +8571,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
       }
       if(sqIsReq()&&!posNm)
         main+='<div class="sqe-reqwarn">이 자리를 찾을 수 없습니다 — 왼쪽에서 자리를 다시 골라 주세요.</div>';   /* 2.117 — 주어가 자리로 바뀌면서 문구도 바뀐다 */
-      if(sqPanel==='story'){ main+=rSqStory(sel)+'</div>'; return sqeWrap(h,side,main); }   /* 2.157 — 이야기 먼저 */
+      if(sqPanel==='story'){ main+=(window.PSCoachProfile?PSCoachProfile(sel,esc):'')+rSqStory(sel)+'</div>'; return sqeWrap(h,side,main); }   /* 2.157 — 이야기 먼저 */
       if(sqPanel==='matches'){ main+=rSqMatches(sel)+'</div>'; return sqeWrap(h,side,main); }
       /* 2.429 — 선수 탭의 공통질문(팀 세그 `qa` 와 다른 `pqa`) */
       if(sqPanel==='pqa'){ main+=rSqPQA(sel)+'</div>'; return sqeWrap(h,side,main); }
@@ -16386,7 +16387,7 @@ html.ps-page-idp .dcols,html.ps-page-idp .dcol{display:contents}
   html.ps-page-idp body.ps-player-role .dcol{display:block;min-width:0}
 }
 </style>
-<link rel="stylesheet" href="team-mobile.css?v=3.507">
+<link rel="stylesheet" href="team-mobile.css?v=3.508">
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 </body>
 </html>
