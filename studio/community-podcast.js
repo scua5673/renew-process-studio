@@ -4,7 +4,7 @@
 
   const source = 'https://processfootball.com/podcast/';
   const seriesTitle = '프로세스 팟캐스트';
-  const episodes = [
+  const archive = [
     [7, 'john-wooden-coaching', '존 우든', '부드러움보다 강한 것은 없다', '코칭과 리더십', '23:18'],
     [6, 'emery-europa-league-final', '우나이 에메리', '세비야는 결승에서 어떻게 흐름을 바꿨나', '경기 중 전술 조정', '11:00'],
     [5, 'thomas-frank-brentford', '토마스 프랑크', '브렌트퍼드는 어떻게 팀을 키웠나', '구단 운영과 선수 성장', '15:54'],
@@ -14,7 +14,7 @@
     [1, 'fabregas-build-up', '세스크 파브레가스', '압박을 끌어들여 전진하는 빌드업', '빌드업', '21:35']
   ].map(([number, slug, speaker, title, topic, duration]) => ({
     number, slug, speaker, title, topic, duration, label: `${speaker} · ${title}`,
-    url: new URL(slug + '/', source).href
+    hasAudio:true, url: new URL(slug + '/', source).href
   }));
 
   const icons = {
@@ -43,15 +43,33 @@
     return '<p class="podcast-share-status" role="status"></p><input class="podcast-share-link" aria-label="팟캐스트 공유 링크" readonly hidden>';
   }
   function row(episode) {
-    return `<li class="podcast-episode" data-episode="${episode.number}">
-      <button type="button" class="podcast-row-title" data-select="${episode.number}">
-        <strong>${episode.label}</strong><span>${episode.number}화 · ${episode.duration}</span>
-      </button>
-      <button type="button" class="podcast-row-play" data-row-play="${episode.number}" aria-label="${episode.number}화 재생">${playbackIcons()}</button>
-    </li>`;
+    const item=document.createElement('li');
+    item.className='podcast-episode';
+    item.dataset.episode=episode.number;
+    item.innerHTML='<button type="button" class="podcast-row-title" data-select><strong></strong><span></span></button>';
+    item.firstChild.dataset.select=episode.number;
+    item.querySelector('strong').textContent=episode.label;
+    item.querySelector('span').textContent=meta(episode);
+    if (episode.hasAudio) {
+      const play=document.createElement('button');
+      play.type='button';
+      play.className='podcast-row-play';
+      play.dataset.rowPlay=episode.number;
+      play.innerHTML=playbackIcons();
+      item.append(play);
+    }
+    return item;
   }
-
-  function create(host) {
+  function meta(post) {
+    return [post.hidden ? '숨김' : '', post.number+'화', post.topic,
+      post.minutes ? '읽기 약 '+post.minutes+'분' : '', post.duration].filter(Boolean).join(' · ');
+  }
+  function create(host, api) {
+    let episodes=[], admin=false, epoch=0, who='', requestPlay=0, lastFetch=0;
+    const publishing=root.PSCommunityPublishing;
+    const board=publishing.create({...api,refresh:number=>load(number,true)});
+    const incoming=Number(new URLSearchParams(root.location.search).get('podcast'));
+    let initial=true;
     const players = new Map();
     const failed = new Set();
     const shellFrame = root.frameElement?.id === 'fComm' ? root.frameElement : null;
@@ -69,7 +87,8 @@
       host.innerHTML = `
         <div class="podcast-list">
           <header class="podcast-heading">
-            <h2 id="podcastTitle"><span>팟캐스트</span></h2>
+            <h2 id="podcastTitle"><span>읽고 듣기</span></h2>
+            <button type="button" class="ps-btn-primary" data-write hidden>글쓰기</button>
             <button class="podcast-icon" type="button" data-share-toggle aria-label="팟캐스트 공유" aria-expanded="false" aria-controls="podcastShare">${icon('share')}</button>
           </header>
           <div class="podcast-share" id="podcastShare" hidden>
@@ -92,22 +111,28 @@
               <div><span data-seek-time></span><span data-seek-duration></span></div>
               <input type="range" min="0" max="1" value="0" step="1" aria-label="재생 위치">
             </div>
-            <p class="podcast-error" role="status" hidden>오디오를 불러오지 못했어요. 잠시 후 다시 시도하거나 공식 페이지에서 들어보세요.</p>
+            <p class="podcast-error" role="status" hidden>오디오를 불러오지 못했어요. 잠시 후 다시 재생해 주세요.</p>
           </section>
+          <input class="reading-search" type="search" aria-label="글 검색" placeholder="제목·인물·주제 검색">
           <header class="podcast-collection"><h3 id="podcastEpisodesTitle">회차 목록</h3><span>최신순</span></header>
-          <ol class="podcast-episodes" id="podcastEpisodes" aria-labelledby="podcastEpisodesTitle" reversed>${episodes.map(row).join('')}</ol>
-          <p class="podcast-credit">Google NotebookLM으로 제작한 AI 오디오입니다.</p>
+          <p class="reading-status" role="status"></p>
+          <ol class="podcast-episodes" id="podcastEpisodes" aria-labelledby="podcastEpisodesTitle" reversed></ol>
+          <p class="podcast-credit">기존 1~7화 오디오는 Google NotebookLM으로 제작했습니다.</p>
         </div>
         <section class="podcast-reader" id="podcastReader" aria-labelledby="podcastReadTitle">
           <article class="podcast-article">
-            <div class="podcast-film"></div>
+            <div class="reading-links">
+              <a data-original target="_blank" rel="noopener noreferrer" hidden>원본 보기 ↗</a>
+              <button data-edit type="button" hidden>수정</button>
+              <button data-visibility type="button" hidden>숨기기</button>
+            </div>
             <h3 id="podcastReadTitle" lang="ko" translate="no"><span data-article-title></span></h3>
             <p class="podcast-read-status" role="status"></p>
             <div class="podcast-read-body" lang="ko" translate="no"></div>
-            <a data-article-link target="_blank" rel="noopener noreferrer">공식 글 보기 ↗</a>
+            <div class="podcast-film"></div><a data-article-link target="_blank" rel="noopener noreferrer">공식 글 보기 ↗</a>
           </article>
         </section>
-        <div hidden>${episodes.map(episode => `<audio preload="none" data-audio-episode="${episode.number}" src="${new URL(episode.slug + '.m4a', source).href}"></audio>`).join('')}</div>`;
+        <div hidden data-players></div>`;
 
       ui = {
         list: select('.podcast-list'), reader: select('.podcast-reader'), rows: [...host.querySelectorAll('.podcast-episode')],
@@ -123,8 +148,14 @@
         inView=entries[0].isIntersecting;
         updateMini();
       }).observe(ui.feature);
-      episodes.forEach(episode => {
-        const audio = select(`[data-audio-episode="${episode.number}"]`);
+      select('.reading-search').addEventListener('input', filter);
+      function bindPlayer(episode) {
+        if (!episode.hasAudio || players.has(episode)) return;
+        const audio = document.createElement('audio');
+        audio.preload='none';
+        audio.dataset.audioEpisode=episode.number;
+        if (!episode.audio_path) audio.src=new URL(episode.slug+'.m4a',source).href;
+        select('[data-players]').append(audio);
         players.set(episode, audio);
         audio.addEventListener('play', () => {
           active = episode;
@@ -145,23 +176,24 @@
           refreshPlayback();
         });
         ['timeupdate', 'durationchange'].forEach(event => audio.addEventListener(event, updateProgress));
-      });
+      }
+      ui.bindPlayer=bindPlayer;
       ui.range.addEventListener('input', () => {
         const audio = players.get(selected);
         if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = Math.min(audio.duration, Number(ui.range.value));
       });
-      const requested = Number(new URLSearchParams(root.location.search).get('podcast'));
-      selectEpisode(episodes.find(episode => episode.number === requested) || episodes[0],!!requested);
-
       host.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
         const data = button.dataset;
+        if (admin && data.write!==undefined) {board.open();return;}
+        if (admin && data.edit!==undefined) {edit(selected);return;}
+        if (admin && data.visibility!==undefined) {board.visibility(selected);return;}
         if (data.select || data.rowPlay) {
           const episode = episodes.find(item => item.number === Number(data.select || data.rowPlay));
           selectEpisode(episode);
           if (data.rowPlay) togglePlayback(episode);
-          ui.play.focus({ preventScroll: true });
+          (episode.hasAudio ? ui.play : ui.read).focus({ preventScroll: true });
           ui.reader.scrollTop=0;
         } else if (button === ui.play) {
           togglePlayback(selected);
@@ -177,14 +209,117 @@
       });
     }
 
+    function filter() {
+      const q=select('.reading-search').value.trim().toLowerCase();
+      ui.rows.forEach((item,i)=>{item.hidden=!((episodes[i].label+' '+episodes[i].topic).toLowerCase().includes(q));});
+      select('.reading-status').textContent=ui.rows.some(item=>!item.hidden) ? '' : '표시할 글이 없습니다.';
+      if(ui.rows.length) root.communitySplit.select(ui.rows.find(r=>!r.hidden && Number(r.dataset.episode)===selected?.number),false);
+    }
+
+    function normalize(post) {
+      const old = archive.find(p=>p.number===post.number);
+      const existing=episodes.find(p=>p.number===post.number && p.revision===post.revision);
+      if (existing) return existing;
+      return {...old,...post, label:[post.speaker,post.title].filter(Boolean).join(' · '),
+        hasAudio:!!(post.audio_path || old),duration:post.seconds ? time(post.seconds) : old?.duration};
+    }
+
+    function populate(list, number, open) {
+      for (const [post,audio] of players) {
+        if (list.includes(post)) continue;
+        if (active===post) active=null;
+        failed.delete(post);
+        players.delete(post);
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.remove();
+      }
+      episodes=list;
+      ui.rows=list.map(row);
+      select('#podcastEpisodes').replaceChildren(...ui.rows);
+      select('[data-write]').hidden=!admin;
+      ui.feature.hidden=!list.length;
+      select('.podcast-article').hidden=!list.length;
+      list.forEach(ui.bindPlayer);
+      const target=list.find(post=>post.number===number);
+      const next=target || list.find(post=>!post.hidden) || list[0];
+      if(next) selectEpisode(next,open && !!target);
+      else {selected=null; openArticle=null; root.communitySplit.select(null,false); updateMini();}
+      filter();
+      if(number && !target) select('.reading-status').textContent='요청한 글은 현재 공개되지 않았어요.';
+    }
+
+    async function load(number, saved=false) {
+      const ticket=++epoch;
+      const id=who=board.account();
+      const previous=selected;
+      if(saved) select('.reading-search').value='';
+      if(!episodes.length) select('.reading-status').textContent='글을 불러오는 중이에요.';
+      try {
+        const data=await board.feed();
+        if(epoch!==ticket || id!==board.account() || host.hidden) return;
+        admin=!!id && data.admin===true;
+        lastFetch=Date.now();
+        const list=data.posts.filter(p=>Number.isInteger(p.number) && p.number>0 && (admin || !p.hidden)).map(normalize);
+        if(!saved && !initial && episodes.length===list.length && list.every((p,i)=>episodes[i]===p) && select('[data-write]').hidden===!admin) return;
+        const desired=saved ? number : selected!==previous ? selected?.number : initial ? incoming : selected?.number;
+        populate(list,desired,!!desired && (saved || initial));
+        initial=false;
+        if(saved) select('.reading-status').textContent=number ? '저장했어요.' : '글을 숨겼어요.';
+      } catch (_) {
+        if(epoch!==ticket || host.hidden) return;
+        if(!episodes.length && initial) populate(archive,number || incoming,!!incoming);
+        select('.reading-status').textContent=saved ? '저장했어요. 목록을 새로고침해 주세요.' : '최신 목록을 불러오지 못했어요.';
+      }
+    }
+
+    function authChanged() {
+      if(!ui || board.account()===who) return;
+      ++epoch;
+      requestPlay++;
+      who=board.account();
+      board.close();
+      admin=false;
+      lastFetch=0;
+      select('[data-write]').hidden=select('[data-edit]').hidden=select('[data-visibility]').hidden=true;
+      if(episodes.some(p=>p.hidden)) {
+        openArticle=null;
+        select('.podcast-read-body').replaceChildren();
+        select('[data-article-title]').textContent='';
+        select('.podcast-film').replaceChildren();
+        populate(episodes.filter(p=>!p.hidden),0,false);
+      }
+      if(!host.hidden) load();
+    }
+
+    async function edit(post) {
+      const ticket=epoch;
+      try {
+        let text;
+        if(post.written) text=await board.article(post);
+        else {
+          const article=(await readCatalog())[post.slug];
+          const tmp=document.createElement('div');
+          tmp.innerHTML=article.body;
+          text=Array.from(tmp.children,block=>(block.matches('h4') ? '## ' : '')+block.textContent.trim()).join('\n\n');
+        }
+        if(ticket===epoch && admin && post===selected) board.open(post,text);
+      } catch(_) { alert('글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'); }
+    }
+
     function selectEpisode(episode,open=true) {
+      if(selected!==episode) requestPlay++;
       const row = ui.rows.find(r=>Number(r.dataset.episode)===episode.number);
       root.communitySplit.select(row,open);
       ui.reader.scrollTop=0;
       ui.share.hidden=true;
       ui.shareToggle.setAttribute('aria-expanded','false');
       selected = episode;
-      select('[data-feature-meta]').textContent = `${episode.number}화 · ${episode.topic} · ${episode.duration}`;
+      ui.play.hidden=!episode.hasAudio;
+      ui.shareToggle.hidden=!!episode.hidden;
+      select('[data-edit]').hidden=select('[data-visibility]').hidden=!admin;
+      select('[data-visibility]').textContent=episode.hidden ? '다시 공개' : '숨기기';
+      select('[data-feature-meta]').textContent = meta(episode);
       select('[data-feature-speaker]').textContent = episode.speaker;
       select('[data-feature-title]').textContent = episode.title;
       const status = ui.share.querySelector('.podcast-share-status');
@@ -196,12 +331,22 @@
 
     async function togglePlayback(episode) {
       const audio = players.get(episode);
+      if (!audio) return;
+      const intent=++requestPlay;
       if (!audio.paused) {
         audio.pause();
         return;
       }
-      if (audio.error) audio.load();
+      if (audio.error && !episode.audio_path) audio.load();
       try {
+        if(episode.audio_path && (!audio.hasAttribute('src') || audio.error || Date.now()>audio.validUntil)) {
+          const position=audio.currentTime;
+          const src=await board.audioUrl(episode.audio_path);
+          if(intent!==requestPlay || !players.has(episode)) return;
+          audio.src=src;
+          audio.validUntil=Date.now()+3500000;
+          if(position) audio.currentTime=position;
+        }
         await audio.play();
       } catch (error) {
         if (error.name === 'AbortError') return;
@@ -213,14 +358,16 @@
     function refreshPlayback() {
       if (!selected) return;
       const audio = players.get(selected);
-      playbackIconState(ui.play, !audio.paused);
-      select('[data-play-text]').textContent = !audio.paused ? '일시정지' : audio.currentTime > 0 && !audio.ended ? '이어 듣기' : '재생';
+      const playing=!!audio && !audio.paused;
+      playbackIconState(ui.play,playing);
+      select('[data-play-text]').textContent = playing ? '일시정지' : audio?.currentTime > 0 && !audio.ended ? '이어 듣기' : '재생';
       const status = select('[data-feature-status]');
-      status.textContent = !audio.paused ? '재생 중' : selected === episodes[0] ? '최신 회차' : '';
+      status.textContent = selected.hidden ? '숨김' : playing ? '재생 중' : selected===episodes.find(p=>!p.hidden) ? '최신 회차' : '';
       status.hidden = !status.textContent;
       ui.error.hidden = !failed.has(selected);
       ui.rows.forEach(row => {
         const button = row.querySelector('[data-row-play]');
+        if(!button) return;
         const playing = active?.number === Number(row.dataset.episode) && !players.get(active).paused;
         playbackIconState(button, playing);
         button.setAttribute('aria-label', playing ? `${row.dataset.episode}화 일시정지` : `${row.dataset.episode}화 재생`);
@@ -232,7 +379,7 @@
     function updateProgress() {
       if (!selected) return;
       const audio = players.get(selected);
-      const hasDuration = Number.isFinite(audio.duration) && audio.duration > 0;
+      const hasDuration = !!audio && Number.isFinite(audio.duration) && audio.duration > 0;
       ui.seek.hidden = !hasDuration;
       if (hasDuration) {
         ui.range.max = String(audio.duration);
@@ -328,7 +475,13 @@
       openArticle = episode;
       const film=select('.podcast-film');
       film.replaceChildren();
-      select('[data-article-link]').href = episode.url;
+      const official=select('[data-article-link]');
+      official.hidden=!episode.url;
+      if(episode.url) official.href=episode.url;
+      else official.removeAttribute('href');
+      const original=select('[data-original]');
+      original.hidden=true;
+      original.removeAttribute('href');
       select('[data-article-title]').textContent = episode.label;
       const content = select('.podcast-read-body');
       const status = select('.podcast-read-status');
@@ -336,16 +489,32 @@
       status.textContent = '글을 불러오는 중이에요.';
       updateMini();
       try {
-        const article = (await readCatalog())[episode.slug];
+        const article = episode.written ? {text:await board.article(episode)} : (await readCatalog())[episode.slug];
         if (openArticle !== episode || host.hidden) return;
-        select('[data-article-title]').textContent = article.title;
-        // The catalog contains the checked-in article markup from the official site.
-        content.innerHTML = article.body + `<div class="podcast-attribution">${article.attribution}</div>`;
-        const link = content.querySelector('.podcast-attribution a[href]');
-        if (link) root.PSCommunitySplit.youtube(film,link.href);
+        if(episode.written) publishing.renderText(content,article.text);
+        else {
+          // HTML is confined to the reviewed, bundled archive. Database content uses text nodes.
+          content.innerHTML = article.body + `<div class="podcast-attribution">${article.attribution}</div>`;
+        }
+        const link=publishing.sourceUrl(episode.source_url || content.querySelector('.podcast-attribution a[href]')?.href);
+        if(link) {
+          original.href=link;
+          original.hidden=false;
+          if(root.PSCommunityYouTube.videoId(link)) {
+            const expand=document.createElement('details');
+            const summary=document.createElement('summary');
+            summary.textContent='원본 영상 펼치기';
+            expand.append(summary);
+            expand.ontoggle=()=>{
+              if(expand.open && !expand.querySelector('iframe')) root.PSCommunitySplit.youtube(expand,link);
+              if(!expand.open) expand.replaceChildren(summary);
+            };
+            film.append(expand);
+          }
+        }
         status.textContent = '';
       } catch (_) {
-        if (openArticle === episode) status.textContent = '글을 불러오지 못했어요. 공식 글을 열거나 다시 시도해 주세요.';
+        if (openArticle === episode) status.textContent = '글을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
       }
     }
 
@@ -380,20 +549,33 @@
     }
 
     return {
+      authChanged,
       setVisible(visible) {
         host.hidden = !visible;
-        if (visible && !ui) mount();
-        else if (visible) selectEpisode(selected,false);
-        else if (ui) {openArticle=null;select('.podcast-film').replaceChildren();}
+        if (visible) {
+          if(!ui) {
+            mount();
+            ui.feature.hidden=true;
+            select('.podcast-article').hidden=true;
+          }
+          if(selected && (!selected.hidden || (admin && who===board.account()))) selectEpisode(selected,false);
+          if(who!==board.account()) authChanged();
+          else if(!episodes.length || Date.now()-lastFetch>30000) load();
+        } else if (ui) {
+          epoch++;
+          openArticle=null;
+          select('.podcast-film').replaceChildren();
+        }
         updateMini();
       },
       playEpisode(number) {
         if (!ui) return;
+        if(!episodes.length) {populate(archive,number,true);initial=false;}
         const episode = episodes.find(item => item.number === number);
         if (!episode) return;
         selectEpisode(episode);
 
-        if (players.get(episode).paused) togglePlayback(episode);
+        if (players.get(episode)?.paused) togglePlayback(episode);
         ui.play.focus({ preventScroll: true });
       }
     };

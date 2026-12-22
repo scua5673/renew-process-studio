@@ -46,6 +46,8 @@ try {
   assert.equal(await community.locator('#commFiltBtn').isVisible(), false, 'the podcast has no member list filters');
   await community.locator('#commPodcast').waitFor();
   assert.equal(await tab.getAttribute('aria-pressed'), 'true');
+  await community.locator('[data-select="7"]').waitFor();
+  assert.equal(await community.locator('[data-write]').isVisible(),false);
   assert.equal(await community.locator('.podcast-episode').count(), 7);
   assert.equal(await community.locator('.podcast-episode:not([hidden])').count(), 7);
   if (mobile) await community.locator('.podcast-episode [data-select]').first().click();

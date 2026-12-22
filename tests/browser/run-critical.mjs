@@ -139,7 +139,7 @@ suites.identity.push('team-level-3359');   /* 3.359 — 학교급(초 · 중 · 
 suites.identity.push('roster-future-depth-3358');   /* 3.358 — 미리 만든 시즌에도 «포지션» 보기(읽기 전용 판 · 합류 예정 칸 · 보기 이어 가기) · 명단 표 선수 칸 너비 */
 suites.identity.push('roster-future-import-3356');   /* 3.356 — 미리 만든 시즌에서 스카우팅 불러오기는 그 시즌에만(지금 명단 그대로) · 빼기 · 새 시즌 시작 때 신입 */
 suites.identity.push('roster-quick-edit-3339');   /* 3.339 — 선수단 «명단» 표에서 바로 넣기(Enter · 맨 위 초록 줄) · 여러 명 골라 조 바꾸기 · 명단에서 빼기(삭제 기록 먼저) · 스카우팅에서 불러오기(후보 원장 그대로) · 잠긴 명단 · PS_SIZE=ipad|phone 도 */
-suites.idp.push('community-podcast');
+suites.idp.push('community-podcast','community-publishing');
 suites.idp.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
 suites.idp.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
 suites.idp.push('community-profiles-3425');   /* 커뮤니티 «프로필» 칸: 목록 · 한 장 · 올리기 · 내리기 — 3.429: 웹킷 entry 가 이미 19.5~19.8분(한도 20분)이라 이 줄과 위 셋(profile-app · community-files · community-manager, 약 100초)을 웹킷 9분대인 idp 로 옮김 */
