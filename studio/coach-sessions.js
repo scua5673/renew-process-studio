@@ -139,7 +139,41 @@
     if(lib)box.append(toggle);
     box.append(notes);return box;
   }
-  function peoplePanel(people,fill,loading){
+  function pickStatus(chip,p,change){
+    const menu=el('div','pc-status-menu');
+    menu.popover='auto';
+    menu.setAttribute('role','group');menu.setAttribute('aria-label',chip.title);
+    menu.append(el('strong','',p.name));
+    for(const [value,label] of Object.entries(states)){
+      const choice=button('',label,()=>{
+        close();
+        if(value!==p.status)change(p,value);
+      });
+      choice.dataset.state=value;
+      choice.setAttribute('aria-pressed',String(value===p.status));
+      menu.append(choice);
+    }
+    const events=new AbortController();
+    function close(){
+      events.abort();
+      if(menu.matches(':popover-open'))menu.hidePopover();
+      menu.remove();chip.setAttribute('aria-expanded','false');
+    }
+    menu.addEventListener('toggle',e=>{if(e.newState==='closed')close()});
+    // A fixed popover must never point at a different player after scrolling.
+    window.addEventListener('scroll',close,{capture:true,signal:events.signal});
+    window.addEventListener('resize',close,{signal:events.signal});
+    window.addEventListener('blur',close,{signal:events.signal});
+    chip.after(menu);menu.showPopover();
+    chip.setAttribute('aria-expanded','true');
+    const r=chip.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
+    const bounds=chip.closest('.pc-people').getBoundingClientRect();
+    const left=bounds.width>=w?Math.max(bounds.left,Math.min(bounds.right-w,r.left+(r.width-w)/2)):r.left+(r.width-w)/2;
+    menu.style.left=Math.max(8,Math.min(innerWidth-w-8,left))+'px';
+    menu.style.top=Math.max(8,r.bottom+h+14<=innerHeight?r.bottom+6:r.top-h-6)+'px';
+    menu.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  }
+  function peoplePanel(people,fill,loading,change){
     const panel=el('div','pc-people'),head=el('div','pc-title');
     head.append(el('b','','훈련 가능'));
     panel.append(head);
@@ -147,8 +181,27 @@
     const ready=el('div','pc-ready'),other=el('div','pc-other');
     for(const p of people){
       const ok=p.status==='ok',label=states[p.status];
-      const chip=fill?button('pc-person','',()=>fill('roster',p.id)):el('span','pc-person');
+      const native=fill&&!HTMLElement.prototype.showPopover;
+      const chip=fill&&!native?button('pc-person','',null):el('span','pc-person');
+      chip.dataset.player=p.id;
       chip.dataset.state=p.status;chip.title=p.no+' '+p.name+' · '+label;
+      if(native){
+        const select=el('select');
+        select.setAttribute('aria-label',chip.title);
+        for(const [value,text] of Object.entries(states))select.add(new Option(text,value));
+        select.value=p.status;
+        select.onchange=()=>{const v=select.value;select.value=p.status;change(p,v)};
+        chip.append(select);
+      }else if(fill){
+        let wasOpen=false;
+        chip.onpointerdown=()=>{wasOpen=chip.getAttribute('aria-expanded')==='true'};
+        chip.onclick=e=>{
+          if(!e.detail||!wasOpen)pickStatus(chip,p,change);
+          wasOpen=false;
+        };
+        chip.setAttribute('aria-label',chip.title);
+        chip.setAttribute('aria-expanded','false');
+      }
       if(!ok)chip.append(el('small','',label));
       chip.append(el('span','',p.name));
       (ok?ready:other).append(chip);
@@ -197,25 +250,28 @@
     for(const [i,s] of list.entries()){
       const {tr,slot}=s;
       const people=loading?[]:roster(raw,date,slot,tr,window.PSParticipation);
-      const ready=people.filter(p=>p.status==='ok').length;
       const part=el('section','pc-part'),bar=el('span','pc-bars');
       bar.setAttribute('aria-hidden','true');
-      for(const k of statusKeys)for(const p of people)if(p.status===k){
-        const v=el('i');v.dataset.state=k;bar.append(v);
-      }
       bar.style.gap=people.length>45?'0px':people.length>24?'1px':'2px';
       const trigger=button('pc-trigger','',null);
       const name=el('span','pc-session-name',tr.sessionPlan?.title||tr.aims||tr.title||board.theme||'팀 훈련');
       if(today&&i===next)name.append(el('small','pc-next','다음'));
       const cnt=el('span','pc-total');
-      if(!loading)cnt.append('가용 ',el('b','',ready),' / '+people.length+'명');
-      else cnt.textContent='불러오는 중';
+      function counts(){
+        if(loading){cnt.textContent='불러오는 중';return}
+        bar.replaceChildren();
+        for(const k of statusKeys)for(const p of people)if(p.status===k){
+          const v=el('i');v.dataset.state=k;bar.append(v);
+        }
+        cnt.replaceChildren('가용 ',el('b','',people.filter(p=>p.status==='ok').length),' / '+people.length+'명');
+      }
+      counts();
       trigger.append(el('b','pc-clock',tr.time||(/^(새벽|오전|오후|저녁)$/.test(slot)?slot:'미정')),name,el('span','pc-place',tr.place||''),bar,cnt,el('i','pc-chevron'));
       const detail=el('div','pc-detail');
       function expand(on){
         detail.hidden=!on;trigger.setAttribute('aria-expanded',String(on));
         if(!on||detail.childElementCount)return;
-        const fill=s.edit?(focus,id)=>parent.PSPlanner.session(date,slot,focus,id,team).catch(e=>window.alert(e.message)):null;
+        const fill=s.edit?focus=>parent.PSPlanner.session(date,slot,focus,null,team).catch(e=>window.alert(e.message)):null;
         const info=el('div','pc-blocks'),title=el('div','pc-title');
         title.append(el('b','','훈련 구성'));
         const sec=s.rows.reduce((n,r)=>n+r.seconds,0)||teamHomeMinutes(tr)*60;
@@ -229,7 +285,23 @@
         if(tr.note)info.append(el('p','pc-memo',tr.note));
         if(!s.rows.length)info.append(el('p','pc-empty','훈련 블록이 아직 없어요'));
         s.rows.forEach((row,index)=>info.append(drill(row,index,date,canEdit)));
-        detail.append(info,peoplePanel(people,fill,loading));
+        async function change(p,value){
+          const panel=detail.querySelector('.pc-people');
+          if(panel.inert)return;
+          panel.inert=true;panel.setAttribute('aria-busy','true');
+          try{
+            await parent.PSPlanner.setSessionStatus({scope:owner,date,slot,start:tr.time||'',id:p.id,previous:p.status,value});
+            if(!panel.isConnected){renderCkHome();return}
+            p.status=value;counts();
+            const next=peoplePanel(people,fill,loading,change);
+            panel.replaceWith(next);
+            if(!detail.hidden)Array.from(next.querySelectorAll('.pc-person')).find(n=>n.dataset.player===p.id)?.focus({preventScroll:true});
+          }catch(error){
+            panel.inert=false;panel.removeAttribute('aria-busy');
+            toast(error.message||'저장하지 못했습니다.');
+          }
+        }
+        detail.append(info,peoplePanel(people,fill,loading,change));
       }
       trigger.onclick=()=>{
         const show=detail.hidden;

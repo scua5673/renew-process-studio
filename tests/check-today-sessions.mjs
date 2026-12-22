@@ -49,13 +49,19 @@ try{
  assert.equal(await f.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
  assert.deepEqual(JSON.parse(fx.db.get(key).v),schedule);
  console.log(size,'3 sessions retained on read');
- await detail.locator('.pc-person').first().click();
- const processFrame=p.frameLocator('#fProcess');
- const input=processFrame.locator('#psSessionRoster [data-player=vp01]');
- await input.waitFor();await shot('edit');
- assert.equal(await input.evaluate(n=>n===n.ownerDocument.activeElement),true);
- await input.selectOption('rehab');
- await processFrame.locator('.wf-x').click();
+ const player=detail.locator('.pc-person[data-player=vp01]'),menu=detail.locator('.pc-status-menu:visible');
+ const activate=async el=>size==='desktop'?el.click():el.tap();
+ await activate(player);await menu.waitFor();await shot('edit');
+ assert.deepEqual(await menu.locator('button').allTextContents(),['훈련','부상','재활','휴식','불참']);
+ assert.equal(await menu.locator('[aria-pressed=true]').innerText(),'훈련');
+ assert.ok(await menu.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight}));
+ await p.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
+ assert.deepEqual(JSON.parse(fx.db.get(key).v),schedule);
+ await activate(player);await activate(menu.locator('[data-state=rehab]'));
+ await detail.locator('.pc-other [data-player=vp01][data-state=rehab]').waitFor({timeout:16000});
+ assert.equal(await p.locator('#fProcess').isVisible(),false);
+ assert.equal(await menu.count(),0);
+ await shot('changed');
  for(let i=0;i<60&&!JSON.parse(fx.db.get(key).v).weeks[0][dayIndex].trainings.find(x=>x.slot==='S2').sessionPlan.status.vp01;i++)await p.waitForTimeout(200);
  const saved=JSON.parse(fx.db.get(key).v).weeks[0][dayIndex];
  for(const t of target.trainings){
@@ -63,9 +69,22 @@ try{
   assert.deepEqual(saved.trainings.find(x=>x.slot===t.slot).sessionPlan.status,t.slot==='S2'?{...prev,vp01:'rehab'}:prev);
  }
  assert.deepEqual(saved.board.trains,target.board.trains);
- await team();await triggers.first().waitFor();await show(1);
+ assert.equal(saved.trainings.find(x=>x.slot==='S2').players,14);
+ assert.equal(await detail.locator('.pc-people .pc-badge').innerText(),'14명');
+ assert.equal(await home.locator('.pc-trigger[aria-expanded=true] .pc-bars i[data-state=ok]').count(),14);
+ for(const state of ['injury','rest','out','ok']){
+   await player.click();await menu.locator('[data-state='+state+']').click();
+   await detail.locator('.pc-person[data-player=vp01][data-state='+state+']').waitFor();
+   assert.ok(await player.isVisible());
+ }
+ await show(0);assert.equal(await detail.locator('.pc-ready .pc-person').count(),16);
+ await show(1);assert.equal(await detail.locator('.pc-ready .pc-person').count(),15);
+ await player.click();await menu.locator('[data-state=rehab]').click();
  await f.waitForFunction(()=>document.querySelector('.pc-trigger[aria-expanded=true] .pc-total b')?.textContent==='14');
  assert.equal(await detail.locator('.pc-ready .pc-person').count(),14);
+ await detail.locator('.pc-actions button').click();
+ const input=p.frameLocator('#fProcess').locator('#psSessionRoster [data-player=vp01]');
+ await input.waitFor();assert.equal(await input.inputValue(),'rehab');
  assert.deepEqual(app.logs.filter(l=>l.type==='pageerror'),[]);
  console.log('PASS',size,'correct player, selected session only, board intact');
 }catch(e){

@@ -8,6 +8,8 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "저장하지 못했습니다.": "Could not save.",
+  "팀 일정을 다시 확인해 주세요.": "Check the team schedule again.",
   "일정 열기": "Open schedule",
   "주간 상세": "Week details",
   "일정에서 시간 수정": "Edit time in schedule",

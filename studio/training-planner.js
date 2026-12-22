@@ -261,6 +261,13 @@ window.PSPlanner={open:(date,slot)=>enter(date,slot).catch(e=>window.alert(e.mes
     const {method,task}=book[id]||{};
     return {method,task};
   },
+  async setSessionStatus(change){
+    await pending;
+    // Load the calendar owner without switching views or moving its date cursor.
+    if(!window.psEnsureCalendarFrame())throw Error('팀 일정을 다시 확인해 주세요.');
+    const link=await wait(calendar);
+    return link.setSessionStatus(change);
+  },
   async session(date,slot,focus,player,team){
     const i=await calendarAt(date,team);
     const snap=bridge.read(),day=snap.week[i];
