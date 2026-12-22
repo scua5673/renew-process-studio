@@ -79,12 +79,13 @@
       const n=sessions(day).length;
       const b=button('pc-date','',()=>selectDay(c.o));
       b.setAttribute('aria-pressed',String(c.sel));
-      b.setAttribute('aria-label',c.dd+' '+c.dow+'요일 '+(c.today?'오늘 ':'')+c.title);
+      b.title=week.querySelector('[data-o="'+c.o+'"]')?.title||c.dd;
       const top=el('span','pc-day-num');
       top.append(el('b','',c.date.getDate()),el('span','',c.dow));
       if(c.today){b.setAttribute('aria-current','date');top.append(el('small','','오늘'))}
       const match=c.kind==='m';
-      const text=match?'경기':n?'훈련 '+n+'회':c.kind==='off'?'휴식':c.kind==='tr'?'훈련':'일정 없음';
+      const text=match?'경기':n?'훈련 '+n+'회':c.kind==='off'?'OFF':c.kind==='tr'?'훈련':'일정 없음';
+      b.setAttribute('aria-label',[c.dow,c.dd,c.today?'오늘':'',loading?'':text].filter(Boolean).join(' '));
       b.append(top,el('span','pc-day-kind '+(match?'game':n?'training':''),loading?'…':text));
       strip.append(b);
     }

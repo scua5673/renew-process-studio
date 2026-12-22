@@ -508,7 +508,6 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "{}년 {}월": "{2}/{1}",
   "{}주차": "Week {}",
   "훈련 {}회": "Training × {}",
-  "{} {}요일 {}{}": "{} {} {}{}",
 "\"{}\" 노트를 지울까요?":"Delete note \"{}\"?",
 "PDF 저장됨 ✓ — {}":"PDF saved ✓ — {}",
 "{} 검색":"Search {}",
