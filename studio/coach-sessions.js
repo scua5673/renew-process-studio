@@ -314,5 +314,13 @@
       part.append(trigger,detail);rows.append(part);expand(s.id===selected.id);
     }
   }
-  window.PSCoachSessions={draw};
+  // A storage notification redraws Today after each save. Preserve the current
+  // date during refreshes, but never carry it into another team or day.
+  let dateScope;
+  function syncDate(){
+    const scope=new Date().toDateString()+'|'+parent.PSSync?.activeWsObj?.()?.id;
+    if(scope===dateScope)return;
+    dateScope=scope;window.__sessSel=0;window.__twOff=0;
+  }
+  window.PSCoachSessions={draw,syncDate};
 })();

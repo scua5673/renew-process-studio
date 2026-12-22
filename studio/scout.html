@@ -20518,7 +20518,7 @@ function renderTeamHome(){
   try{ var _eb=$("teamHomeEyebrow");
     if(_eb)_eb.textContent=m?("MATCH WEEK · "+(diff===0?"MATCH DAY":(diff>0?"MD-"+diff:"MD+"+Math.abs(diff)))):"TEAM";
   }catch(_){}
-  window.__sessSel=0;window.__twOff=0;
+  window.PSCoachSessions?.syncDate();
   if($("teamCycleSteps")){
     var _tcs=$("teamCycleSteps");
     _tcs.innerHTML=teamHomeWeekHTML(m?diff:null,m?(m.opponent||""):"");
@@ -20558,6 +20558,7 @@ function setView(v){
   if(v!=="match"&&!matchCanLeaveWork())return;
   /* 가용인원 진입로를 한 화면으로 통일한다. 화면을 다시 열면 오늘부터,
      화면 안에서 날짜를 바꾸면 그 날짜를 유지한다. */
+  if(v==="home"){window.__sessSel=0;window.__twOff=0;}
   if(v==="status")v="avail";
   if(v==="avail"&&!($("availView")&&$("availView").classList.contains("on"))){
     avClosePicker();availDay=null;availMode="days";availPlayer=null;availSlot="";

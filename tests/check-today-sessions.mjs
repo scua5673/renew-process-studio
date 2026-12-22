@@ -82,6 +82,18 @@ try{
  await player.click();await menu.locator('[data-state=rehab]').click();
  await f.waitForFunction(()=>document.querySelector('.pc-trigger[aria-expanded=true] .pc-total b')?.textContent==='14');
  assert.equal(await detail.locator('.pc-ready .pc-person').count(),14);
+ // The schedule sync refresh must keep the selected week, even on a cold calendar.
+ await home.locator('.pc-nav button').last().click();
+ await home.locator('.pc-date').nth(1).click();
+ await player.click();await menu.locator('[data-state=out]').click();
+ const nextWeek=()=>JSON.parse(fx.db.get(key).v).weeks[1][1].trainings[0];
+ for(let i=0;i<60&&nextWeek().sessionPlan?.status.vp01!=='out';i++)await p.waitForTimeout(200);
+ assert.equal(nextWeek().sessionPlan.status.vp01,'out');
+ await f.evaluate(()=>window.dispatchEvent(new Event('ps-schedule-source')));
+ assert.equal(await f.evaluate(()=>window.__twOff),7);
+ assert.equal(await player.getAttribute('data-state'),'out');
+ await home.locator('.pc-nav button').nth(1).click();
+ await show(1);
  await detail.locator('.pc-actions button').click();
  const input=p.frameLocator('#fProcess').locator('#psSessionRoster [data-player=vp01]');
  await input.waitFor();assert.equal(await input.inputValue(),'rehab');
