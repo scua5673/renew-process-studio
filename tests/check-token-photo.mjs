@@ -43,16 +43,23 @@ try{
   await (await file).setFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(data,'base64')});
   await crop.waitFor();
  }
- async function apply(color){
+ async function apply(color,shortWindow=false){
   await choose(color);
+  const viewport=page.viewportSize();
+  if(shortWindow){
+   await page.setViewportSize({...viewport,height:630});
+   await frame.waitForFunction(()=>innerHeight<=630);
+   assert.ok(await crop.locator('[data-save]').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'apply fits a short laptop window');
+  }
   await crop.locator('input[type="range"]').first().evaluate(el=>{el.value='1.15';el.dispatchEvent(new Event('input',{bubbles:true}))});
   await press(crop.locator('[data-save]'));await crop.waitFor({state:'detached'});
+  if(shortWindow)await page.setViewportSize(viewport);
  }
  await photo.waitFor();
  assert.ok(await upload.isDisabled());await shot('start');
  await add(.38);await add(.62);await select(0);
  assert.ok(await upload.isEnabled());await shot('selected');
- await apply('#225196');
+ await apply('#225196',size==='desktop');
  const original=await image(0);assert.ok(original?.startsWith('data:image/png;base64,'));
  assert.equal(await image(1),null);
  assert.ok(await remove.isVisible());
