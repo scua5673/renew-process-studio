@@ -1,8 +1,10 @@
-#vtoggle .ps-plan-link,#psPhSeg .ps-plan-link{
+#vtoggle .ps-plan-link,#psPhBar .ps-plan-link{
   flex:none;width:auto;min-width:70px;padding:6px 10px;white-space:nowrap;
   color:var(--c-ok);background:var(--c-surface);border:1px solid var(--c-line);border-radius:9px
 }
-#vtoggle:has(.ps-plan-link),#psPhSeg:has(.ps-plan-link){flex-wrap:wrap;max-width:100%}
+#vtoggle:has(.ps-plan-link){flex-wrap:wrap;max-width:100%}
+#psPhBar .ps-plan-row{flex:1 1 100%;display:flex;gap:8px;min-width:0}
+#psPhBar .ps-plan-link{min-height:40px;font:inherit;font-size:var(--t-4);font-weight:600}
 #sheet #psSessionRoster{padding:12px 4px;scroll-margin-top:52px}
 #psSessionRoster .pr-title{display:grid;grid-template-columns:1fr minmax(86px,24%);gap:8px}
 #psSessionRoster h4{font-size:var(--t-5);margin:12px 0 3px}

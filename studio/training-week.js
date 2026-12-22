@@ -199,7 +199,12 @@
       link.onclick=()=>{if(!owner())return schedBlockNotice();app.PSPlanner?.open()};
       bar.append(link);
       const phone=doc.getElementById('psPhSeg');
-      if(phone){const alt=link.cloneNode(true);alt.onclick=link.onclick;phone.append(alt)}
+      if(phone){
+        // The calendar owns all buttons in its view switcher, including aria-pressed.
+        const row=doc.createElement('div'),alt=link.cloneNode(true);
+        row.className='ps-plan-row';alt.onclick=link.onclick;
+        phone.before(row);row.append(phone,alt);
+      }
       const nativeRender=win.wksFillRender;
       win.wksFillRender=function(...args){const out=nativeRender.apply(this,args);rosterPanel();return out};
       new MutationObserver(rosterPanel).observe(sheet,{childList:true});
