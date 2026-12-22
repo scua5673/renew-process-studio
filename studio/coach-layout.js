@@ -1,7 +1,7 @@
 /* Keep Studio's live cards and their original listeners. Reflow on every
    native refresh, including updates from another coach and date switches. */
 (()=>{
-  const defaults={routine:1,session:2,news:3,week:4,players:5,available:5,stats:6};
+  const defaults={routine:4,session:2,news:3,week:1,players:5,available:5,stats:6};
   const labels={routine:'하루 일과',session:'오늘의 일정',news:'팀 공지',week:'이번 주',players:'선수 관리',available:'가용인원',stats:'지금까지'};
   const make=(tag,text,cls)=>{
     const el=document.createElement(tag);el.className=cls||'';el.textContent=text||'';
@@ -12,23 +12,13 @@
     const api=parent.PSSync,user=api?.session?.()?.uid,team=api?.activeWsObj?.();
     return user&&team?.kind==='team'&&api.dataUnlocked()?user+':'+team.id:'';
   }
-  function draw(host,date,session,players,counts){
+  function draw(host,date,session,players,counts,wk,meta){
     const owner=scope();
     if(!owner)return;
     const loading=host.classList.contains('ck-wait-r');
     let layout={...defaults};
     try{Object.assign(layout,JSON.parse(localStorage.getItem('ps_coach_layout_v1:'+owner)||'{}'))}catch{layout={...defaults}}
     const head=make('div','','pc-head'),settings=make('button','구성 편집');
-    head.append(make('strong',date.replaceAll('-','.')),settings);
-    const tools=make('div','','pc-actions');
-    const configure=make('button','훈련 구성'),roll=make('button','가용 선수 체크');
-    if(typeof PSPerms!=='undefined'&&PSPerms.canEdit('team')){
-      if(session.kind==='tr')tools.append(roll);
-      tools.append(configure);
-      configure.onclick=()=>parent.PSPlanner.open(date,session.slot);
-      roll.onclick=()=>parent.PSPlanner.roster(date,session.slot).catch(e=>window.alert(e.message));
-      head.insertBefore(tools,settings);
-    }
     const squad=make('section','','pn pc-squad');
     const h=make('div','선수 관리','hd'),open=make('button','선수단','r ps-btn-text');
     open.dataset.ck='players';h.append(open);
@@ -43,6 +33,8 @@
     if(weekHead&&week){
       cards.week=make('div','','pc-week');weekHead.before(cards.week);cards.week.append(weekHead,week);
     }
+    const canEdit=!!window.PSPerms?.canEdit('team');
+    PSCoachSessions.draw({host,head,settings,box:cards.session,weekBox:cards.week,weekHead,week,wk,date,session,players,meta,owner,loading,canEdit,showWeek:layout.week});
     host.prepend(head);host.append(squad);host.classList.add('pc-layout');
     function apply(){
       const rows=new Map();

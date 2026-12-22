@@ -18,3 +18,5 @@
 #psSessionRoster [data-status=ok] select{color:var(--c-ok)}
 #psSessionRoster [data-status=injury] select{color:var(--c-bad)}
 #psSessionRoster [data-status=rehab] select{color:var(--c-warn)}
+
+#psSessionRoster .pr-players label:focus-within{box-shadow:inset 0 0 0 2px var(--c-ok)}
