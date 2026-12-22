@@ -91,7 +91,7 @@ async function open(frame){
   await frame.locator('#avDailyCard [data-av-st="p4"]').waitFor();
 }
 async function row(frame,pid){return frame.evaluate(pid=>{const p=data.players.find(x=>x.id===pid),b=document.querySelector('#avDailyCard [data-av-st="'+pid+'"]'),tr=b.closest('tr'),_s=b.scrollIntoView({block:'center'}),r=b.getBoundingClientRect(),ij=tr.querySelector('.c-ij'),ir=ij.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-  return {mem:p.status,until:p.statusUntil||'',now:plStatusOf(p),chip:b.textContent.replace(/[\s⌄]+/g,''),inj:ij.textContent.replace(/\s+/g,' ').trim(),rest:tr.classList.contains('rest'),
+  return {mem:p.status,until:p.statusUntil||'',now:plStatusOf(p),chip:b.textContent.replace(/[\s⌄]+/g,''),inj:ij.querySelector('.av-inj')?.textContent.trim()||'',rest:tr.classList.contains('rest'),
     box:[Math.round(r.width),Math.round(r.height)],hit:!!(hit&&hit.closest('[data-av-st="'+pid+'"]')),injIn:ir.left>=0&&ir.right<=innerWidth+1,over:document.documentElement.scrollWidth-document.documentElement.clientWidth,
     runs:((data.meta.statusRuns||{})[pid]||[]).map(x=>x.s+':'+x.from+'~'+x.to)};},pid);}
 async function tomorrow(page,iso){await page.evaluate(({NOW,iso})=>localStorage.setItem(NOW,iso),{NOW,iso});await page.reload();const frame=await ready(page);await open(frame);return frame;}
@@ -144,6 +144,9 @@ try{
     a=await row(frame,'p4');assert.deepEqual({now:a.now,inj:a.inj},{now:'out',inj:'3일째'},'사흘째도 불참');
     await choose(frame,'p4','ok');a=await row(frame,'p4');
     assert.deepEqual({mem:a.mem,chip:a.chip,inj:a.inj},{mem:'ok',chip:'가능',inj:''},'바꾸면 끝');
+    const memo=frame.locator('#avDailyCard tr[data-av-pid="p4"] .av-memo-edit');
+    assert.ok(await memo.isVisible(),'훈련 가능으로 바꾸면 메모를 남길 수 있다');
+    assert.equal(await memo.innerText(),'＋ 메모');
     assert.deepEqual(a.runs.slice(-2),['out:2026-09-15~2026-09-16','ok:2026-09-17~2026-09-17'],'기록: '+a.runs.join(','));
     assert.equal((await resolved(frame,'p4','2026-09-16')).s,'out','지난 날 기록은 그대로');
     frame=await tomorrow(page,'2026-09-18T12:00:00+09:00');

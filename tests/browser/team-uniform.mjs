@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {startFixture,openApp,WT,A,COACH,SIZES} from '../fixtures/team-app.mjs';
+import {startFixture,openApp,WT,A,COACH,SIZES,OUT} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium',browsers={};
 SIZES.sharedKit={...SIZES.desktop,engine};
 const fx=await startFixture({secondCoach:true,members:[
@@ -66,9 +66,36 @@ try{
   assert.deepEqual(got,expected);
   assert.deepEqual(await untouched(),before);
   assert.deepEqual(players(),original);
+  // No explicit save of private drawings. Applying the shared uniform is a separate preference.
+  for(const [client,side] of [[owner,'red'],[coach,'blue']]){
+    active=client;phase='restart '+side;
+    if(client===coach)client.page.on('dialog',d=>d.type()==='beforeunload'?d.accept():d.dismiss());
+    await client.page.reload();
+    // Startup sync can reopen the shell. Wait on the current frame before keeping its handle.
+    await client.page.waitForFunction(()=>window.PSSync?.dataUnlocked()&&PSSync.state().kind==='ok'&&!PSSync.pending().count);
+    await client.page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());
+    await client.page.waitForFunction(s=>{
+      const b=document.getElementById('fBoard')?.contentWindow;
+      return window.PSSync?.dataUnlocked()&&!document.body.classList.contains('ps-booting')&&
+        b?.__psKitOpen&&b.__boardReadySent&&!b.__boardRestoring&&
+        (!b.boardPrivateOwner()||(b._boardPrivateLoaded&&b.boardPrivateCurrent(b._boardPrivateOwner)))&&
+        b.__getTeamStyle(s).pat==='check';
+    },side);
+    await client.page.locator('body > div[style*="2147483646"]').filter({hasText:'PROCESSSTUDIO'}).waitFor({state:'detached'});
+    const board=await (await client.page.waitForSelector('#fBoard')).contentFrame();
+    client.f=board;
+    const pair=await board.evaluate(s=>PSTeamUniform.pair({...state.teamKit?.[s],...__getTeamStyle(s)},{...state.teamKit?.['gk:'+s],...__getGkStyle(s)}),side);
+    if(side==='red'){
+      await board.evaluate(()=>window.__psKitOpen({team:'red'}));
+      await board.waitForSelector('#psKitEd .ke-load');
+      await board.locator('#psKitEd').screenshot({path:OUT+'/kit-after-restart.png',animations:'disabled'});
+    }
+    assert.deepEqual(pair,expected,'field + GK after restart on '+side);
+    assert.notEqual(await board.evaluate(s=>__getTeamStyle(s==='red'?'blue':'red').pat,side),'check');
+  }
   console.log(JSON.stringify({engine,passed:true,field:got.field.pat,collar:got.field.collar,gk:got.gk.main,players:original.length}));
 }catch(e){
-  console.error(phase,await active?.page.evaluate(()=>PSSync.state()),await active?.f.locator('.ke-msg').textContent());
+  console.error(phase,await active?.page.evaluate(()=>window.PSSync?.state()).catch(()=>null),await active?.f.locator('.ke-msg').allTextContents().catch(()=>null));
   throw e;
 }finally{
   for(const browser of Object.values(browsers))await browser.close();

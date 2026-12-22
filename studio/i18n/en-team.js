@@ -9,6 +9,19 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"쿼터별 한눈에":"Periods at a glance",
+"첫 구간은 경기 선발과 후보에 반영됩니다. 이후 구간은 계획으로 저장됩니다.":"The first period sets the match starters and substitutes. Later periods are saved as plans.",
+"진행한 구간은 실제 배치입니다. 교체는 실시간 기록에서 입력하세요.":"Played periods show actual lineups. Record substitutions in the live tracker.",
+"선수를 끌어 놓거나 이름을 누른 뒤 자리를 선택하세요.":"Drag a player into place, or tap a name and then a position.",
+"명단에서 빼기":"Remove player",
+"＋ 후보":"+ Substitute",
+"첫 구간 복사":"Copy first period",
+"준비한 명단":"Planned lineup",
+"먼저 선수 이름을 선택하세요.":"Select a player first.",
+"＋ 메모":"+ Note",
+"메모 수정":"Edit note",
+"쿼터별 한눈에에서 선발과 후보를 배치할 수 있어요.":"Assign starters and substitutes under Periods at a glance.",
+"먼저 실시간 기록에서 교체 대기를 확인해 주세요.":"Check queued substitutions in the live tracker first.",
 "훈련 시간대":"Training time",
 "하루":"All day",
 "훈련 시간대를 선택하면 해당 훈련의 인원과 부상자를 따로 기록할 수 있습니다.":"Choose a training time to record attendance and injuries for that session.",

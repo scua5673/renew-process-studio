@@ -667,6 +667,8 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "복귀 예상": "Expected return",
 "일수": "Days",
 "빠진 훈련 · 경기": "Missed training · matches",
+"기간은 부상·재활 상태였던 달력일입니다. 당일 복귀는 1일로 표시합니다. 메모는 코치가 적은 기록입니다.": "Days include injury and rehab. A same-day return counts as one day. Notes are written by the coach.",
+"기간은 부상·재활 상태였던 달력일입니다. 당일 복귀는 1일로 표시합니다. 메모는 코치가 적은 기록입니다. 이미지는 A4 세로 한 장으로 저장됩니다.": "Days include injury and rehab. A same-day return counts as one day. Notes are written by the coach. Images are saved as one A4 portrait page.",
 "부상 기간은 다친 날부터 복귀한 날까지의 달력일입니다. 메모는 코치가 적은 기록입니다.": "Injury length is counted in calendar days from the injury to the return. Notes are written by the coach.",
 "7일 안 복귀 예상": "Expected back within 7 days",
 "이 기간 복귀": "Returned in this period",
@@ -688,6 +690,8 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 "리포트를 만들지 못했습니다. 새로고침 뒤 다시 눌러 주세요": "Could not build the report. Reload and try again",
 "이미지를 저장하지 못했습니다": "Could not save the image"
 },{
+"· {} 복귀": "· Returned {}",
+"{} 복귀": "Returned {}",
 "{}. {}. {}. {}요일": "{}. {}. {}. ({})",
 "진행 중 {}": "{} ongoing",
 "평균 복귀 {}일": "avg. return {} days",

@@ -2417,6 +2417,7 @@ window.wksConfirmSession=function(){
   /* 선택한 팀의 휴식만 훈련으로 바꾼다. 다른 팀과 기존 세션은 그대로 둔다. */
   var d=p.day;
   p.groups.forEach(function(g){if(wksGroupKind(d,g)==='OFF'||d.off||(d.board&&d.board.sched==='OFF')){
+    if(d.match&&d.board?.sched==='경기')return;
     d.groupKinds=d.groupKinds||{};Object.defineProperty(d.groupKinds,g,{value:'훈련',enumerable:true,writable:true,configurable:true});
   }});
   wksAddSession(p.di,p.groups,p.schoolYears);
@@ -2427,8 +2428,11 @@ window.wksAddSession=function(di,groups,schoolYears){
   if(schedEditBlocked()){schedBlockNotice();return;}
   var day=week[di]; if(!day)return;
   if(!day.trainings)day.trainings=[];
-  var t=wksCommonTime();
-  var used={}; day.trainings.forEach(function(x){ if(x&&x.time)used[x.time]=1; });
+  var kickoff=day.match&&day.match.time;
+  var t=kickoff&&parseInt(kickoff,10)>=12?'09:00':wksCommonTime();
+  var used={};if(kickoff)used[kickoff]=1;
+  (day.matchAdd||[]).forEach(function(m){if(m&&m.time)used[m.time]=1;});
+  day.trainings.forEach(function(x){ if(x&&x.time)used[x.time]=1; });
   var guard=0;
   while(used[t]&&guard++<12){
     var m=/^(\d{1,2}):(\d{2})$/.exec(t);
@@ -2439,6 +2443,11 @@ window.wksAddSession=function(di,groups,schoolYears){
   var key='S'+Date.now().toString(36)+Math.floor(Math.random()*90+10);
   var added=sesDefaults({slot:key,time:t,blocks:[]},di);
   if(Array.isArray(groups))added.grp=groups.slice();
+  /* 경기일에는 조별 «훈련»으로 하루를 덮으면 경기까지 가려진다. 참여 조의 OFF만 해제한다. */
+  if(day.match&&day.board?.sched==='경기'&&day.groupKinds&&Array.isArray(groups)){
+    groups.forEach(function(g){if(day.groupKinds[g]==='OFF')delete day.groupKinds[g];});
+    if(!Object.keys(day.groupKinds).length)delete day.groupKinds;
+  }
   var years=PSTeamAudience.years(schoolYears||__schedYears);if(years.length)added.schoolYears=years;
   day.trainings.push(added);
   if(!Array.isArray(groups)){
@@ -4461,14 +4470,9 @@ function wksFillRender(keep,focus){
     h+=schedFillYears(tr,__fillNoSes);
   })();
 
-  /* ══ 2.383 · 종류 — 경기(리그·컵·친선) / 훈련 / OFF ═══════════════════════════════
-     사용자: "일정+눌렀을때 모달이 딱 열려서 조 정하고 처음에 경기인지 휴식인지 리그인지 컵인지
-     이런거 누르고 주제 + 누르면 나오는 것들 전부 나와서 **한번에 일정 등록**".
-     예전엔 이것만 따로 작은 시트였다(리그/컵/친선/OFF/훈련) — 시트를 닫고 다시 세션 시트를 열어야
-     주제·강도를 넣을 수 있었다. 문을 두 번 지나야 하는 일은 한 번으로 줄인다.
-     ⚠ 종류는 **하루**의 성격이다(`day.board.sched`) — 세션마다 다르지 않다. 그래서 여기서 고쳐도
-        저장되는 곳은 예전과 같다(`wkbdSetSchedKind`·`wkbdSetPick`). 같은 데이터 한 군데. */
+  /* 경기와 함께 있는 훈련을 편집할 때는 하루 종류나 상대를 바꾸지 않는다. */
   (function(){
+    if(!__fillNoSes&&day.match)return;
     try{
       var _bd=dayBoard(day)||{}, _cur=String(_bd.sched||'');
       var fillGroups=schedGrpList(tr,di);if(fillGroups.length&&fillGroups.every(function(g){return wksGroupKind(day,g)==='OFF';}))_cur='OFF';else if(fillGroups.some(function(g){return wksGroupKind(day,g)==='훈련';}))_cur='훈련';_cur=PSVac.u(day,fillGroups,_cur);
@@ -4496,23 +4500,13 @@ function wksFillRender(keep,focus){
     }catch(_){}
   })();
 
-  /* ══ 2.390 · OFF 인 날에는 **훈련을 담을 자리를 안 보여 준다**(사용자) ═══════════════
-     2.389 에서 날 카드의 '＋ 훈련 추가'는 감췄는데, 이 모달은 그대로 주제·강도·미팅·훈련·보관함을
-     내주고 있었다 — 한쪽 문만 잠근 셈이다. 쉬는 날인데 담을 자리가 있으면 그 자리가
-     '담아도 된다'고 말한다.
-     ⚠ 이미 담긴 것은 **지우지 않는다.** 종류를 훈련으로 되돌리면 그대로 다시 보인다. */
   var _kindNow=''; try{ _kindNow=String((dayBoard(day)||{}).sched||'');var kinds=schedGrpList(tr,di).map(function(g){return wksGroupKind(day,g);});if(kinds.length&&kinds.every(function(k){return k==='OFF';}))_kindNow='OFF';else if(kinds.indexOf('훈련')>=0)_kindNow='훈련'; }catch(_){}
-  var _isOff=(_kindNow==='OFF'), _isMatch=(_kindNow==='경기');   /* 2.392 — 경기도 훈련을 담지 않는다 */
-  /* 2.391 — 아직 고르는 중이면 아래(주제·강도·미팅·훈련·보관함)를 안 보여 준다.
-     종류를 고르면 그때 이어진다 — 훈련이면 세션이 만들어지고, 경기·OFF 면 여기서 끝이다. */
-  if(__fillNoSes&&!_isOff){
-    h+='<div class="wf-sec"><div class="wf-offnote">무슨 날인지 먼저 고르세요.'
-      +'<small><b>훈련</b>을 고르면 이어서 시간·주제·강도를 채웁니다. 경기·OFF 는 여기서 끝이에요.</small></div></div>';
-  } else if(_isOff||_isMatch){
-    h+='<div class="wf-sec"><div class="wf-offnote">'
-      +(_isMatch ? '경기 날이에요 — 훈련은 담지 않습니다.<small>경기 전 준비는 카드의 <b>경기 준비 →</b> 에서 다룹니다.</small>'
-                 : '쉬는 날이에요 — 훈련은 담지 않습니다.<small>담아야 하면 위에서 종류를 <b>훈련</b>으로 바꾸세요.</small>')
-      +'</div></div>';
+  if(_kindNow==='OFF'){
+    h+='<div class="wf-sec"><div class="wf-offnote">쉬는 날이에요.<small>훈련을 하려면 종류를 <b>훈련</b>으로 바꾸세요.</small></div></div>';
+  } else if(__fillNoSes){
+    h+='<div class="wf-sec"><div class="wf-offnote">'+(_kindNow==='경기'
+      ? '경기와 별도로 훈련하려면 주간 카드에서 <b>＋ 훈련 추가</b>를 누르세요.'
+      : '무슨 날인지 먼저 고르세요.<small><b>훈련</b>을 고르면 시간·주제·강도를 채울 수 있어요.</small>')+'</div></div>';
   } else {
   /* ① 주제 */
   h+='<div class="wf-sec" id="wfSec-topic"><div class="pksub sm">주제 <span class="cnt">'+selN+'</span></div>'
@@ -4784,6 +4778,10 @@ window.wksFillRpe=function(n){
 window.wksFillKind=function(kind){
   if(schedEditBlocked()){schedBlockNotice();return;}
   var di=__fillDi,day=week[di],tr=_fillTr(),groups=Array.isArray(tr&&tr.grp)?tr.grp.slice():(tr&&tr.grp?[tr.grp]:[]);
+  if(__fillNoSes&&day.match&&kind==='훈련'){
+    wksAddSession(di,groups.length?groups:undefined,__fillYears);
+    return;
+  }
   if(!groups.length){wkbdSetPick(di,'sched',kind);if(kind==='훈련')wksAddSession(di,undefined,__fillNoSes?__fillYears:undefined);return;}
   groups.forEach(function(g){wksSetGroupKind(di,g,kind);});
   if(kind==='OFF'){closeSheet();return;}
@@ -5218,11 +5216,8 @@ function renderWeekSessions(el){
     /* 2.389 — OFF 인 날에는 훈련 추가를 **안 보여 준다**(사용자). 쉬는 날에 훈련을 담을 문이 있으면
        그 문이 '여기에 담아도 된다'고 말하는 셈이다. 훈련이 필요하면 종류를 훈련으로 바꾸면 된다.
        ⚠ 이미 담긴 세션은 **지우지 않는다** — 위의 세션 카드는 그대로 보인다(실수로 OFF 를 눌러도 잃지 않게). */
-    /* 2.392 — 경기도 OFF 와 같이 훈련을 담지 않는다(사용자 "경기눌러도 훈련되가 안되게").
-       경기 날은 **경기가 그 날의 일**이다 — 훈련을 담을 문이 있으면 그 문이 담아도 된다고 말한다.
-       ⚠ 경기 전 몸풀기는 '경기 준비' 안에서 다룬다(경기 카드의 '경기 준비 →'). 여기에 또 두지 않는다. */
-    if((b.sched!=='OFF'&&b.sched!=='경기')||(!__schedGrp&&Object.keys(day.groupKinds||{}).some(function(g){return day.groupKinds[g]==='훈련';})))
-      h+='<div class="wks-add one"><button type="button" onclick="wksChooseSession('+di+')" title="참여 팀을 선택하고 세션 추가">＋ 세션 추가</button></div>';   /* 2.775 — «＋ 훈련 추가» 가 세션을 하나 더 만드는데 세션 안 «훈련 ＋» 와 같은 말이었다(코치 첫 주 3번) */
+    if(b.sched!=='OFF'||(!__schedGrp&&Object.keys(day.groupKinds||{}).some(function(g){return day.groupKinds[g]==='훈련';})))
+      h+='<div class="wks-add one"><button type="button" onclick="wksChooseSession('+di+')" title="참여 팀을 선택하고 세션 추가">＋ '+(day.match?'훈련':'세션')+' 추가</button></div>';
     /* 2.135 — 하루 단위 보관함 줄은 뻐다. 세션마다 들어갔으니 같은 것이 두 번 있을 이유가 없다 */
     h+='</div>';
   }
@@ -10491,7 +10486,7 @@ html body .wks .wks-fill:not(#_):hover{border-color:var(--c-act,var(--ps-navy,#1
 @media (max-width:600px){ html body .wks .wks-fill:not(#_){height:40px} }
 </style>
 
-<link rel="stylesheet" href="team-mobile.css?v=3.506">
+<link rel="stylesheet" href="team-mobile.css?v=3.507">
 <script src="schedule-match-time.js"></script><script src="schedule-fill-team.js"></script><script src="schedule-day-kind.js"></script><script src="schedule-fill-autosave.js"></script><script src="schedule-del-undo.js"></script><script src="schedule-syncline-steady.js"></script><script src="schedule-thumb-ref.js"></script><script src="week-intensity.js"></script><script src="schedule-lib-page.js"></script><script src="schedule-meeting.js"></script>
 
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">

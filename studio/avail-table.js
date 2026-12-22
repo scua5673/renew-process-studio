@@ -52,10 +52,17 @@ function avInjCell(p,day,r){
   var days=0;try{days=stDayDiff(e.from,day)+1;}catch(_){days=0;}
   return '<span class="av-inj'+(e.part?'':' nopart')+'">'+esc(stInjLabel(e))+(days>0?'<small>'+days+'일째</small>':'')+'</span>';
 }
+function avMemoCell(p,r,phone){
+  var tag=phone?'small':'span';
+  var text=r.note?'<'+tag+' class="av-player-note">'+esc(r.note)+'</'+tag+'>':'';
+  if(r.s!=='ok'||typeof avRenderCache==='undefined'||!avRenderCache?.canEdit)return text;
+  var edit=r.note&&(!r.slot||r.source==='session');
+  return text+'<button type="button" class="av-memo-edit" aria-label="'+esc(p.name||'선수')+' 메모 '+(edit?'수정':'추가')+'">'+(edit?'메모 수정':'＋ 메모')+'</button>';
+}
 function avTableRow(p,day,r,phone){
   var rest=!!(r.s&&r.s!=='ok'),name=avProfileLink(p)+avYearTag(p);
-  if(phone)return '<tr class="av-pl'+(rest?' rest':'')+'" data-av-pid="'+esc(p.id)+'"><td class="c-nm">'+name+avGrpChip(p)+'<small class="sub">'+(p.num?esc(p.num)+' · ':'')+avPosChip(p)+'</small></td><td class="c-st">'+avEditButton(p,day,r)+'</td><td class="c-ij">'+avInjCell(p,day,r)+(r.note?'<small class="av-player-note">'+esc(r.note)+'</small>':'')+'</td></tr>';
-  return '<tr class="av-pl'+(rest?' rest':'')+'" data-av-pid="'+esc(p.id)+'"><td class="c-no"><span class="no">'+esc(p.num||'–')+'</span></td><td class="c-grp">'+avGrpChip(p)+'</td><td class="c-nm">'+name+'</td><td class="c-pos">'+avPosChip(p)+'</td><td class="c-st">'+avEditButton(p,day,r)+'</td><td class="c-ij">'+avInjCell(p,day,r)+'</td><td class="c-memo">'+(r.note?'<span class="av-player-note">'+esc(r.note)+'</span>':'')+'</td></tr>';
+  if(phone)return '<tr class="av-pl'+(rest?' rest':'')+'" data-av-pid="'+esc(p.id)+'"><td class="c-nm">'+name+avGrpChip(p)+'<small class="sub">'+(p.num?esc(p.num)+' · ':'')+avPosChip(p)+'</small></td><td class="c-st">'+avEditButton(p,day,r)+'</td><td class="c-ij">'+avInjCell(p,day,r)+avMemoCell(p,r,true)+'</td></tr>';
+  return '<tr class="av-pl'+(rest?' rest':'')+'" data-av-pid="'+esc(p.id)+'"><td class="c-no"><span class="no">'+esc(p.num||'–')+'</span></td><td class="c-grp">'+avGrpChip(p)+'</td><td class="c-nm">'+name+'</td><td class="c-pos">'+avPosChip(p)+'</td><td class="c-st">'+avEditButton(p,day,r)+'</td><td class="c-ij">'+avInjCell(p,day,r)+'</td><td class="c-memo">'+avMemoCell(p,r,false)+'</td></tr>';
 }
 function avTableHead(phone){
   return phone?'<thead><tr><th class="c-nm">이름</th><th class="c-st">상태</th><th class="c-ij">부상 · 메모</th></tr></thead>'
@@ -152,9 +159,14 @@ function avPosPick(btn){
 if(typeof document!=='undefined'&&document.head){
   document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-av-pos]');if(b){e.preventDefault();avPosPick(b);}});
   document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-av-grp]');if(b){e.preventDefault();avGrpPick(b);}});
+  document.addEventListener('click',function(e){
+    var b=e.target.closest?.('.av-memo-edit');
+    if(b)b.closest('tr')?.querySelector('[data-av-st]:not(:disabled)')?.click();
+  });
   var avTableCss=document.createElement('style');avTableCss.id='ps-av-table-css';avTableCss.textContent=
     /* 표 — 선수별 누적 표(2.943)와 같은 문법. 옛 카드 규칙(.av-pl 이 grid)은 tr 에서 걷는다 */
     'html.ps-page-scout #availView .av-day-wrap{margin-top:6px;overflow-x:auto}'
+    +'#availRoot .av-memo-edit{display:block;max-width:100%;min-height:32px;font:inherit;font-size:var(--t-3);color:var(--accent);background:none;border:0;padding:4px 0;cursor:pointer;white-space:normal}'
     +'html.ps-page-scout #availView .av-day-table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}'   /* 글자 크기는 옛 .av-pl 규칙(13px)을 그대로 물려받는다 — 선수별 누적 표와 같다 */
     +'html.ps-page-scout #availView .av-day-table th,html.ps-page-scout #availView .av-day-table td{height:40px;padding:0 8px;border-bottom:1px solid var(--line,#E3E6EA);text-align:left;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     +'html.ps-page-scout #availView .av-day-table thead th{height:30px;font-size:12px;font-weight:600;color:var(--gray,#646A73);background:var(--panel2,#F1F3F5)}'

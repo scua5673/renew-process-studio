@@ -36,18 +36,23 @@
   function whoMeta(w){return [w.pos,[w.grp,w.year].filter(Boolean).join(' ')].filter(Boolean).join(' · ');}
   function whoName(w){return (w.num?w.num+' ':'')+(w.name||'이름 없음');}
 
-  /* 셈 — rows: [{who, status, until, e(episode|null), missed:{train,match}}]. 열린 부상은 늘 넣고, 끝난 부상은 기간에 걸친 것만 */
+  /* 복귀 기록이 있으면 실제 복귀일로, 이전 기록은 기간이 겹치는지로 판정한다. */
+  function inRange(e,from,to){
+    if(!e||e.open)return true;
+    if(e.returnedOn)return e.returnedOn>=from&&e.returnedOn<=to;
+    return e.to>=from&&e.from<=to;
+  }
   function team(input){
     var now=[],back=[],by={},n=0;
     (input.rows||[]).forEach(function(r){
       var e=r.e;
-      if(e&&!e.open&&(e.to<input.from||e.from>input.to))return;
+      if(!inRange(e,input.from,input.to))return;
       if(!e||e.open)now.push(r);else back.push(r);
       n++;var k=(e&&e.part)||'부위 미정',o=by[k]||(by[k]={part:k,n:0,done:0,days:0,open:0});o.n++;
       if(!e||e.open)o.open++;else{o.done++;o.days+=e.days;}
     });
     now.sort(function(a,b){var x=(a.e&&a.e.from)||'9',y=(b.e&&b.e.from)||'9';return x<y?-1:x>y?1:String(a.who.name).localeCompare(String(b.who.name),'ko');});
-    back.sort(function(a,b){return a.e.to<b.e.to?1:a.e.to>b.e.to?-1:0;});
+    back.sort(function(a,b){return (b.e.returnedOn||b.e.to).localeCompare(a.e.returnedOn||a.e.to);});
     var parts=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return (a.part==='부위 미정')-(b.part==='부위 미정')||b.n-a.n||(a.part<b.part?-1:1);});
     var soonTo=input.soonTo||'';
     return {teamName:input.teamName||'',today:input.today,from:input.from,to:input.to,now:now,back:back,parts:parts,total:n,
@@ -103,7 +108,7 @@
   function whoCell(d,w,x,yy,maxW){d.text(d.fit(whoName(w),14,700,maxW),x,yy+18,14,700);var m=whoMeta(w);if(m)d.text(d.fit(m,12,500,maxW),x,yy+35,12,500,GRAY);}
 
   function teamPages(model,measure){
-    var d=doc(measure,'부상 기간은 다친 날부터 복귀한 날까지의 달력일입니다. 메모는 코치가 적은 기록입니다.');
+    var d=doc(measure,'기간은 부상·재활 상태였던 달력일입니다. 당일 복귀는 1일로 표시합니다. 메모는 코치가 적은 기록입니다.');
     var title=titleOf(model.teamName);
     d.onNext(function(dd){dd.text(title+' · 이어서',M,dd.y+12,12,600,GRAY);dd.y+=28;});
     d.page();
@@ -138,7 +143,8 @@
         if(d.need(45))thead(d,BACK_COLS);
         var yy=d.y,e=r.e;whoCell(d,r.who,M,yy,180);
         d.text(d.fit(partLabel(e),14,600,160),M+190,yy+26,14,600,e.part?INK:FAINT);
-        d.text(md(e.from)+' – '+md(e.to),M+360,yy+26,14,500);
+        d.text(md(e.from)+' – '+md(e.to),M+360,yy+(e.returnedOn?18:26),14,500);
+        if(e.returnedOn)d.text(md(e.returnedOn)+' 복귀',M+360,yy+35,12,500,GRAY);
         d.text(e.days+'일',M+580,yy+26,14,600,INK,'right');
         d.text(r.missed.train+' · '+r.missed.match,M+CW,yy+26,14,600,INK,'right');
         d.y=yy+44;d.line(d.y);
@@ -163,7 +169,7 @@
   function epFacts(m,e,isCur){
     var f=[['다친 날',md(e.from)+(WHEN[e.when]?' · '+WHEN[e.when]:'')]];
     if(e.open){f.push(['지금',stDays(m.status,m.status==='rehab'?e.rehab:e.injury,true)]);f.push(['복귀 예상',isCur&&m.until?md(m.until):'모름']);}
-    else{f.push(['복귀한 날',md(e.to)]);f.push(['기간',e.days+'일']);}
+    else{f.push(['복귀한 날',md(e.returnedOn||e.to)]);f.push(['기간',e.days+'일']);}
     f.push(['빠진 훈련 · 경기',e.missed.train+' · '+e.missed.match]);return f;
   }
   function epBar(m,e){   /* [{k:'injury'|'rehab'|'left', days}] — 열린 부상은 복귀 예상까지 남은 날을 옅게 */
@@ -238,7 +244,7 @@
     ctx.restore();
   }
   function measurer(ctx){return function(s,size,weight){ctx.font=font(size,weight);return ctx.measureText(s).width;};}
-  return {W:W,H:H,PX:PX,M:M,BOTTOM:BOTTOM,team:team,teamPages:teamPages,playerPages:playerPages,paint:paint,measurer:measurer,wrap:wrap,
+  return {W:W,H:H,PX:PX,M:M,BOTTOM:BOTTOM,inRange:inRange,team:team,teamPages:teamPages,playerPages:playerPages,paint:paint,measurer:measurer,wrap:wrap,
     md:md,longDate:longDate,partLabel:partLabel,partSide:partSide,toneOf:toneOf,marks:marks,recur:recur,partCounts:partCounts,focusOf:focusOf,zoomOf:zoomOf,timeline:timeline,partNote:partNote,whoMeta:whoMeta,whoName:whoName,daysText:daysText,stDays:stDays,titleOf:titleOf,epFacts:epFacts,epBar:epBar,SIDE:SIDE,WHEN:WHEN,ST:ST};
 });
 
@@ -265,7 +271,7 @@ function irTeamModel(ours,from,to){
   var today=stYmd(),rows=[];
   ours.forEach(function(p){
     var st=plStatusOf(p),eps=stEpisodes(p),who=irWho(p),open=false;
-    eps.forEach(function(e){if(e.open)open=true;if(!e.open&&(e.to<from||e.from>to))return;var w=irWalk(p,e);rows.push({who:who,status:e.open?st:'',until:e.open&&p.statusUntil?String(p.statusUntil):'',e:e,missed:{train:w.train,match:w.match}});});
+    eps.forEach(function(e){if(e.open)open=true;if(!PSInjuryReport.inRange(e,from,to))return;var w=irWalk(p,e);rows.push({who:who,status:e.open?st:'',until:e.open&&p.statusUntil?String(p.statusUntil):'',e:e,missed:{train:w.train,match:w.match}});});
     if(ST_SPAN[st]&&!open)rows.push({who:who,status:st,until:p.statusUntil?String(p.statusUntil):'',e:null,missed:{train:0,match:0}});   /* 상태는 부상인데 기간 기록이 없는 선수도 빠뜨리지 않는다 */
   });
   return PSInjuryReport.team({teamName:String((data.meta&&data.meta.teamName)||'').trim(),today:today,from:from,to:to,soonTo:stAddDays(today,7),rows:rows});
@@ -336,11 +342,11 @@ function renderAvailInjury(ours,from,to){
   if(!m.back.length)h+='<div class="av-empty">이 기간에 복귀한 선수 0명입니다.</div>';
   else{
     h+='<table class="ir-tb ir-back"><thead><tr><th scope="col">선수</th><th scope="col">부위</th><th scope="col">기간</th><th scope="col" class="ir-r">일수</th><th scope="col" class="ir-r">빠진 훈련 · 경기</th></tr></thead><tbody>';
-    m.back.forEach(function(r){var e=r.e,w=r.who;h+='<tr><th scope="row">'+irNameBtn(w)+'<small>'+esc(R.whoMeta(w))+'</small></th><td data-label="부위">'+(e.part?esc(R.partLabel(e)):'<span class="ir-dim">부위 미정</span>')+'</td><td data-label="기간" class="ir-n">'+esc(R.md(e.from)+' – '+R.md(e.to))+'</td><td data-label="일수" class="ir-r ir-n">'+e.days+'일</td><td data-label="빠진 훈련 · 경기" class="ir-r ir-n">'+r.missed.train+' · '+r.missed.match+'</td></tr>';});
+    m.back.forEach(function(r){var e=r.e,w=r.who;h+='<tr><th scope="row">'+irNameBtn(w)+'<small>'+esc(R.whoMeta(w))+'</small></th><td data-label="부위">'+(e.part?esc(R.partLabel(e)):'<span class="ir-dim">부위 미정</span>')+'</td><td data-label="기간" class="ir-n">'+esc(R.md(e.from)+' – '+R.md(e.to)+(e.returnedOn?' · '+R.md(e.returnedOn)+' 복귀':''))+'</td><td data-label="일수" class="ir-r ir-n">'+e.days+'일</td><td data-label="빠진 훈련 · 경기" class="ir-r ir-n">'+r.missed.train+' · '+r.missed.match+'</td></tr>';});
     h+='</tbody></table>';
   }
   if(m.parts.length)h+='<div class="ir-sec"><b>부위별</b><small>'+m.total+'건</small></div><ul class="ir-parts">'+m.parts.map(function(o){return '<li'+(o.part==='부위 미정'?' class="ir-nopart"':'')+'><b>'+esc(o.part)+'</b><span>'+o.n+'건</span><small>'+esc(R.partNote(o))+'</small></li>';}).join('')+'</ul>';
-  return h+'<p class="av-note">부상 기간은 다친 날부터 복귀한 날까지의 달력일입니다. 메모는 코치가 적은 기록입니다. 이미지는 A4 세로 한 장으로 저장됩니다.</p></section>';
+  return h+'<p class="av-note">기간은 부상·재활 상태였던 달력일입니다. 당일 복귀는 1일로 표시합니다. 메모는 코치가 적은 기록입니다. 이미지는 A4 세로 한 장으로 저장됩니다.</p></section>';
 }
 function irPlayerHTML(p,can){
   var R=PSInjuryReport,m=irPlayerModel(p),w=m.who;
