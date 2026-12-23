@@ -218,13 +218,18 @@
     return box;
   }
 
-  var open = null;
-  function close(win) {
+  var open = null, boardVisit = 0;
+  // Leaving the board also cancels a library read. Never move focus back from the new page.
+  function leave(win) {
+    boardVisit++;
+    close(win, false);
+  }
+  function close(win, restoreFocus) {
     if (!open) return;
     try { win.document.removeEventListener('keydown', open.onKey, true); } catch (_) {}
     try { open.root.remove(); } catch (_) {}
     var back = open.back; open = null;
-    try { if (back && back.focus) back.focus(); } catch (_) {}
+    try { if (restoreFocus !== false && back && back.focus) back.focus(); } catch (_) {}
   }
   function openItem(win, d) {
     var ro = phone(win) || !canEdit(win, d);
@@ -362,7 +367,9 @@
   function run(win) {
     var pre = decide(envOf(win));
     if (!pre.show) return Promise.resolve({ shown: false, why: pre.why });
+    var visit = boardVisit;
     return libItems(win).then(function (items) {
+      if (visit !== boardVisit) return { shown: false, why: 'left-board' };
       var d = decide(envOf(win, items.length));   /* 보관함을 읽는 사이에 화면이 바뀌었을 수 있다 */
       if (!d.show) return { shown: false, why: d.why };
       try { var p = parentOf(win); if (p) p.__psOpenChooserShown = true; } catch (_) {}
@@ -417,5 +424,5 @@
   }
 
   return { PREF: PREF, ID: ID, prefOn: prefOn, boards: boards, meta: meta, dateLabel: dateLabel, folders: folders, filter: filter, decide: decide, workMeta: workMeta,
-    envOf: envOf, render: render, run: run, close: close, settingsRow: settingsRow, mount: mount };
+    envOf: envOf, render: render, run: run, close: close, leave: leave, settingsRow: settingsRow, mount: mount };
 });

@@ -103,7 +103,9 @@ try{
     await page.locator('button:visible',{hasText:/^팀 운영$/}).first().tap();
     const s=await (await page.waitForSelector('#fScout',{state:'attached'})).contentFrame();
     const row=s.locator('button,[role=button],a,[onclick]',{hasText:NAME}).first();
-    await row.waitFor({state:'visible',timeout:30000});await row.scrollIntoViewIfNeeded();await row.tap();
+    // Team sync may replace the row between a separate scroll and a tap.
+    // Locator.tap scrolls to the visible row and retries if its node was detached.
+    await row.tap({timeout:30000});
     await f.waitForFunction(()=>document.body.classList.contains('editing')&&document.getElementById('editorModal').classList.contains('on'),null,{timeout:20000});
     await page.waitForTimeout(1500);
     const train=await look(f);await shot('3-training');

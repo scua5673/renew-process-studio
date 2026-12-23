@@ -1,0 +1,58 @@
+import {startFixture,openApp,ready} from './fixtures/team-app.mjs';
+import assert from 'node:assert/strict';
+const fx=await startFixture(),browsers={},size=process.argv[2]||'desktop';
+try{
+ const {page:p,logs}=await openApp(fx,size,{browsers,dark:process.env.DARK==='1'});
+ p.setDefaultTimeout(8000);
+ const b=await p.locator('#fBoard').elementHandle(),f=await b.contentFrame();
+
+ await p.locator('#appSeg [data-app=board]:not([data-train])').evaluate(n=>n.click());
+ await f.waitForFunction(()=>window.__boardRestoreDone);
+  const tools=f.locator('#boardTools'),open=f.locator('#boardToolsToggle'),fold=tools.locator('header button');
+  const pick=key=>tools.locator('[data-pick="'+key+'"]');
+  const data=()=>f.evaluate(()=>[state.players.length,state.equipment.length,state.drawings.length,document.body.dataset.tool]);
+  const stage=f.locator('#boardStage > svg.board');
+  const drag=async (key,x,y)=>{
+    const a=await pick(key).boundingBox(),box=await stage.boundingBox();
+    await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
+    await p.mouse.move(box.x+box.width*x,box.y+box.height*y,{steps:16});await p.mouse.up();
+  };
+  await tools.waitFor();assert.equal(await tools.locator('[data-pick]').count(),30);
+  const area=await stage.boundingBox(),pan=await tools.boundingBox();
+  assert.ok(area.x+area.width<=pan.x);
+  const prior=await data();
+  await pick('pass').click();
+  assert.equal((await data())[3],'pass');
+  await tools.locator('[data-ink="#ff453a"]').click();
+  assert.equal(await f.evaluate(()=>state.color),'#ff453a');
+  await pick('move').click();
+  await drag('player',.33,.36);
+  await f.waitForFunction(x=>state.players.length===x+1,prior[0]);
+  await drag('cone',.66,.62);
+  await f.waitForFunction(x=>state.equipment.length===x+1,prior[1]);
+  await tools.locator('[data-dock="undoBtn"]').click();
+  assert.equal((await data())[1],prior[1]);
+  await tools.locator('[data-dock="redoBtn"]').click();
+  assert.equal((await data())[1],prior[1]+1);
+  const placed=await data();
+  await fold.click();await open.waitFor();
+  const free=await stage.boundingBox();assert.ok(free.width>area.width+250);
+  assert.deepEqual(await data(),placed);
+  await f.evaluate(()=>document.querySelector('#toolSeg [data-tool="pass"]').click());
+  await open.click();
+  assert.equal(await pick('pass').getAttribute('aria-pressed'),'true');
+  await pick('move').click();
+  await fold.click();
+  await p.reload();await ready(p);
+  const frame=await (await p.locator('#fBoard').elementHandle()).contentFrame();
+  await frame.locator('#boardToolsToggle').waitFor();
+  await frame.locator('#boardToolsToggle').click();await frame.locator('#boardTools').waitFor();
+  await p.locator('#appSeg [data-app=home]').click();await p.locator('.pc-choices button').last().click();
+  await frame.locator('#editorModal.on').waitFor();
+  assert.ok(await frame.locator('#boardTools').isHidden());
+  await frame.locator('#lk-tabs [data-tab=tools]').click();
+  await frame.locator('#editorPanel #lk-tools [data-pick=pass]').click();
+  assert.equal(await frame.locator('#lk-tools').count(),1);
+  assert.deepEqual(logs.filter(l=>l.type==='pageerror'),[]);
+  console.log(size,'board tools, drag, undo, fold and training switch passed');
+}finally{for(const b of Object.values(browsers))await b.close();await fx.close()}
