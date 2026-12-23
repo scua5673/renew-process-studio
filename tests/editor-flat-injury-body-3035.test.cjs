@@ -10,7 +10,7 @@ const notes=require('../studio/release-notes.js');
 test('3.035 the training editor opens flat without touching the 3D setting, and brings 3D back on exit',()=>{
   assert.match(board,/window\.__setTilt=function\(on,opts\)\{ on=!!on; opts=opts\|\|\{\}; var _was=document\.body\.classList\.contains\("bc-tilt3d"\); document\.body\.classList\.toggle\("bc-tilt3d",on\);\n    if\(!opts\.transient\)\{ try\{localStorage\.setItem\("ps_board_tilt3d",on\?"1":"0"\);\}catch\(_\)\{\} \}/,'transient keeps the device setting');
   assert.match(board,/if\(!opts\.quiet\)\{ try\{toast\(on\?"3D 보기 — 끌기·그리기 그대로 됩니다":"3D 보기 끔"\);\}catch\(_\)\{\} \}/,'quiet skips the toast');
-  const open=/function openEditor\(id,type\)\{[\s\S]*?\n\}\n/.exec(board);assert.ok(open,'openEditor');
+  const open=/function openEditor\([^)]*\)\{[\s\S]*?\n\}\n/.exec(board);assert.ok(open,'openEditor');
   const stash=open[0].indexOf('editorStash=captureSnap();'),flat=open[0].indexOf('window.__edTiltPrev=document.body.classList.contains("bc-tilt3d");');
   assert.ok(stash>0&&flat>stash,'remembered after the stash, inside the first-entry branch');
   assert.match(open[0],/if\(window\.__edTiltPrev&&window\.__setTilt\)\{ window\.__setTilt\(false,\{transient:true,quiet:true\}\);/);
