@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {startFixture,openApp} from './fixtures/team-app.mjs';
 const fixture=await startFixture(),browsers={};
 try{
- const {page}=await openApp(fixture,'desktop',{browsers,homeStart:true});
+ const device=process.env.PS_TRAINING_DEVICE||'desktop';
+ const {page}=await openApp(fixture,device,{browsers,homeStart:true});
  page.setDefaultTimeout(9000);
  const home=page.locator('#coachHome:visible');
  await home.getByRole('button',{name:'훈련 설계'}).click();
@@ -14,6 +15,10 @@ try{
  await people.fill('12');
  await page.getByRole('button',{name:'예시 · 6대2 이동 론도'}).click();
  await page.getByText('참가 12명 · 4분 · 10 × 10m 두 칸 · 간격 5m',{exact:true}).waitFor();
+ for(const control of [people,page.getByRole('spinbutton',{name:'사용 가능한 시간 (분)'}),page.getByRole('button',{name:'훈련 설계 열기'})]){
+   const bounds=await control.boundingBox();
+   assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=page.viewportSize().width,'입력과 열기 버튼이 화면 너비 안에 있어야 한다');
+ }
  await page.getByRole('button',{name:'훈련 설계 열기'}).click();
  const board=page.frameLocator('#fBoard');
  await board.locator('#editorModal.on').waitFor();
