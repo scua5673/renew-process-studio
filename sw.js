@@ -53,6 +53,7 @@ const CORE = [
 
 // 기능별로 늦게 쓰이거나, 실패해도 기본 앱 실행은 가능한 파일.
 const OPTIONAL = [
+  '/studio/coach-layout.css', '/studio/coach-layout.js', '/studio/coach-profile.css', '/studio/coach-profile.js', '/studio/coach-start.css', '/studio/coach-start.js', '/studio/community-studio.css', '/studio/community-studio.js', '/studio/studio-components.css', '/studio/training-drills.json', '/studio/training-lineup.css', '/studio/training-lineup.js', '/studio/training-planner.css', '/studio/training-planner.js', '/studio/training-week.css', '/studio/training-week.js',
   '/studio/letters/index.json',
   '/guide/quick.html', '/guide/index.html', '/guide/team.html', '/start/index.html', '/start/how.html', '/start/idp.html', '/start/install.html',
   '/start/videos.html',

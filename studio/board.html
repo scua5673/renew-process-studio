@@ -5276,8 +5276,8 @@ function equipSVGInner(t){
 function openTokenPhotoCrop(img,targets){
   if(psPhoneBoardReadOnly()||window.__vaultReadOnly||communityBoardReadOnly())return;
   const ov=document.createElement('div');ov.id='tokenPhotoCrop';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','사진 영역 편집');
-  ov.style.cssText='position:fixed;inset:0;z-index:10000;background:#0009;display:grid;place-items:center;padding:16px';
-  ov.innerHTML='<div style="background:var(--panel,#fff);color:var(--ink,#14161a);padding:20px;border-radius:16px;width:min(360px,100%);box-sizing:border-box"><h3 style="margin:0 0 8px">사진 영역 편집</h3><p style="font-size:13px">사진을 끌어서 위치를 맞추고 확대하세요.</p><canvas width="280" height="280" style="display:block;width:100%;max-width:280px;margin:auto;border-radius:50%;touch-action:none;cursor:grab" aria-label="토큰 사진 미리보기"></canvas><label style="display:block;margin-top:16px">확대 <input type="range" min="0.5" max="4" step="0.01" value="1" aria-label="사진 확대" style="width:100%"></label><label>좌우 <input type="range" min="0" max="100" value="50" aria-label="사진 좌우 위치" style="width:100%"></label><label>위아래 <input type="range" min="0" max="100" value="50" aria-label="사진 위아래 위치" style="width:100%"></label><div style="margin-top:12px"><div style="font-size:12px;font-weight:700;margin-bottom:6px">배경색 <span style="font-weight:500;color:var(--txt-dim,#646A73)">— 얼굴을 원보다 작게 줄이거나 투명 PNG 면 이 색이 둘레에 깔립니다</span></div><div data-bgs style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-cancel>취소</button><button class="btn primary" data-save>적용</button></div></div>';
+  ov.style.cssText='position:fixed;inset:0;z-index:10000;background:#0009;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px;overflow:auto;overscroll-behavior:contain';
+  ov.innerHTML='<div style="background:var(--panel,#fff);color:var(--ink,#14161a);padding:20px;border-radius:16px;width:min(360px,100%);box-sizing:border-box"><h3 style="margin:0 0 8px">사진 영역 편집</h3><p style="font-size:13px">사진을 끌어서 위치를 맞추고 확대하세요.</p><canvas width="280" height="280" style="display:block;width:100%;max-width:clamp(144px,calc(100vh - 440px),280px);height:auto;margin:auto;border-radius:50%;touch-action:none;cursor:grab" aria-label="토큰 사진 미리보기"></canvas><label style="display:block;margin-top:16px">확대 <input type="range" min="0.5" max="4" step="0.01" value="1" aria-label="사진 확대" style="width:100%"></label><label>좌우 <input type="range" min="0" max="100" value="50" aria-label="사진 좌우 위치" style="width:100%"></label><label>위아래 <input type="range" min="0" max="100" value="50" aria-label="사진 위아래 위치" style="width:100%"></label><div style="margin-top:12px"><div style="font-size:12px;font-weight:700;margin-bottom:6px">배경색 <span style="font-weight:500;color:var(--txt-dim,#646A73)">— 얼굴을 원보다 작게 줄이거나 투명 PNG 면 이 색이 둘레에 깔립니다</span></div><div data-bgs style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-cancel>취소</button><button class="btn primary" data-save>적용</button></div></div>';
   const canvas=ov.querySelector('canvas'),ctx=canvas.getContext('2d'),inputs=ov.querySelectorAll('input');let zoom=1,fx=.5,fy=.5,drag=null;
   /* 2.975 — 사진 배경색(사용자 "토큰에 사진 넣을 때 선수 얼굴을 넣고 배경색상을 정할 수 있게"). 저장 사진은 투명 둘레 그대로, 색은 토큰의 imgBg 로 따로 — 나중에 정보 창에서 바꿀 수 있게 */
   let bgc=(function(){ try{ var t=targets.find(function(p){return p&&p.imgBg;}); if(t&&/^#[0-9a-f]{6}$/i.test(t.imgBg))return t.imgBg; var p0=targets[0]; if(p0){ var c=String(teamHex&&p0.team?(state.teamColors&&state.teamColors[p0.team])||teamHex(p0.team):""); if(/^#[0-9a-f]{6}$/i.test(c))return c; } }catch(_){} return "#1b1e24"; })();
@@ -5848,6 +5848,7 @@ function duplicateSelected(){if(typeof multiSel!=="undefined"&&multiSel.length){
 function updateDelUI(){try{if(window.PSPlayerEye)window.PSPlayerEye.selectionChanged();}catch(_){}try{window.__renderEpSurface&&window.__renderEpSurface();}catch(_){}   /* 2.989 — 고른 그리드가 바뀌면 패널의 모양·크기도 따라온다 */const _isTextSel=!!(sel&&sel.type==="drawing"&&sel.ref&&sel.ref.type==="text");
   const _multiOn=!!(!sel&&typeof multiSel!=="undefined"&&multiSel.length>=2);
   const _players=_multiOn?selectedPlayers(true):(sel&&sel.type==="player"?[sel.ref]:[]);
+  window.PSLinked?.syncTokenPhoto?.(_players);
   const _fieldPlayers=_players.filter(function(p){return !p.coach;});
   const _sc=document.querySelector(".sel-ctl");if(_sc){const _showSc=!!(sel||_multiOn)&&selPanelAllowed();   /* 2.975 */const _nextSc=_showSc?"":"none";if(_sc.style.display!==_nextSc)_sc.style.display=_nextSc;
     _sc.dataset.kind=_multiOn?"multi":(_isTextSel?"text":(sel?sel.type:""));_sc.dataset.title=_multiOn?("선택 "+multiSel.length+"개"):"";}
@@ -10785,9 +10786,6 @@ function exportVideoSheet(mode){
     +'<div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="evCancel" style="flex:1 1 auto;padding:10px;border:1px solid var(--line,#E3E6EA);border-radius:10px;background:var(--panel2,#F1F2F4);color:var(--txt,#14161A);font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">취소</button>'
     +'<button type="button" id="evGo" style="flex:2 1 auto;padding:10px;border:0;border-radius:10px;background:var(--blue,var(--ps-navy,#14213D));color:#fff;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer">영상 만들기</button></div></div>';
   document.body.appendChild(ov);
-  /* 2.976 — «여러 페이지»를 고르면 페이지 목록에서 내보낼 페이지를 고른다(사용자 «페이지 선택해서 내보내기 할 수 있게»).
-     처음엔 애니메이션이 있는 페이지 전부가 골라져 있다. 장면이 하나뿐인 페이지는 움직일 것이 없어 고를 수 없게 흐리게 둔다.
-     설명·단추는 고른 수를 따라 바뀐다. 페이지 이름은 사용자가 쓴 글이라 textContent 로만 넣는다. */
   var pick={}; if(PG)PG.on.forEach(function(p){ pick[p.i]=1; });
   function pickedPages(){ return PG?PG.on.filter(function(p){ return !!pick[p.i]; }):[]; }
   function buildPicker(){
@@ -14109,6 +14107,7 @@ window.addEventListener("message",function(e){
   }catch(_){}
 });
 function openEditor(id,type){
+  window.PSOpenChooser?.leave?.(window);
   if(psPhoneBoardReadOnly()&&id==null)return psPhoneBoardNotice();
   editorReadOnly=psPhoneBoardReadOnly();
   var _openFrames=null;
@@ -14538,6 +14537,7 @@ function setView(v){
   if(__CANVAS[__prevV]&&__prevV!==v&&!window.__svSkip&&!window.__vaultEdit){try{window.__viewSnaps=window.__viewSnaps||{};window.__viewSnaps[__prevV]=captureSnap();}catch(_){}}   /* 보관함 항목 보기/만들기 중(vaultEdit)의 화면은 작업 보드 스냅으로 캡처하지 않음 — 항목 내용이 작전판을 오염시키던 근본 원인 */
   var __loadSn; if(__CANVAS[v]&&__prevV!==v&&!window.__svSkip){var __vsv=(window.__viewSnaps&&window.__viewSnaps[v]);__loadSn=(__vsv!==undefined)?JSON.parse(JSON.stringify(__vsv)):null;} else {__loadSn=undefined;}  // 뷰 전환 중 boardSaveLive가 덮어쓰기 전에 목표 스냅 확보(작전판↔경기 연동 방지)
   window.__capLock=(window.__capLock||0); var __wasCapLock=window.__capLock; window.__capLock=1;  // 전환 중 라이브 자동저장이 __viewSnaps 오염 못하게
+  if(v!=='board')window.PSOpenChooser?.leave?.(window);
   window.__csView=v;
   try{document.documentElement.dataset.csview=v;}catch(_){}
   try{parent.postMessage({source:"board",type:"viewChanged",view:v},"*");}catch(_){}
@@ -23817,5 +23817,6 @@ body.bk-map-on #ps-command-dock{visibility:hidden!important}
 @media (max-width:520px){#bkImpOv .bk-irow{grid-template-columns:56px minmax(0,1fr)}#bkImpOv .bk-igo{grid-column:2}}
 </style>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
+<link rel="stylesheet" href="training-lineup.css"><script defer src="training-lineup.js"></script>
 </body>
 </html>

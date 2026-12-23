@@ -62,6 +62,18 @@ try{
   if(!phone){ await f.type('#psOpenChooser .oc-q','수비'); assert.deepEqual((await state()).rows.map(r=>r.lib),['OC2'],'이름 찾기'); await f.fill('#psOpenChooser .oc-q',''); }
   assert.equal((await state()).rows.length,2);
 
+  // 보드에서 직접 나가면 같은 iframe의 보관함에도 창이 남지 않아야 한다.
+  const leaveForVault=()=>page.locator('#appSeg #psTrainBtn').click();
+  const noChooser=async label=>assert.equal(await f.locator('#psOpenChooser').count(),0,label);
+  await leaveForVault();
+  await f.locator('#sessionView').waitFor({state:'visible'});
+  await noChooser('보관함 진입 시 불러오기 창 제거');
+  await page.locator('#appSeg [data-app="board"]:not([data-train])').click();
+  await noChooser('보드로 돌아와도 창이 남지 않는다');
+  assert.equal((await f.evaluate(()=>PSOpenChooser.run(window))).why,'shown');
+  assert.equal(await f.evaluate(()=>localStorage.getItem('ps_open_chooser_v1')),s.pref);
+  await reopen(); await chooser();
+
   // ③ Esc = 이어서 · 다른 앱에 갔다 돌아와도 다시 안 뜬다
   const before=await f.evaluate(()=>JSON.stringify(captureSnap().players.map(p=>[p.id,p.x,p.y])));
   await f.press('#psOpenChooser .oc','Escape');
