@@ -169,10 +169,73 @@
      const search=make('input');search.type='search';search.placeholder='자료명 검색';search.setAttribute('aria-label','자료명 검색');
      const list=make('div','','pc-start-list'),detail=make('section');
      const cols=make('div','','pc-start-columns');cols.append(list,detail);
-     options.replaceChildren(search,cols);
+     const pager=make('div');
+     const people=make('input');
+     people.type='number';people.min='1';people.step='1';people.placeholder='전체 인원';
+     const peopleLabel=make('label','참가 인원 (명) ');
+     peopleLabel.append(people);
+     const time=make('input');
+     time.type='number';time.min='1';time.step='1';time.placeholder='제한 없음';
+     const timeLabel=make('label','사용 가능한 시간 (분) ');
+     timeLabel.append(time);
+     options.replaceChildren(search,...(training?[peopleLabel,timeLabel]:[]),cols,pager);
      const example={name:'6대2 이동 론도',overview:'패스한 뒤 수비수의 등 뒤에서 벗어나 다시 받을 각도를 만듭니다.'};
+     const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/(\d)\s*(?:vs\.?|v|대)\s*(?=\d)/g,'$1대');
+     const items=training?[...rows,example]:rows;
+     function searchable(row){
+       const stages=Array.isArray(row.trainings)?row.trainings:[];
+       return normalize([row,...stages].flatMap(stage=>[stage.name,stage.overview,stage.method,stage.coaching,stage.prog]).filter(Boolean).join(' '));
+     }
+     const index=new Map(items.map(row=>[row,searchable(row)]));
+     let exampleDetail=example,selected;
+     function matchingNote(row){
+       const words=normalize(search.value).trim().split(/\s+/).filter(word=>word&&!normalize(row.name).includes(word));
+       if(!words.length)return '';
+       let best='',score=0;
+       for(const stage of [row,...(Array.isArray(row.trainings)?row.trainings:[])].filter(Boolean)){
+         for(const [field,label] of [['coaching','코칭 포인트'],['method','진행 방법'],['overview','훈련 목표'],['prog','발전 방법']]){
+           for(const line of String(stage[field]||'').split(/\r?\n/)){
+             const text=normalize(line);
+             const hits=words.filter(word=>text.includes(word)).length;
+             if(hits>score){score=hits;best=label+' · '+line.trim()}
+           }
+         }
+       }
+       return best;
+     }
+     function participants(stage){
+       const roster=stage?.roster;
+       const valid=value=>['string','number'].includes(typeof value)&&String(value).trim()!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0;
+       return roster&&valid(roster.field)&&valid(roster.gk)?Number(roster.field)+Number(roster.gk):null;
+     }
+     function stagesOf(row){
+       return Array.isArray(row.trainings)&&row.trainings.length?row.trainings:[row];
+     }
+     function totalMinutes(stages){
+       const durations=stages.map(stage=>Number(stage?.minutes));
+       if(!durations.every(n=>Number.isFinite(n)&&n>0))return null;
+       return Number(durations.reduce((sum,n)=>sum+n,0).toFixed(6));
+     }
+     function setupSummary(row){
+       const stages=stagesOf(row),parts=[];
+       const counts=stages.map(participants),total=totalMinutes(stages);
+       if(stages.length>1)parts.push(stages.length+'단계');
+       if(counts.every(n=>n!==null)){
+         const low=Math.min(...counts),high=Math.max(...counts);
+         parts.push('참가 '+low+(low===high?'':'~'+high)+'명');
+       }
+       if(total!==null)parts.push((stages.length>1?'총 ':'')+total+'분');
+       else if(stages.length>1)parts.push('총시간 미확인');
+       const spaces=[...new Set(stages.map(stage=>stage?.space).filter(value=>typeof value==='string'&&value.trim()).map(value=>value.trim()))];
+       if(spaces.length)parts.push(spaces.join(' / '));
+       return parts.join(' · ');
+     }
      function select(r){
-       detail.replaceChildren(make('h3',r.name),make('p',r.overview||r.method||r.folder||''));
+       selected=r;
+       const note=training&&matchingNote(r===example?exampleDetail:r);
+       detail.replaceChildren(make('h3',r.name),make('p',note||r.overview||r.method||r.folder||''));
+       const setup=training&&setupSummary(r===example?exampleDetail:r);
+       if(setup)detail.append(make('p',setup));
        detail.append(button(training?'훈련 설계 열기':'보드 열기',()=>run(async win=>{
          if(r===example){
            const res=await fetch('rondo-angle.json');
@@ -186,12 +249,52 @@
        })));
      }
      function filter(){
-       const matches=(training?[...rows,example]:rows).filter(r=>r.name?.toLowerCase().includes(search.value.trim().toLowerCase()));
-       list.replaceChildren();detail.replaceChildren();
-       for(const r of matches)list.append(button((r===example?'예시 · ':'')+r.name,()=>select(r)));
-       if(matches.length)select(matches[0]);else list.textContent='조건에 맞는 자료가 없습니다.';
+       const words=normalize(search.value).trim().split(/\s+/);
+       const matches=items.filter(r=>{
+         if(!words.every(word=>index.get(r).includes(word)))return false;
+         if(!training)return true;
+         if(!people.validity.valid||!time.validity.valid)return false;
+         const row=r===example?exampleDetail:r;
+         const stages=stagesOf(row);
+         if(people.value&&!stages.every(stage=>participants(stage)===people.valueAsNumber))return false;
+         if(!time.value)return true;
+         const total=totalMinutes(stages);
+         return total!==null&&total<=time.valueAsNumber;
+       });
+       const pageSize=40;
+       function renderPage(start,preferred){
+         const page=matches.slice(start,start+pageSize);
+         list.replaceChildren();detail.replaceChildren();pager.replaceChildren();
+         for(const r of page)list.append(button((r===example?'예시 · ':'')+r.name,()=>select(r)));
+         list.scrollTop=0;
+         if(page.length)select(page.includes(preferred)?preferred:page[0]);
+         else list.textContent='조건에 맞는 자료가 없습니다.';
+         pager.hidden=matches.length<=pageSize;
+         if(!pager.hidden){
+           const prev=button('이전 결과',()=>renderPage(start-pageSize));
+           const next=button('다음 결과',()=>renderPage(start+pageSize));
+           prev.disabled=start===0;next.disabled=start+pageSize>=matches.length;
+           pager.append(prev,make('span',' '+(start+1)+'–'+(start+page.length)+' / '+matches.length+' '),next);
+         }
+       }
+       const position=Math.max(0,matches.indexOf(selected));
+       renderPage(Math.floor(position/pageSize)*pageSize,selected);
      }
-     search.oninput=filter;filter();search.focus();
+     time.oninput=people.oninput=search.oninput=filter;filter();search.focus();
+     async function indexExample(){
+       search.placeholder='자료명, 진행 방법, 코칭 포인트 검색';
+       try{
+         const response=await fetch('rondo-angle.json');
+         if(response.ok){
+           exampleDetail=await response.json();
+           index.set(example,searchable(exampleDetail));
+           if(active()&&search.isConnected){
+             if(search.value.trim()||people.value||time.value)filter();else if(selected===example)select(example);
+           }
+         }
+       }catch{/* Saved files remain searchable offline. */}
+     }
+     if(training)void indexExample();
    }
    options.append(button(training?'새 훈련 만들기':'새 보드 만들기',()=>run(w=>enter(w))),
      button(training?'저장된 훈련 불러오기':'저장된 보드 불러오기',()=>run(explorer)));
