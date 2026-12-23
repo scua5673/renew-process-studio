@@ -10755,8 +10755,6 @@ function exportVideoSheet(mode){
   if(!psVaultRequireLogin())return;
   var meeting=mode==="meeting";   /* 2.970 — 미팅 슬라이드를 영상으로(사용자 «내보내기 슬라이드를 mp4로») */
   var _pw=window.__vaultBook?"시퀀스":"페이지";   /* 2.985 — 패턴북에서는 페이지가 시퀀스 */
-  /* 2.976 — 여러 페이지 작전판이면 «이 페이지 | 모든 페이지»(사용자 «페이지에 있는 애니메이션 한 파일로 전부 내보내기»).
-     모든 페이지 = 장면이 2개 이상인 페이지를 페이지 순서대로 한 영상에. 고른 쪽은 이 기기에 기억한다. */
   var PG=meeting?null:animPagesForExport(), curOK=anim.frames.length>=2, allN=(PG&&PG.all.length>1)?PG.on.length:0;
   var showScope=!meeting&&allN>0&&!(allN===1&&curOK);   /* 애니메이션이 지금 페이지에만 있으면 고를 것이 없다 */
   if(meeting){ if(!(anim.slides&&anim.slides.length)){try{toast("슬라이드가 아직 없습니다");}catch(_){}return;} }
