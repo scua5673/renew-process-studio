@@ -2216,7 +2216,8 @@ window.psFailAlert=function(lead,e,stage){
         loading.classList.add('ps-boot-done');
         setTimeout(function(){loading.style.display='none';},160);
       }catch(_){}
-      try{ psResumeScreen(); }catch(_){}   /* 2.981 — 새 판으로 다시 열린 것이면 보던 화면으로 */
+      try{ psResumeScreen(); }catch(_){}
+      window.dispatchEvent(new Event("ps-shell-ready"));   /* 2.981 — 새 판으로 다시 열린 것이면 보던 화면으로 */
       /* 2.993 — 보드 설정은 저절로 열지 않는다(사용자). 2.220~2.732 의 «지난 핀 복원»(ps_board_settings_pinned_v1)은 걷었다. */
     }
     window.__psFinishBoot=finishBoot;

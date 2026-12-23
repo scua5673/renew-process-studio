@@ -178,7 +178,7 @@
  // A delayed account response must never replace a screen the coach already chose.
  menu.addEventListener('click',()=>{startPending=false},{capture:true});
  function openStart(){
-   if(!startPending||!eligible()||!open.isConnected)return;
+   if(document.body.classList.contains('ps-booting')||!startPending||!eligible()||!open.isConnected)return;
    const key=scope();
    if(!key)return;
    startPending=false;
@@ -187,6 +187,7 @@
       document.querySelector('dialog[open]')||w?.__editorDraft||w?.document.querySelector('#editorModal.on'))return;
    open.click();
  }
+ window.addEventListener('ps-shell-ready',openStart);
  window.addEventListener('load',openStart);
  window.addEventListener('ps-auth-state',()=>{if(document.readyState==='complete')openStart()});
 })();
