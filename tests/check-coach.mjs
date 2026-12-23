@@ -37,6 +37,7 @@ try{
  assert.equal(await choices.locator('.pc-training #pcGrid').count(),1);
  assert.equal(await choices.locator('use[href="#pcBib"]').count(),11);
  await p.locator('.pc-choices button').first().click();
+ await p.getByRole('button',{name:'새 보드 만들기',exact:true}).click();
  await p.locator('#fBoard').waitFor();
  assert.ok(await p.locator('.pc-home').isHidden());
  await nav.locator('[data-app=home]').click();

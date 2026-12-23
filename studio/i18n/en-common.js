@@ -8,6 +8,22 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "훈련 설계 시작": "Start training design",
+  "작전판 시작": "Start tactics board",
+  "자료를 열 수 없습니다. 다시 시도해 주세요.": "Could not open this item. Please try again.",
+  "이 기기에서는 저장된 자료를 볼 수 있습니다.": "You can view saved items on this device.",
+  "자료 탐색기": "Library explorer",
+  "자료명 검색": "Search by name",
+  "6대2 이동 론도": "6v2 moving rondo",
+  "패스한 뒤 수비수의 등 뒤에서 벗어나 다시 받을 각도를 만듭니다.": "After passing, move out of the defender’s cover shadow to create a new receiving angle.",
+  "훈련 설계 열기": "Open training editor",
+  "보드 열기": "Open board",
+  "예시 ·": "Example ·",
+  "조건에 맞는 자료가 없습니다.": "No matching items.",
+  "새 훈련 만들기": "Create new training",
+  "새 보드 만들기": "Create new board",
+  "저장된 훈련 불러오기": "Load saved training",
+  "저장된 보드 불러오기": "Load saved board",
   "저장하지 못했습니다.": "Could not save.",
   "팀 일정을 다시 확인해 주세요.": "Check the team schedule again.",
   "일정 열기": "Open schedule",

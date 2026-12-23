@@ -36,3 +36,9 @@ body.ps-player-idp-only #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{dis
   .pc-home .pc-recent button{grid-template-columns:72px minmax(0,1fr);padding-inline:10px;gap:10px}
   .pc-home small:last-child{display:none}
 }
+
+.pc-start-dialog{width:min(650px,92vw);max-height:85dvh;overflow:auto;padding:24px;border:1px solid var(--c-line);border-radius:14px;background:var(--c-surface);color:var(--c-ink)}
+.pc-start-dialog::backdrop{background:#17203366}.pc-start-dialog h2{margin:0 0 16px}
+.pc-start-dialog button,.pc-start-dialog input{font:inherit;color:inherit;background:var(--c-surface);border:1px solid var(--c-line);padding:10px 14px;border-radius:8px}
+.pc-start-options{display:grid;gap:10px}.pc-start-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pc-start-list{display:grid;align-content:start;gap:4px;max-height:44vh;overflow:auto}.pc-start-columns section{overflow-wrap:anywhere}.pc-start-dialog button{cursor:pointer}.pc-start-columns h3{margin:0}
+@media(max-width:600px){.pc-start-columns{grid-template-columns:1fr}.pc-start-list{max-height:22vh}}
