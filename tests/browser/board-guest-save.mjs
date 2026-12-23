@@ -11,7 +11,6 @@ const fx=await startFixture(),browsers={};
 const SLOT='ps_board_guest_v1';
 const P=(n,x)=>({id:'g'+n,team:'blue',num:String(n),x,y:300});
 const boardFrame=async page=>{
-  await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
   const f=await (await page.waitForSelector('#fBoard')).contentFrame();
   /* 부팅 복원이 끝난 뒤(3.101 — 게스트는 계정 보드가 없으니 __boardRestoreDone 이 기기 칸 읽기까지 기다린다) */
   await f.waitForFunction(()=>window.__boardReady===true&&window.__boardRestoreDone===true,null,{timeout:45000});

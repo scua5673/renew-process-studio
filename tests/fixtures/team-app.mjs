@@ -154,9 +154,9 @@ export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false
     if(!oneWindow){try{localStorage.setItem('ps_one_window','0');}catch(_){}}   /* 문서마다 — 로그아웃 · 계정 전환이 저장소를 비워도 꺼진 채로 */
     if(!openChooser){try{localStorage.setItem('ps_open_chooser_v1','0');}catch(_){}}   /* 3.297 — 앱을 열 때 «불러오기» 창(board-open-chooser.js)도 시험에선 기본으로 끈다 — 보는 시험만 openChooser:true */
     if(localStorage.getItem('wt_seeded'))return;localStorage.setItem('wt_seeded','1');
-    if(guest){if(dark)localStorage.setItem('cs_theme','dark');if(tilt3d!==null)localStorage.setItem('ps_board_tilt3d',tilt3d?'1':'0');return;}
     // Board-oriented scenarios use the account’s explicit board-start preference.
     if(!homeStart)localStorage.setItem('ps_coach_start_v1:'+A+'|'+WT,'0');
+    if(guest){if(dark)localStorage.setItem('cs_theme','dark');if(tilt3d!==null)localStorage.setItem('ps_board_tilt3d',tilt3d?'1':'0');return;}
     const who=secondCoach?'coach':'A';
     localStorage.setItem('ps_sync_session',JSON.stringify({uid:A,at:'fixture-access-'+who,rt:'fixture-refresh-'+who,exp:Date.now()+36000000,email:who.toLowerCase()+'@example.invalid'}));
     localStorage.setItem('ps_active_ws',WT);localStorage.setItem('ps_cache_owner_v1',JSON.stringify({uid:A,wid:WT}));
