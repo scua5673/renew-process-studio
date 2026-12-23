@@ -61,6 +61,10 @@ try{
    // Board internals can be ready while the shell still hides the iframe during
    // its boot layout pass. Check the real reveal boundary before hit-testing.
    await page.waitForFunction(()=>document.body&&!document.body.classList.contains('ps-booting')&&!document.querySelector('#loading:not(.ps-boot-done)'));
+   const fromHome=await page.locator('#coachHome').isVisible();
+   await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
+   if(fromHome)await page.getByRole('button',{name:'새 보드 만들기',exact:true}).click();
+   await page.locator('#fBoard:visible').waitFor();
    await page.mouse.move(0,0);
    const initial=await inspect(frame);result.states.push({stage:'board',...initial});if(!baseline)check(initial,false);
    await enter(page,frame);await page.mouse.move(0,0);

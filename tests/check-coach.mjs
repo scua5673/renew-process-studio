@@ -3,7 +3,7 @@ import {startFixture,openApp,SHOTS,WT} from './fixtures/team-app.mjs';
 const fx=await startFixture(),browsers={};
 let p;
 try{
- const app=await openApp(fx,'desktop',{browsers});
+ const app=await openApp(fx,'desktop',{browsers,homeStart:true});
  p=app.page;p.setDefaultTimeout(6800);
  const shot=async name=>{await p.waitForTimeout(240);await p.screenshot({path:SHOTS+'/'+name+'.png'})};
  const nav=p.locator('#appSeg'),scout=p.frameLocator('#fScout'),cal=p.frameLocator('#fProcess'),idp=p.frameLocator('#fIdp');
@@ -19,7 +19,11 @@ try{
    await boardStore.set(LIB_KEY,rows);
    return await libGet();
  });
- await nav.locator('.pc-link').first().click();
+ await p.locator('#coachHome:visible').waitFor();
+ assert.ok(await p.locator('#coachHome input[type=checkbox]').isChecked());
+ await nav.locator('[data-app=board]:not([data-train])').click();
+ await p.getByRole('button',{name:'새 보드 만들기',exact:true}).click();
+ await nav.locator('[data-app=home]').click();
  await p.locator('.pc-recent button').first().waitFor();await shot('home');
  assert.equal(await p.locator('body').getAttribute('data-ps-app'),'home');
  assert.equal(await p.locator('dialog.pc-home,.pc-home [aria-modal],.pc-home header button').count(),0);
@@ -34,6 +38,7 @@ try{
  assert.equal(await choices.locator('.pc-training #pcGrid').count(),1);
  assert.equal(await choices.locator('use[href="#pcBib"]').count(),11);
  await p.locator('.pc-choices button').first().click();
+ await p.getByRole('button',{name:'새 보드 만들기',exact:true}).click();
  await p.locator('#fBoard').waitFor();
  assert.ok(await p.locator('.pc-home').isHidden());
  await nav.locator('[data-app=home]').click();

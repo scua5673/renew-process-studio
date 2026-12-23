@@ -18,6 +18,7 @@ function harness(options={}){
   const state={coach:options.coach!==false,adopt:true,keys:options.keys||[own]};
   let listener;
   const c={PREFIX:'cs_idp_v1_',personalOnly:true,squadView:false,viewing:own,curL:'home',sqOthers:0,
+    lastProfileEntry:0,sqPanel:'today',sqEval:true,sqEvalQ:'',
     sqEvalState:'idle',sqEvalData:null,sqEvalSel:'',sqEvalErr:'',
     document:{getElementById:id=>id==='viewer'?viewer:selector,body:{classList:classes()},documentElement:{removeAttribute(){}}},
     localStorage:{getItem:k=>cache.get(k)||null},myKey:()=>own,idpKeys:()=>state.keys,isCoach:()=>state.coach,
@@ -94,4 +95,16 @@ test('legacy individual viewing fallback still adopts own IDP when no team data 
 test('personal-only mode takes precedence even if squadView was previously true',()=>{
   const h=harness();h.c.squadView=true;h.c.viewing=other;h.c.renderViewer();
   assert.equal(h.c.squadView,false);assert.equal(h.c.viewing,own);assert.equal(h.viewer.classList.contains('on'),false);
+});
+
+
+test('team navigation opens the profile on each visit and ignores retries for the same visit',()=>{
+  const h=harness();
+  h.send('openSquad',{profileEntry:1});
+  assert.equal(h.c.sqPanel,'story');
+  h.c.sqPanel='today';
+  h.send('openSquad',{profileEntry:1});
+  assert.equal(h.c.sqPanel,'today');
+  h.send('openSquad',{profileEntry:2});
+  assert.equal(h.c.sqPanel,'story');
 });

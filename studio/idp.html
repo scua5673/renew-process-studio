@@ -7134,6 +7134,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
   var sqWkMode=null, _sqwAuto={};
   var sqQmOpen=false, sqQmDraft={};   /* 2.619 — 분기 면담(5단계) 펼침·초안 */   /* 2.618 — «이번 주» 표: null=자동(토 12시~일요일) · 0/1 코치가 고름 · _sqwAuto[uid]=자동 제안(승인 버튼이 읽는다) */   /* 2.616 — sqTdAuto: 오늘 아무도 안 적었으면 최근 적은 날(≤3일 전)로 스스로 물러난 상태 */
   var sqReqWantOpen=false;   /* 2.492 — 이상형 카드는 접힌 한 줄이 기본(사용자 "기준 페이지도 너무 복잡해") */   /* 2.397 — '오늘 한 장' 판이 보고 있는 날(''=오늘). 코치가 ‹ › 로 옮긴다 */
+  var lastProfileEntry=0;
   var sqPanel='today', sqMeetOpen='',   /* 2.163 — 코치의 문 = 오늘 할 일. 선수를 고르면 이야기(2.157) */ sqArchOpen=null, sqOthers=0, sqEval=true, sqEvalSel='', sqEvalData=null, sqEvalState='idle', sqEvalErr='', sqEvalQ='', sqEvalBusy={};
   var sqEvalListReset=false;   /* 2.740 — 검색 결과는 언제나 첫 줄부터 */
   var sqEvalPhoneListTop=0;   /* 2.740 — 폰은 목록 자체가 아니라 .stage가 스크롤하므로 돌아올 자리 별도 보관 */
@@ -8489,6 +8490,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
          — 여기 버튼은 프록시(클릭 위임). wrap 재렌더에 매번 다시 그려져 안전하다. */
       +'<button type="button" class="sq-pdfbtn" data-sq-pdf title="리포트·평가지·목표를 PDF로 저장">PDF 내보내기</button>'
       +'</div>';
+    if(sqPanel==='story'&&!all.length)return h+rSqToday();
     if(sqPanel==='today')
       return h+(function(){ try{ return idpWeekly().renderCoach()+'<details class="wg-legacy"'+(_idpWeeklyLegacyOpen?' open':'')+'><summary>일간·주간 기록과 6주 리뷰</summary>'+rSqToday()+'</details>'; }catch(e){ return '<div class="card sqe-msg"><b>오늘을 그리지 못했습니다</b>'+esc(String(e&&e.message||e))+'</div>'; } })();
     /* 2.409 — 공통질문: 팀 전체에 한 가지를 묻고 돌아온 글을 읽는 자리 */
@@ -14965,8 +14967,10 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     else if(d.type==='idpDocsMissingAck'&&d.source==='app'){ _sqDocsAck={missing:+d.missing||0,stage:String(d.stage||''),at:Date.now()}; if(Array.isArray(d.absent))d.absent.slice(0,200).forEach(function(u){ if(typeof u==='string')_sqDocsAbsent[u]=1; }); _sqLnCache={t:0,m:{}}; try{ if(squadView)render(); }catch(_){} }   /* 2.798 */
     else if(d.type==='openSquad'&&isCoach()){
       /* 재시도 체인이 같은 메시지를 여러 번 보냄 — 이미 선수단 화면이면 재렌더(깜빡임·스크롤 튐) 금지 */
-      if(!(squadView&&!personalOnly)){
+      var enterProfile=d.profileEntry>lastProfileEntry;
+      if(enterProfile||!(squadView&&!personalOnly)){
         if(!adoptViewing(myKey()))return;
+        if(enterProfile){ lastProfileEntry=d.profileEntry; sqPanel='story'; sqEval=true; sqEvalQ=''; }
         window.__psRouted=true;   /* 2.776 */
         document.body.classList.remove('idp-top-learning');curL='home';personalOnly=false;squadView=true;render();
       }

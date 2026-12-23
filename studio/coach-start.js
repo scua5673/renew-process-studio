@@ -80,7 +80,7 @@
      ${train?trainingArt:boardArt}
      <g transform="translate(${train?'124 159':'223 141'})"><circle r="6.6" fill="white" stroke="#203040"/><path fill="#152130" d="M0-3 3-1 2 2.5H-2L-3-1ZM-3-5H3L0-6ZM4-3 6 1 6-3ZM-4-3-6 1-6-3ZM-4 3-4 5-1 6ZM4 3 4 5 1 6Z"/></g>
    </svg>`);
-   b.onclick=train?startTraining:goBoard;
+   b.onclick=()=>startChoice(train);
    choices.append(b);
  }
  choose('작전판',false);choose('훈련 설계',true);
@@ -95,7 +95,7 @@
  content.append(header,choices,recent,list);home.append(content);
  const open=nav('홈','M3 11 12 3l9 8v10h-6v-7H9v7H3Z');
  open.dataset.app='home';
- const train=nav('훈련 설계','M3 4h18v16H3zM12 4v16M3 9h4v6H3m18-6h-4v6h4',startTraining);
+ const train=nav('훈련 설계','M3 4h18v16H3zM12 4v16M3 9h4v6H3m18-6h-4v6h4',()=>startChoice(true));
  // Let the native phone bar capture its destinations before adding desktop actions.
  function syncRail(){
    if(!eligible()){
@@ -121,15 +121,88 @@
      await new Promise(resolve=>setTimeout(resolve,75));
    }
  }
- async function startTraining(){
-   const owner=scope();
-   if(!owner)return;
-   goVault();
-   const w=await ready();
-   if(!w||scope()!==owner||document.body.dataset.psApp!=='design'||w.psPhoneBoardReadOnly?.()||w.document.querySelector('#editorModal.on'))return;
-   if(w.__editorDraft){w.document.getElementById('dfNew')?.click();return}
-   w.openEditor(null,'train');
+ const dialog=make('dialog','','pc-start-dialog');
+ document.body.append(dialog);
+ function button(name,fn){
+   const b=make('button',name);b.onclick=fn;return b;
  }
+ function startChoice(training){
+   const workspace=scope();
+   if(!workspace||dialog.open)return;
+   const title=make('h2',training?'훈련 설계 시작':'작전판 시작');
+   const options=make('div','','pc-start-options'),status=make('p');
+   status.setAttribute('role','status');
+   const active=()=>dialog.open&&workspace===scope();
+   async function run(fn){
+     if(dialog.dataset.busy)return;
+     dialog.dataset.busy='1';
+     try{
+       const w=await ready();
+       if(!active())return;
+       if(!w)throw Error();
+       await fn(w);
+     }catch{if(active())status.textContent='자료를 열 수 없습니다. 다시 시도해 주세요.'}
+     finally{delete dialog.dataset.busy}
+   }
+   function enter(w,record,template){
+     if(!active())return;
+     if(w.document.querySelector('#editorModal.on')){
+       dialog.close();goVault();return;
+     }
+     if(record){
+       dialog.close();goVault();w.__psVaultOpenItem(record,w.psPhoneBoardReadOnly()||!w.canEditItem(record,1));return;
+     }
+     if(w.psPhoneBoardReadOnly()){status.textContent='이 기기에서는 저장된 자료를 볼 수 있습니다.';return}
+     dialog.close();
+     if(training){
+       goVault();
+       if(!template&&w.__editorDraft){w.document.getElementById('dfNew')?.click();return}
+       w.openEditor(null,'train',template);
+     }else{
+       goBoard();w.PSOpenChooser?.leave(w);w.__psPages.newBoard();
+     }
+   }
+   async function explorer(w){
+     const rows=(await w.libGet()).filter(r=>!r.deleted&&!r.tpl&&r.libId&&(r.type||'train')===(training?'train':'board'));
+     if(!active())return;
+     title.textContent='자료 탐색기';
+     const search=make('input');search.type='search';search.placeholder='자료명 검색';search.setAttribute('aria-label','자료명 검색');
+     const list=make('div','','pc-start-list'),detail=make('section');
+     const cols=make('div','','pc-start-columns');cols.append(list,detail);
+     options.replaceChildren(search,cols);
+     const example={name:'6대2 이동 론도',overview:'패스한 뒤 수비수의 등 뒤에서 벗어나 다시 받을 각도를 만듭니다.'};
+     function select(r){
+       detail.replaceChildren(make('h3',r.name),make('p',r.overview||r.method||r.folder||''));
+       detail.append(button(training?'훈련 설계 열기':'보드 열기',()=>run(async win=>{
+         if(r===example){
+           const res=await fetch('rondo-angle.json');
+           if(!res.ok)throw Error();
+           const template=await res.json();enter(win,null,template);
+         }else{
+           const saved=(await win.libGet()).find(item=>item.libId===r.libId&&!item.deleted);
+           if(!saved)throw Error();
+           enter(win,saved);
+         }
+       })));
+     }
+     function filter(){
+       const matches=(training?[...rows,example]:rows).filter(r=>r.name?.toLowerCase().includes(search.value.trim().toLowerCase()));
+       list.replaceChildren();detail.replaceChildren();
+       for(const r of matches)list.append(button((r===example?'예시 · ':'')+r.name,()=>select(r)));
+       if(matches.length)select(matches[0]);else list.textContent='조건에 맞는 자료가 없습니다.';
+     }
+     search.oninput=filter;filter();search.focus();
+   }
+   options.append(button(training?'새 훈련 만들기':'새 보드 만들기',()=>run(w=>enter(w))),
+     button(training?'저장된 훈련 불러오기':'저장된 보드 불러오기',()=>run(explorer)));
+   dialog.replaceChildren(title,options,status,button('닫기',()=>dialog.close()));
+   dialog.showModal();
+ }
+ menu.addEventListener('click',event=>{
+   if(!event.isTrusted||home.hidden||!scope()||!event.target.closest('[data-app=board]:not([data-train])'))return;
+   event.preventDefault();event.stopImmediatePropagation();startChoice(false);
+ },true);
+ const startsAtHome=key=>localStorage.getItem('ps_coach_start_v1:'+key)!=='0';
  let ticket=0,owner=null;
  remember.onchange=()=>{if(owner&&scope()===owner)localStorage.setItem('ps_coach_start_v1:'+owner,remember.checked?'1':'0')};
  all.onclick=goVault;
@@ -141,7 +214,7 @@
    const active=()=>current===ticket&&!home.hidden&&owner===scope();
    loadGrass();
    home.scrollTop=0;
-   remember.checked=localStorage.getItem('ps_coach_start_v1:'+owner)==='1';
+   remember.checked=startsAtHome(owner);
    list.textContent='최근 작업을 불러오는 중입니다.';
    try{
      const w=await ready();
@@ -173,10 +246,20 @@
      else update();
    }
  });
- window.addEventListener('load',async()=>{
-   if(location.search||location.hash||!eligible())return;
-   const w=await ready(),key=scope();
-   if(!w||!key||!open.isConnected||localStorage.getItem('ps_coach_start_v1:'+key)!=='1')return;
-   if(document.body.dataset.psApp==='board'&&!document.querySelector('dialog[open]')&&!w.__editorDraft&&!w.document.querySelector('#editorModal.on'))open.click();
- });
+ let startPending=!location.search&&!location.hash;
+ // A delayed account response must never replace a screen the coach already chose.
+ menu.addEventListener('click',()=>{startPending=false},{capture:true});
+ function openStart(){
+   if(document.body.classList.contains('ps-booting')||!startPending||!eligible()||!open.isConnected)return;
+   const key=scope();
+   if(!key)return;
+   startPending=false;
+   const w=board();
+   if(!startsAtHome(key)||document.body.dataset.psApp!=='board'||window.__psSafeBoot||
+      document.querySelector('dialog[open]')||w?.__editorDraft||w?.document.querySelector('#editorModal.on'))return;
+   open.click();
+ }
+ window.addEventListener('ps-shell-ready',openStart);
+ window.addEventListener('load',openStart);
+ window.addEventListener('ps-auth-state',()=>{if(document.readyState==='complete')openStart()});
 })();

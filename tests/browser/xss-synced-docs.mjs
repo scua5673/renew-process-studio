@@ -77,6 +77,7 @@ try{
   await page.evaluate(()=>document.querySelector('#appSeg button[data-scope="global"][data-app="idp"]').click());
   const idp=await (await page.waitForSelector('#fIdp')).contentFrame();
   await idp.waitForFunction(keys=>keys.every(k=>!!localStorage.getItem(k)),['cs_idp_v1_'+B,'cs_idp_v1_'+C],{timeout:30000});
+  await idp.locator('.sq-sc[data-sqe-mode="today"]').click();
   await idp.waitForFunction(()=>!!document.querySelector('[data-sqd-doc]'),null,{timeout:30000});
   await page.waitForTimeout(800);await probe(page,'coach today');
   const click=async(sel,wait=500)=>{const hit=await idp.evaluate(sel=>{const b=[...document.querySelectorAll(sel)].find(b=>b.offsetParent);if(!b)return false;b.click();return true;},sel);if(hit)await page.waitForTimeout(wait);return hit;};
