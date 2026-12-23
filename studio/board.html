@@ -21316,6 +21316,10 @@ try{ var _nb=document.getElementById('dfNew');
       bs.title="보드 설정 — 배치 · 보기 · 운동장 · 선수 · 단축키"; bs.setAttribute("aria-haspopup","dialog"); bs.setAttribute("aria-controls","cmd-board-settings-pop");
       bs.onclick=function(e){ e.stopPropagation(); _bsToggle(); _bsSync(); };
       box.appendChild(bs); _bsSync();
+      if(!_inVault&&parent!==window&&typeof parent.psBoardHome==="function"){
+        var exit=document.createElement("button");exit.type="button";exit.className="bp-set";exit.textContent="나가기";exit.title="보드 홈으로 나가기";
+        exit.onclick=function(){parent.psBoardHome();};box.appendChild(exit);
+      }
     }
     if(vaultSave&&(window.innerWidth||0)>=640)box.appendChild(vaultSave);
     /* 2.987 — 폰의 고르개: 다시 그릴 때마다 띠가 맨 앞으로 돌아가 지금 페이지가 화면 밖에 남는다 → 지금 탭을 가운데로(띠만 움직인다) */

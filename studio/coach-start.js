@@ -135,10 +135,14 @@
  function button(name,fn){
    const b=make('button',name);b.onclick=fn;return b;
  }
+ window.psBoardHome=()=>{
+   open.click();
+   requestAnimationFrame(()=>{if(!home.hidden)startChoice(false)});
+ };
  function startChoice(training){
    const workspace=scope();
    if(!workspace)return;
-   open.click();
+   if(home.hidden)open.click();
    const visit=++generation;
    content.hidden=true;
    landing.hidden=false;
