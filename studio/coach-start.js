@@ -318,6 +318,7 @@
  }
  menu.addEventListener('click',event=>{
    if(!event.isTrusted||!eligible()||!scope()||!event.target.closest('[data-app=board]:not([data-train])'))return;
+   if(home.hidden&&!startsAtHome(scope()))return;
    event.preventDefault();event.stopImmediatePropagation();startChoice(false);
  },true);
  const startsAtHome=key=>localStorage.getItem('ps_coach_start_v1:'+key)!=='0';
