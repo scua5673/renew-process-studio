@@ -44,7 +44,12 @@ try{
     const filters=await f.locator('#pwTeam .pw-filter-fields>select').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().width));assert.ok(filters.every(w=>w>=94),'filters can show their labels');
     await f.locator('#pwTeam [data-pw-action=filters]').click();
    }
-   if(key==='idp')await tapSize((await frame('#fIdp')).getByRole('combobox',{name:'성장 카드를 볼 선수'}),'IDP player picker');
+   if(key==='idp'){
+    const f=await frame('#fIdp');
+    await f.locator('.pc-profile').waitFor();
+    await f.locator('.sq-sc[data-sqe-mode="today"]').click();
+    await tapSize(f.getByRole('combobox',{name:'성장 카드를 볼 선수'}),'IDP player picker');
+   }
    if(key==='playbook'){
     const f=await frame('#fPlaybook');await f.getByRole('combobox',{name:'플레이북 국면'}).waitFor();
     await tapSize(f.getByRole('combobox',{name:'플레이북 국면'}),'phase picker');

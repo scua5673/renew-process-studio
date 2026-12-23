@@ -8490,6 +8490,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
          — 여기 버튼은 프록시(클릭 위임). wrap 재렌더에 매번 다시 그려져 안전하다. */
       +'<button type="button" class="sq-pdfbtn" data-sq-pdf title="리포트·평가지·목표를 PDF로 저장">PDF 내보내기</button>'
       +'</div>';
+    if(sqPanel==='story'&&!all.length)return h+rSqToday();
     if(sqPanel==='today')
       return h+(function(){ try{ return idpWeekly().renderCoach()+'<details class="wg-legacy"'+(_idpWeeklyLegacyOpen?' open':'')+'><summary>일간·주간 기록과 6주 리뷰</summary>'+rSqToday()+'</details>'; }catch(e){ return '<div class="card sqe-msg"><b>오늘을 그리지 못했습니다</b>'+esc(String(e&&e.message||e))+'</div>'; } })();
     /* 2.409 — 공통질문: 팀 전체에 한 가지를 묻고 돌아온 글을 읽는 자리 */
