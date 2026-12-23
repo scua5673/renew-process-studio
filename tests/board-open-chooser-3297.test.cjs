@@ -98,6 +98,18 @@ test('workMeta: 빈 보드는 «빈 보드로 시작», 아니면 페이지 · �
   assert.deepEqual(OC.workMeta({empty:false,pages:1,frames:0}),{label:'이어서',name:'작업 보드',meta:'마지막에 보던 판 그대로'});
 });
 
+test('보드를 떠났다가 돌아와도 이전 보관함 조회 결과로 창을 열지 않는다',async()=>{
+  let resolve;
+  const pending=new Promise(done=>{resolve=done});
+  const win={parent:{document:{body:{getAttribute:()=> 'board'}}},localStorage:{getItem:()=>null},
+    psVaultUnlocked:()=>true,libGet:()=>pending};
+  const run=OC.run(win);
+  OC.leave(win);
+  resolve([{type:'board',libId:'old',snap:{players:[]}}]);
+  assert.deepEqual(await run,{shown:false,why:'left-board'});
+  assert.equal(win.parent.__psOpenChooserShown,undefined);
+});
+
 test('wired into the board: <script> after board-guest.js · vault door · sw.js CORE · storage key · fixture default off · budget',()=>{
   const b=read('studio/board.html'),sw=read('sw.js'),keys=read('studio/storage-keys.js'),fx=read('tests/fixtures/team-app.mjs'),src=read('studio/board-open-chooser.js');
   const gi=b.indexOf('<script src="board-guest.js"></script>'),oi=b.indexOf('<script src="board-open-chooser.js"></script>');

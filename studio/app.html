@@ -37,7 +37,7 @@
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
 <script src="team-emblem.js"></script>
-<script src="autosave-status.js?v=3.516"></script>
+<script src="autosave-status.js?v=3.518"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -541,7 +541,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.516';</script>
+<script>window.PS_BUILD='3.518';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -2043,6 +2043,7 @@ window.psFailAlert=function(lead,e,stage){
     <div class="loading ps-boot-screen" id="loading" role="status" aria-live="polite"><span id="psBootMessage">불러오는 중…</span><button type="button" id="psBootRetry">다시 열기</button></div>
     <!-- 3.036 — 안전 모드(앱이 연달아 멈춘 뒤의 부팅): 작전판을 미리 열지 않고 이 판으로 연다 -->
     <div id="psSafePanel" hidden role="region" aria-label="안전 모드"><div class="ps-safe-card"><h2>안전 모드로 열었습니다</h2><p>앱이 연달아 멈춰서 작전판을 미리 열지 않았습니다. 아래 단추로 열 수 있습니다. 계속 멈추면 아이패드를 다시 시작한 뒤 열어 보세요.</p><div class="ps-safe-row"><button type="button" class="pri" id="psSafeOpen">작전판 열기</button><button type="button" id="psSafeNormal">평소대로 열기</button></div></div></div>
+    <main id="coachHome" class="pc-home" aria-label="홈" hidden></main>
     <iframe id="fBoard" title="작전판" allow="fullscreen" allowfullscreen></iframe>
     <iframe id="fProcess" title="훈련 일정" style="display:none"></iframe>
     <iframe id="fGameModel" title="게임 모델" style="display:none"></iframe>
@@ -2490,6 +2491,8 @@ window.psFailAlert=function(lead,e,stage){
       else setTimeout(function(){ try{ if(window.PSSync&&PSSync.ping) PSSync.ping(a); }catch(_){} },2000);
     }catch(_){} }
     function closeTransientUI(nextApp){
+      // The vault and training editor reuse fBoard. Dismiss the chooser before switching views.
+      if(nextApp!=='board')try{var bw=fBoard.contentWindow;bw.PSOpenChooser?.leave?.(bw);}catch(_){}
       try{
         var frames=[fBoard,fProcess,fGameModel,fScout,fTerms,fIdp,fNote,fScouting,fComm,fAnalysis,fLearning,fPlaybook,fProfile];
         frames.forEach(function(fr){
@@ -2576,7 +2579,7 @@ window.psFailAlert=function(lead,e,stage){
       if(!r||!(Date.now()-Number(r.at||0)<120000))return false;
       if(document.body.getAttribute('data-ps-app')!=='board')return false;
       if(r.team){ var tb=teamKeyBtn(String(r.team)); if(!tb)return false; openTeamButton(tb); return true; }
-      var app={design:'design',note:'design',memo:'design',analysis:'design',gamemodel:'design',print:'design',idp:'idp',learning:'learning',community:'community'}[String(r.app||'')];
+      var app={home:'home',design:'design',note:'design',memo:'design',analysis:'design',gamemodel:'design',print:'design',idp:'idp',learning:'learning',community:'community'}[String(r.app||'')];
       if(!app)return false;
       var sb=app==='design'?seg.querySelector('button[data-train]'):seg.querySelector('button[data-app="'+app+'"]:not([data-team-hub])');
       if(!sb)return false; sb.click(); return true;
@@ -2663,6 +2666,8 @@ window.psFailAlert=function(lead,e,stage){
       if(app==='design'&&window.__psSafeBoardPending){ try{ window.__psSafeOpenBoard(); }catch(_){} }   /* 뜬 뒤의 보관함 보기는 아래 줄이 맡는다(경기 준비 안 편집은 거기서 건너뛴다) */
       if(app==='design'&&!document.body.classList.contains('ps-match-edit')){ var _goV=function(){try{var _vw0=fBoard.contentWindow;if(_vw0.__vaultEnterReset)_vw0.__vaultEnterReset();_vw0.setView('session');}catch(_){}};
         if(fBoard.getAttribute('src')&&!psFrameReady(fBoard))psFrameWhenReady(fBoard,_goV,120); else _goV(); }   /* 3.036 — «작전판 열기» 뒤 아직 뜨는 중이면 뜬 뒤에 보관함 보기로 */
+      var homePage=document.getElementById('coachHome');
+      if(homePage)homePage.hidden=app!=='home';
       fBoard.style.display = (app==='board'||app==='design')?'block':'none';
       try{ var _bm=document.getElementById('psBoardMoreBtn'); if(_bm)_bm.hidden=(app!=='board'); }catch(_){}   /* 2.216 */
       fProcess.style.display = app==='process'?'block':'none';
@@ -2693,7 +2698,7 @@ window.psFailAlert=function(lead,e,stage){
       var pvw=document.getElementById('printView'); if(pvw)pvw.style.display = app==='print'?'block':'none';
       var h=document.getElementById('hintbar'); if(h) h.textContent=hints[app]||'';
       /* 전환 페이드 — 화면이 뚝 나타나지 않게 */
-      try{var _act=(app==='print')?document.getElementById('printView'):(app==='board'||app==='design')?fBoard:(app==='process')?fProcess:(app==='gamemodel')?fGameModel:(app==='scout')?fScout:(app==='terms')?fTerms:(app==='idp')?fIdp:(app==='learning')?fLearning:(app==='community')?fComm:(app==='analysis')?fAnalysis:(app==='playbook')?fPlaybook:(app==='profile')?fProfile:(app==='scouting')?fScouting:fNote;
+      try{var _act=(app==='home')?homePage:(app==='print')?document.getElementById('printView'):(app==='board'||app==='design')?fBoard:(app==='process')?fProcess:(app==='gamemodel')?fGameModel:(app==='scout')?fScout:(app==='terms')?fTerms:(app==='idp')?fIdp:(app==='learning')?fLearning:(app==='community')?fComm:(app==='analysis')?fAnalysis:(app==='playbook')?fPlaybook:(app==='profile')?fProfile:(app==='scouting')?fScouting:fNote;
         /* 2.359 — 이미 보이던 프레임이면 페이드를 다시 걸지 않는다(사용자 "보관함에 들어갈 때 깜빡여").
            작전판↔보관함은 같은 fBoard 라, 페이드를 재생하면 멀쩡히 보이던 화면이 투명해졌다 돌아온다.
            프레임이 실제로 바뀔 때만 페이드가 뜻이 있다. */
@@ -2911,6 +2916,7 @@ window.psFailAlert=function(lead,e,stage){
       }
       openTeamButton(b);
     });
+    window.psEnsureCalendarFrame=function(){return ensureAppFrame('process');};
     window.psTeamBrandEditor=function(){return ensureAppFrame('scout');};
     window.psOpenTeamEmblem=function(){
       var b=teamKeyBtn('today'); if(!b)return;
@@ -7981,21 +7987,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.516"></script>
-<script src="autosave-merge.js?v=3.516"></script>
-<script src="autosave-runtime.js?v=3.516"></script>
-<script src="autosave-recovery.js?v=3.516"></script>
+<script src="autosave-journal.js?v=3.518"></script>
+<script src="autosave-merge.js?v=3.518"></script>
+<script src="autosave-runtime.js?v=3.518"></script>
+<script src="autosave-recovery.js?v=3.518"></script>
 <script src="roster-outbox.js"></script>
 <script src="items-approved-release.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.516"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.518"></script>
 <script src="team-files.js"></script>
 <link rel="stylesheet" href="player-note-import.css">
 <script src="player-note-file.js"></script><script src="player-note-import.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.516">
+<link rel="stylesheet" href="support.css?v=3.518">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">
@@ -8264,9 +8270,11 @@ html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__){m
 html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__):not(#___){min-height:44px!important}
 }
 </style>
-<link rel="stylesheet" href="team-mobile.css?v=3.516">
+<link rel="stylesheet" href="team-mobile.css?v=3.518">
 <link rel="stylesheet" href="mobile-navigation.css">
 <script src="board-phone-nav.js"></script><script src="mobile-navigation.js"></script>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
+<link rel="stylesheet" href="training-planner.css"><script defer src="training-planner.js"></script>
+<link rel="stylesheet" href="coach-start.css"><script defer src="coach-start.js"></script>
 </body>
 </html>

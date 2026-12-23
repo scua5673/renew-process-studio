@@ -53,6 +53,12 @@ try{
   assert.equal(await frame.locator('#ckHome .psrt-rows li').count(),card.rows.length+2,'the card redraws with the new rows');
   assert.equal(await frame.locator('#ckNotice .ntc-ls li').count(),1,'the notice strip still shows its item');
   await page.waitForFunction(()=>window.PSSync&&!PSSync.pending().count,null,{timeout:30000});
+  // pending() may still be empty between the frame write and the debounced push.
+  // Require the receiving team's document as well as the original write assertion.
+  const received=()=>JSON.parse(fx.db.get(WT+'|'+KEY).v).routine.days[today];
+  const deadline=Date.now()+10000;
+  while(received().length!==4&&Date.now()<deadline)await page.waitForTimeout(100);
+  assert.deepEqual(received(),saved.routine.days[today]);
   const sent=fx.writes.filter(w=>w.k===KEY).pop();
   assert.ok(sent&&JSON.parse(sent.v).routine.days[today].length===4,'the routine reaches the server inside the notice document');
   report.stage='week';

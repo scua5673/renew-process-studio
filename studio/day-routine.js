@@ -256,7 +256,7 @@
     if(s.kind==='off')return [{src:'off',w:'OFF'}];
     if(s.kind==='m')return [{src:'m',t:s.time,w:s.title,n:''}];
     var trs=(Array.isArray(day.trainings)?day.trainings:[]).filter(Boolean);
-    if(trs.length)return trs.map(function(tr){ return {src:'tr',t:tr.time||'',w:String(tr.aims||tr.title||'팀 훈련'),n:String(tr.place||'').trim()}; });
+    if(trs.length)return trs.map(function(tr){ return {src:'tr',t:tr.time||'',w:String(tr.sessionPlan&&tr.sessionPlan.title||tr.aims||tr.title||'팀 훈련'),n:String(tr.place||'').trim()}; });
     return s.kind==='tr'?[{src:'tr',t:s.time,w:s.title,n:s.place}]:[];
   }
   function scoutGroups(){ var out=[];

@@ -83,6 +83,7 @@ try{
     const rect=await page.locator('#fScout').boundingBox();
     assert.deepEqual(rect,{x:0,y:0,...page.viewportSize()});
     const editor=await (await sf.waitForSelector('#liveProcessBoard')).contentFrame();
+    assert.equal(await editor.locator('#boardTools, #boardToolsToggle').count(),0,'live match keeps its own controls');
     const grass=await editor.locator('#board').boundingBox();
     assert.ok(grass.height>=rect.height*.8 && grass.width>=rect.width*.95 && grass.y+grass.height<=rect.height);
     assert.ok(!await editor.isVisible('#ps-command-dock'));

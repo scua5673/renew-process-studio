@@ -1,0 +1,127 @@
+/* PROCESS STUDIO • 컴포넌트 1.0. tokens.css 다음에 로드합니다.
+   폰트와 색을 상속할 범위에 .pui 를 붙입니다. */
+:root {
+  --pui-fill:var(--ps-navy,var(--c-act));
+  --pui-on-fill:#fff;
+  --pui-field-edge:color-mix(in srgb,var(--c-muted) 74%,var(--c-surface));
+  --pui-touch:44px;
+  --pui-motion:120ms;
+  --pui-danger:color-mix(in srgb,var(--c-bad) 76%,var(--c-ink));
+  --pui-overlay:rgb(8 16 32 / 42%);
+}
+body.fmdark {
+  --pui-fill:var(--ps-navy,rgb(80 112 181));
+  --pui-field-edge:color-mix(in srgb,var(--c-muted) 72%,var(--c-surface));
+  --pui-danger:color-mix(in srgb,var(--c-bad) 80%,var(--c-ink));
+}
+.pui {
+  color:var(--c-ink);
+  font:500 var(--t-5)/1.55 var(--ps-font);
+  letter-spacing:-.015em;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+.pui :where(*, ::after, ::before),.pui { box-sizing:border-box }
+.pui :where(button, input, textarea, select){font:inherit;color:inherit;letter-spacing:inherit}
+.pui :focus-visible {outline:2px solid var(--c-act);outline-offset:3px}
+.pui :where(button, input, select):disabled{opacity:.45;cursor:not-allowed}
+.pui :where([hidden]){display:none}
+.pui-icon {display:inline-block;width:1.2em;height:1.2em;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.pui-stack {display:grid;gap:var(--sp-4);grid-template-columns:minmax(0,1fr)}
+.pui-row {display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+.pui-split {display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;justify-content:space-between}
+.pui-muted {font-size:var(--t-4);color:var(--c-muted);font-weight:500}
+.pui-title {font-weight:700;font-size:var(--t-6);line-height:1.4;margin:0}
+.pui-panel {background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);padding:var(--sp-4)}
+.pui-button, .pui-tabs button {
+  display:inline-flex;justify-content:center;align-items:center;gap:var(--sp-2);
+  min-height:40px;max-width:100%;border:1px solid var(--c-line-2);
+  background:var(--c-surface);color:var(--c-ink);padding:var(--sp-2) var(--sp-4);
+  border-radius:var(--r-control);cursor:pointer;text-decoration:none;
+  font:600 var(--t-5)/1.35 var(--ps-font);letter-spacing:-.015em;
+  transition:background-color var(--pui-motion),box-shadow var(--pui-motion),transform var(--pui-motion)
+}
+.pui-button[data-size=small] {min-height:32px;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-1);font-size:var(--t-4)}
+.pui-button[data-variant=primary] {background:var(--pui-fill);color:var(--pui-on-fill);border-color:transparent}
+.pui-button[data-variant=text] {border-color:transparent;background:transparent;padding-inline:var(--sp-2);color:var(--c-act)}
+.pui-button[data-variant=danger] {color:var(--pui-danger)}
+.pui-button[data-variant=icon] {background:transparent;border-color:transparent;padding:var(--sp-2);width:40px}
+.pui-button[aria-busy=true]{cursor:progress}
+.pui-button[aria-busy=true]:disabled{opacity:1}
+.pui-button:not(:disabled):hover,.pui-tabs button:not(:disabled,[aria-pressed=true]):hover {background:var(--c-surface-2)}
+.pui-button[data-variant=primary]:not(:disabled):hover {background:color-mix(in srgb,var(--pui-fill) 90%,black)}
+.pui-button:not(:disabled):active,.pui-tabs button:not(:disabled):active{transform:translateY(1px);box-shadow:inset 0 0 0 99px rgb(0 0 0 / 9%)}
+.pui-spinner {display:inline-block;height:1.05em;width:1.05em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:pui-spin .8s linear infinite}
+@keyframes pui-spin {to{transform:rotate(360deg)}}
+.pui-tabs {display:inline-flex;background:var(--c-surface-2);padding:var(--sp-1);gap:var(--sp-1);border-radius:var(--r-control);flex-wrap:wrap;max-width:100%}
+.pui-tabs button {background:transparent;border-color:transparent;border-radius:var(--r-1);font-size:var(--t-4);min-height:32px;flex:1 0 auto;line-height:1.3;color:var(--c-muted);padding:var(--sp-1) var(--sp-3)}
+.pui-tabs button:hover:not(:disabled) {color:var(--c-ink)}
+.pui-tabs button[aria-pressed=true] {background:var(--c-surface);color:var(--c-ink);box-shadow:var(--sh-1);font-weight:700}
+.pui-field {display:grid;gap:var(--sp-1);min-width:0;font-size:var(--t-4);font-weight:600}
+.pui-input {
+  display:block;border:1px solid var(--pui-field-edge);background:var(--c-surface);color:var(--c-ink);
+  width:100%;min-width:0;min-height:40px;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-control);
+  font:500 var(--t-5)/1.4 var(--ps-font);transition:border-color var(--pui-motion)
+}
+.pui-input::placeholder {color:var(--c-muted);opacity:1}
+.pui-input:hover:not(:disabled){border-color:var(--c-ink)}
+.pui-input[aria-invalid=true]{border-color:var(--pui-danger)}
+.pui-input:focus {outline:2px solid var(--c-act);outline-offset:1px}
+.pui-error {font-size:var(--t-4);color:var(--pui-danger);font-weight:600}
+.pui-search {position:relative;display:flex;align-items:center;min-width:0}
+.pui-search .pui-icon {position:absolute;left:var(--sp-3);pointer-events:none;color:var(--c-muted)}
+.pui-search input {padding-left:36px}
+.pui-check {display:inline-flex;align-items:center;min-height:32px;gap:var(--sp-2);cursor:pointer}
+.pui-check input {margin:0;inline-size:18px;block-size:18px;accent-color:var(--pui-fill)}
+.pui-check input[role=switch] {appearance:none;width:36px;height:22px;border-radius:var(--r-pill);background:var(--c-muted);padding:3px;cursor:pointer}
+.pui-check input[role=switch]::before {content:"";display:block;border-radius:50%;background:var(--pui-on-fill);width:16px;height:16px;transition:transform var(--pui-motion)}
+.pui-check input[role=switch]:checked{background:var(--pui-fill)}
+.pui-check input[role=switch]:checked::before{transform:translateX(14px)}
+
+.pui [data-tone=ok] {--pui-tone:var(--c-ok)}
+.pui [data-tone=warn] {--pui-tone:var(--c-warn)}
+.pui [data-tone=bad] {--pui-tone:var(--c-bad)}
+.pui [data-tone=info] {--pui-tone:var(--c-act)}
+.pui-badge {display:inline-flex;vertical-align:middle;align-items:center;gap:6px;line-height:1.4;border-radius:var(--r-pill);
+  font-weight:600;font-size:var(--t-3);padding:var(--sp-1) 10px;
+  background:color-mix(in srgb,var(--pui-tone,var(--c-muted)) 10%,var(--c-surface));
+  color:color-mix(in srgb,var(--pui-tone,var(--c-muted)) 65%,var(--c-ink))}
+.pui-badge::before {content:'';width:7px;height:7px;flex:none;border-radius:50%;background:var(--pui-tone,var(--c-muted))}
+.pui-badge[data-tone=warn]::before{border-radius:1px;transform:rotate(45deg)}
+.pui-badge[data-tone=bad]::before{border-radius:1px}
+.pui-badge[data-tone=none]::before{background:transparent;border:1.5px solid currentColor}
+.pui-notice {display:flex;gap:var(--sp-3);align-items:start;background:color-mix(in srgb,var(--pui-tone,var(--c-muted)) 7%,var(--c-surface));padding:var(--sp-4);border-radius:var(--r-control)}
+.pui-notice>.pui-icon {margin-top:2px;color:var(--pui-tone,var(--c-muted))}
+.pui-notice>div {flex:1}
+.pui-dialog {width:min(420px,100% - 32px);max-height:90dvh;color:var(--c-ink);background:var(--c-surface);padding:var(--sp-5);border:1px solid var(--c-line);border-radius:var(--r-card);box-shadow:var(--sh-3)}
+.pui-dialog::backdrop {background:var(--pui-overlay)}
+.pui-table {width:100%;border-collapse:collapse;text-align:left;font-size:var(--t-4);font-variant-numeric:tabular-nums}
+.pui-table th,.pui-table td {text-align:left;padding:var(--sp-2) var(--sp-3);height:48px;border-bottom:1px solid var(--c-line-3);vertical-align:middle}
+.pui-table thead th {background:var(--c-surface-2);color:var(--c-muted);font-weight:600;font-size:var(--t-3);height:36px}
+.pui-table tbody tr:last-child>*{border-bottom:0}
+.pui-table tbody tr:hover {background:color-mix(in srgb,var(--c-act) 3%,var(--c-surface))}
+.pui-empty {text-align:center;padding:var(--sp-6) var(--sp-3)}
+.pui-empty p {margin:var(--sp-1) 0 var(--sp-3)}
+@media (max-width:767px),(any-pointer:coarse) {
+  .pui-button,.pui-button[data-size=small],.pui-tabs button,.pui-check,.pui-input {min-height:var(--pui-touch);min-width:var(--pui-touch)}
+  .pui-input {font-size:var(--t-6)}
+  .pui-button[data-size=small],.pui-tabs button {font-size:var(--t-5)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .pui-button,.pui-tabs button,.pui-spinner,.pui-input,.pui-check input[role=switch]::before {animation:none;transition:none}
+}
+
+/* WebKit의 기본 선택 메뉴가 터치 높이를 줄이지 않도록 화살표를 그린다. */
+select.pui-input {
+  appearance:none;cursor:pointer;padding-right:36px;
+  background-image:linear-gradient(45deg, transparent 48%, currentColor 51% 69%, transparent 72%),
+                   linear-gradient(-45deg, transparent 48%, currentColor 51% 69%, transparent 72%);
+  background-position:calc(100% - 17px) calc(50% + 1px),calc(100% - 12px) calc(50% + 1px);
+  background-size:6px 7px;background-repeat:no-repeat
+}
+@media (forced-colors:active) {
+  select.pui-input,.pui-check input[role=switch]{appearance:auto;background-image:none}
+  .pui-check input[role=switch]::before {display:none}
+  .pui-tabs button[aria-pressed=true] {border-color:Highlight}
+  .pui-button {border-color:ButtonText}
+}
