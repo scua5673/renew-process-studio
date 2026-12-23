@@ -52,6 +52,7 @@ try{
     try{localStorage.setItem('ps_one_window','0');localStorage.setItem('ps_open_chooser_v1','0');}catch(_){}
     if(localStorage.getItem('wt_seeded'))return;localStorage.setItem('wt_seeded','1');
     localStorage.setItem('ps_sync_session',JSON.stringify({uid:A,at:'fixture-access-A',rt:'fixture-refresh-A',exp:Date.now()+36000000,email:'a@example.invalid'}));
+    localStorage.setItem('ps_coach_start_v1:'+A+'|'+WT,'0'); // Exercise a coach who starts at the offline board.
     localStorage.setItem('ps_active_ws',WT);localStorage.setItem('ps_cache_owner_v1',JSON.stringify({uid:A,wid:WT}));
     localStorage.setItem('ps_ws_list',JSON.stringify([{id:WT,kind:'team',name:'가상 테스트 FC',role:'owner',owner_id:A}]));
     localStorage.setItem('ps_board_tilt3d','0');localStorage.setItem('ps_vault_px_v1',JSON.stringify({[A+'|'+WT]:1}));
