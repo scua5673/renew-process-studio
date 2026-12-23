@@ -8,6 +8,18 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "전체 인원": "Any group size",
+  "참가 인원 (명)": "Participants",
+  "제한 없음": "No limit",
+  "사용 가능한 시간 (분)": "Time available (minutes)",
+  "진행 방법": "Instructions",
+  "훈련 목표": "Training objective",
+  "발전 방법": "Progression",
+  "총시간 미확인": "Total duration unknown",
+  "이전 결과": "Previous results",
+  "다음 결과": "Next results",
+  "자료명, 진행 방법, 코칭 포인트 검색": "Search titles, instructions or coaching points",
+
   "훈련 설계 시작": "Start training design",
   "작전판 시작": "Start tactics board",
   "자료를 열 수 없습니다. 다시 시도해 주세요.": "Could not open this item. Please try again.",
@@ -523,6 +535,10 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "팀 자료는 로그인한 뒤에 보입니다.":"Team data appears after you sign in.",
 "로그인하러 가기":"Go to sign in"
 },{
+  "{}단계": "{} stages",
+  "참가 {}{}명": "{}{} participants",
+  "참가 {}명": "{} participants",
+
   "{}년 {}월": "{2}/{1}",
   "{}주차": "Week {}",
   "훈련 {}회": "Training × {}",
