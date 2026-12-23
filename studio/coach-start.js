@@ -121,39 +121,54 @@
      await new Promise(resolve=>setTimeout(resolve,75));
    }
  }
- const dialog=make('dialog','','pc-start-dialog');
- document.body.append(dialog);
+ const landing=make('section','','pc-content pc-start-page');
+ landing.hidden=true;
+ home.append(landing);
+ let generation=0;
+ function showHome(){
+   generation++;
+   landing.hidden=true;
+   content.hidden=false;
+ }
+ open.addEventListener('click',showHome);
+ new MutationObserver(()=>{if(home.hidden)showHome()}).observe(home,{attributes:true,attributeFilter:['hidden']});
  function button(name,fn){
    const b=make('button',name);b.onclick=fn;return b;
  }
  function startChoice(training){
    const workspace=scope();
-   if(!workspace||dialog.open)return;
-   const title=make('h2',training?'훈련 설계 시작':'작전판 시작');
+   if(!workspace)return;
+   open.click();
+   const visit=++generation;
+   content.hidden=true;
+   landing.hidden=false;
+   home.scrollTop=0;
+   let busy=false;
+   const title=make('h1',training?'훈련 설계':'작전판');
    const options=make('div','','pc-start-options'),status=make('p');
    status.setAttribute('role','status');
-   const active=()=>dialog.open&&workspace===scope();
+   const active=()=>visit===generation&&!home.hidden&&workspace===scope();
    async function run(fn){
-     if(dialog.dataset.busy)return;
-     dialog.dataset.busy='1';
+     if(busy)return;
+     busy=true;
      try{
        const w=await ready();
        if(!active())return;
        if(!w)throw Error();
        await fn(w);
      }catch{if(active())status.textContent='자료를 열 수 없습니다. 다시 시도해 주세요.'}
-     finally{delete dialog.dataset.busy}
+     finally{busy=false}
    }
    function enter(w,record,template){
      if(!active())return;
      if(w.document.querySelector('#editorModal.on')){
-       dialog.close();goVault();return;
+       showHome();goVault();return;
      }
      if(record){
-       dialog.close();goVault();w.__psVaultOpenItem(record,w.psPhoneBoardReadOnly()||!w.canEditItem(record,1));return;
+       showHome();goVault();w.__psVaultOpenItem(record,w.psPhoneBoardReadOnly()||!w.canEditItem(record,1));return;
      }
      if(w.psPhoneBoardReadOnly()){status.textContent='이 기기에서는 저장된 자료를 볼 수 있습니다.';return}
-     dialog.close();
+     showHome();
      if(training){
        goVault();
        if(!template&&w.__editorDraft){w.document.getElementById('dfNew')?.click();return}
@@ -298,11 +313,11 @@
    }
    options.append(button(training?'새 훈련 만들기':'새 보드 만들기',()=>run(w=>enter(w))),
      button(training?'저장된 훈련 불러오기':'저장된 보드 불러오기',()=>run(explorer)));
-   dialog.replaceChildren(title,options,status,button('닫기',()=>dialog.close()));
-   dialog.showModal();
+   landing.replaceChildren(title,options,status);
+   title.tabIndex=-1;title.focus();
  }
  menu.addEventListener('click',event=>{
-   if(!event.isTrusted||home.hidden||!scope()||!event.target.closest('[data-app=board]:not([data-train])'))return;
+   if(!event.isTrusted||!eligible()||!scope()||!event.target.closest('[data-app=board]:not([data-train])'))return;
    event.preventDefault();event.stopImmediatePropagation();startChoice(false);
  },true);
  const startsAtHome=key=>localStorage.getItem('ps_coach_start_v1:'+key)!=='0';
@@ -345,6 +360,7 @@
  new MutationObserver(update).observe(home,{attributes:true,attributeFilter:['hidden']});
  window.addEventListener('ps-auth-state',()=>{
    if(!home.hidden&&scope()!==owner){
+     showHome();
      if(!scope()){list.replaceChildren();goBoard()}
      else update();
    }
