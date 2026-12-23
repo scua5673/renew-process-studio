@@ -4224,7 +4224,7 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.516"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.516"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
@@ -10891,42 +10891,6 @@ function animPagesSequence(on){ var seq=[];
         hold:k===n-1?Math.max(1,own):own,   /* 페이지 마지막 장면은 1초 이상 — 바로 넘어가기 전에 읽을 틈 */
         title:pg.title||"",titleColor:pg.titleColor||""})); }); });
   return seq; }
-async function exportSeparatePageVideos(pages,options){
-  const files=[];
-  for(const page of pages){
-    const file=await exportVideo(Object.assign({},options,{
-      frames:animPagesSequence([page]),pageMode:true,pageN:1,collectFile:true,
-      fileBase:(page.i+1)+" - "+page.name
-    }));
-    if(!file)break;
-    files.push(file);
-  }
-  if(!files.length)return;
-  const dialog=document.createElement("dialog");
-  dialog.style.cssText="max-width:90vw;max-height:85vh;overflow:auto;padding:20px;border:0;border-radius:16px";
-  const title=document.createElement("h3");
-  title.textContent="완성된 영상 "+files.length+" / "+pages.length;
-  dialog.appendChild(title);
-  const urls=files.map(function(file){
-    const link=document.createElement("a");
-    link.href=URL.createObjectURL(file.blob);
-    link.download=file.name;
-    link.textContent=file.name+" 내려받기";
-    link.style.cssText="display:block;padding:8px 0;overflow-wrap:anywhere";
-    dialog.appendChild(link);
-    return link.href;
-  });
-  const done=document.createElement("button");
-  done.textContent="닫기";
-  done.onclick=function(){dialog.close();};
-  dialog.appendChild(done);
-  dialog.onclose=function(){
-    dialog.remove();
-    setTimeout(function(){urls.forEach(url=>URL.revokeObjectURL(url));},8000);
-  };
-  document.body.appendChild(dialog);
-  dialog.showModal();
-}
 async function exportPagesVideo(opts){ opts=opts||{};
   var P=animPagesForExport(); if(!P||!P.on.length){ toast("애니메이션이 있는 페이지가 없습니다"); return; }
   var on=P.on; if(Array.isArray(opts.pick)){ var want={}; opts.pick.forEach(function(i){ want[i]=1; }); on=on.filter(function(p){ return !!want[p.i]; }); }   /* 고른 페이지만(페이지 순서는 그대로) */
