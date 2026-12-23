@@ -4,6 +4,8 @@ const code=source.slice(source.indexOf('    var bootFinished=false;'),source.ind
 function harness(){
  const body=new Set(['ps-booting']),classes=new Set(),timers=[],msg={textContent:''},retry={addEventListener(type,fn){this.click=fn;}},board={document:{readyState:'loading'},__boardReadySent:false};
  const c={window:null,fBoard:{contentWindow:board},loading:{classList:{add:x=>classes.add(x)},style:{}},document:{body:{classList:{remove:x=>body.delete(x)},getAttribute:()=> 'board'},getElementById:id=>id==='psBootMessage'?msg:id==='psBootRetry'?retry:null},localStorage:{getItem:()=>null},setTimeout(fn,ms){const t={fn,ms};timers.push(t);return t;},clearTimeout(t){if(t)t.canceled=true;},psAutoReloadWhenSafe(manual){c.manualOnly=manual;c.__psForceReload=m=>{c.manualReload=m;};}};
+ const target=new EventTarget();
+ c.Event=Event;c.dispatchEvent=target.dispatchEvent.bind(target);
  c.window=c;vm.runInNewContext(code,c);return {c,board,body,classes,msg,retry,timers};
 }
 test('five second guard never exposes a partially parsed board',()=>{const h=harness();h.c.__psShellBootReady=true;h.c.__psBootGuard.fn();assert.equal(h.body.has('ps-booting'),true);assert.equal(h.c.__psBoardBootReady,false);assert.equal(h.classes.has('ps-boot-slow'),true);assert.match(h.msg.textContent,/보드를 준비/);});
