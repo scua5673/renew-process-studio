@@ -928,6 +928,12 @@
   const boardTools=node('aside','boardTools'),handle=node('button','boardToolsToggle');
   let sidePref=null;
   try{sidePref=localStorage.getItem('ps_board_side_tools_v1')}catch{}
+  window.psAppendBoardExit=box=>{
+    if(parent===window||typeof parent.psBoardHome!=='function')return;
+    const exit=document.createElement('button');
+    exit.type='button';exit.className='bp-set';exit.textContent='나가기';exit.title='보드 홈으로 나가기';
+    exit.onclick=()=>parent.psBoardHome();box.append(exit);
+  };
   function setupBoardTools(){
     const sideIcon='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg>';
     boardTools.setAttribute('aria-label','작전판 도구');

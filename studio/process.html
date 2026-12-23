@@ -1561,9 +1561,17 @@ function wksSetGroupKind(di,g,kind){
   save();syncViews();
 }
 function wksGroupDays(di){wksChooseSession(di);}
+function wksCancelDayOff(di){
+  if(schedEditBlocked()){schedBlockNotice();return;}
+  var day=week[di];if(!day)return;
+  day.off=false;
+  if(day.board&&day.board.sched==='OFF')day.board.sched='';
+  delete day.vac;
+  save();syncViews();
+}
 function wksGroupSummary(di){
   var day=week[di],keys=Object.keys(day.groupKinds||{}).filter(function(g){return (!__schedGrp||g===__schedGrp)&&wksGroupKind(day,g)==='OFF';});
-  return keys.length?'<div class="wks-group-days">'+keys.map(function(g){return '<div style="padding:5px 8px">'+wkbdEsc(schedGroupLabel(g))+' · '+PSVac.g(day,g)+'</div>';}).join('')+'</div>':'';
+  return keys.length?'<div class="wks-group-days">'+keys.map(function(g){return '<div style="padding:5px 8px">'+wkbdEsc(schedGroupLabel(g))+' · '+PSVac.g(day,g)+' <button type="button" class="wks-kbtn" data-group="'+wkbdEsc(g)+'" onclick="wksSetGroupKind('+di+',this.dataset.group,&quot;&quot;)">휴식 취소</button></div>';}).join('')+'</div>':'';
 }
 function schedGrpOf(tr,di){ return schedGrpList(tr,di).map(schedGroupLabel).concat(PSTeamAudience.years(tr&&tr.schoolYears).map(PSTeamAudience.yearLabel)).join(' · '); }
 /* ══ 2.436 · 하루에 경기 여러 개 — A팀·B팀 ══
@@ -5201,7 +5209,7 @@ function renderWeekSessions(el){
         +'</div>';
     }else if(b.sched==='OFF'){
       /* 2.137 — 옆의 '휴식' 을 뺐다(사용자). OFF 가 이미 휴식이라는 뜻이라 같은 말을 두 번 했다 — 훈련 날처럼 종류만 */
-      h+='<div class="wks-kind off"><button type="button" class="wks-kbtn" onclick="wkbdPick('+di+',\'sched\')">'+PSVac.n(day)+' ▾</button></div>';
+      h+='<div class="wks-kind off"><button type="button" class="wks-kbtn" onclick="wkbdPick('+di+',\'sched\')">'+PSVac.n(day)+' ▾</button>'+((day.off||day.board&&day.board.sched==='OFF')?'<button type="button" class="wks-kbtn" onclick="wksCancelDayOff('+di+')">휴식 취소</button>':'')+'</div>';
     }else{
       h+='<div class="wks-kind"><button type="button" class="wks-kbtn" onclick="wkbdPick('+di+',\'sched\')">'+(b.sched?wkbdEsc(b.sched)+' ▾':'일정 ＋')+'</button></div>';   /* 2.391 — 비어 있으면 '일정 ＋'(더할 자리라는 뜻), 정해졌으면 '훈련 ▾'(바꿀 자리라는 뜻) */
     }

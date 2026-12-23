@@ -1464,5 +1464,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "{} · 배치 불가": "{} · Cannot place",
   "({} 초과)": "({} over)",
   "가용 선수 {} / {}": "{} / {} available",
-  "{} 훈련 상태": "{} training status"
+  "{} 훈련 상태": "{} training status",
+  "보드 홈으로 나가기": "Return to board home",
+  "휴식 취소": "Cancel rest day"
 },{});

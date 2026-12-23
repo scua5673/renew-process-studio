@@ -69,7 +69,7 @@ test('고르는 길 — «휴가»는 OFF 로 넘기고 그 안의 setSched · w
 });
 test('배선 — process.html 의 짧은 호출 · 서비스워커 · 크기 예산 · 스타일에 !important 없음',()=>{
   assert.match(S,/<script src="schedule-board-play\.js"><\/script><script src="schedule-vacation\.js"><\/script>/);
-  for(const k of ['PSVac.K.forEach(','_cur=PSVac.u(day,fillGroups,_cur);',"' is-off'+PSVac.c(day)","'+PSVac.n(day)+' ▾</button>","' · '+PSVac.g(day,g)+'</div>'",'o.vac=(o.vac|0)+PSVac.v(day);','isOff?PSVac.n(day):info.txt',"' off'+PSVac.c(day)",'<b class="mkind k-off">${txt}</b>'])assert.ok(S.includes(k),k);
+  for(const k of ['PSVac.K.forEach(','_cur=PSVac.u(day,fillGroups,_cur);',"' is-off'+PSVac.c(day)","'+PSVac.n(day)+' ▾</button>","' · '+PSVac.g(day,g)+' <button",'o.vac=(o.vac|0)+PSVac.v(day);','isOff?PSVac.n(day):info.txt',"' off'+PSVac.c(day)",'<b class="mkind k-off">${txt}</b>'])assert.ok(S.includes(k),k);
   assert.equal(S.split("sub:PSVac.s(c), k:'of'").length-1,2,'주간 · 월간/연간 요약 둘 다');
   assert.ok(SW.includes("'/studio/schedule-vacation.js'"));
   assert.ok(Buffer.byteLength(S)<=820*1024,'process.html '+Buffer.byteLength(S));

@@ -3274,10 +3274,10 @@ html.ps-page-board body.fmdark #ps-command-dock>#floatBar:not(#_){background:var
   html.ps-page-board body #boardPageStrip.on>:is(#boardManualSave,#vaultSave):not(#_):not(#__){height:44px!important;min-height:44px!important;align-items:center!important;justify-content:center!important}
 }
 
-#boardTools.bt-settings-selected > :not(header):not(.bt-inline-settings){display:none!important}
-#boardTools#boardTools #cmd-board-settings-pop.bt-inline-settings:not(#_):not(#_):not(#_):not(#_){
- position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;
- width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;max-height:none!important;
- transform:none!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;box-shadow:none!important;box-sizing:border-box!important}
-#boardTools .bt-inline-settings .cmd-board-settings-close{display:none!important}
+#boardTools.bt-settings-selected > :not(header):not(.bt-inline-settings){display:none}
+#boardTools#boardTools #cmd-board-settings-pop.bt-inline-settings{
+ position:relative;inset:auto;display:flex;flex-direction:column;
+ width:100%;min-width:0;max-width:100%;height:auto;max-height:none;
+ transform:none;visibility:visible;opacity:1;pointer-events:auto;box-shadow:none;box-sizing:border-box}
+#boardTools .bt-inline-settings .cmd-board-settings-close{display:none}
 #boardTools header button[aria-pressed=true]{font-weight:750;border-bottom:2px solid currentColor}
