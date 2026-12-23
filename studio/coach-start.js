@@ -174,10 +174,19 @@
      else update();
    }
  });
- window.addEventListener('load',async()=>{
-   if(location.search||location.hash||!eligible())return;
-   const w=await ready(),key=scope();
-   if(!w||!key||!open.isConnected||!startsAtHome(key))return;
-   if(document.body.dataset.psApp==='board'&&!document.querySelector('dialog[open]')&&!w.__editorDraft&&!w.document.querySelector('#editorModal.on'))open.click();
- });
+ let startPending=!location.search&&!location.hash;
+ // A delayed account response must never replace a screen the coach already chose.
+ menu.addEventListener('click',()=>{startPending=false},{capture:true});
+ function openStart(){
+   if(!startPending||!eligible()||!open.isConnected)return;
+   const key=scope();
+   if(!key)return;
+   startPending=false;
+   const w=board();
+   if(!startsAtHome(key)||document.body.dataset.psApp!=='board'||window.__psSafeBoot||
+      document.querySelector('dialog[open]')||w?.__editorDraft||w?.document.querySelector('#editorModal.on'))return;
+   open.click();
+ }
+ window.addEventListener('load',openStart);
+ window.addEventListener('ps-auth-state',()=>{if(document.readyState==='complete')openStart()});
 })();
