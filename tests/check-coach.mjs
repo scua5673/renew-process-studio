@@ -22,6 +22,7 @@ try{
  await p.locator('#coachHome:visible').waitFor();
  assert.ok(await p.locator('#coachHome input[type=checkbox]').isChecked());
  await nav.locator('[data-app=board]:not([data-train])').click();
+ await p.getByRole('button',{name:'새 보드 만들기',exact:true}).click();
  await nav.locator('[data-app=home]').click();
  await p.locator('.pc-recent button').first().waitFor();await shot('home');
  assert.equal(await p.locator('body').getAttribute('data-ps-app'),'home');
