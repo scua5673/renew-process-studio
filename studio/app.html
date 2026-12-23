@@ -2831,11 +2831,11 @@ window.psFailAlert=function(lead,e,stage){
       /* 코치가 팀에서 여는 IDP 는 선수단 전체 보기 — 상단 IDP 탭(개인용)과 다른 화면이다 */
       if(b.dataset.idpSquad){
         /* load 이벤트를 놓쳐도 선수단 화면이 뜨도록 재시도 체인 — 프레임이 squadAck로 받았다고 답하면 즉시 중단(반복 렌더 깜빡임 방지) */
-        var _sqTry=0,_sqDone=false;
+        var _sqTry=0,_sqDone=false,profileEntry=Date.now();
         if(_idpWasHidden)idpCover(true);   /* 2.777 — 프레임이 새로 보이는 전환이면 ack 까지 가림 */
         var _onAck=function(ev){ if(ev.data&&ev.data.type==='squadAck'){_sqDone=true;window.removeEventListener('message',_onAck); idpCover(false);} };
         window.addEventListener('message',_onAck);
-        var send=function(){if(_sqDone)return;try{fIdp.contentWindow.postMessage({type:'openSquad'},'*');}catch(_){}if(++_sqTry<7)setTimeout(send,150+_sqTry*150);else{ window.removeEventListener('message',_onAck); idpCover(false); }};
+        var send=function(){if(_sqDone)return;try{fIdp.contentWindow.postMessage({type:'openSquad',profileEntry:profileEntry},'*');}catch(_){}if(++_sqTry<7)setTimeout(send,150+_sqTry*150);else{ window.removeEventListener('message',_onAck); idpCover(false); }};
         setTimeout(send,20);
         fIdp.addEventListener('load',function(){if(_sqDone)return;_sqTry=0;setTimeout(send,60);},{once:true});
       }
