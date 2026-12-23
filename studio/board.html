@@ -4224,11 +4224,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.518"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.519"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.518"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.519"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -10744,6 +10744,7 @@ async function _exportVideoRun(opts){
   loadSnap(restore);
   PEP.saving();
   try{renderOnion();updateMotionPaths();}catch(_){}   /* 편집 화면의 보조 표시는 영상 생성 후에만 복원 */
+  if(opts.collectFile)return {blob:blob,name:_animExportName(ext,opts.fileBase)};
   const _saved=await _animSaveBlob(blob,_animExportName(ext,opts.fileBase),opts.target||null);opts.__saved=true;   /* 2.969 — 고른 폴더에(안 되는 브라우저는 내려받기) */
   if(_saved==="offer")return;   /* 2.972 — 아이폰·아이패드: 카드가 «파일에 저장»을 묻는 중 */
   const _K=ext==="mp4"?"MP4":"WebM";
@@ -10755,14 +10756,12 @@ function exportVideoSheet(mode){
   if(!psVaultRequireLogin())return;
   var meeting=mode==="meeting";   /* 2.970 — 미팅 슬라이드를 영상으로(사용자 «내보내기 슬라이드를 mp4로») */
   var _pw=window.__vaultBook?"시퀀스":"페이지";   /* 2.985 — 패턴북에서는 페이지가 시퀀스 */
-  /* 2.976 — 여러 페이지 작전판이면 «이 페이지 | 모든 페이지»(사용자 «페이지에 있는 애니메이션 한 파일로 전부 내보내기»).
-     모든 페이지 = 장면이 2개 이상인 페이지를 페이지 순서대로 한 영상에. 고른 쪽은 이 기기에 기억한다. */
   var PG=meeting?null:animPagesForExport(), curOK=anim.frames.length>=2, allN=(PG&&PG.all.length>1)?PG.on.length:0;
   var showScope=!meeting&&allN>0&&!(allN===1&&curOK);   /* 애니메이션이 지금 페이지에만 있으면 고를 것이 없다 */
   if(meeting){ if(!(anim.slides&&anim.slides.length)){try{toast("슬라이드가 아직 없습니다");}catch(_){}return;} }
   else if(!curOK&&!allN){try{toast("장면을 2개 이상 만들어주세요");}catch(_){}return;}
   var old=document.getElementById("evSheet"); if(old)old.remove();
-  var opt={height:1080,fps:30,reel:0,hold:3,scope:0,fit:0};
+  var opt={height:1080,fps:30,reel:0,hold:3,scope:0,fit:0,separate:0};
   try{ var _hq=+localStorage.getItem("ps_anim_export_height_v1"); if(_hq===720||_hq===1080||_hq===2160)opt.height=_hq; var _fq=+localStorage.getItem("ps_anim_export_fps_v1"); if(_fq===15||_fq===30||_fq===60)opt.fps=_fq; }catch(e){ opt.height=1080; opt.fps=30; window.__psExportPrefErr=e; }   /* 3.316 — 고른 화질 · 초당 장면을 기억(못 읽으면 기본값) */
   var _no4k=PSBoardLook.blocked4k(); if(_no4k&&opt.height===2160)opt.height=1080;
   if(!meeting){ try{ opt.fit=localStorage.getItem("ps_anim_export_fit_v1")==="1"?1:0; }catch(_){} }   /* 2.988 — 화면: 운동장 전체 | 훈련 구역(고른 쪽을 이 기기에 기억) */
@@ -10774,11 +10773,12 @@ function exportVideoSheet(mode){
     rows.forEach(function(r){ h+='<button type="button" class="ev-b'+(r[1]===opt[key]?" on":"")+'" data-v="'+r[1]+'" style="flex:1 1 auto;padding:9px 6px;border:1px solid var(--line,#E3E6EA);border-radius:10px;background:var(--panel2,#F1F2F4);color:var(--txt,#14161A);font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">'+r[0]+'</button>'; });
     return h+'</div></div>';
   }
-  ov.innerHTML='<div style="width:min(90vw,340px);background:var(--panel,#fff);border-radius:16px;box-shadow:0 22px 64px rgba(0,0,0,.42);padding:20px;box-sizing:border-box;color:var(--txt,#14161A)">'
+  ov.innerHTML='<div style="max-height:94vh;overflow:auto;width:min(90vw,340px);background:var(--panel,#fff);border-radius:16px;box-shadow:0 22px 64px rgba(0,0,0,.42);padding:20px;box-sizing:border-box;color:var(--txt,#14161A)">'
     +'<div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin-bottom:7px"><span class="export-format-icon" aria-hidden="true">MP4</span><span>'+(meeting?'슬라이드 영상 내보내기':'영상 내보내기')+'</span></div>'
     +'<div id="evDesc" style="font-size:11px;line-height:1.45;color:var(--txt-dim,#646A73);margin-bottom:16px;word-break:keep-all"></div>'
     +(showScope?seg("범위",[["이 "+_pw,0],["여러 "+_pw,1]],"scope"):'')
     +(showScope?'<div id="evPages" style="margin:-4px 0 14px;border:1px solid var(--line,#E3E6EA);border-radius:12px;overflow:hidden"></div>':'')
+    +(showScope?'<div id="evFileMode">'+seg("파일",[["한 파일로 합치기",0],["각각 저장",1]],"separate")+'</div>':'')
     +(meeting?seg("한 장",[["2초",2],["3초",3],["5초",5]],"hold"):seg("형식",[["가로 16:9",0],["릴스 9:16",1]],"reel"))
     +(meeting?'':seg("화면",[["운동장 전체",0],["훈련 구역",1]],"fit"))
     +seg("화질",[["720p",720],["1080p",1080],["4K",2160]],"height")   /* 3.316 — 4K · 60fps(board-pitch-look.js) */
@@ -10786,9 +10786,6 @@ function exportVideoSheet(mode){
     +'<div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="evCancel" style="flex:1 1 auto;padding:10px;border:1px solid var(--line,#E3E6EA);border-radius:10px;background:var(--panel2,#F1F2F4);color:var(--txt,#14161A);font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">취소</button>'
     +'<button type="button" id="evGo" style="flex:2 1 auto;padding:10px;border:0;border-radius:10px;background:var(--blue,var(--ps-navy,#14213D));color:#fff;font-family:inherit;font-weight:800;font-size:13px;cursor:pointer">영상 만들기</button></div></div>';
   document.body.appendChild(ov);
-  /* 2.976 — «여러 페이지»를 고르면 페이지 목록에서 내보낼 페이지를 고른다(사용자 «페이지 선택해서 내보내기 할 수 있게»).
-     처음엔 애니메이션이 있는 페이지 전부가 골라져 있다. 장면이 하나뿐인 페이지는 움직일 것이 없어 고를 수 없게 흐리게 둔다.
-     설명·단추는 고른 수를 따라 바뀐다. 페이지 이름은 사용자가 쓴 글이라 textContent 로만 넣는다. */
   var pick={}; if(PG)PG.on.forEach(function(p){ pick[p.i]=1; });
   function pickedPages(){ return PG?PG.on.filter(function(p){ return !!pick[p.i]; }):[]; }
   function buildPicker(){
@@ -10811,19 +10808,19 @@ function exportVideoSheet(mode){
   function paintScope(){
     var d=ov.querySelector("#evDesc"), pl=ov.querySelector("#evPages"), all=showScope&&opt.scope===1, n=pickedPages().length;
     if(d)d.textContent=(meeting?('슬라이드 '+anim.slides.length+'장을 차례로 — 장면이 있는 슬라이드는 움직이고, 제목은 아래 자막으로 들어갑니다. ')
-      :(all?(window.__vaultBook?'고른 시퀀스를 순서대로 한 파일에 담습니다 — 아래 자막에 시퀀스와 단계 이름이 들어갑니다. ':'고른 페이지를 페이지 순서대로 한 파일에 담습니다 — 페이지가 바뀔 땐 바로 넘어가고, 장면 자막이 없으면 페이지 이름이 아래 자막으로 들어갑니다. '):''))
+      :(all?(opt.separate?'선택한 '+_pw+'마다 영상을 만듭니다. 완성된 파일을 각각 내려받으세요. ':window.__vaultBook?'고른 시퀀스를 순서대로 한 파일에 담습니다 — 아래 자막에 시퀀스와 단계 이름이 들어갑니다. ':'고른 페이지를 페이지 순서대로 한 파일에 담습니다 — 페이지가 바뀔 땐 바로 넘어가고, 장면 자막이 없으면 페이지 이름이 아래 자막으로 들어갑니다. '):''))
       +((meeting&&window.PSMeetCover&&PSMeetCover.videoLabel(anim.slides))||((!meeting&&opt.fit)?(opt.reel?'MP4(릴스 9:16 · 훈련 구역을 가운데 크게)로 저장합니다. ':'MP4(훈련 구역에 맞춘 화면)로 저장합니다 — 선수·장비·그림이 있는 곳만 크게 담고, 화면비는 구역 모양에 가까운 것(16:9 · 4:3 · 1:1)을 고릅니다. '):((!meeting&&opt.reel)?'MP4(릴스 9:16 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다. ':'MP4(16:9 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다 — 운동장 둘레 밖에 둔 것까지 담으려면 «훈련 구역»을 고르세요. ')))
       +(_t3On()?'지금 보는 3D 경기장(카메라 · 분위기)으로 만듭니다 — 평면 영상은 보드 설정에서 3D 를 끄고 만드세요. ':'')   /* 3.039 */
       +'브라우저가 MP4 를 못 만들면 WebM 으로 저장됩니다.';
-    if(pl){ pl.hidden=!all; var hn=pl.querySelector("#evPickN"), ha=pl.querySelector("#evPickAll"); if(hn)hn.textContent="내보낼 "+_pw+" "+n+" / "+PG.on.length; if(ha)ha.textContent=(n===PG.on.length)?"모두 빼기":"모두 고르기"; }
-    var go=ov.querySelector("#evGo"); if(go&&!go.__busy){ var none=all&&!n; go.disabled=none; go.style.opacity=none?".5":""; go.textContent=none?(_pw+"를 골라 주세요"):(all?("영상 만들기 · "+_pw+" "+n+"개"):"영상 만들기"); }
+    if(pl){ ov.querySelector("#evFileMode").hidden=!all; pl.hidden=!all; var hn=pl.querySelector("#evPickN"), ha=pl.querySelector("#evPickAll"); if(hn)hn.textContent="내보낼 "+_pw+" "+n+" / "+PG.on.length; if(ha)ha.textContent=(n===PG.on.length)?"모두 빼기":"모두 고르기"; }
+    var go=ov.querySelector("#evGo"); if(go&&!go.__busy){ var none=all&&!n; go.disabled=none; go.style.opacity=none?".5":""; go.textContent=none?(_pw+"를 골라 주세요"):(all?(opt.separate?"영상 "+n+"개 만들기":"영상 만들기 · "+_pw+" "+n+"개"):"영상 만들기"); }
   }
   if(showScope&&!curOK){ var _b0=ov.querySelector('.ev-seg[data-key="scope"] .ev-b[data-v="0"]'); if(_b0){ _b0.disabled=true; _b0.style.opacity=".45"; _b0.style.cursor="not-allowed"; _b0.title="이 페이지는 장면이 하나입니다 — 여러 페이지에서 골라 만듭니다"; } }
   if(showScope)buildPicker();
   ov.querySelectorAll(".ev-seg").forEach(function(sg){ sg.addEventListener("click",function(e){ var b=e.target.closest(".ev-b"); if(!b||b.disabled)return;
     opt[sg.getAttribute("data-key")]=+b.getAttribute("data-v");
     [].forEach.call(sg.querySelectorAll(".ev-b"),function(x){ x.classList.toggle("on",x===b); x.style.background=(x===b)?"var(--blue,#14213D)":"var(--panel2,#F1F2F4)"; x.style.color=(x===b)?"#fff":"var(--txt,#14161A)"; x.style.borderColor=(x===b)?"var(--blue,#14213D)":"var(--line,#E3E6EA)"; });
-    var _sk=sg.getAttribute("data-key"); if(_sk==="scope"||_sk==="fit"||_sk==="reel")paintScope(); }); });
+    var _sk=sg.getAttribute("data-key"); if(_sk==="separate"||_sk==="scope"||_sk==="fit"||_sk==="reel")paintScope(); }); });
   paintScope();
   if(_no4k){ var _b4=ov.querySelector('.ev-seg[data-key="height"] .ev-b[data-v="2160"]'); if(_b4){ _b4.disabled=true; _b4.style.opacity=".45"; _b4.style.cursor="not-allowed"; _b4.title="4K 는 맥 · PC 에서 만들어 주세요 — 아이폰 · 아이패드는 메모리가 모자랍니다"; } }
   ov.querySelectorAll(".ev-b.on").forEach(function(x){ x.style.background="var(--blue,#14213D)"; x.style.color="#fff"; x.style.borderColor="var(--blue,#14213D)"; });
@@ -10840,7 +10837,12 @@ function exportVideoSheet(mode){
     if(showScope){ try{ localStorage.setItem("ps_anim_export_scope_v1",_all?"all":"page"); }catch(_){} }
     if(!meeting){ try{ localStorage.setItem("ps_anim_export_fit_v1",opt.fit?"1":"0"); }catch(_){} }   /* 2.988 */
     try{ localStorage.setItem("ps_anim_export_height_v1",String(opt.height)); localStorage.setItem("ps_anim_export_fps_v1",String(opt.fps)); }catch(e){ window.__psExportPrefErr=e; }
-    var _t=await _animPickSaveTarget(_animExportName(_ext,_base),_ext); if(_t===false){ _go.__busy=0; _go.disabled=false; _go.style.opacity=""; return; }
+    var _t=_all&&opt.separate?null:await _animPickSaveTarget(_animExportName(_ext,_base),_ext); if(_t===false){ _go.__busy=0; _go.disabled=false; _go.style.opacity=""; return; }
+    if(_all&&opt.separate){
+      close();
+      await exportSeparatePageVideos(_sel,{height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit});
+      return;
+    }
     close(); setTimeout(function(){ if(meeting)exportMeetingVideo({height:opt.height,fps:opt.fps,hold:opt.hold,target:_t}); else if(_all)exportPagesVideo({height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit,target:_t,fileBase:_base,pick:_sel.map(function(p){return p.i;})}); else exportVideo(Object.assign({height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit,target:_t},window.__bkExportOne?window.__bkExportOne():null)); },30); };   /* 2.985 — 패턴북: 자막에 시퀀스·단계 이름 */
 }
 /* 2.970 — 미팅 슬라이드 → 영상. 발표(슬라이드쇼)와 같은 순서: 슬라이드마다 opts.hold 초 머물고, 다음 장으로는 같은 선수가 움직여 넘어간다.

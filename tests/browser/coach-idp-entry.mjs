@@ -19,6 +19,9 @@ try{
     assert.deepEqual(st,{app:'idp',team:true,on:['idp']},'팀 운영 › IDP');
     assert.equal(await f.evaluate(()=>/오늘 훈련에 참여했나요/.test(document.body.innerText)),false,'선수용 일지가 아니다');
 
+    await f.locator('.pc-profile').waitFor();
+    assert.equal(await f.locator('.sq-sc.on').innerText(),'선수');
+    await f.locator('.sq-sc[data-sqe-mode="today"]').click();
     step('today-empty');
     await f.waitForFunction(()=>!!document.querySelector('.sq-empty-today b'),null,{timeout:20000}).catch(()=>{});   /* .sq-ph 뒤에 그려진다 — 웹킷은 한 박자 늦을 때가 있다 */
     const em=await f.evaluate(()=>{ const c=document.querySelector('.sq-empty-today'); return c?{t:c.querySelector('b').textContent,inv:!!c.querySelector('[data-sq-invite]'),ev:!!c.querySelector('[data-sqe-mode="eval"]')}:null; });
