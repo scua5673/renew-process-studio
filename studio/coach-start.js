@@ -130,6 +130,7 @@
    if(w.__editorDraft){w.document.getElementById('dfNew')?.click();return}
    w.openEditor(null,'train');
  }
+ const startsAtHome=key=>localStorage.getItem('ps_coach_start_v1:'+key)!=='0';
  let ticket=0,owner=null;
  remember.onchange=()=>{if(owner&&scope()===owner)localStorage.setItem('ps_coach_start_v1:'+owner,remember.checked?'1':'0')};
  all.onclick=goVault;
@@ -141,7 +142,7 @@
    const active=()=>current===ticket&&!home.hidden&&owner===scope();
    loadGrass();
    home.scrollTop=0;
-   remember.checked=localStorage.getItem('ps_coach_start_v1:'+owner)==='1';
+   remember.checked=startsAtHome(owner);
    list.textContent='최근 작업을 불러오는 중입니다.';
    try{
      const w=await ready();
@@ -176,7 +177,7 @@
  window.addEventListener('load',async()=>{
    if(location.search||location.hash||!eligible())return;
    const w=await ready(),key=scope();
-   if(!w||!key||!open.isConnected||localStorage.getItem('ps_coach_start_v1:'+key)!=='1')return;
+   if(!w||!key||!open.isConnected||!startsAtHome(key))return;
    if(document.body.dataset.psApp==='board'&&!document.querySelector('dialog[open]')&&!w.__editorDraft&&!w.document.querySelector('#editorModal.on'))open.click();
  });
 })();
