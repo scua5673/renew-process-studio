@@ -37,6 +37,7 @@ suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 
 suites.identity.push('match-list-click-3434');   /* 3.434 — 경기 목록 줄을 누르는 사이 다시 그려져도 누름이 산다(같은 글이면 목록을 그대로) */
 suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · 팀 컨디션 리포트(PDF). idp 묶음은 웹킷에서 20분 한도에 닿아 identity 로 */
 suites.idp.push('squad-group-change');
+suites.entry.push('coach-library-refresh');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
 suites.entry.push('vault-multi-del-3425');   /* 3.425 — 보관함 «선택» → 띠 «삭제» → 확인 창 → 내 자료만 한 번에 삭제 */
 suites.entry.push('train-coedit-3430');   /* 3.430 — 함께 고치기 폴더: 남이 만든 훈련 고치기 문 · 여는 사이 고친 곳 띠 · 블록마다 합쳐 저장 · 서버 줄 주인 그대로 */

@@ -8,6 +8,8 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "팀 자료를 받는 중입니다": "Receiving team data\u2026",
+  "명단을 확인하면 자동으로 표시합니다.": "The roster will appear automatically once it is ready.",
 "훈련에서":"In training",
 "경기에서":"In matches",
 "압박에서도":"Under pressure",

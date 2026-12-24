@@ -55,7 +55,7 @@ test('the scene pictures are part of what sync compares — so the baseline has 
 });
 
 test('sync slims this device only: before judging, on what it pulls, and once per space even when nothing else changed',()=>{
-  const fn=cut(sync,'function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev){','\nfunction ');
+  const fn=cut(sync,'function _syncLibrary(','\nfunction ');
   const pre=cut(fn,'/* 3.005 — 옛 자료의 장면별 썸네일 정리','function queueLibPush(row,isInsert){');
   assert.match(pre,/var it=locMap\[id\]; if\(!libDietHas\(it\)\)return;\n      var rec0=m\.li\[id\], h0=rec0\?libHash\(it\):null;\n      if\(!libDietItem\(it\)\)return;\n      mutated=true;\n      if\(rec0&&rec0\.h===h0\)rec0\.h=libHash\(it\);/,
     '고친 적 없는 자료는 기준 지문만 옮긴다 — 고친 자료(지문이 이미 다름)는 그대로 두어 예전처럼 올라간다');
@@ -64,7 +64,7 @@ test('sync slims this device only: before judging, on what it pulls, and once pe
   assert.match(fn,/libDietItem\(it\);[^\n]*\n            if\(!locMap\[r0\.lib_id\]\)order\.push\(r0\.lib_id\);\n            locMap\[r0\.lib_id\]=it;\n            m\.li\[r0\.lib_id\]=\{h:libHash\(it\),s:r0\.saved_at\|\|0\};/,'받은 자료는 적용 전에 — 지문은 정리한 모습으로');
   assert.match(fn,/if\(applied>0\|\|mutated\)\{\n        var out=/,'바뀐 것이 있을 때만, 비교 저장(libSave)으로 쓴다');
   const stage=cut(sync,'function syncLibrary(at,m,now,wid,ownerGuard){','\nfunction _syncLibrary(');
-  assert.match(stage,/ls\.sig===sig&&ls\.rev===rev&&ls\.tomb===tombN&&m\.ld===LIB_DIET\) return \{applied:0,pushed:0,ackHash:hash\(revRaw\),libSkipped:true\};/,'정리를 아직 안 한 공간은 한 번 다 본다');
+  assert.match(stage,/same=sig&&ls\.sig===sig&&ls\.rev===rev&&ls\.tomb===tombN&&m\.ld===LIB_DIET;/,'정리를 아직 안 한 공간은 한 번 다 본다');
   assert.match(stage,/m\.ld=LIB_DIET;/);
   assert.equal(pure().LIB_DIET,2,'3.288 — 페이지 장면까지 한 번 더 본다');
 });

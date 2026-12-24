@@ -8,6 +8,8 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "이 기기에 받은 자료가 없습니다. 연결과 동기화 상태를 확인해 주세요.": "No files have been downloaded to this device. Check your connection and sync status.",
+  "보관함 자료를 확인하는 중입니다.": "Checking the library\u2026",
   "전체 인원": "Any group size",
   "참가 인원 (명)": "Participants",
   "제한 없음": "No limit",

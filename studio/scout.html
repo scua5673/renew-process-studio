@@ -19337,12 +19337,8 @@ function teamEmblemWire(){
   $("tepColorReset").onclick=function(){ teamBrandSave("color",""); };
   var tt=$("tepText"); if(tt){ tt.oninput=function(){ teamBrandSave('headline',String(this.value||'').slice(0,40)); }; }   /* 2.270 — 엠블럼 옆 자유 문구 · 2.277 — 셸 헤더에 바로 알린다 */
 }
-/* ══ 2.069 · IDP 코치 평가 다리 — 저장은 "이 파일의 진짜 save()" 로만 한다 ══════════════
-   IDP 화면(idp.html)에서 코치가 선수 점수를 매길 수 있게 하되, 저장 로직을 그쪽에 복제하지 않는다.
-   save() 는 평가 세트 스냅샷(capturePlayerEval)·항목 동기화(PSItems)·선수단 미러(cs_squad_v1)·
-   팀 속성 미러(cs_team_attrs_v1)를 한꺼번에 처리한다. 이걸 두 곳에서 흉내내면 평가 이력과
-   동기화가 조용히 어긋난다(과거 키 통째 덮어쓰기 사고와 같은 계열). 그래서 셸이 중계만 하고
-   쓰기는 여기서만 일어난다. */
+/* 2.069 · IDP 코치 평가를 셸이 중계한다. 이력(capturePlayerEval), 선수 행(PSItems),
+   미러(cs_squad_v1·cs_team_attrs_v1)가 어긋나지 않도록 여기서만 save() 한다. */
 function teEditable(){ try{ var r=(window.PSPerms&&PSPerms.role)?PSPerms.role():"admin";
   if(r==="player")return false;
   if(window.PSPerms&&PSPerms.canEdit)return !!PSPerms.canEdit("team");
@@ -19357,8 +19353,10 @@ try{ window.addEventListener("message",function(e){
     /* 2.908 — 선수 역할에는 전 선수 점수·면담을 주지 않는다(요청 «선수한테는 코치의 평가표가 보이지 않게»).
        지금은 선수 기기에 팀 문서가 없어 안전했지만, 선수에게 팀 권한이 생기면 그대로 샜다 */
     try{ if(window.PSPerms&&PSPerms.role&&PSPerms.role()==="player"){ reply({type:"teamEvalListAck",ok:false,err:"player"}); return; } }catch(_){}
+    /* 업데이트 뒤 기기 사본이 있어도 보관 중인 변경을 읽기 전까지 data.players는 초기값이다. */
+    if(scoutBootPending||!scoutDataLoaded){ reply({type:"teamEvalListAck",ok:false,err:"roster_pending"}); return; }
     try{
-      reply({type:"teamEvalListAck",ok:true,editable:teEditable(),
+      reply({type:"teamEvalListAck",ok:true,rosterReady:true,editable:teEditable(),
         mode:evalMode(),setId:evalSetId(),
         cats:(CATS||[]).map(function(c){return {id:c[0],name:c[1]};}),
         attrs:cloneAttrs(data.attrs),
