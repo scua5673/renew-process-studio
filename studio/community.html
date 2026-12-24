@@ -881,7 +881,20 @@ function render(){ $('practiceKinds').hidden=tabF!=='ideas'; cmStage('cmR'+Strin
       +'<button class="likebtn'+(_liked?' on':'')+'" type="button" title="좋아요">'+IC_HEART+'<span class="lc">'+(+p.likes||0)+'</span></button>'
       +'</span></div><button class="open-cue" type="button"><small>'+(catKeys(p.cat)[0]==='match'?'장면과 함께 읽는 경기 리뷰':'큰 작전판·훈련 내용 확인')+'</small><span>자세히 보기 →</span></button></div>';
     var _lb=c.querySelector('.likebtn'); if(_lb)_lb.onclick=function(e){ e.stopPropagation(); toggleLike(p,_lb); };
-    c.onclick=function(){selectedPostId=p.id;renderPreview(p);[].forEach.call(grid.querySelectorAll('.card'),function(x){x.classList.toggle('on',x===c);});
+    if(elmTab){
+      c.notePost=p;
+      c.notePages=async function(){
+        if(!p.item&&!p.__itemLoading)renderPreview(p);
+        await previewRequests.get(p);
+        return boardPagesOf(p.item);
+      };
+      c.tabIndex=0;
+      c.onkeydown=function(e){
+        if(e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click();}
+      };
+    }
+    c.onclick=function(e){selectedPostId=p.id;renderPreview(p);[].forEach.call(grid.querySelectorAll('.card'),function(x){x.classList.toggle('on',x===c);});
+      if(elmTab&&matchMedia('(min-width: 640px)').matches&&!e.target.closest('.open-cue'))return;
       /* 1.945 — 미리보기 열이 없는 화면(데스크톱)에서는 카드를 누르면 바로 큰 화면으로(사용자: 미리보기 삭제) */
       try{ var _pv=document.getElementById('commPreview'); if(_pv&&getComputedStyle(_pv).display==='none'){ openPost(p); } }catch(_){}   /* 3.091 — 미리보기 창 없이 바로 크게 재생(사용자) */
     };
@@ -914,7 +927,7 @@ function cpDescOf(p){
   if(_pgN>1||(it.type==='meeting'&&_pgN))parts.push('<b>'+(it.type==='meeting'?'미팅 자료':it.book?'패턴북':'작전판')+'</b>'+boardUnit(it)+_pgN+(it.type==='meeting'?'장':'개')+' — 큰 화면에서 '+boardUnit(it).trim()+'를 골라 볼 수 있어요');
   return parts.join('<br>');
 }
-var _cpCur='';
+var _cpCur='',previewRequests=new WeakMap();
 function renderPreview(p){
   var box=$('commPreview');if(!box)return;
   cpAnimStop();
@@ -923,10 +936,10 @@ function renderPreview(p){
   /* 원본(item)을 아직 안 받았으면 지연 로드 — 설명과 ▶재생(프레임)이 함께 살아난다 */
   if(!p.proc&&!p.item&&!p.__itemLoading){
     p.__itemLoading=true;
-    fetch(base()+'/rest/v1/ps_community?id=eq.'+encodeURIComponent(p.id)+'&select=item',{headers:hd()})
+    previewRequests.set(p,fetch(base()+'/rest/v1/ps_community?id=eq.'+encodeURIComponent(p.id)+'&select=item',{headers:hd()})
       .then(function(r){if(!r.ok)throw 0;return r.json();})
       .then(function(j){p.item=(j&&j[0]&&j[0].item)||{};p.__itemLoading=false;if(_cpCur===p.id)renderPreview(p);})
-      .catch(function(){p.__itemLoading=false;});
+      .catch(function(){p.__itemLoading=false;}));
   }
   var isMatch=catKeys(p.cat).indexOf('match')>=0||(p.item&&p.item.type==='match');
   var _liked=myLikes.has(p.id);
