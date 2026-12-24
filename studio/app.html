@@ -37,7 +37,7 @@
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
 <script src="team-emblem.js"></script>
-<script src="autosave-status.js?v=3.523"></script>
+<script src="autosave-status.js?v=3.524"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -541,7 +541,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.523';</script>
+<script>window.PS_BUILD='3.524';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -1484,7 +1484,7 @@ window.psFailAlert=function(lead,e,stage){
   <!-- 2.626 — 막지 않고 되돌리기: 줄어든 값이 올라간 뒤 24시간 동안 그 자리에 «n개가 빠진 채 올라갔어요 [되돌리기]» -->
   <div id="psUndoBar" style="display:none" role="status"><div id="psUndoTx"></div><button type="button" id="psUndoDo">되돌리기</button><button type="button" id="psUndoClose" aria-label="닫기">닫기</button></div>
   <!-- 2.629 — 같은 항목을 둘이 다르게 고쳐 내 것이 밀렸을 때 한 줄(묻지 않는다 · 24시간) -->
-  <div id="psMergeBar" style="display:none" role="status"><div id="psMergeTx"></div><button type="button" id="psMergeMine">내 것으로</button><button type="button" id="psMergeOk" aria-label="확인">확인</button></div>
+  <div id="psMergeBar" style="display:none" role="status"><select id="psMergePick" aria-label="복원할 변경 선택" hidden></select><div id="psMergeTx"></div><button type="button" id="psMergeMine">내 것으로</button><button type="button" id="psMergeOk" aria-label="확인">확인</button></div>
           <p id="psRecoveryNotesEmpty" style="font-size:11px;color:var(--dim);margin:0">되돌릴 최근 변경이 없습니다.</p>
         </div></div>
         <!-- 2.352 — 팀 자료를 **한 방향으로** 통일하는 도구(사용자). 평소 동기화는 양방향 병합이라
@@ -2011,12 +2011,21 @@ window.psFailAlert=function(lead,e,stage){
     var FIELD={match:'경기',matchAdd:'추가 경기',trainings:'훈련',board:'보드',aims:'목표',off:'휴식',grp:'조',meeting:'미팅',md:'MD',rest:'휴식',fitness:'체력'};
     function ymdKo(y){ var m=String(y||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!m)return y||''; var d=new Date(+m[1],+m[2]-1,+m[3]); return (+m[2])+'/'+(+m[3])+' '+['일','월','화','수','목','금','토'][d.getDay()]; }
     function fieldKo(p){ var mm=String(p||'').match(/^w-?\d+\.\d+\.([^.\[]+)/); var f=mm?mm[1]:''; return FIELD[f]||f||'내용'; }
-    var mergeFailure=null;
+    var mergeFailure=null,pick=document.getElementById('psMergePick');
+    pick.onchange=drawMerge;
     function drawMerge(){
       var S=window.PSSync; if(!S||!S.merge){ mb.style.display='none'; return; }
       var L=[]; try{ L=S.merge.notes(); }catch(_){}
       if(!L.length){ mergeFailure=null;mb.style.display='none'; return; }
-      var n=L[L.length-1]; mb.style.display='flex'; mb.setAttribute('data-id',n.id);
+      var n=L.find(function(row){return row.id===pick.value;})||L[L.length-1];
+      var choices=L.map(function(row){return [row.id,ymdKo(row.ymd)+' · '+fieldKo(row.path)+' · '+String(row.mine||'').slice(0,50)];});
+      var signature=JSON.stringify(choices);
+      if(pick.dataset.items!==signature){
+        pick.replaceChildren();choices.forEach(function(pair){pick.add(new Option(pair[1],pair[0]));});
+        pick.dataset.items=signature;
+      }
+      pick.hidden=L.length<2;pick.disabled=mmine.disabled;pick.value=n.id;
+      mb.style.display='flex'; mb.setAttribute('data-id',n.id);
       mmine.style.display=n.mine==null?'none':'';
       if(mergeFailure===n.id){mtx.innerHTML='<b>되돌리지 못했어요</b><span>저장 상태와 해당 날짜의 일정을 확인해 주세요. 복구할 입력은 그대로 남아 있습니다.</span>';return;}
       mergeFailure=null;
@@ -7988,21 +7997,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.523"></script>
-<script src="autosave-merge.js?v=3.523"></script>
-<script src="autosave-runtime.js?v=3.523"></script>
-<script src="autosave-recovery.js?v=3.523"></script>
+<script src="autosave-journal.js?v=3.524"></script>
+<script src="autosave-merge.js?v=3.524"></script>
+<script src="autosave-runtime.js?v=3.524"></script>
+<script src="autosave-recovery.js?v=3.524"></script>
 <script src="roster-outbox.js"></script>
 <script src="items-approved-release.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.523"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.524"></script>
 <script src="team-files.js"></script>
 <link rel="stylesheet" href="player-note-import.css">
 <script src="player-note-file.js"></script><script src="player-note-import.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.523">
+<link rel="stylesheet" href="support.css?v=3.524">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">

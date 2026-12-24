@@ -32,7 +32,7 @@
  header.append(make('h1','홈'),option);
  const choices=make('section','','pc-choices'),list=make('section','','pc-recent');
  const recent=make('div','','pc-recent-head'),all=make('button','보관함 전체 ›');
- recent.append(make('h2','최근 작업'),all);
+ recent.append(make('h2','보관함 최근 자료'),all);
  // Static examples use the editor's 105 × 68 m pitch at four units per metre.
  const lines=`<rect x="30" y="14" width="420" height="272"/>
    <path d="M240 14V286"/><circle cx="240" cy="150" r="36.6"/><circle cx="240" cy="150" r="1.65" fill="currentColor" stroke="none"/>
@@ -135,10 +135,14 @@
  function button(name,fn){
    const b=make('button',name);b.onclick=fn;return b;
  }
+ window.psBoardHome=()=>{
+   open.click();
+   requestAnimationFrame(()=>{if(!home.hidden)startChoice(false)});
+ };
  function startChoice(training){
    const workspace=scope();
    if(!workspace)return;
-   open.click();
+   if(home.hidden)open.click();
    const visit=++generation;
    content.hidden=true;
    landing.hidden=false;
@@ -180,6 +184,7 @@
    async function explorer(w){
      const rows=(await w.libGet()).filter(r=>!r.deleted&&!r.tpl&&r.libId&&(r.type||'train')===(training?'train':'board'));
      if(!active())return;
+     recentSection.hidden=true;
      title.textContent='자료 탐색기';
      const search=make('input');search.type='search';search.placeholder='자료명 검색';search.setAttribute('aria-label','자료명 검색');
      const list=make('div','','pc-start-list'),detail=make('section');
@@ -313,7 +318,33 @@
    }
    options.append(button(training?'새 훈련 만들기':'새 보드 만들기',()=>run(w=>enter(w))),
      button(training?'저장된 훈련 불러오기':'저장된 보드 불러오기',()=>run(explorer)));
-   landing.replaceChildren(title,options,status);
+   const recentSection=make('section'),rows=make('div','','pc-recent');
+   const listHead=make('div','','pc-recent-head');
+   listHead.append(make('h2',training?'최근 훈련 자료':'최근 보드 자료'),button('보관함 전체 ›',goVault));
+   recentSection.append(listHead,rows);
+   rows.textContent='자료를 불러오는 중입니다.';
+   landing.replaceChildren(title,options,status,recentSection);
+   (async()=>{
+     const w=await ready();
+     const files=(await w.libGet()).filter(f=>!f.deleted&&!f.tpl&&f.libId&&(f.type||'train')===(training?'train':'board'));
+     if(!active())return;
+     const date=f=>Number(f.editedAt||f.savedAt)||0;
+     rows.replaceChildren();
+     for(const f of files.sort((a,b)=>date(b)-date(a)).slice(0,6)){
+       const row=button('',()=>run(async win=>{
+         const current=(await win.libGet()).find(r=>r.libId===f.libId&&!r.deleted);
+         if(!current)throw Error();
+         enter(win,current);
+       }));
+       const thumb=make('span','','pc-file-thumb'),src=f.thumb||f.pages?.[0]?.thumb||f.trainings?.[0]?.thumb;
+       if(typeof src==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(src)){
+         const img=make('img');img.alt='';img.src=src;thumb.append(img);
+       }else thumb.textContent=training?'△':'▥';
+       const info=make('span');info.append(make('b',f.name),make('small',(training?'훈련':'작전판')+' · '+((training?f.trainings:f.pages)?.length||1)+'페이지'));
+       row.append(thumb,info,make('span','›'));rows.append(row);
+     }
+     if(!rows.childElementCount)rows.textContent='보관함에 저장된 자료가 없습니다.';
+   })().catch(()=>{if(active())rows.textContent='자료를 불러오지 못했습니다.'});
    title.tabIndex=-1;title.focus();
  }
  menu.addEventListener('click',event=>{
@@ -334,7 +365,7 @@
    loadGrass();
    home.scrollTop=0;
    remember.checked=startsAtHome(owner);
-   list.textContent='최근 작업을 불러오는 중입니다.';
+   list.textContent='최근 자료를 불러오는 중입니다.';
    try{
      const w=await ready();
      if(!active())return;
@@ -355,7 +386,7 @@
        };
        list.append(row);
      }
-     if(!list.childElementCount)list.textContent='최근 작업이 없어요.';
+     if(!list.childElementCount)list.textContent='보관함에 저장된 자료가 없습니다.';
    }catch{if(active())list.textContent='보관함을 불러오지 못했어요.'}
  }
  new MutationObserver(update).observe(home,{attributes:true,attributeFilter:['hidden']});
