@@ -93,6 +93,32 @@ try{
     assert.deepEqual(pair,expected,'field + GK after restart on '+side);
     assert.notEqual(await board.evaluate(s=>__getTeamStyle(s==='red'?'blue':'red').pat,side),'check');
   }
+  phase='publish away, preserve home, apply either kit to either side';
+  const board=owner.f;
+  await board.click('#psKitEd [data-team="blue"]');
+  await board.selectOption('.ke-slot','away');
+  assert.equal(await board.locator('.ke-load').isVisible(),false);
+  await board.click('#psKitEd [data-combo="2"]');
+  owner.page.removeAllListeners('dialog');
+  owner.page.once('dialog',dialog=>dialog.accept());
+  await board.click('.ke-publish');
+  await board.waitForFunction(()=>!document.querySelector('.ke-publish').disabled);
+  const away=doc('scout_tool_v1').meta.kit.awayUniformV1;
+  assert.ok(away);
+  assert.notEqual(away.field.main,expected.field.main);
+  assert.deepEqual(doc('scout_tool_v1').meta.kit.uniformV1,expected);
+  for(const [side,slot,kit] of [['red','away',away],['blue','home',expected]]){
+    await board.click('#psKitEd [data-team="'+side+'"]');
+    await board.selectOption('.ke-slot',slot);
+    await board.click('.ke-load');
+    assert.equal(await board.evaluate(s=>__getTeamStyle(s).main,side),kit.field.main);
+    assert.equal(await board.evaluate(s=>__getGkStyle(s).main,side),kit.gk.main);
+  }
+  assert.deepEqual(await board.evaluate(()=>{
+    const restored={};
+    PSTeamUniform.restore(window,restored,window._boardPrivateBase?.cupd);
+    return restored.teamColors;
+  }),{blue:expected.field.main,red:away.field.main});
   console.log(JSON.stringify({engine,passed:true,field:got.field.pat,collar:got.field.collar,gk:got.gk.main,players:original.length}));
 }catch(e){
   console.error(phase,await active?.page.evaluate(()=>window.PSSync?.state()).catch(()=>null),await active?.f.locator('.ke-msg').allTextContents().catch(()=>null));

@@ -193,14 +193,16 @@
     function showShared() {
       var wrap = box.querySelector('.ke-shared');
       try { shownKit = win.PSTeamUniform.read(win); } catch (_) { shownKit = null; }
-      wrap.hidden = !shownKit || !(shownKit.edit || shownKit.value);
+      wrap.hidden = !shownKit || !(shownKit.edit || shownKit.value || shownKit.away);
       if (wrap.hidden) return;
-      var kit = shownKit.value;
+      var picker = wrap.querySelector('.ke-slot');
+      picker.disabled = kitBusy;
+      var kit = picker.value === 'away' ? shownKit.away : shownKit.value;
       wrap.querySelector('.ke-publish').hidden = !shownKit.edit;
       wrap.querySelector('.ke-load').hidden = !kit;
       wrap.querySelector('.ke-publish').disabled = wrap.querySelector('.ke-load').disabled = kitBusy;
       wrap.querySelector('b').textContent = kit ? '공유 유니폼' : '팀 유니폼 공유';
-      wrap.querySelector('small').textContent = shownKit.name || '';
+      wrap.querySelector('small').textContent = (shownKit.name || '') + (kit ? '' : ' · 아직 공유되지 않음');
       wrap.querySelector('.ke-pair').hidden = !kit;
       if (kit) [kit.field, kit.gk].forEach(function(s, i) {
         paintFig(wrap.querySelectorAll('.ke-mini')[i], s.main, s.accent, s.pat, s.shorts || auto('shorts', s.main),
@@ -214,19 +216,20 @@
         kitBusy = true;
         showShared();
         if (!api.current(win, before)) throw Error('팀이 변경됐습니다. 다시 확인해 주세요.');
-        var side = sharedSource().side;
+        var side = sharedSource().side, slot = box.querySelector('.ke-slot').value;
+        var kit = slot === 'away' ? before.away : before.value;
         if (publish) {
           status.textContent = '공유 확인 중…';
-          status.textContent = await api.share(win, sharedSource, before);
-        } else if (before.value) {
+          status.textContent = await api.share(win, sharedSource, before, slot);
+        } else if (kit) {
           armed = false; undoOnce();
-          api.apply(state, side, before.value);
+          api.apply(state, side, kit);
           renderTokens();
           if (typeof renderBench === 'function') renderBench();
           after(true);
           status.textContent = PT.name(side) + ' 필드와 GK에 입혔습니다.';
         }
-        if (status.textContent && !api.remember(win,side,win._boardPrivateBase?.cupd,true))
+        if (status.textContent && !api.remember(win,side,win._boardPrivateBase?.cupd,true,slot))
           status.textContent += ' 이 기기에서 다음 실행에 쓸 설정을 저장하지 못했습니다.';
       } catch (err) { status.textContent = err.message || '팀 유니폼을 확인하지 못했습니다.'; }
       finally { kitBusy = false; showShared(); }
@@ -238,7 +241,7 @@
         '<div class="ke-teams" role="tablist">' + TEAMS.map(function (t) { return '<button type="button" data-team="' + t[0] + '" role="tab"><i></i>' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="ke-who" role="tablist"><button type="button" data-gk="0">필드 선수</button><button type="button" data-gk="1">골키퍼</button></div>' +
         '<div class="ke-shared" hidden><div class="ke-bar"><div><b></b><small></small></div>' +
-        '<span class="ke-pair" aria-label="필드와 GK 유니폼">' + kitHTML('ke-mini') + kitHTML('ke-mini') + '</span>' +
+        '<select class="ke-slot" aria-label="공유 유니폼 종류"><option value="home">홈</option><option value="away">어웨이</option></select><span class="ke-pair" aria-label="필드와 GK 유니폼">' + kitHTML('ke-mini') + kitHTML('ke-mini') + '</span>' +
         '<button type="button" class="ke-load">입히기</button><button type="button" class="ke-publish">팀에 공유</button></div>' +
         '<div role="status" class="ke-msg"></div></div>' +
         '<div class="ke-main">' + kitHTML('ke-fig') +
@@ -257,6 +260,7 @@
         '<div class="ke-h">빠른 조합</div><div class="ke-combos">' + COMBOS.map(function (c, i) { return '<button type="button" data-combo="' + i + '" title="' + c[5] + '" aria-label="' + c[5] + '">' + kitHTML('ke-mini') + '</button>'; }).join('') + '</div>' +
         '<div class="ke-ft"><span class="ke-hint">그림을 눌러 고르고, 색을 눌러 입힙니다 · 하의 · 스타킹은 3D «사람»에 보입니다</span><button type="button" class="ke-reset">기본으로</button></div>';
       doc.body.appendChild(box);
+      box.querySelector('.ke-slot').onchange = function () { box.querySelector('.ke-msg').textContent = ''; showShared(); };
       // 빠른 조합 그림은 한 번만 칠한다
       [].forEach.call(box.querySelectorAll('[data-combo]'), function (b) { var c = COMBOS[+b.getAttribute('data-combo')]; paintFig(b.querySelector('.ke-mini'), c[0], c[1], c[2], c[3], c[4], '', true, c[6]); });
       box.addEventListener('pointerdown', function (e) { e.stopPropagation(); });

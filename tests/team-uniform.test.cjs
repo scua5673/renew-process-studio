@@ -117,3 +117,23 @@ test('late team data fills an empty kit once, without depending on the editor or
   id='team';meta.kit=saved;host.dispatchEvent(new Event('ps-sync-state'));
   assert.equal(attempts,3);
 });
+
+test('away can be shared first and survives publishing legacy home colours',async()=>{
+  const a=app();
+  delete a.meta.kit;
+  const away=Kit.pair({main:'#efefef'},{main:'#009988'});
+  // Production compares the previous kit against the serialized null value.
+  a.meta.kit=null;
+  await Kit.share(a.w,()=>away,null,'away');
+  assert.equal(Kit.read(a.w).value,null);
+  await a.publish();
+  assert.deepEqual(Kit.read(a.w).away,away);
+  assert.deepEqual(Kit.read(a.w).value,pair);
+});
+
+test('team library reads the selected saved design',()=>{
+  const saved=JSON.stringify({kit:{main:'#112233'},awayKit:{main:'#ffffff',gkMain:'#008877'}});
+  assert.equal(Kit.library(saved).field.main,'#112233');
+  assert.equal(Kit.library(saved,'away').field.main,'#ffffff');
+  assert.equal(Kit.library(saved,'away').gk.main,'#008877');
+});
