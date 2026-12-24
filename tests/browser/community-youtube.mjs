@@ -24,7 +24,7 @@ function liveVideo({expected,href,scroll,waitForLoaded=false,allowBoard=false}){
   if(scroll)(scroll==='image'?target.image:target.card).scrollIntoView({block:'center',inline:'nearest'});
   const snapshot=rows.map(({card,link,image})=>{
     const box=card.getBoundingClientRect(),imageBox=image.getBoundingClientRect(),linkBox=link.getBoundingClientRect();
-    if(!(box.width>0&&box.height>0&&imageBox.width>0&&imageBox.height>0&&linkBox.width>0&&linkBox.height>0))throw Error('Current video card/image/link has no positive geometry');
+    if(!(box.width>0&&box.height>0&&imageBox.width>0&&imageBox.height>0&&(innerWidth>=640||linkBox.width>0&&linkBox.height>0)))throw Error('Current video card/image/link has no positive geometry');
     return {href:link.href,title:card.getAttribute('aria-label'),target:link.target,rel:link.rel,
       cardConnected:card.isConnected,imageConnected:image.isConnected,linkConnected:link.isConnected,currentImage:card.querySelector('.th img')===image,
       cardWidth:box.width,cardHeight:box.height,imageWidth:imageBox.width,imageHeight:imageBox.height,linkHeight:linkBox.height,
@@ -50,7 +50,9 @@ try{
     const req=r.request(),u=new URL(req.url());
     if(req.method()==='POST'){posted=JSON.parse(req.postData());mutations.push(posted);rows=[{...posted,youtubeUrl:posted.item.youtubeUrl,created_at:'2026-10-30T00:00:00Z'},...rows];return r.fulfill({status:201,headers:cors,body:''});}
     if(req.method()!=='GET')return r.fallback();
-    const data=u.searchParams.get('select')==='item'?[{item:{type:'train',name:'가상 자료',snap:{players:[]}}}]:u.searchParams.get('owner')==='eq.'+owner?rows:[];
+    const id=u.searchParams.get('id')?.slice(3);
+    const snap={players:[{x:200,y:200,id:1,team:'blue',num:1,name:'Test'}]};
+    const data=u.searchParams.get('select')==='item'?[{item:{type:'board',pages:[{name:id,snap},{name:'second',snap}]}}]:u.searchParams.get('owner')==='eq.'+owner?rows:[];
     return r.fulfill({contentType:'application/json',headers:cors,body:JSON.stringify(data)});
   });
   await page.evaluate(()=>window.__psShowApp('community'));
@@ -63,6 +65,18 @@ try{
   const firstLinks=await c.evaluate(()=>[...document.querySelectorAll('#grid .el-video-link')].map(a=>a.href));
   const expected=process.env.PS_YOUTUBE_PREVIEW_POSTS?firstLinks:['c5qzlz7t8hI','zVXyNQeFE5U','DEENs8TVPGY','MMG4OQ8EFgM','1fGEsnvyTdU'].map(id=>'https://www.youtube.com/watch?v='+id);
   assert.equal(new Set(firstLinks).size,5);assert.deepEqual([...firstLinks].sort(),[...expected].sort(),'all five video URL identities');
+  if(await c.evaluate(()=>innerWidth>=640)){
+    const image=c.locator('.cs-note-art img');
+    await image.waitFor();
+    assert.equal(await c.locator('.cs-note-caption strong').textContent(),rows[0].id);
+    assert.ok(await image.evaluate(i=>i.naturalWidth>500&&i.src.startsWith('data:image/png')));
+    await c.evaluate(()=>{const cards=document.querySelectorAll('#grid .card');cards[1].click();cards[2].click();});
+    await c.waitForFunction(id=>document.querySelector('.cs-note-caption strong')?.textContent===id,rows[2].id);
+    assert.equal(await c.locator('.cs-note-video').getAttribute('href'),firstLinks[2]);
+    await c.locator('#grid .card').first().click();
+    await image.waitFor();
+    assert.equal(await c.locator('.cs-note-caption strong').textContent(),rows[0].id);
+  }
   const originalViewport=page.viewportSize();
   for(const width of [320,390,767,1100]){
     await page.setViewportSize({width,height:844});
@@ -70,7 +84,7 @@ try{
     const layout=await c.evaluate(()=>{const card=document.querySelector('#grid .card'),th=card.querySelector('.th').getBoundingClientRect(),cue=card.querySelector('.open-cue').getBoundingClientRect(),link=card.querySelector('.el-video-link').getBoundingClientRect();return {width:innerWidth,scroll:document.documentElement.scrollWidth,ratio:th.width/th.height,cue:{left:cue.left,right:cue.right,top:cue.top,height:cue.height},link:{left:link.left,right:link.right,top:link.top,height:link.height},tabs:[...document.querySelectorAll('#prSeg button')].map(b=>{const r=b.getBoundingClientRect();const g=document.createRange();g.selectNodeContents(b);return r.left>=0&&r.right<=innerWidth+1&&g.getBoundingClientRect().width<=b.clientWidth+1;})};});
     assert.equal(layout.width,layout.scroll,'video cards fit after resizing');assert.ok(layout.tabs.every(Boolean),'all five sources fit');
     assert.ok(Math.abs(layout.ratio-16/9)<.02,'video artwork remains 16:9');
-    assert.ok(layout.cue.height>=44&&layout.link.height>=44&&layout.cue.right<=layout.link.left&&Math.abs(layout.cue.top-layout.link.top)<1,'native and video actions are adjacent touch targets');
+    if(layout.width>=640)assert.equal(layout.cue.height+layout.link.height,0);else assert.ok(layout.cue.height>=44&&layout.link.height>=44&&layout.cue.right<=layout.link.left&&Math.abs(layout.cue.top-layout.link.top)<1,'native and video actions are adjacent touch targets');
     if(width===390||width===1100)await page.screenshot({path:path.join(SHOTS,`explore-${engine}-${width}-${process.env.PS_DARK==='1'?'dark':'light'}.png`)});
   }
   await page.setViewportSize(originalViewport);
@@ -83,11 +97,11 @@ try{
   assert.equal(check.width,check.scroll);
   assert.equal(new Set(check.links.map(a=>a[0])).size,5);
   assert.deepEqual(check.links.map(a=>a[0]).sort(),[...expected].sort(),'the same five live video URLs survive image loading');
-  for(const a of check.links){assert.equal(a[1],'_blank');assert.equal(a[2],'noopener noreferrer');assert.ok(a[3]>=44);}
+  for(const a of check.links){assert.equal(a[1],'_blank');assert.equal(a[2],'noopener noreferrer');assert.ok(check.width>=640?a[3]===0:a[3]>=44);}
   await c.evaluate(liveVideo,{expected,href:check.links[0][0],scroll:'card'});
   await page.screenshot({path:path.join(SHOTS,`youtube-${engine}-${size}.png`)});
   console.log('cards and images verified');
-  const [popup]=await Promise.all([context.waitForEvent('page'),c.locator('.el-video-link').first().click()]);
+  const [popup]=await Promise.all([context.waitForEvent('page'),c.locator(check.width>=640?'.cs-note-video':'.el-video-link').first().click()]);
   await popup.waitForLoadState('domcontentloaded');assert.equal(popup.url(),check.links[0][0]);await popup.close();
   assert.equal(await c.locator('#cvMask').evaluate(n=>n.classList.contains('on')),false,'source link does not also open the board');
   assert.equal(mutations.length,0);

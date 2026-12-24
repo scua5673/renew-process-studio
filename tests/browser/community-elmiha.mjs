@@ -112,7 +112,7 @@ try{
 
   // 4) 카드 → 읽기 전용 뷰어: 애니메이션 재생 · «내 보관함에 담기» · 신고
   if(await c.evaluate(()=>getComputedStyle(document.getElementById('commPreview')).display!=='none'))await c.click('#cpOpen');
-  else await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
+  else if(await c.evaluate(()=>innerWidth>=640))await c.click('.cs-note-actions button');else await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
   await c.waitForSelector('#cvMask.on');
   const v=await (await c.waitForSelector('#cvFrame')).contentFrame();
   await v.waitForFunction(()=>!!document.getElementById('commCopyBtn')&&!document.documentElement.classList.contains('comm-boot')&&(document.getElementById('epName')||{}).value==='가상 전술노트');

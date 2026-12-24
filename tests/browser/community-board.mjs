@@ -117,7 +117,7 @@ try{
     await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
     await c.waitForFunction(()=>/작전판페이지 3개/.test((document.querySelector('#commPreview .cp-summary')||{}).textContent||''));
     await c.click('#cpOpen');
-  }else await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
+  }else if(await c.evaluate(()=>innerWidth>=640))await c.click('.cs-note-actions button');else await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
   await viewerVisible();
   const viewer=async()=>{ const v=await (await c.waitForSelector('#cvFrame')).contentFrame();
     await v.waitForFunction(()=>!!document.getElementById('commCopyBtn')&&!document.documentElement.classList.contains('comm-boot'));
@@ -187,7 +187,7 @@ try{
   await sessionAs(null);
   await c.waitForFunction(()=>document.querySelectorAll('#grid .card').length===1&&/가상 미팅/.test(document.querySelector('#grid .card').textContent),null,{timeout:15000});
   if(await c.evaluate(()=>getComputedStyle(document.getElementById('commPreview')).display!=='none')){ await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn'); await c.click('#cpOpen'); }
-  else await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
+  else if(await c.evaluate(()=>innerWidth>=640))await c.click('.cs-note-actions button');else await c.click('#grid .card'); await c.waitForTimeout(150); if(await c.$('.tx-sheet'))await c.click('.tx-sheet .tx-btn');
   await viewerVisible();
   v=await viewer();L=await look(v);
   assert.deepEqual([L.tabs.label,L.tabs.btn,L.title,L.nums,L.play],['이 미팅 자료의 슬라이드',['1빌드업 원칙*','2슬라이드 2장면 3'],'커뮤니티 미팅 자료','5',false]);
