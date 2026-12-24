@@ -1,4 +1,4 @@
-/* A team has one shared field/GK pair. Private board and library records
+/* Home keeps the legacy kit shape. Away has its own field/GK pair. Private board and library records
    remain private. Only the explicit style fields below cross that boundary. */
 (function(w, factory) {
   const api = factory();
@@ -28,13 +28,18 @@
   function pair(field, gk) {
     return {field:style(field,'#1a2f5c'), gk:style(gk,'#1fa35c')};
   }
-  function library(saved) {
-    const k = JSON.parse(saved).kit || {};
+  function library(saved, slot) {
+    const team = JSON.parse(saved);
+    const k = (slot === 'away' ? team.awayKit : team.kit) || {};
     if (!hex(k.main) && !hex(k.gkMain)) throw Error('유니폼 색상을 선택하고 팀을 저장해 주세요.');
     return pair({main:k.main, accent:k.accent, pat:k.pattern, txt:k.text || '#ffffff', stroke:k.stroke || '#ffffff'},
       {main:k.gkMain || '#e8b730', accent:k.gkAccent, pat:k.gkPattern, txt:k.gkText || '#ffffff', stroke:k.gkStroke || '#ffffff'});
   }
-  function unpack(kit) {
+  function unpack(kit, slot) {
+    if (slot === 'away') {
+      const away = kit?.awayUniformV1;
+      return hex(away?.field?.main) && hex(away?.gk?.main) ? pair(away.field, away.gk) : null;
+    }
     if (!kit || (!hex(kit.main) && !hex(kit.gk))) return null;
     const extra = kit.uniformV1 || {};
     // Existing roster colour controls continue to be authoritative.
@@ -60,7 +65,7 @@
     const roster = JSON.parse(w.localStorage.getItem(KEY) || 'null');
     if (!roster || !Array.isArray(roster.players)) return null;
     const kit = (roster.meta || {}).kit || null;
-    return {seal:state.seal, edit:state.edit, name:state.name, raw:JSON.stringify(kit), value:unpack(kit)};
+    return {seal:state.seal, edit:state.edit, name:state.name, raw:JSON.stringify(kit), value:unpack(kit), away:unpack(kit,'away')};
   }
   // The shared colours stay in the roster. Only the chosen side and the version
   // of the personal board on which it was chosen are device preferences.
@@ -70,13 +75,13 @@
     if (!uid || !ws?.id || ws.kind !== 'team') return null;
     return encodeURIComponent(uid) + ':' + encodeURIComponent(ws.id);
   }
-  function remember(w, side, version, enabled) {
+  function remember(w, side, version, enabled, slot) {
     try {
       if (!w.PSTeams.KEYS.includes(side) || w.PSTeamEmblem.read(w).mode !== 'team') return false;
       const scope = preferenceScope(w);
       if (!scope) return false;
       const prefs = JSON.parse(w.localStorage.getItem('ps_board_team_kit_v1:' + scope) || '{}');
-      if (enabled) prefs[side] = version ?? null;
+      if (enabled) prefs[side] = slot === 'away' ? {slot, version:version ?? null} : version ?? null;
       else if (Object.hasOwn(prefs,side)) delete prefs[side];
       else return true;
       if (Object.keys(prefs).length) w.localStorage.setItem('ps_board_team_kit_v1:' + scope,JSON.stringify(prefs));
@@ -89,13 +94,17 @@
       const scope = preferenceScope(w), raw = scope && w.localStorage.getItem('ps_board_team_kit_v1:' + scope);
       if (!raw) return false;
       // The board may boot before the shell has mounted its roster editor.
-      const prefs = JSON.parse(raw), kit = read(w,true)?.value;
-      if (!kit) return;
+      const prefs = JSON.parse(raw), shared = read(w,true);
+      if (!shared?.value && !shared?.away) return;
       let changed = false;
       for (const side of w.PSTeams.KEYS) {
         if (!Object.hasOwn(prefs,side)) continue;
+        const pref = prefs[side];
+        const away = pref?.slot === 'away';
+        const kit = away ? shared.away : shared.value;
+        if (!kit) continue;
         // A newer saved board can carry its own custom kit.
-        if ((emptyOnly || prefs[side] !== (version ?? null)) &&
+        if ((emptyOnly || (away ? pref.version : pref) !== (version ?? null)) &&
             (state.teamKit?.[side] || state.teamKit?.['gk:'+side] ||
              ['Colors','Color2','Pattern','TxtC','StrokeC'].some(k=>state['team'+k]?.[side] || state['gk'+k]?.[side]))) continue;
         apply(state,side,kit);
@@ -130,16 +139,19 @@
     const now = read(w);
     return !!(now && before && now.seal === before.seal && now.raw === before.raw);
   }
-  async function share(w, source, shown) {
+  async function share(w, source, shown, slot = 'home') {
     const before = read(w);
     if (!before || !before.edit) throw Error('팀 설정 편집 권한을 확인해 주세요.');
     if (shown && !current(w, shown)) throw Error(changed);
     const saved = source(), styles = pair(saved.field, saved.gk);
-    if (!w.confirm('«' + before.name + '» 팀에 필드와 GK 유니폼을 공유할까요? 기존 팀 유니폼이 바뀝니다. 선수 명단과 전술은 공유되지 않습니다.')) return '';
+    const label = slot === 'away' ? '어웨이' : '홈';
+    if (!w.confirm('«' + before.name + '» 팀에 ' + label + ' 필드·GK 유니폼을 공유할까요? 같은 종류의 기존 유니폼이 바뀝니다. 선수 명단과 전술은 공유되지 않습니다.')) return '';
     const f = await w.PSTeamEmblem.editor(w, w.parent.psTeamBrandEditor(), before.seal);
     await w.PSTeamEmblem.synchronize(w, 'team-kit-check');
     await f.PSStorage.sharedReady(KEY);
-    const kit = {...JSON.parse(before.raw), main:styles.field.main, gk:styles.gk.main, uniformV1:styles};
+    const kit = {...JSON.parse(before.raw)};
+    if (slot === 'away') kit.awayUniformV1 = styles;
+    else Object.assign(kit,{main:styles.field.main, gk:styles.gk.main, uniformV1:styles});
     if (!current(w, before) || !read(w).edit || JSON.stringify(source()) !== JSON.stringify(saved) ||
         !f.teamBrandSave('kit', kit, f.teamSaveOwner(), before.raw)) throw Error(changed);
     await f.PSStorage.sharedVerified(KEY, w.localStorage.getItem(KEY));
@@ -147,7 +159,7 @@
       await w.PSTeamEmblem.synchronize(w, 'team-kit-save');
     } catch (_) { throw Error('기기에 저장했습니다. 팀 공유 여부는 동기화 후 확인해 주세요.'); }
     const now = read(w);
-    if (!now || now.seal !== before.seal || JSON.stringify(now.value) !== JSON.stringify(styles)) throw Error(changed);
+    if (!now || now.seal !== before.seal || JSON.stringify(slot === 'away' ? now.away : now.value) !== JSON.stringify(styles)) throw Error(changed);
     return '필드와 GK 유니폼을 팀에 공유했습니다.';
   }
   return {pair, library, unpack, apply, read, current, share, remember, restore, finishBoot};
