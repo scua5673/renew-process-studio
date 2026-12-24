@@ -943,7 +943,7 @@
     toolsTab.type=settingsTab.type='button';
     toolsTab.textContent='작전판 도구';settingsTab.textContent='보드 설정';
     boardTools.querySelector('strong').replaceWith(toolsTab,settingsTab);
-    let settingsHome=null;
+    let settingsHome=null,settingsStyle;
     function switchPanel(settings){
       const panel=id('cmd-board-settings-pop');
       if(settings&&!panel)return;
@@ -952,10 +952,15 @@
         settingsHome=document.createComment('board settings');
         panel.before(settingsHome);
         boardTools.querySelector('header').after(panel);
+        settingsStyle=panel.style.cssText;
+        for(const [key,value] of Object.entries({position:'relative',inset:'auto',display:'flex',width:'100%',height:'auto','max-height':'none',transform:'none',visibility:'visible',opacity:'1','pointer-events':'auto'})){
+          panel.style.setProperty(key,value,'important');
+        }
         panel.classList.add('bt-inline-settings');
         panel.__psSelectTab?.(panel.__psSavedTab?.()||'view');
       }else if(!settings&&settingsHome){
         panel.classList.remove('bt-inline-settings');
+        panel.style.cssText=settingsStyle;
         settingsHome.replaceWith(panel);
         settingsHome=null;
       }
