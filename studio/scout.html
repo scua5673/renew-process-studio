@@ -16247,12 +16247,14 @@ function renderAvailPlayers(ours,from,to){
     var t2=avTotals(p,from,to),pc2=avPct(t2),m2=t2.missed,eps=stEpisodes(p).slice().reverse();
     var hFrom=stDayDiff(from,to)>59?stAddDays(to,-59):from;
     h+='<section class="av-pn av-history" id="avPlayerHistory" tabindex="-1" aria-label="'+esc((p.name||'선수')+' 기록')+'"><div class="hd"><b>'+esc(p.name||'선수')+'</b><small>'+esc([p.num?'#'+p.num:'',avPosition(p),plGrpOf(p)].filter(Boolean).join(' · '))+'</small><small>'+esc(stMD(from)+'–'+stMD(to)+' · 일정 '+t2.scheduled+'일')+'</small></div>'
+      +avMatchHistoryTabs(p,from,to)
+      +'<div data-av-history-body'+(avMatchHistoryActive?' hidden':'')+'>'
       +'<div class="av-tiles">'+[['훈련',t2.training,''],['경기',t2.match,''],['휴식 · 불참',m2.rest+' · '+m2.out,''],['재활',m2.rehab,'rehab'],['부상',m2.injury,'injury'],['참여율',pc2==null?'—':pc2+'%','pct']].map(function(x){return '<div class="av-tile '+x[2]+'"><b>'+esc(String(x[1]))+'</b><small>'+esc(x[0])+'</small></div>';}).join('')+'</div>'
       +'<div class="av-sub">부상 기록 <small>'+(eps.length?eps.length+'건 · 부상·재활 기간과 복귀일':'')+'</small></div>'
       +(eps.length?'<ul class="av-eps">'+eps.map(function(e){return avEpisodeHTML(p,e,can);}).join('')+'</ul>':'<div class="av-empty">부상 기록이 없어요.</div>')
       +'<div class="av-sub">날짜별 기록 <small>'+esc(stMD(hFrom)+'–'+stMD(to))+(hFrom!==from?' · 최근 60일':'')+'</small></div><div class="av-history-list">';
     for(var day=to;day>=hFrom;day=stAddDays(day,-1)){var r=avResolve(p,day);h+='<div class="av-history-row"><button type="button" class="av-history-date" data-av-date="'+esc(day)+'">'+esc(avDayLabel(day))+'</button><span class="av-history-kind">'+(r.kind==='match'?'경기':r.kind==='train'?'훈련':r.kind==='off'?'OFF':'일정 없음')+'</span>'+avEditButton(p,day,r)+'<p>'+(r.note?esc(r.note):'<span class="av-dim">사유·메모 없음</span>')+'</p></div>';}
-    h+='</div></section>';
+    h+='</div></div></section>';
   }else if(ours.length)h+='<div class="av-empty av-history-placeholder">위에서 선수를 선택하면 부상 기록과 날짜별 상태·사유를 확인할 수 있습니다.</div>';
   return h;
 }

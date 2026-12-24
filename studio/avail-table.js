@@ -240,3 +240,25 @@ if(typeof document!=='undefined'&&document.head){
     +'html.ps-page-scout #availView .av-slots small{font-size:var(--t-3);line-height:1.5;color:var(--gray,#646A73)}';
   document.head.appendChild(avTableCss);
 }
+
+var avMatchHistoryActive=false;
+function avMatchHistoryTabs(player,from,to){
+  if(matchRole()==='player'){avMatchHistoryActive=false;return '';}
+  const toggle=(label,active,games)=>'<button type="button" aria-pressed="'+active+'" onclick="avMatchHistoryActive='+games+';renderAvail();avFocusCard(&quot;avPlayerHistory&quot;)">'+label+'</button>';
+  let html='<div class="av-seg">'+toggle('참여 기록',!avMatchHistoryActive,false)+toggle('경기',avMatchHistoryActive,true)+'</div>';
+  if(!avMatchHistoryActive)return html;
+  const records=matchPrivateLoad(),games=[];
+  for(const match of matchLoad().matches||[]){
+    if(!match.date||match.date<from||match.date>to)continue;
+    const value=records[match.id]?.individualReview?.[player.id]?.minutes;
+    const minutes=value==null||value===''?null:Number(value);
+    const recorded=Number.isSafeInteger(minutes)&&minutes>=0;
+    const roster=[...(match.squadIds||[]),...(match.squad?.start||[]),...(match.squad?.res||[])];
+    if(recorded||roster.includes(player.id))games.push({match,minutes:recorded?minutes:null});
+  }
+  games.sort((a,b)=>b.match.date.localeCompare(a.match.date));
+  const entered=games.filter(row=>row.minutes!==null);
+  html+='<div class="av-sub">누적 출전 시간 <b>'+entered.reduce((n,row)=>n+row.minutes,0)+'분</b></div>';
+  if(!games.length)return html+'<div class="av-empty">이 기간에 경기 기록이 없습니다.</div>';
+  return html+'<table class="av-total-table"><thead><tr><th>날짜</th><th>상대팀</th><th>출전 시간</th></tr></thead><tbody>'+games.map(({match,minutes})=>'<tr><td>'+esc(match.date)+'</td><td>'+esc(match.opponent||'상대 미정')+'</td><td>'+(minutes===null?'미입력':minutes+'분')+'</td></tr>').join('')+'</tbody></table>';
+}
