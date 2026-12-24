@@ -97,11 +97,16 @@
     choices.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
     host.textContent='선수 화면을 준비하는 중입니다.';
     try{
-      const res=await fetch(screens[button.dataset.preview],{signal:ctrl.signal});
-      if(!res.ok)throw Error();
-      const html=await res.text();
+      // Resolve the shared parser before rendering, even during rapid tab changes.
+      const [source,parser]=await Promise.all([screens[button.dataset.preview],'storage.js'].map(async path=>{
+        const res=await fetch(path,{signal:ctrl.signal});
+        if(!res.ok)throw Error();
+        return res.text();
+      }));
+      if(!parser.includes('window.PSSafe=')||parser.toLowerCase().includes('</script'))throw Error();
+      const html=source.replace('<script src="storage.js"></script>',()=>'<script>'+parser+'</script>');
       if(ctrl.signal.aborted||!dialog.open||identity()!==owner)return;
-      if(!html.includes('src="storage.js"')||html.includes('window.PS_BUILD='))throw Error();
+      if(source===html||html.includes('window.PS_BUILD='))throw Error();
       const frame=doc.createElement('iframe');
       frame.title='선수 화면 · '+button.textContent;
       frame.setAttribute('sandbox','allow-scripts');
