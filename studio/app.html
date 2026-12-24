@@ -37,7 +37,7 @@
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
 <script src="team-emblem.js"></script>
-<script src="autosave-status.js?v=3.528"></script>
+<script src="autosave-status.js?v=3.530"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -541,7 +541,7 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.528';</script>
+<script>window.PS_BUILD='3.530';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -1380,6 +1380,7 @@ window.psFailAlert=function(lead,e,stage){
       <button class="gearbtn" id="gearBtn" title="설정" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg></button>
       <div class="gearpop" id="gearPop">
         <div class="gp-head"><span class="gp-titlebox"><span>앱 설정</span><span class="gp-scope">앱 전체</span></span><button class="gp-close" id="gearClose" type="button" title="앱 설정 닫기" aria-label="앱 설정 닫기">×</button></div>
+        <div data-gp-tab="general"><button class="btn" id="playerPreviewOpen" type="button" aria-haspopup="dialog" hidden>선수 화면 미리보기</button></div>
         <div class="gp-section-title">도움말·도구</div>
         <div class="gp-row"><span class="gp-lb">오류 제보</span><span style="font-size:12px;color:var(--dim)"></span><button type="button" id="psSupportSettingsOpen" class="btn">열기</button></div>
         <p id="psHelpIntro" class="gp-help-intro" style="margin:0"></p>
@@ -7998,21 +7999,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.528"></script>
-<script src="autosave-merge.js?v=3.528"></script>
-<script src="autosave-runtime.js?v=3.528"></script>
-<script src="autosave-recovery.js?v=3.528"></script>
+<script src="autosave-journal.js?v=3.530"></script>
+<script src="autosave-merge.js?v=3.530"></script>
+<script src="autosave-runtime.js?v=3.530"></script>
+<script src="autosave-recovery.js?v=3.530"></script>
 <script src="roster-outbox.js"></script>
 <script src="items-approved-release.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.528"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.530"></script>
 <script src="team-files.js"></script>
 <link rel="stylesheet" href="player-note-import.css">
 <script src="player-note-file.js"></script><script src="player-note-import.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.528">
+<link rel="stylesheet" href="support.css?v=3.530">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">
@@ -8240,6 +8241,7 @@ if(window.PSReleaseNotes)PSReleaseNotes.mount({window:window,host:document.getEl
     (function(){
       var team=false;
       try{ var w=window.PSSync&&PSSync.activeWsObj&&PSSync.activeWsObj(); team=!!(w&&w.kind==='team'); }catch(_){}
+      if(window.PSPlayerMenu)window.PSPlayerMenu(team,player);
       var hide=team&&!!role&&role!=='executive'&&role!=='admin';
       document.body.classList.toggle('ps-no-scout',hide);
       if(!hide)return;
@@ -8286,6 +8288,8 @@ html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__):n
 <script src="board-phone-nav.js"></script><script src="mobile-navigation.js"></script>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 <link rel="stylesheet" href="training-planner.css"><script defer src="training-planner.js"></script>
+
+<link rel="stylesheet" href="player-preview.css"><script defer src="player-preview.js"></script>
 <link rel="stylesheet" href="coach-start.css"><script defer src="coach-start.js"></script>
 </body>
 </html>

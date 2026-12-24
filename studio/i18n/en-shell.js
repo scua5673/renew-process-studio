@@ -7,7 +7,7 @@
 for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
-})(window,{
+})(window,{"선수 화면 미리보기":"Preview player view","예시 선수 · 읽기 전용":"Sample player · Read only","관리자 화면으로 돌아가기":"Return to admin view","선수 메뉴":"Player menu","선수 화면을 준비하는 중입니다.":"Loading player view…","화면을 불러오지 못했습니다. 메뉴를 다시 선택해 주세요.":"Unable to load the view. Select the menu again.",
   "보관함 확인 중 새 편집이 생겼습니다": "The library changed while it was being checked.",
   "보관함 본문을 받지 못했습니다": "Could not download library content.",
   "보관함 삭제 표식이 바뀌었습니다": "The list of deleted library items changed.",
