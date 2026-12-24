@@ -141,10 +141,22 @@ try{
   await v.waitForFunction(()=>state.players.length>0&&tokenLayer.childElementCount>=state.players.length);
   assert.equal((await look(v)).nums,L.nums);
   await page.waitForTimeout(500);await shot('3-viewer-page3');
+  // The delayed emblem refresh used to rebuild the pitch and erase the static page,
+  // even with emblem display turned off.
+  await page.evaluate(()=>{
+    const roster=JSON.parse(localStorage.scout_tool_v1||'{}');
+    roster.meta={...roster.meta,emblem:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='};
+    localStorage.scout_tool_v1=JSON.stringify(roster);
+    localStorage.cs_emblem_pos='off';
+  });
   await c.click('#prCvTabs button:nth-child(2)');
   await page.waitForTimeout(300);
   v=await viewer();L=await look(v);
   assert.deepEqual([L.nums,L.frames>1,L.play],['9',false,false],'장면이 없는 페이지는 판 하나');
+
+  await v.waitForTimeout(900);
+  assert.ok(await v.locator('#tokenLayer .token').count(),'선수 표시 유지');
+  assert.equal(await v.locator('#ps-emblem').count(),0);
 
   // 4) «내 보관함에 담기» — 어느 페이지를 보고 있든 페이지 전부를 작전판으로 담는다
   await c.click('#cdCopy');

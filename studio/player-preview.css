@@ -1,0 +1,18 @@
+#gearPop #playerPreviewOpen:not([hidden]){width:100%;min-height:44px}
+#playerPreview{
+  box-sizing:border-box;margin:auto;width:100%;height:100%;max-width:none;max-height:none;
+  padding:0;border:0;background:var(--c-bg);color:var(--c-ink)
+}
+#playerPreview[open]{display:flex;flex-direction:column}
+#playerPreview .ppv-head,#playerPreview nav{display:flex;gap:10px;align-items:center;padding:8px 16px;background:var(--c-surface);border-bottom:1px solid var(--c-line)}
+#playerPreview .ppv-head{padding-top:max(8px,env(safe-area-inset-top));justify-content:space-between}
+#playerPreview small{display:block;color:var(--c-muted);font-size:var(--t-3);margin-top:3px}
+#playerPreview button{min-height:44px;padding:4px 12px;background:transparent;color:inherit;border:none;border-radius:var(--r-2);cursor:pointer;font:inherit;font-size:var(--t-4);font-weight:650}
+#playerPreview [data-exit],#playerPreview button[aria-pressed=true]{background:var(--c-ink);color:var(--c-surface)}
+#playerPreview .ppv-screen{flex:1;min-height:0;display:grid;place-items:center}
+#playerPreview iframe{width:100%;height:100%;border:0}
+@media(max-width:640px){
+  #playerPreview nav{padding:4px;gap:2px}
+  #playerPreview nav button{padding:4px;flex:1}
+  #playerPreview [data-exit]{max-width:46%;font-size:var(--t-3)}
+}

@@ -1214,7 +1214,8 @@
   // The live match and embedded previews also load board.html and need the full pitch.
   if(window.frameElement?.id==='fBoard')setupBoardTools();
   // Tags already travel with each training page through draft, vault and schedule saves.
-  const classes=parent.PWTraining,phases=id('epPhases');
+  let classes;try{classes=parent.PWTraining;}catch(_){classes=null;}
+  const phases=id('epPhases');
   if(classes&&phases){
     const btn=node('button','lk-classify');
     btn.type='button';btn.setAttribute('aria-haspopup','dialog');
