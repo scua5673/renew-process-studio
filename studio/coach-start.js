@@ -121,12 +121,50 @@
      await new Promise(resolve=>setTimeout(resolve,75));
    }
  }
+ // The shell receives no storage event for its own sync writes. Read the new
+ // revision on sync completion too, without replacing an open search form.
+ let refreshFiles;
+ function watchFiles(active,paint,failed){
+   let revision,request=0,waiting=false;
+   function message(){
+     const state=window.PSSync?.state?.();
+     if(state?.kind==='ok')return '';
+     if(state?.kind==='bad'||state?.reason)return '이 기기에 받은 자료가 없습니다. 연결과 동기화 상태를 확인해 주세요.';
+     return '보관함 자료를 확인하는 중입니다.';
+   }
+   async function read(){
+     if(refreshFiles!==read||!active())return;
+     let next;
+     try{next=localStorage.getItem('cs_lib_rev')}catch{failed();return}
+     if(next===revision&&(!waiting||waiting===message()))return;
+     revision=next;
+     const id=++request;
+     const current=()=>refreshFiles===read&&id===request&&active();
+     try{
+       const w=await ready();
+       if(!current())return;
+       if(!w)throw Error();
+       const files=(await w.libGet()).filter(f=>f&&!f.deleted&&!f.tpl&&f.libId);
+       if(!current())return;
+       if(revision!==localStorage.getItem('cs_lib_rev'))return read();
+       waiting=!files.length&&message();
+       paint(files,waiting,w);
+     }catch{
+       if(current()){revision=undefined;failed()}
+     }
+   }
+   refreshFiles=read;
+   return read();
+ }
+ window.addEventListener('ps-sync-state',()=>refreshFiles?.());
+ window.addEventListener('storage',e=>{if(e.key==='cs_lib_rev')refreshFiles?.()});
  const landing=make('section','','pc-content pc-start-page');
  landing.hidden=true;
  home.append(landing);
  let generation=0;
  function showHome(){
    generation++;
+   refreshFiles=null;
    landing.hidden=true;
    content.hidden=false;
  }
@@ -181,8 +219,7 @@
        goBoard();w.PSOpenChooser?.leave(w);w.__psPages.newBoard();
      }
    }
-   async function explorer(w){
-     const rows=(await w.libGet()).filter(r=>!r.deleted&&!r.tpl&&r.libId&&(r.type||'train')===(training?'train':'board'));
+   async function explorer(){
      if(!active())return;
      recentSection.hidden=true;
      title.textContent='자료 탐색기';
@@ -201,12 +238,12 @@
      options.replaceChildren(search,...(training?[peopleLabel,timeLabel]:[]),cols,pager);
      const example={name:'6대2 이동 론도',overview:'패스한 뒤 수비수의 등 뒤에서 벗어나 다시 받을 각도를 만듭니다.'};
      const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/(\d)\s*(?:vs\.?|v|대)\s*(?=\d)/g,'$1대');
-     const items=training?[...rows,example]:rows;
+     let items=[];
      function searchable(row){
        const stages=Array.isArray(row.trainings)?row.trainings:[];
        return normalize([row,...stages].flatMap(stage=>[stage.name,stage.overview,stage.method,stage.coaching,stage.prog]).filter(Boolean).join(' '));
      }
-     const index=new Map(items.map(row=>[row,searchable(row)]));
+     const index=new Map();
      let exampleDetail=example,selected;
      function matchingNote(row){
        const words=normalize(search.value).trim().split(/\s+/).filter(word=>word&&!normalize(row.name).includes(word));
@@ -300,7 +337,17 @@
        const position=Math.max(0,matches.indexOf(selected));
        renderPage(Math.floor(position/pageSize)*pageSize,selected);
      }
-     time.oninput=people.oninput=search.oninput=filter;filter();search.focus();
+     time.oninput=people.oninput=search.oninput=filter;search.focus();
+     status.textContent='자료를 불러오는 중입니다.';
+     await watchFiles(active,(files,waiting)=>{
+       items=files.filter(matchesType);
+       if(training)items.push(example);
+       selected=items.find(r=>r===selected||r.libId&&r.libId===selected?.libId);
+       index.clear();
+       for(const r of items)index.set(r,searchable(r===example?exampleDetail:r));
+       status.textContent=waiting||'';
+       filter();
+     },()=>{status.textContent='자료를 불러오지 못했습니다.'});
      async function indexExample(){
        search.placeholder='자료명, 진행 방법, 코칭 포인트 검색';
        try{
@@ -314,7 +361,7 @@
          }
        }catch{/* Saved files remain searchable offline. */}
      }
-     if(training)void indexExample();
+     if(training&&active())void indexExample();
    }
    options.append(button(training?'새 훈련 만들기':'새 보드 만들기',()=>run(w=>enter(w))),
      button(training?'저장된 훈련 불러오기':'저장된 보드 불러오기',()=>run(explorer)));
@@ -324,10 +371,9 @@
    recentSection.append(listHead,rows);
    rows.textContent='자료를 불러오는 중입니다.';
    landing.replaceChildren(title,options,status,recentSection);
-   (async()=>{
-     const w=await ready();
-     const files=(await w.libGet()).filter(f=>!f.deleted&&!f.tpl&&f.libId&&(f.type||'train')===(training?'train':'board'));
-     if(!active())return;
+   const matchesType=f=>(f.type||'train')===(training?'train':'board');
+   watchFiles(active,(library,waiting)=>{
+     const files=library.filter(matchesType);
      const date=f=>Number(f.editedAt||f.savedAt)||0;
      rows.replaceChildren();
      for(const f of files.sort((a,b)=>date(b)-date(a)).slice(0,6)){
@@ -343,8 +389,8 @@
        const info=make('span');info.append(make('b',f.name),make('small',(training?'훈련':'작전판')+' · '+((training?f.trainings:f.pages)?.length||1)+'페이지'));
        row.append(thumb,info,make('span','›'));rows.append(row);
      }
-     if(!rows.childElementCount)rows.textContent='보관함에 저장된 자료가 없습니다.';
-   })().catch(()=>{if(active())rows.textContent='자료를 불러오지 못했습니다.'});
+     if(!rows.childElementCount)rows.textContent=waiting||'보관함에 저장된 자료가 없습니다.';
+   },()=>{rows.textContent='자료를 불러오지 못했습니다.'});
    title.tabIndex=-1;title.focus();
  }
  menu.addEventListener('click',event=>{
@@ -356,22 +402,18 @@
  let ticket=0,owner=null;
  remember.onchange=()=>{if(owner&&scope()===owner)localStorage.setItem('ps_coach_start_v1:'+owner,remember.checked?'1':'0')};
  all.onclick=goVault;
- async function update(){
+ function update(){
    const current=++ticket;
    list.replaceChildren();
    owner=home.hidden?null:scope();
-   if(!owner)return;
-   const active=()=>current===ticket&&!home.hidden&&owner===scope();
+   if(!owner||content.hidden)return;
+   const active=()=>current===ticket&&!home.hidden&&!content.hidden&&owner===scope();
    loadGrass();
    home.scrollTop=0;
    remember.checked=startsAtHome(owner);
    list.textContent='최근 자료를 불러오는 중입니다.';
-   try{
-     const w=await ready();
-     if(!active())return;
-     if(!w){list.textContent='보관함을 불러오지 못했어요.';return}
-     const rows=(await w.libGet()).filter(f=>!f.deleted&&!f.tpl&&f.libId&&f.name);
-     if(!active())return;
+   watchFiles(active,(files,waiting,w)=>{
+     const rows=files.filter(f=>f.name);
      list.replaceChildren();
      const date=f=>Number(f.editedAt||f.savedAt)||0;
      for(const file of rows.sort((a,b)=>date(b)-date(a)).slice(0,6)){
@@ -386,8 +428,8 @@
        };
        list.append(row);
      }
-     if(!list.childElementCount)list.textContent='보관함에 저장된 자료가 없습니다.';
-   }catch{if(active())list.textContent='보관함을 불러오지 못했어요.'}
+     if(!list.childElementCount)list.textContent=waiting||'보관함에 저장된 자료가 없습니다.';
+   },()=>{list.textContent='보관함을 불러오지 못했어요.'});
  }
  new MutationObserver(update).observe(home,{attributes:true,attributeFilter:['hidden']});
  window.addEventListener('ps-auth-state',()=>{

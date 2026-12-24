@@ -5711,11 +5711,12 @@ function scheduleMirrorWrite(v,stillSafe,before){
       return ok;
     });
 }
-function libLoad(){
+function libLoad(checkEmpty){
   var rev=localStorage.getItem('cs_lib_rev');
   function snapshot(raw){
     if(localStorage.getItem('cs_lib_rev')!==rev)throw syncIssue('sync_local_changed','library_snapshot_changed','보관함을 읽는 동안 새 편집이 생겼습니다');
     if(raw!=null&&typeof raw!=='string')throw syncIssue('sync_storage','library_snapshot_type','보관함 저장 형식을 확인할 수 없습니다');
+    if(checkEmpty&&raw!=null&&!/^\s*\[\s*\]\s*$/.test(raw))return null;
     var list=[];
     if(raw!=null){try{list=JSON.parse(raw);}catch(_){throw syncIssue('sync_storage','library_snapshot_parse','보관함 저장 내용을 확인할 수 없습니다');}}
     if(!Array.isArray(list))throw syncIssue('sync_storage','library_snapshot_shape','보관함 목록 형식을 확인할 수 없습니다');
@@ -5778,12 +5779,8 @@ function libSave(out,ownerGuard,expectedRaw,expectedRev){
   }
   catch(e){ return Promise.reject(e); }
 }
-/* 3.056 — 보관함은 팀 문서(ps_kv)와 따로인 표(ps_library)다. 예전엔 회차 앞 단계(일정 화면 사본 · 경기 · 스카우트 준비표)가
-   기기 저장소 문제로 실패하면 회차 맨 끝의 보관함 단계까지 가지 못했다 — 풋볼A 운영자 아이패드는 일정 화면 사본 쓰기가 계속 실패해
-   (schedule_mirror_quota) 새로 로그인한 뒤 보관함이 비어 있었다. 이제 그런 «기기 쪽» 실패(sync_storage · sync_local_changed)면
-   보관함만 따로 한 번 주고받는다. 회차 전체는 그대로 실패로 남는다(상태 줄 · 재시도 · 다른 키의 메타는 예전과 같다).
-   보관함 장부(m.li · ls · ld)는 회차 meta 가 아니라 **지금 meta 에 그 칸만** 옮겨 적는다 — 안 적으면 다음 회차가 받은 자료를
-   «로컬 새 편집»으로 읽어 다시 올린다. 보관함 대기(@library)도 그 확인값으로 닫는다. */
+/* 3.056 — 앞 단계가 기기 저장소 문제로 실패해도 별도 표인 보관함만 동기화한다. 실패·재시도 상태는 유지한다.
+   받은 자료를 다음에 새 편집으로 올리지 않도록 최신 meta에 보관함 장부만 기록하고 @library 대기를 닫는다. */
 function libraryAfterRoundFailure(e,at,wid,guard,started){
   function current(){try{return typeof guard!=='function'||!!guard();}catch(_){return false;}}
   var code=e&&e.psCode;
@@ -5814,13 +5811,13 @@ function outboxAckLibrary(wid,ackHash,guard){
     })).then(function(keep){return q.filter(function(_,i){return keep[i];});});
   });
 }
+var libCheckedScope;
 function syncLibrary(at,m,now,wid,ownerGuard){
   function current(){try{return typeof ownerGuard!=='function'||!!ownerGuard();}catch(_){return false;}}
   function requireCurrent(stage){if(!current())throw syncIssue('sync_workspace_changed',stage,'보관함 동기화 중 작업 공간이 바뀌었습니다');}
   requireCurrent('library_start');
-  /* 2.599 — 보관함 목록(행마다 ~120B × 드릴 수)을 회차마다 받지 않는다. 서버 서명 = 행 수 · 최근 saved_at · 최근 deleted_at
-     (1행짜리 요청 둘, count=exact) 이 지난 회차와 같고 로컬 rev·묘비도 같으면 보관함 단계를 통째로 건너뛴다.
-     내가 올린 게 있으면 서명이 바뀌어 다음 회차에 한 번 더 전체 대조한다. */
+  /* 서버 서명(행 수 · 최근 updated_at · 최근 deleted_at)과 기기 판본이 같아도 본문만 사라질 수 있다.
+     처음 한 번만 본문 유무를 확인한다. 큰 목록은 해석하지 않고, 비었으면 받기만 한다. */
   var revRaw=null; try{ revRaw=localStorage.getItem('cs_lib_rev'); }catch(_){}
   var rev=String(revRaw||'');   /* 비교용 문자열 · ackHash 는 _syncLibrary 와 같은 raw(null 이면 '') 로 */
   var tombN=0; try{ var tb=pJSON(localStorage.getItem(TOMBKEY),[]); tombN=Array.isArray(tb)?tb.length:0; }catch(_){}
@@ -5841,18 +5838,28 @@ function syncLibrary(at,m,now,wid,ownerGuard){
   }
   return probe().catch(function(){ return null; }).then(function(sig){
     requireCurrent('library_probe_done');
-    var ls=m.ls||{};
-    if(sig&&ls.sig===sig&&ls.rev===rev&&ls.tomb===tombN&&m.ld===LIB_DIET) return {applied:0,pushed:0,ackHash:hash(revRaw),libSkipped:true};   /* 3.005 — 썸네일 정리를 아직 안 한 공간은 한 번 다 본다 */
-    return libLoad().then(function(snap){requireCurrent('library_load_done');return _syncLibrary(at,m,now,wid,snap.list,ownerGuard,snap.raw,snap.rev); }).then(function(res){
+    if(localStorage.getItem('cs_lib_rev')!==revRaw)
+      throw syncIssue('sync_local_changed','library_probe_changed','보관함 확인 중 새 편집이 생겼습니다');
+    var ls=m.ls||{},same=sig&&ls.sig===sig&&ls.rev===rev&&ls.tomb===tombN&&m.ld===LIB_DIET;
+    var scope=JSON.stringify([libUid(),wid,sig,rev,tombN]);
+    function skip(){libCheckedScope=scope;return {applied:0,pushed:0,ackHash:hash(revRaw),libSkipped:true};}
+    if(same&&(libCheckedScope===scope||sig.indexOf('0|')===0))return skip();
+    return libLoad(same).then(function(snap){
+      requireCurrent('library_load_done');
+      if(!snap)return skip();
+      return _syncLibrary(at,m,now,wid,snap.list,ownerGuard,snap.raw,snap.rev,same);
+    }).then(function(res){
       requireCurrent('library_done');
+      if(res.libSkipped)return res;
       var rev2=rev; try{ rev2=String(localStorage.getItem('cs_lib_rev')||''); }catch(_){}
       if(sig&&res&&!res.pushed&&!res.applied&&!res.deferred) m.ls={sig:sig,rev:rev2,tomb:tombN}; else m.ls=null;   /* 3.071 — 미룬 것이 있으면 다음 회차도 건너뛰지 않는다 */
-      m.ld=LIB_DIET;   /* 3.005 — 이 회차가 이 기기의 목록을 끝까지 보았다(받은 자료는 받을 때마다 정리한다) */
+      if(m.ls&&rev===rev2)libCheckedScope=scope;
+      m.ld=LIB_DIET;
       return res;
     });
   });
 }
-function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev){
+function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,pullOnly){
   function current(){try{return typeof ownerGuard!=='function'||!!ownerGuard();}catch(_){return false;}}
   function requireCurrent(stage){if(!current())throw syncIssue('sync_workspace_changed',stage,'보관함 동기화 중 작업 공간이 바뀌었습니다');}
   requireCurrent('library_apply_start');
@@ -5990,6 +5997,7 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev)
       /* 팀 공개본은 내 기기에서 지웠다고 팀에서 지우지 않는다. 내 비공개 백업만 삭제를 따라간다. */
       if(teamOnly&&!srvPrivate(s))return;
       if(s&&!s.deleted_at&&srvStamp(s)>=a){ pullIds.push(id); unTomb.push(id); return; }
+      if(pullOnly)return;
       if((s&&!s.deleted_at)||(!s&&m.li[id])){
         queueLibPush(libStamp({workspace_id:wid,lib_id:id,type:'board',name:'',folder:'',tags:[],pin:false,item:null,saved_at:a,deleted_at:a},teamOnly),!s);
       }
@@ -6100,6 +6108,10 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev)
     }
     return pushAll().then(pullAll).then(function(){
       requireCurrent('library_commit');
+      if(pullOnly&&applied+deferred!==pullIds.length)
+        throw syncIssue('sync_confirm_missing','library_body','보관함 본문을 받지 못했습니다');
+      if(pullOnly&&localStorage.getItem(TOMBKEY)!==tombRaw)
+        throw syncIssue('sync_local_changed','library_tomb_changed','보관함 삭제 표식이 바뀌었습니다');
       /* 1.532 — '_teamSharePending' 뒷정리는 사라졌다. 공유 표시는 폴더가 정하므로
          push 성공 여부와 무관하게 위 판정에서 이미 맞춰져 있다. */
       delLocal.forEach(function(id){ var s=srv[id]; delete locMap[id]; order=order.filter(function(x){return x!==id;}); tombMap[id]=(s&&s.deleted_at)||now; delete m.li[id]; applied++; });

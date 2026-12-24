@@ -17,6 +17,12 @@ test('빈 명단은 반영하지 않고 다시 묻다가, 선수가 든 답이 �
   await h.fire();assert.deepEqual(h.applied,[full]);assert.equal(h.asked.length,3);
   assert.equal(h.timers.length,0,'반영한 뒤엔 더 묻지 않는다');assert.equal(h.r.poke(),false);
 });
+test('명단을 읽는 중에는 기다리고, 읽기를 마친 빈 팀은 선수 등록 안내로 넘어간다',async()=>{
+  const confirmed={...empty,rosterReady:true};
+  const h=harness([{ok:false,err:'roster_pending'},empty,{ok:true,rosterReady:true,players:null},confirmed]);
+  h.r.poke();await h.fire();await h.fire();await h.fire();assert.deepEqual(h.applied,[]);
+  await h.fire();assert.deepEqual(h.applied,[confirmed]);assert.equal(h.r.waiting(),false);
+});
 test('지금 명단이 멀쩡하면(stale 아님) 아무것도 묻지 않는다',async()=>{
   const h=harness([full]);h.stale=false;assert.equal(h.r.poke(),false);assert.equal(h.timers.length,0);assert.equal(h.asked.length,0);
 });

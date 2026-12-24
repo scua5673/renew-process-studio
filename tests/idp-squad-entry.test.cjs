@@ -58,6 +58,15 @@ test('a confirmed empty roster remains a team empty state',async()=>{
   assert.equal(h.c.squadView,true);assert.equal(h.c.sqEvalState,'ok');assert.equal(h.c.sqEvalSel,'');assert.equal(h.c.sqEvalPlayers().length,0);
 });
 
+test('reopening a pending squad asks again and accepts a confirmed empty team',async()=>{
+  const h=harness();h.send('openSquad',{profileEntry:1});
+  h.requests[0].resolve({ok:false,err:'roster_pending'});await settle();
+  h.send('openPersonal');h.send('openSquad',{profileEntry:2});h.send('openSquad',{profileEntry:2});
+  assert.equal(h.requests.length,2);assert.equal(h.c.sqEvalState,'loading');
+  h.requests[1].resolve({ok:true,rosterReady:true,players:[]});await settle();
+  assert.equal(h.c.sqEvalState,'ok');assert.equal(h.c.sqEvalErr,'');assert.equal(h.c.sqEvalPlayers().length,0);
+});
+
 test('team relay timeout and explicit retry do not redirect into personal IDP',async()=>{
   const h=harness();h.send('openSquad');h.requests[0].resolve({ok:false,err:'timeout'});await settle();
   assert.equal(h.c.squadView,true);assert.equal(h.c.sqEvalState,'err');assert.equal(h.c.sqEvalErr,'timeout');

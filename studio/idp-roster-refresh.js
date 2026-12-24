@@ -2,7 +2,7 @@
    선수단 화면은 팀 운영(scout.html)에 명단을 한 번 묻고(teamEvalList) 그 답을 계속 쓴다.
    앱을 다시 연 직후처럼 팀 자료가 아직 안 왔을 때 물으면 «빈 명단»이 와서, 자료가 다 들어온 뒤에도
    «명단이 비어 있어요»로 남았다(코치 피드백이 «전부 없어졌다»로 보였다). 빈 답·못 받은 답이면 조용히 다시 묻는다.
-   읽기만 한다 — 저장하지 않고, 선수가 든 답만 반영한다. */
+   읽기만 한다. 빈 명단은 선수단 화면이 읽기를 마쳤다고 확인한 경우에만 반영한다. */
 (function(root,factory){var api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(root)root.PSIdpRosterRefresh=api;})(typeof window!=='undefined'?window:null,function(){
   'use strict';
   function players(r){return r&&Array.isArray(r.players)?r.players:[];}
@@ -14,7 +14,7 @@
       timer=null;if(busy||!stale())return;busy=true;tries++;
       Promise.resolve().then(o.ask).then(function(r){
         busy=false;if(!stale())return;
-        if(r&&r.ok&&players(r).length){tries=0;o.apply(r);return;}
+        if(r&&r.ok&&Array.isArray(r.players)&&(r.players.length||r.rosterReady===true)){tries=0;o.apply(r);return;}
         if(tries<max)poke();
       },function(){busy=false;if(stale()&&tries<max)poke();});
     }

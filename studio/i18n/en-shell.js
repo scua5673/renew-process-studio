@@ -8,6 +8,9 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "보관함 확인 중 새 편집이 생겼습니다": "The library changed while it was being checked.",
+  "보관함 본문을 받지 못했습니다": "Could not download library content.",
+  "보관함 삭제 표식이 바뀌었습니다": "The list of deleted library items changed.",
 "선수 프로필 불러오기":"Import player profiles",
 "키(cm)":"Height (cm)",
 "몸무게(kg)":"Weight (kg)",

@@ -26,10 +26,25 @@ try{
   await page.waitForTimeout(16000);   /* 연 지 15초 안의 새로고침은 원래 지우지 않는다 — 그 뒤라야 의미가 있다 */
 
   step('update-reload');
+  // Even with the roster cached, the scout frame must finish reading the team's pending edits.
+  await page.addInitScript(()=>{
+    if(location.pathname!=='/studio/scout.html'||!sessionStorage.getItem('qaHoldScout'))return;
+    const gate=new Promise(resolve=>{window.qaReadRoster=resolve;});
+    let api;
+    Object.defineProperty(window,'PSRosterPending',{configurable:true,get:()=>api,set:value=>{
+      api={...value,create(options){
+        const client=value.create(options);
+        return {...client,prepare:async()=>{await gate;return client.prepare();}};
+      }};
+    }});
+  });
   let nav=page.waitForNavigation({waitUntil:'domcontentloaded'});
-  await page.evaluate(()=>{psAutoReloadWhenSafe(true);window.__psForceReload(true);});
+  await page.evaluate(()=>{sessionStorage.setItem('qaHoldScout','1');psAutoReloadWhenSafe(true);window.__psForceReload(true);});
   await nav;
   assert.deepEqual(await cache(page),{pub:3,roster:true,wiped:false},'새 판으로 여는 새로고침은 팀 자료 사본을 지우지 않는다');
+  assert.ok(await idpShows(page,/팀 자료를 받는 중입니다|명단이 비어 있습니다/,15000),'명단을 확인하는 화면이 열린다');
+  assert.doesNotMatch(await idpText(page),/명단이 비어 있습니다|선수 0명|선수를 먼저 등록/,'명단 확인 전에는 빈 팀으로 표시하지 않는다');
+  await page.evaluate(()=>{sessionStorage.removeItem('qaHoldScout');document.getElementById('fScout').contentWindow.qaReadRoster();});
   assert.ok(await idpShows(page,/가상 선수 1/,20000),'다시 열린 IDP 선수단에 선수가 그대로 보인다');
   assert.equal(/명단이 비어 있습니다/.test(await idpText(page)),false);
   await page.waitForTimeout(16000);

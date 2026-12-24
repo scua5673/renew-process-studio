@@ -60,7 +60,7 @@ test('동기화 — sync.js 는 이 모듈에 맡기고, 공간마다 한 번 �
   const it=board();D.framesStrip(it.frames);
   const fat=c.libHash(plain(it));D.strip(it);const slim=c.libHash(plain(it));
   assert.notEqual(fat,slim,'페이지 장면 썸네일은 지문에 들어 있다 → 기준을 같이 옮겨야 «고친 자료»로 다시 올라가지 않는다');
-  const fn=cut('function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev){','\nfunction ');
+  const fn=cut('function _syncLibrary(','\nfunction ');
   assert.match(fn,/var it=locMap\[id\]; if\(!libDietHas\(it\)\)return;\n      var rec0=m\.li\[id\], h0=rec0\?libHash\(it\):null;\n      if\(!libDietItem\(it\)\)return;\n      mutated=true;\n      if\(rec0&&rec0\.h===h0\)rec0\.h=libHash\(it\);/);
 });
 

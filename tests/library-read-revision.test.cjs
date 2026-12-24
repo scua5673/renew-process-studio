@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../studio/sync.js'),'utf8');
-const code=source.slice(source.indexOf('function libLoad(){'),source.indexOf('function libSave('));
+const code=source.slice(source.indexOf('function libLoad('),source.indexOf('function libSave('));
 function harness(){
  let rev='first',release,parsed=0;
  const result=new Promise(r=>release=r),raw='[{"libId":"fixture","name":"old body"}]';

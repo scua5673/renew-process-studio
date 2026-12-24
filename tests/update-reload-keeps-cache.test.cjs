@@ -31,3 +31,18 @@ test('sync.js 는 이 표시가 있으면 닫힘 정리를 하지 않는다',()=
   assert.equal(run({},false,60000),true,'평소 닫힘은 정리한다');
   assert.equal(run({ps_self_reload:'1'},false,60000),false,'우리 새로고침은 정리하지 않는다');
 });
+test('홈 로고와 최신으로 새로고침은 화면을 떠나기 전에 기기 자료를 유지하도록 표시한다',async()=>{
+  for(const id of ['psBrand','psHardReload']){
+    const session=new Map(),seen=[],handlers={};
+    function observe(){seen.push(session.get('ps_self_reload'));}
+    const ctx={window:{},navigator:{},sessionStorage:{setItem:(k,v)=>session.set(k,v)},
+      document:{getElementById:k=>k===id?{addEventListener:(name,fn)=>handlers[name]=fn}:null},
+      location:{pathname:'/studio/app.html',set href(v){observe();},reload:observe},setTimeout(){}};
+    const source=id==='psBrand'?cut(app,"try{ var _brand=document.getElementById('psBrand');","if(openNoteTool)openNoteTool.addEventListener"):
+      cut(app,"var hr=document.getElementById('psHardReload');","var pbtn=document.getElementById('psPushNow')");
+    vm.runInNewContext(source,ctx);
+    assert.equal(session.size,0);
+    handlers.click();await tick();
+    assert.deepEqual(seen,['1'],id);
+  }
+});

@@ -11,7 +11,7 @@
 <script src="idp-recovery.js"></script>
 <script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.416"></script><script src="pdf-export.js"></script><script src="condition-report.js?v=3.416"></script>
 <link rel="stylesheet" href="idp-weekly-growth.css">
-<script src="idp-roster-refresh.js"></script>
+<script src="idp-roster-refresh.js?v=3.525"></script>
 <script src="shared-view-observation.js"></script>
 <link rel="stylesheet" href="idp-recovery.css">
 <link rel="stylesheet" href="idp-start.css">
@@ -7160,7 +7160,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     teSend('teamEvalList').then(function(r){
       if(r&&r.ok)sqEvalTake(r);
       else { sqEvalState='err'; sqEvalErr=(r&&r.err)||'unknown'; }
-      render(); sqRosterPoke();
+      render(); sqRosterPoke(undefined,force);
     });
   }
   function sqEvalTake(r){ sqEvalData=r; sqEvalState='ok'; sqEvalErr='';
@@ -8458,6 +8458,9 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
   function rSquadEval(){
     if(sqEvalState==='loading'||sqEvalState==='idle')
       return '<div class="ps-ph sq-ph"><b>팀 IDP</b></div><div class="card sqe-msg"><b>선수단을 불러오는 중…</b>팀 자료를 여는 중입니다.</div>';
+    if(sqEvalState==='err'&&sqEvalErr==='roster_pending')
+      return '<div class="ps-ph sq-ph"><b>팀 IDP</b></div><div class="card sqe-msg" role="status"><b>팀 자료를 받는 중입니다</b>'
+        +'명단을 확인하면 자동으로 표시합니다.<div><button type="button" data-sqe-retry>다시 시도</button></div></div>';
     if(sqEvalState==='err')
       return '<div class="ps-ph sq-ph"><b>팀 IDP</b></div>'
         +'<div class="card sqe-msg"><b>'+(sqEvalErr==='timeout'?'팀 화면을 여는 데 시간이 걸립니다':'선수단을 불러오지 못했습니다')+'</b>'
@@ -14972,7 +14975,9 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
         if(!adoptViewing(myKey()))return;
         if(enterProfile){ lastProfileEntry=d.profileEntry; sqPanel='story'; sqEval=true; sqEvalQ=''; }
         window.__psRouted=true;   /* 2.776 */
-        document.body.classList.remove('idp-top-learning');curL='home';personalOnly=false;squadView=true;render();
+        document.body.classList.remove('idp-top-learning');curL='home';personalOnly=false;squadView=true;
+        /* 개인 화면에 있는 동안 멈춘 명단 요청은 팀으로 돌아오면 다시 시작한다. */
+        if(sqEvalState==='err'&&sqEvalErr==='roster_pending')sqEvalLoad(true);else render();
       }
       window.__psRouted=true; try{ if(window.__psRouted)document.documentElement.removeAttribute('data-boot'); }catch(_){}
       try{ if(e.source)e.source.postMessage({type:'squadAck'},'*'); }catch(_){}

@@ -133,7 +133,7 @@ test('3.036 safe mode: the board frame gets no address at boot, the shell reveal
   assert.deepEqual(rest,['dockFrame.contentWindow.location.reload()'],'every self reload of the shell clears the alive mark first (the board frame reload is not the shell)');
   assert.match(sync,/function markSelfReload\(\)\{[^\n]*__psBootMarkDone/,'sync.js self reloads too');
   assert.match(app,/if\(app==='design'&&window\.__psSafeBoardPending\)\{ try\{ window\.__psSafeOpenBoard\(\); \}catch\(_\)\{\} \}/,'훈련 만들기 opens the board on tap (the vault view is deferred once, below)');
-  assert.match(app,/var _goHome=function\(\)\{ try\{ window\.__psBootMarkDone&&window\.__psBootMarkDone\(\); location\.href=location\.pathname;/,'going home is not a death');
+  assert.match(app,/var _goHome=function\(\)\{ try\{sessionStorage\.setItem\('ps_self_reload','1'\);\}catch\(_\)\{\} try\{ window\.__psBootMarkDone&&window\.__psBootMarkDone\(\); location\.href=location\.pathname;/,'going home is not a death');
   assert.match(sync,/__psBootMarkDone\(\); \}catch\(_\)\{\}[^\n]*\n  w\.location\.href=BASE\+'\/auth\/v1\/authorize/,'leaving for OAuth is not a death');
   assert.match(app,/var plan=\(window\.__psSafeBoot\|\|psWarmNone\(\)\)\?\[\]:psWarmPlan\(psWarmLean\(\),psWarmUsed\(\)\);/,'safe boots (level ≥ 1) warm nothing');
   assert.match(app,/try\{ if\(window\.__psBootStage\)window\.__psBootStage\('w'\+plan\.length\); \}catch\(_\)\{\}/);
