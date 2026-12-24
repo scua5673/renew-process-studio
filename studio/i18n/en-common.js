@@ -1474,5 +1474,6 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "{} · {}페이지": "{} · {} pages",
   "보관함에 저장된 자료가 없습니다.": "No saved files in the library.",
   "자료를 불러오지 못했습니다.": "Could not load files.",
-  "최근 자료를 불러오는 중입니다.": "Loading recent files…"
+  "최근 자료를 불러오는 중입니다.": "Loading recent files…",
+  "복원할 변경 선택": "Select change to restore"
 },{});
