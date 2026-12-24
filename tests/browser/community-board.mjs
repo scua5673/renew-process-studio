@@ -136,6 +136,10 @@ try{
   v=await viewer();L=await look(v);
   assert.deepEqual([L.tabs.btn[2],L.frames,L.play],['3수비 블록장면 3*',3,true]);
   assert.ok(/^10,4/.test(L.nums),'페이지 3 의 판과 장면 '+L.nums);
+  // A late empty render must recover the selected page, not the cover.
+  await v.evaluate(()=>{state.players=[];tokenLayer.replaceChildren();});
+  await v.waitForFunction(()=>state.players.length>0&&tokenLayer.childElementCount>=state.players.length);
+  assert.equal((await look(v)).nums,L.nums);
   await page.waitForTimeout(500);await shot('3-viewer-page3');
   // The delayed emblem refresh used to rebuild the pitch and erase the static page,
   // even with emblem display turned off.
