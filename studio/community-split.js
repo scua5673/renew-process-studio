@@ -18,7 +18,7 @@
     const rows = () => Array.from((tab === 'podcast' ? $('commPodcast') : grid).querySelectorAll(rowSelectors[tab] || '.cs-none'));
     function key(row) {
       const d = row.dataset;
-      return d.courseKey || d.practice || d.letter || d.resource || d.episode || d.ppOpen || d.mgMatch ||
+      return row.notePost?.id || d.courseKey || d.practice || d.letter || d.resource || d.episode || d.ppOpen || d.mgMatch ||
         d.fileOpen || row.getAttribute('aria-label') || '';
     }
     function controls() {
@@ -67,7 +67,7 @@
       const all = rows(), row = all[all.indexOf(active)+dir];
       if (row) {
         row.scrollIntoView({block:'nearest'});
-        origin(row).click();
+        (row.notePost&&!phone.matches?row:origin(row)).click();
       }
     }
     prev.onclick = () => move(-1);
@@ -80,6 +80,67 @@
         origin(active).focus({preventScroll:true});
       }
     };
+    // Render inside a disposable read-only board. Never load a public post
+    // into the coach's live editor. Removing the detail also drops the frame.
+    async function noteSummary(row,box){
+      const post=row.notePost;
+      box.classList.add('cs-note');
+      const author=doc.createElement('small');
+      author.textContent=row.querySelector('.who')?.textContent||'';
+      const art=doc.createElement('div'), caption=doc.createElement('div');
+      art.className='cs-note-art';
+      art.textContent='작전판을 불러오는 중입니다.';
+      caption.className='cs-note-caption';
+      const actions=doc.createElement('div'),open=doc.createElement('button');
+      actions.className='cs-note-actions';
+      open.type='button';open.textContent='전술 보기 →';
+      open.onclick=()=>origin(row).click();
+      actions.append(open);
+      const video=row.querySelector('.el-video-link');
+      if(video){
+        const link=video.cloneNode(true);
+        link.className='cs-note-video';actions.append(link);
+      }
+      box.append(author,art,caption,actions);
+      detail.append(box);
+      const current=()=>box.isConnected&&row===active&&row.isConnected;
+      const pages=await row.notePages();
+      if(!current())return;
+      const item=post.item;
+      const first=pages[0],snap=first?.snap||item?.snap;
+      function fallback(){
+        art.textContent='작전판 미리보기를 불러오지 못했습니다.';
+        const original=row.querySelector('.th:not(.el-video-art) img');
+        if(original)art.replaceChildren(original.cloneNode(true));
+      }
+      if(!snap){fallback();return;}
+      const frame=doc.createElement('iframe');
+      frame.hidden=true;frame.tabIndex=-1;frame.title='작전판 미리보기 생성';
+      function finish(src){
+        clearTimeout(timer);
+        frame.remove();
+        if(!current())return;
+        if(!src){fallback();return;}
+        const img=doc.createElement('img');
+        img.alt=(first?.name||post.title)+' · 첫 페이지';
+        img.onerror=fallback;img.src=src;
+        art.replaceChildren(img);
+        const label=doc.createElement('strong'),count=doc.createElement('span');
+        label.textContent=first?.name||'첫 페이지';
+        count.textContent='1 / '+(pages.length||1)+' 페이지';
+        caption.replaceChildren(label,count);
+      }
+      const timer=setTimeout(()=>finish(null),15000);
+      frame.onload=()=>{
+        if(!current())return;
+        try{frame.contentWindow.__sceneToPng(snap,finish);}catch(_){finish(null);}
+      };
+      frame.src='board.html?community_view=1&preview=1';
+      box.append(frame);
+    }
+    phone.addEventListener('change',()=>{
+      if(active?.notePost&&!mask.classList.contains('cs-inline'))summary(active);
+    });
     function summary(row) {
       detail.replaceChildren();
       if (!row) return;
@@ -88,6 +149,7 @@
       const title = doc.createElement('h2');
       title.textContent = row.querySelector('.tt, .fi-tt')?.textContent || row.getAttribute('aria-label');
       box.append(title);
+      if(row.notePost&&!phone.matches){noteSummary(row,box);return;}
       const art = row.querySelector('.field-picture,.th,.fi-img');
       if (art) {
         const picture = art.cloneNode(true);
@@ -167,6 +229,9 @@
       // handle the forwarded event, or the preview is built twice.
       if (row.matches('.idea-club,[data-course-key]') && !event.target.closest('button')) return;
       if (mask.classList.contains('cs-inline')) closeViewer();
+      if(row.notePost&&row===active&&!phone.matches&&detail.querySelector('.cs-note-art img')){
+        select(row,false);return;
+      }
       token++;
       select(row,false);
       summary(row);

@@ -175,3 +175,30 @@ html.ps-page-community body #wrap.pui #csCatalog #grid .field-card .cc-stats{min
 #wrap.pui:not(:has(#prTabMember[aria-pressed=true])) .nx-gallery-btn,
 #wrap.pui:not(:has(#prTabField[aria-pressed=true])) .nx-gallery-btn{display:none}
 #wrap.pui #csCatalog #grid :is(.pl-row,.pl-resource-card,.fi-card,.pf-row,.pp-card,.mg-match)[aria-current=true],#wrap.pui #commPodcast .podcast-episode[aria-current=true]{background:var(--comm-soft);box-shadow:inset 3px 0 var(--comm-edge)}
+
+/* Wide tactics reader. Keep the original YouTube artwork in the catalog. */
+@media (min-width:640px){
+  body.pr-elm #wrap#wrap#wrap #csCatalog #grid .card :is(.open-cue,.el-video-link){display:none}
+  body.pr-elm #wrap#wrap#wrap #csCatalog #grid .card[aria-current=true]{
+    --c-surface:var(--comm-soft);box-shadow:inset 3px 0 var(--comm-edge)
+  }
+  body.pr-elm #wrap#wrap#wrap #csCatalog #grid .card{cursor:pointer;margin-bottom:4px}
+  body.pr-elm #wrap#wrap#wrap #csCatalog #grid .card .bd{display:flex;flex-direction:column;gap:6px}
+  body.pr-elm #wrap #csPane #csDetail{padding:clamp(12px,2cqi,22px)}
+  #wrap.pui #csPane .cs-intro.cs-note{width:100%;max-width:none;align-items:stretch;gap:8px;height:100%}
+  body.pr-elm #wrap #csCatalog #elHero{margin-top:12px}
+  .cs-note small,.cs-note-caption{color:var(--c-muted);font-size:var(--t-3)}
+  .cs-note-art{display:flex;align-items:center;justify-content:center;min-height:210px;flex:1;min-width:0}
+  .cs-note-art img{display:block;max-height:100%;max-width:100%;border-radius:var(--r-control);object-fit:contain}
+  .cs-note-caption{display:flex;justify-content:space-between;gap:10px}
+  .cs-note-caption:empty{display:none}
+  .cs-note-caption strong{color:var(--c-ink);overflow-wrap:anywhere}
+  .cs-note-caption span{white-space:nowrap}
+  .cs-note-actions{display:flex;gap:10px}
+  #wrap #csPane .cs-note .cs-note-actions :is(button,a){
+    display:flex;flex:1;align-items:center;justify-content:center;box-sizing:border-box;
+    min-height:46px;margin:0;padding:8px;border-radius:var(--r-control);font-size:var(--t-4);
+    background:var(--c-ink);color:var(--c-surface);text-decoration:none;font-weight:700;cursor:pointer
+  }
+  #wrap #csPane .cs-note .cs-note-actions a{background:var(--c-surface);color:var(--c-ink);border:1px solid var(--c-line)}
+}

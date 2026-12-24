@@ -382,12 +382,17 @@
          if(!current)throw Error();
          enter(win,current);
        }));
-       const thumb=make('span','','pc-file-thumb'),src=f.thumb||f.pages?.[0]?.thumb||f.trainings?.[0]?.thumb;
-       if(typeof src==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(src)){
-         const img=make('img');img.alt='';img.src=src;thumb.append(img);
-       }else thumb.textContent=training?'△':'▥';
+       const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+       icon.setAttribute('class','pc-file-icon');
+       icon.setAttribute('viewBox','0 0 36 24');
+       icon.setAttribute('aria-hidden','true');
+       const shape=document.createElementNS(icon.namespaceURI,'path');
+       shape.setAttribute('d',training
+         ? 'M9 20 16.5 3h3L27 20M6 20h24M14 9h8M12 14h12'
+         : 'M3 2h30q1 0 1 1v18q0 1-1 1H3q-1 0-1-1V3q0-1 1-1ZM18 2v20M2 8h5v8H2M34 8h-5v8h5M22 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0');
+       icon.append(shape);
        const info=make('span');info.append(make('b',f.name),make('small',(training?'훈련':'작전판')+' · '+((training?f.trainings:f.pages)?.length||1)+'페이지'));
-       row.append(thumb,info,make('span','›'));rows.append(row);
+       row.append(icon,info,make('span','›'));rows.append(row);
      }
      if(!rows.childElementCount)rows.textContent=waiting||'보관함에 저장된 자료가 없습니다.';
    },()=>{rows.textContent='자료를 불러오지 못했습니다.'});
