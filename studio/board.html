@@ -13911,31 +13911,6 @@ function applyEditorReadOnly(d){
 }
 /* ── 커뮤니티 훈련 보기 — 보관함과 동일한 편집기, 읽기 전용 + 담기만 ── */
 let __commPost=null, __commEdit=false;
-let commTokenObserver=null;
-function watchCommunityBoard(post){
-  if(commTokenObserver)commTokenObserver.disconnect();
-  if(post.item?.type!=="board")return;
-  const frames=post.item.frames;
-  function repair(){
-    if(__commPost!==post||!document.body.classList.contains("comm-viewing")||animPlaying||animPaused)return;
-    const snap=frames?.length>1?frames[Math.max(0,animActive)]?.snap:post.item.snap;
-    if(!snap?.players?.length)return;
-    if(state.players.length && tokenLayer.childElementCount>=state.players.length)return;
-    // Stop observing while rebuilding so a failed render cannot loop.
-    commTokenObserver.disconnect();
-    try{
-      if(!state.players.length)loadSnap(snap,{skipPitch:true,keepLook:true});
-      renderTokens();
-      renderDrawings();
-      applyView();
-    }finally{
-      commTokenObserver.observe(tokenLayer,{childList:true});
-    }
-  }
-  commTokenObserver=new MutationObserver(repair);
-  commTokenObserver.observe(tokenLayer,{childList:true});
-  repair();
-}
 /* 3.066 — 폰으로 커뮤니티 글을 보다가 돌리면(세로 ↔ 가로) 판 방향은 처음 연 그대로라, 가로 화면에 세로 판이 작게 남았다.
    보기 전용 뷰어에서만: 폭 ≤600 이면 세로, 높이 ≤500 인 가로 화면이면 가로로 다시 세운다. 판 좌표는 그대로(그리는 방향만). */
 var _commRotT=0;
@@ -13956,9 +13931,7 @@ window.__commView=function(post, editMode){
      애니 글은 마지막 재측정(320ms) 뒤 420ms, 없는 글은 160ms 에 html.comm-boot·body.comm-settling 을 같이 벗긴다.
      방향: 자동 방향(autoOrient)은 뷰어에서 끈다 — 재생 중 apply() 가 판을 세로로 뒤집던 것. 폰(≤600)은 처음부터 세로. */
   var _hasAnim=false; try{ _hasAnim=!!(post&&post.item&&post.item.frames&&post.item.frames.length>1); }catch(_){}
-  var _commReveal=function(){
-    try{if(__commPost===post)watchCommunityBoard(post);}catch(err){console.warn("Community board render",err);}
-    try{ document.body.classList.remove("comm-settling"); document.documentElement.classList.remove("comm-boot"); }catch(_){} };
+  var _commReveal=function(){ try{PSCommLook.watchCommunityBoard(post);}catch(e){console.warn(e);} try{ document.body.classList.remove("comm-settling"); document.documentElement.classList.remove("comm-boot"); }catch(_){} };
   var _commOrient=function(){ try{ autoOrient=false; if(document.documentElement.classList.contains("ct-player")){state.orientation="h";state.spFlip=false;window.__commWantOrient="h";return;} window.__commWantOrient=null; if(window.innerWidth<=600&&!editMode){ state.orientation="v"; state.spFlip=false; window.__commWantOrient="v"; } }catch(_){} };   /* 3.067 — loadSnap 이 지킨다 */
   try{ setTimeout(_commReveal,_hasAnim?420:160); }catch(_){ }
   try{
@@ -14068,7 +14041,6 @@ window.__commView=function(post, editMode){
           _commRefit();
           try{requestAnimationFrame(_commRefit);}catch(_){}
           setTimeout(_commRefit,100); setTimeout(_commRefit,320);
-          /* 2.575 — 드러내기는 위 _commReveal(420ms) 하나로. 여기서 따로 벗기지 않는다 */
           if(_wrap&&anim.frames&&anim.frames.length>1){
             var _ctl=document.createElement("div"); _ctl.id="commPlayControls";
             var _play=document.createElement("button"); _play.type="button"; _play.className="primary";
