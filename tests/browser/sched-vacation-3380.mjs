@@ -95,6 +95,18 @@ try{
   assert.match(c4.text,/ · 휴가/,'조 줄 '+c4.text);
   assert.equal(await pf.evaluate(()=>PSVac.err),'');
   out.steps.push('group');
+  for(const di of [D1,D2]){
+    await hit(pf.locator('.wks-day').nth(di).getByRole('button',{name:'휴식 취소',exact:true}));
+  }
+  await page.waitForTimeout(1500);
+  await page.reload();pf=await open();await view('week');
+  for(const di of [D1,D2]){
+    const restored=await card(di);
+    assert.equal(restored.isOff,false);
+    assert.equal(restored.gk?.[g],undefined);
+    assert.equal(restored.sched==='OFF',false);
+  }
+  out.steps.push('cancel-reload');
   out.passed=true;
   console.log(JSON.stringify(out));
 }catch(e){

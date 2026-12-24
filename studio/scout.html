@@ -5809,7 +5809,7 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
                 <div class="match-person-strip match-individual-coach-control" id="matchReviewPersonStrip"></div>
                 <div class="match-individual-empty" id="matchReviewIndividualEmpty" hidden></div>
                 <div class="match-individual-editor review" id="matchReviewIndividualEditor">
-                  <!-- 2.735 — 평점 + 잘된 점 + 다음 행동만 먼저. 기존 action 메모는 아래 접이에 그대로 둔다. -->
+                  <label>출전 시간(분)<input class="inp" id="matchReviewMinutes" type="number" min="0" step="1" inputmode="numeric"></label>
                   <div class="mri-score"><span class="lb">평점</span><span class="mpr-seg" id="matchReviewIndividualScore" role="radiogroup" aria-label="선수 평점"></span><b class="v none" id="matchReviewIndividualScoreV">–</b></div>
                   <label>잘된 점<textarea class="inp" id="matchReviewIndividualGood" placeholder="경기에서 반복해서 나타난 좋은 행동"></textarea></label>
                   <label>다음 행동<textarea class="inp" id="matchReviewIndividualImprove" placeholder="다음 경기나 훈련에서 바꿀 한 가지 행동"></textarea></label>
@@ -14237,7 +14237,7 @@ function matchFields(kind,entry){
   entry=entry||{};
   return kind==="prep"
     ?{message:String(entry.message||""),mark:String(entry.mark||"")}   /* 2.757 — mark: 담당 상대(키 선수 줄 그대로) */
-    :{good:String(entry.good||""),improve:String(entry.improve||""),action:String(entry.action||""),score:(+entry.score>0?+entry.score:0)};   /* 1.880 — score(1~10) 추가, action 은 '메모'로 표시 */
+    :{...(entry.minutes!=null&&entry.minutes!==""?{minutes:entry.minutes}:{}),good:String(entry.good||""),improve:String(entry.improve||""),action:String(entry.action||""),score:(+entry.score>0?+entry.score:0)};   /* 1.880 — score(1~10) 추가, action 은 '메모'로 표시 */
 }
 function matchHasIndividual(kind,entry){
   var v=matchFields(kind,entry);
@@ -14507,9 +14507,7 @@ function matchRenderIndividual(m,kind,readonly,keepCurrent){
     var linked=!!matchAccountForPlayer(pid);linkState.classList.toggle("linked",linked);
     linkState.textContent=linked?"선수 계정 연결됨":"계정 연결 필요";
   }
-  /* 2.529 — 미연결 선수를 고르면 **쓰기 전에** 편집기 위에서 말한다.
-     작은 칩 하나(위 linkState)로는 못 보고 다 쓴 뒤에야 알게 됐다. 팀 전체 연결 현황도 같이 —
-     "26/48 연결됨" 을 보면 왜 어떤 선수만 전달되는지가 한눈에 설명된다. */
+  /* 선수 계정 연결 상태 */
   if(!playerMode&&editorHost(pre)){
     var host=editorHost(pre), old=host.querySelector(".mi-nolink"); if(old)old.remove();
     if(pid&&!matchAccountForPlayer(pid)){
@@ -14542,7 +14540,7 @@ function matchRenderIndividual(m,kind,readonly,keepCurrent){
     var msg=$("matchPrepIndividualMessage");if(msg){msg.value=val.message;msg.disabled=playerMode||readonly||!pid;}
     try{matchPrepMarkRender(m,val,playerMode||readonly||!pid);}catch(_){}   /* 2.757 */
   }else{
-    [["matchReviewIndividualGood","good"],["matchReviewIndividualImprove","improve"],["matchReviewIndividualAction","action"]].forEach(function(x){var el=$(x[0]);if(el){el.value=val[x[1]];el.disabled=playerMode||readonly||!pid;}});
+    [["matchReviewMinutes","minutes"],["matchReviewIndividualGood","good"],["matchReviewIndividualImprove","improve"],["matchReviewIndividualAction","action"]].forEach(function(x){var el=$(x[0]);if(el){el.value=val[x[1]]??"";el.disabled=playerMode||readonly||!pid;}});
     var extra=$("matchReviewExtra"); if(extra&&extra.dataset.pid!==pid){extra.dataset.pid=pid||"";extra.open=!!String(val.action||"").trim();}
     /* 1.880 — 평점 세그 */
     try{ var sg=$("matchReviewIndividualScore"), sv=$("matchReviewIndividualScoreV"); if(sg){ sg.innerHTML=""; var cur=+val.score||0; for(var i=1;i<=10;i++){ (function(n){ var b=document.createElement("button"); b.type="button"; b.className=(cur&&n<=cur)?"on":""; b.title=n+"점"; b.setAttribute("role","radio"); b.setAttribute("aria-label",n+"점"); b.setAttribute("aria-checked",String(cur===n)); b.disabled=playerMode||readonly||!pid; b.onclick=function(){ matchUpdateIndividual("review","score",cur===n?0:n); var mm=matchGet(); if(mm)matchRenderIndividual(mm,"review",readonly,true); }; sg.appendChild(b); })(i); } if(sv){ sv.textContent=cur||"–"; sv.className="v"+(cur?"":" none"); } } }catch(_){}
@@ -16008,8 +16006,8 @@ function matchWire(){
     var refresh=$("match"+pre+"IndividualRefresh");if(refresh)refresh.onclick=function(){var box=$("match"+pre+"IndividualPublished");matchToggleIndividual(kind,true,box||this);};
   });
   if($("matchPrepIndividualMessage"))$("matchPrepIndividualMessage").oninput=function(){matchUpdateIndividual("prep","message",this.value);};
-  [["matchReviewIndividualGood","good"],["matchReviewIndividualImprove","improve"],["matchReviewIndividualAction","action"]].forEach(function(x){
-    var el=$(x[0]);if(el)el.oninput=function(){matchUpdateIndividual("review",x[1],this.value);};
+  [["matchReviewMinutes","minutes"],["matchReviewIndividualGood","good"],["matchReviewIndividualImprove","improve"],["matchReviewIndividualAction","action"]].forEach(function(x){
+    var el=$(x[0]);if(el)el.oninput=function(){if(this.validity.valid)matchUpdateIndividual("review",x[1],this.value);};
   });
   if($("matchReviewPrev"))$("matchReviewPrev").onclick=function(){matchReviewMove(-1,false);};
   if($("matchReviewNext"))$("matchReviewNext").onclick=function(){matchReviewMove(1,false);};
@@ -16249,12 +16247,14 @@ function renderAvailPlayers(ours,from,to){
     var t2=avTotals(p,from,to),pc2=avPct(t2),m2=t2.missed,eps=stEpisodes(p).slice().reverse();
     var hFrom=stDayDiff(from,to)>59?stAddDays(to,-59):from;
     h+='<section class="av-pn av-history" id="avPlayerHistory" tabindex="-1" aria-label="'+esc((p.name||'선수')+' 기록')+'"><div class="hd"><b>'+esc(p.name||'선수')+'</b><small>'+esc([p.num?'#'+p.num:'',avPosition(p),plGrpOf(p)].filter(Boolean).join(' · '))+'</small><small>'+esc(stMD(from)+'–'+stMD(to)+' · 일정 '+t2.scheduled+'일')+'</small></div>'
+      +avMatchHistoryTabs(p,from,to)
+      +'<div data-av-history-body'+(avMatchHistoryActive?' hidden':'')+'>'
       +'<div class="av-tiles">'+[['훈련',t2.training,''],['경기',t2.match,''],['휴식 · 불참',m2.rest+' · '+m2.out,''],['재활',m2.rehab,'rehab'],['부상',m2.injury,'injury'],['참여율',pc2==null?'—':pc2+'%','pct']].map(function(x){return '<div class="av-tile '+x[2]+'"><b>'+esc(String(x[1]))+'</b><small>'+esc(x[0])+'</small></div>';}).join('')+'</div>'
       +'<div class="av-sub">부상 기록 <small>'+(eps.length?eps.length+'건 · 부상·재활 기간과 복귀일':'')+'</small></div>'
       +(eps.length?'<ul class="av-eps">'+eps.map(function(e){return avEpisodeHTML(p,e,can);}).join('')+'</ul>':'<div class="av-empty">부상 기록이 없어요.</div>')
       +'<div class="av-sub">날짜별 기록 <small>'+esc(stMD(hFrom)+'–'+stMD(to))+(hFrom!==from?' · 최근 60일':'')+'</small></div><div class="av-history-list">';
     for(var day=to;day>=hFrom;day=stAddDays(day,-1)){var r=avResolve(p,day);h+='<div class="av-history-row"><button type="button" class="av-history-date" data-av-date="'+esc(day)+'">'+esc(avDayLabel(day))+'</button><span class="av-history-kind">'+(r.kind==='match'?'경기':r.kind==='train'?'훈련':r.kind==='off'?'OFF':'일정 없음')+'</span>'+avEditButton(p,day,r)+'<p>'+(r.note?esc(r.note):'<span class="av-dim">사유·메모 없음</span>')+'</p></div>';}
-    h+='</div></section>';
+    h+='</div></div></section>';
   }else if(ours.length)h+='<div class="av-empty av-history-placeholder">위에서 선수를 선택하면 부상 기록과 날짜별 상태·사유를 확인할 수 있습니다.</div>';
   return h;
 }

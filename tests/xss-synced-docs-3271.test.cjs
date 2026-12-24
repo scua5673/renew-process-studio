@@ -248,7 +248,7 @@ test('⑤ a folder name never enters the folder card markup',()=>{
 /* ── ⑥ 합치기 알림 ───────────────────────────────────────────────────── */
 test('⑥ the merge notice shows another member\'s name, the date and the field as text',()=>{
   const nodes={mb:{style:{},setAttribute(){}},mtx:{},mmine:{style:{}}};
-  const c=vm.createContext({String,Date,note:null,mb:nodes.mb,mtx:nodes.mtx,mmine:nodes.mmine});c.window=c;c.PSSafe=safeApi();c.PSSync={merge:{notes:()=>[c.note]}};
+  const c=vm.createContext({String,Date,document:{getElementById:()=>({dataset:{},replaceChildren(){},add(){}})},Option:class{},note:null,mb:nodes.mb,mtx:nodes.mtx,mmine:nodes.mmine});c.window=c;c.PSSafe=safeApi();c.PSSync={merge:{notes:()=>[c.note]}};
   vm.runInContext('var FIELD={match:"경기"};'+cut(app,'function ymdKo(y){','mmine.addEventListener(')+';this.draw=drawMerge;',c);
   c.note={id:'a',by:TAG,ymd:TAG,path:'w1.2.'+TAG.replace(/[.\[]/g,''),mine:null};c.draw();
   inert(nodes.mtx.innerHTML,'merge notice');assert.deepEqual(tags(nodes.mtx.innerHTML).filter(t=>t.name==='img'),[]);

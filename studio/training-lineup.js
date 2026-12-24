@@ -928,11 +928,49 @@
   const boardTools=node('aside','boardTools'),handle=node('button','boardToolsToggle');
   let sidePref=null;
   try{sidePref=localStorage.getItem('ps_board_side_tools_v1')}catch{}
+  window.psAppendBoardExit=box=>{
+    if(parent===window||typeof parent.psBoardHome!=='function')return;
+    const exit=document.createElement('button');
+    exit.type='button';exit.className='bp-set';exit.textContent='나가기';exit.title='보드 홈으로 나가기';
+    exit.onclick=()=>parent.psBoardHome();box.append(exit);
+  };
   function setupBoardTools(){
     const sideIcon='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg>';
     boardTools.setAttribute('aria-label','작전판 도구');
     boardTools.innerHTML='<header><strong>작전판 도구</strong><button type="button" aria-label="작전판 도구 접기">'+sideIcon+'<span>접기</span></button></header>';
     const fold=boardTools.querySelector('button');
+    const toolsTab=document.createElement('button'),settingsTab=document.createElement('button');
+    toolsTab.type=settingsTab.type='button';
+    toolsTab.textContent='작전판 도구';settingsTab.textContent='보드 설정';
+    boardTools.querySelector('strong').replaceWith(toolsTab,settingsTab);
+    let settingsHome=null,settingsStyle;
+    function switchPanel(settings){
+      const panel=id('cmd-board-settings-pop');
+      if(settings&&!panel)return;
+      if(settings&&!settingsHome){
+        window.__psToggleBoardSettings?.('force-close');
+        settingsHome=document.createComment('board settings');
+        panel.before(settingsHome);
+        boardTools.querySelector('header').after(panel);
+        settingsStyle=panel.style.cssText;
+        for(const [key,value] of Object.entries({position:'relative',inset:'auto',display:'flex',width:'100%',height:'auto','max-height':'none',transform:'none',visibility:'visible',opacity:'1','pointer-events':'auto'})){
+          panel.style.setProperty(key,value,'important');
+        }
+        panel.classList.add('bt-inline-settings');
+        panel.__psSelectTab?.(panel.__psSavedTab?.()||'view');
+      }else if(!settings&&settingsHome){
+        panel.classList.remove('bt-inline-settings');
+        panel.style.cssText=settingsStyle;
+        settingsHome.replaceWith(panel);
+        settingsHome=null;
+      }
+      boardTools.classList.toggle('bt-settings-selected',settings);
+      toolsTab.setAttribute('aria-pressed',String(!settings));
+      settingsTab.setAttribute('aria-pressed',String(settings));
+    }
+    toolsTab.onclick=()=>switchPanel(false);
+    settingsTab.onclick=()=>switchPanel(true);
+    switchPanel(false);
     handle.type='button';handle.title='작전판 도구 펼치기';
     handle.setAttribute('aria-label',handle.title);
     handle.innerHTML=sideIcon+'<span>도구</span>';
@@ -947,6 +985,7 @@
       const open=allowed&&(sidePref===null?wide.matches:sidePref==='1');
       const opening=open&&boardTools.hidden;
       if(!opening&&open&&palette.childElementCount&&boardTools.contains(palette))return;
+      if(!open&&settingsHome)switchPanel(false);
       boardTools.hidden=!open;handle.hidden=!allowed||open;
       stage.classList.toggle('bt-split',open);
       for(const b of [fold,handle])b.setAttribute('aria-expanded',String(open));

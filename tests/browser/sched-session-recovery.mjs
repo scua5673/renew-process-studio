@@ -64,6 +64,9 @@ try{
   await b.page.locator('#gearBtn').click();
   await b.page.getByRole('tab',{name:'데이터',exact:true}).click();
   await b.page.locator('.gp-grp-adv').click();
+  const choose=b.page.locator('#psMergePick');
+  if(await choose.isVisible())await choose.selectOption(note.id);
+  await b.page.waitForFunction(id=>document.querySelector('#psMergeBar').dataset.id===id,note.id);
   console.log('Attempting recovery');
   await b.page.locator('#psMergeMine').click();
   await b.page.waitForFunction(()=>!document.querySelector('#psMergeMine').disabled);
