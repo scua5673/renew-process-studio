@@ -98,7 +98,9 @@ try{
   await page.locator('#teamBottom [data-tb="training"]').click();
   assert.equal(await page.locator('#appMoreSheet').isVisible(),false,'team navigation closes global more');
   await more.click();
-  await page.locator('#appMoreSheet [data-am-nav="idp"]').click();
+  assert.equal(await page.locator('#appMoreSheet [data-am-nav="idp"]').isVisible(),false);
+  await more.click();
+  await page.locator('#teamBottom [data-tb="idp"]').click();
   await page.waitForFunction(()=>document.body.dataset.psApp==='idp');
   assert.equal(await page.evaluate(()=>document.body.classList.contains('ps-team-open')),true,'coach IDP retains the team route');
   assert.equal(await team.getAttribute('aria-current'),'page');
@@ -107,10 +109,10 @@ try{
   await page.waitForTimeout(1000);
   await page.screenshot({path:path.join(SHOTS,'team.png')});
 
-  // Breakpoint changes restore original desktop order, including global IDP.
+  // Breakpoint changes restore original desktop order, without the team coach IDP shortcut.
   await page.setViewportSize({width:1100,height:820});
   await page.waitForFunction(()=>!document.body.classList.contains('ps-mobile-six'));
-  assert.deepEqual((await bar(page)).map(b=>b.label),['홈','보드','훈련 설계','보관함','팀 운영','IDP','커뮤니티']);
+  assert.deepEqual((await bar(page)).map(b=>b.label),['홈','보드','훈련 설계','보관함','팀 운영','커뮤니티']);
   assert.equal(await page.locator('#teamBottom').isVisible(),false);
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>document.body.classList.contains('ps-mobile-six'));
