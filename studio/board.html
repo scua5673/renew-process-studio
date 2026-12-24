@@ -4224,11 +4224,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.528"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.529"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.528"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.529"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -13911,6 +13911,31 @@ function applyEditorReadOnly(d){
 }
 /* ── 커뮤니티 훈련 보기 — 보관함과 동일한 편집기, 읽기 전용 + 담기만 ── */
 let __commPost=null, __commEdit=false;
+let commTokenObserver=null;
+function watchCommunityBoard(post){
+  if(commTokenObserver)commTokenObserver.disconnect();
+  if(post.item?.type!=="board")return;
+  const frames=post.item.frames;
+  function repair(){
+    if(__commPost!==post||!document.body.classList.contains("comm-viewing")||animPlaying||animPaused)return;
+    const snap=frames?.length>1?frames[Math.max(0,animActive)]?.snap:post.item.snap;
+    if(!snap?.players?.length)return;
+    if(state.players.length && tokenLayer.childElementCount>=state.players.length)return;
+    // Stop observing while rebuilding so a failed render cannot loop.
+    commTokenObserver.disconnect();
+    try{
+      if(!state.players.length)loadSnap(snap,{skipPitch:true,keepLook:true});
+      renderTokens();
+      renderDrawings();
+      applyView();
+    }finally{
+      commTokenObserver.observe(tokenLayer,{childList:true});
+    }
+  }
+  commTokenObserver=new MutationObserver(repair);
+  commTokenObserver.observe(tokenLayer,{childList:true});
+  repair();
+}
 /* 3.066 — 폰으로 커뮤니티 글을 보다가 돌리면(세로 ↔ 가로) 판 방향은 처음 연 그대로라, 가로 화면에 세로 판이 작게 남았다.
    보기 전용 뷰어에서만: 폭 ≤600 이면 세로, 높이 ≤500 인 가로 화면이면 가로로 다시 세운다. 판 좌표는 그대로(그리는 방향만). */
 var _commRotT=0;
@@ -13931,7 +13956,9 @@ window.__commView=function(post, editMode){
      애니 글은 마지막 재측정(320ms) 뒤 420ms, 없는 글은 160ms 에 html.comm-boot·body.comm-settling 을 같이 벗긴다.
      방향: 자동 방향(autoOrient)은 뷰어에서 끈다 — 재생 중 apply() 가 판을 세로로 뒤집던 것. 폰(≤600)은 처음부터 세로. */
   var _hasAnim=false; try{ _hasAnim=!!(post&&post.item&&post.item.frames&&post.item.frames.length>1); }catch(_){}
-  var _commReveal=function(){ try{ document.body.classList.remove("comm-settling"); document.documentElement.classList.remove("comm-boot"); }catch(_){} };
+  var _commReveal=function(){
+    try{if(__commPost===post)watchCommunityBoard(post);}catch(err){console.warn("Community board render",err);}
+    try{ document.body.classList.remove("comm-settling"); document.documentElement.classList.remove("comm-boot"); }catch(_){} };
   var _commOrient=function(){ try{ autoOrient=false; if(document.documentElement.classList.contains("ct-player")){state.orientation="h";state.spFlip=false;window.__commWantOrient="h";return;} window.__commWantOrient=null; if(window.innerWidth<=600&&!editMode){ state.orientation="v"; state.spFlip=false; window.__commWantOrient="v"; } }catch(_){} };   /* 3.067 — loadSnap 이 지킨다 */
   try{ setTimeout(_commReveal,_hasAnim?420:160); }catch(_){ }
   try{

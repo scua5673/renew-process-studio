@@ -178,6 +178,9 @@ html.ps-page-community body #wrap.pui #csCatalog #grid .field-card .cc-stats{min
 
 /* Wide tactics reader. Keep the original YouTube artwork in the catalog. */
 @media (min-width:640px){
+  body.pr-elm #csPane #cvMask.cs-inline:not(.cs-expanded) #cvStage{
+    height:clamp(260px,calc(100% - 124px),480px);
+  }
   body.pr-elm #wrap#wrap#wrap #csCatalog #grid .card :is(.open-cue,.el-video-link){display:none}
   body.pr-elm #wrap#wrap#wrap #csCatalog #grid .card[aria-current=true]{
     --c-surface:var(--comm-soft);box-shadow:inset 3px 0 var(--comm-edge)
