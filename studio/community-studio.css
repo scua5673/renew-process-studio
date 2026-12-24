@@ -186,7 +186,13 @@ html.ps-page-community body #wrap.pui #csCatalog #grid .field-card .cc-stats{min
   body.pr-elm #wrap#wrap#wrap #csCatalog #grid .card .bd{display:flex;flex-direction:column;gap:6px}
   body.pr-elm #wrap #csPane #csDetail{padding:clamp(12px,2cqi,22px)}
   #wrap.pui #csPane .cs-intro.cs-note{width:100%;max-width:none;align-items:stretch;gap:8px;height:100%}
-  body.pr-elm #wrap #csCatalog #elHero{margin-top:12px}
+  body.pr-elm #wrap#wrap#wrap #csCatalog #elHero{margin-top:16px}
+  @media (min-width:1200px){
+    body.pr-elm #wrap#wrap#wrap #csCatalog #csSearch{float:left;width:calc(100% - 136px);margin:0}
+  }
+  body.pr-elm #wrap#wrap#wrap #csCatalog .bar{min-height:44px;justify-content:flex-end}
+  body.pr-elm #wrap#wrap#wrap #csCatalog #cfSortSel{width:124px;height:44px}
+  body.pr-elm #wrap#wrap#wrap #csCatalog #commSearch{min-width:0;width:100%}
   .cs-note small,.cs-note-caption{color:var(--c-muted);font-size:var(--t-3)}
   .cs-note-art{display:flex;align-items:center;justify-content:center;min-height:210px;flex:1;min-width:0}
   .cs-note-art img{display:block;max-height:100%;max-width:100%;border-radius:var(--r-control);object-fit:contain}
