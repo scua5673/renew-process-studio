@@ -286,7 +286,7 @@
     try{mo.observe(d.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});d.__csI18nObserver=mo;}catch(_){}
   }
   function hookFrame(f){
-    if(!f||f.__psI18nHook)return;
+    if(!f||f.__psI18nHook||f.closest?.('#playerPreview'))return;
     f.__psI18nHook=1;
     f.addEventListener('load',function(){try{register(f.contentDocument,f.contentWindow);}catch(_){}});
     try{var d=f.contentDocument;if(d&&d.body&&d.body.childNodes.length)register(d,f.contentWindow);}catch(_){}
