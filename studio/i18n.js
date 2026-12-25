@@ -27,7 +27,7 @@
   if(win.PSI18n)return;
   var doc=win.document;
   var LANGS={ko:0,ja:1,en:2,zh:3,es:4,pt:5};
-  var PACK_LANGS={en:1};
+  var PACK_LANGS={en:1,ja:1};
   var HANGUL=/[ㄱ-ㆎ가-힣]/;
   var ATTRS=['placeholder','title','aria-label','aria-description','aria-placeholder','aria-valuetext','aria-roledescription','alt','data-tip','data-ph','data-title','data-short','data-df-label','data-sel-note','label'];
   var LABEL_TAGS={OPTGROUP:1,OPTION:1,TRACK:1};
@@ -56,7 +56,7 @@
     var s=stored();
     if(s&&LANGS.hasOwnProperty(s))return s;
     var nav='';try{nav=String(win.navigator.language||'');}catch(_){}
-    if(nav&&!/^ko\b/i.test(nav)&&firstRun()){auto=true;try{win.localStorage.setItem('cs_lang','en');}catch(_){}return 'en';}
+    if(nav&&!/^ko\b/i.test(nav)&&firstRun()){var preferred=/^ja\b/i.test(nav)?'ja':'en';auto=true;try{win.localStorage.setItem('cs_lang',preferred);}catch(_){}return preferred;}
     return 'ko';
   }
   function norm(s){return String(s).replace(/\s+/g,' ').trim();}
@@ -109,11 +109,76 @@
     if(B){hit=B.D[k]||B.D[t];if(hit&&hit[LANGS[lang]-1]!=null)return hit[LANGS[lang]-1];}
     return null;
   }
+  var countLabels = {
+    '수비': ['Defenders', 'DF'], '미드필더': ['Midfielders', 'MF'], '공격': ['Forwards', 'FW'],
+    '훈련': ['Training', '練習']
+  };
+  var weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  function scheduleLabel(text, lang) {
+    if (lang !== 'en' && lang !== 'ja') return null;
+    var ja = lang === 'ja', m;
+    var dayCodes = ['일','월','화','수','목','금','토'];
+    function weekday(code) {
+      var index = dayCodes.indexOf(code);
+      return ja ? '日月火水木金土'[index] : weekdays[index];
+    }
+    function monthDay(month,day) {
+      return ja ? month+'月'+day+'日' : new Intl.DateTimeFormat('en-GB',{month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(2000,month-1,day)));
+    }
+    if ((m = /^(\d{1,2})월 (\d{1,2})일 – (\d{1,2})일$/.exec(text))) {
+      return ja ? m[1]+'月'+m[2]+'日〜'+m[3]+'日' : monthDay(m[1],m[2])+' – '+monthDay(m[1],m[3]);
+    }
+    if ((m = /^(\d{1,2})월 (\d{1,2})일 \(([월화수목금토일])\)(?: (명단 보기|가용인원 명단))?$/.exec(text))) {
+      var dateLabel = ja ? monthDay(m[1],m[2])+'（'+weekday(m[3])+'）' : weekday(m[3])+' '+monthDay(m[1],m[2]);
+      if(!m[4])return dateLabel;
+      return dateLabel+' · '+(m[4]==='명단 보기'?(ja?'選手名簿を表示':'View squad list'):(ja?'参加可能な選手':'Available players'));
+    }
+    if ((m = /^([월화수목금토일]) (\d{1,2}\/\d{1,2}) (.+)$/.exec(text))) {
+      var rest=m[3].replace(/^· /,'');
+      var today=rest.startsWith('오늘 ');
+      if(today)rest=rest.slice(3);
+      var tail=find(rest,lang,1)||rest;
+      return weekday(m[1])+' '+m[2]+' · '+(today?(ja?'今日 · ':'Today · '):'')+tail;
+    }
+    if ((m = /^([A-Z]{1,4}) (\d+)명 전체 보기$/.exec(text))) {
+      return ja ? m[1]+'の選手'+m[2]+'人を表示' : 'View all '+m[2]+' players at '+m[1];
+    }
+    if ((m = /^(DF|FW|GK|MF) 줄$/.exec(text))) return m[1]+(ja?'の列':' line');
+    if ((m = /^최근 (\d+)일$/.exec(text))) return ja ? '直近'+m[1]+'日間' : 'Last '+m[1]+' days';
+    if ((m = /^(\d+)학년$/.exec(text))) return ja ? m[1]+'年生' : 'Year '+m[1];
+    if ((m = /^(\d{4}) 시즌$/.exec(text))) return m[1]+(ja?'シーズン':' season');
+    if ((m = /^(\d+)경기(?: · 점수 기록 전)?$/.exec(text))) {
+      var total = ja ? m[1]+'試合' : m[1]+(+m[1]===1?' match':' matches');
+      return text.includes(' · ') ? total+(ja?' · スコア未入力':' · Score pending') : total;
+    }
+    if ((m = /^(수비|미드필더|공격|훈련) (\d+)$/.exec(text))) return countLabels[m[1]][ja ? 1 : 0] + ' ' + m[2];
+    if ((m = /^(\d+)년 (\d{1,2})월$/.exec(text))) {
+      var date = new Date(Date.UTC(+m[1], +m[2]-1, 1));
+      return new Intl.DateTimeFormat(lang,{year:'numeric',month:'long',timeZone:'UTC'}).format(date);
+    }
+    if ((m = /^(\d+)주차$/.exec(text))) return ja ? '第'+m[1]+'週' : 'Week '+m[1];
+    if ((m = /^(\/?\s*)(\d+)명$/.exec(text))) return m[1]+m[2]+(ja ? '人' : (+m[2]===1 ? ' player' : ' players'));
+    if ((m = /^(\d+)개 자료$/.exec(text))) return ja ? '資料'+m[1]+'件' : m[1]+(+m[1]===1 ? ' file' : ' files');
+    if ((m = /^훈련 (\d+)회$/.exec(text))) return ja ? '練習'+m[1]+'回' : m[1]+(+m[1]===1 ? ' training session' : ' training sessions');
+    if ((m = /^올 시즌 · (\d+\/\d+)부터$/.exec(text))) return ja ? '今季 · '+m[1]+'から' : 'This season · Since '+m[1];
+    if ((m = /^(오전|오후) (\d{1,2}:\d{2})$/.exec(text))) return ja ? (m[1]==='오전'?'午前':'午後')+m[2] : m[2]+' '+(m[1]==='오전'?'AM':'PM');
+    if ((m = /^(오늘 · )?(\d{1,2}\/\d{1,2}) ([일월화수목금토])$/.exec(text))) {
+      var day = ['일','월','화','수','목','금','토'].indexOf(m[3]);
+      return (m[1]?(ja?'今日 · ':'Today · '):'')+m[2]+(ja?'（'+'日月火水木金土'[day]+'）':' '+weekdays[day]);
+    }
+    if ((m = /^내일 ([일월화수목금토]) · (\d{1,2}:\d{2}) (경기|훈련)( · .*)?$/.exec(text))) {
+      var idx = ['일','월','화','수','목','금','토'].indexOf(m[1]);
+      return (ja?'明日（'+'日月火水木金土'[idx]+'）':'Tomorrow '+weekdays[idx])+' · '+m[2]+' '+
+        (m[3]==='경기'?(ja?'試合':'Match'):(ja?'練習':'Training'))+(m[4]||'');
+    }
+    return null;
+  }
   function find(t,lang,deep){
-    var li=LANGS[lang],k=norm(t),i,m,r=exact(k,t,lang);
+    var li=LANGS[lang],k=norm(t),i,m,r=scheduleLabel(k,lang);
+    if(r==null)r=exact(k,t,lang);
     if(r!=null)return r;
     for(i=0;i<XR.length;i++){
-      if(typeof XR[i][1][lang]!=='string')continue;
+      if(typeof XR[i][1][lang]!=='string'||(XR[i][4]&&!k.includes(XR[i][4])))continue;
       m=k.match(XR[i][0]);
       if(!m||(XR[i][3]&&HANGUL.test(m.slice(1).join(''))))continue;
       return fill(XR[i][1][lang],m,lang,deep);
@@ -183,7 +248,7 @@
     if(el.getAttribute(a)!==v)el.setAttribute(a,v);
   }
   function setAttrs(el,lang){
-    if(!el.getAttribute)return;
+    if(!el.getAttribute||el.translate===false)return;
     if(lang==='ko'&&!oAttr.has(el))return;
     for(var i=0;i<ATTRS.length;i++)setAttr(el,ATTRS[i],lang);
   }
@@ -258,8 +323,8 @@
     if(area&&PACK_LANGS[cur])need(area);
     try{walk(d,cur);}catch(_){}
     /* 감시자는 대상 문서의 창에서 만든다 — realm 이 다르면 observe() 가 Node 를 거부한다 */
-    var MO=w&&w.MutationObserver,NodeCtor=w&&w.Node;
-    if(!MO||!NodeCtor||!(d.body instanceof NodeCtor))return;
+    var MO=(w&&w.MutationObserver)||win.MutationObserver;
+    if(!MO)return;
     var mo=new MO(function(muts){
       if(cur==='ko'&&!touched){
         for(var q=0;q<muts.length;q++){var an=muts[q].addedNodes;if(an)for(var z=0;z<an.length;z++)if(an[z].nodeType===1)frames(an[z]);}
@@ -283,7 +348,7 @@
         }catch(_){}
       }
     });
-    try{mo.observe(d.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});d.__csI18nObserver=mo;}catch(_){}
+    try{mo.observe(d.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS});d.__csI18nObserver=mo;}catch(_){}
   }
   function hookFrame(f){
     if(!f||f.__psI18nHook||f.closest?.('#playerPreview'))return;
@@ -303,7 +368,7 @@
   /* 영역 사전 받기 — 영어일 때만. 받으면 사전을 합치고 열린 화면을 다시 걷는다 */
   function need(area){
     if(!area||!PACK_LANGS[cur])return Promise.resolve(false);
-    var id=cur+'-'+area;
+    var id=cur==='ja'?'ja-common':cur+'-'+area;
     if(packs[id])return packs[id];
     packs[id]=new Promise(function(done){
       try{
@@ -322,9 +387,19 @@
     alive().forEach(function(d){var a=d===doc?'':areaOfDoc(d);if(a)list.push(need(a));});
     return Promise.all(list);
   }
+  function labelLanguageButtons(sw) {
+    var labels = {ko:'한국어', ja:'日本語', en:'English', zh:'中文', es:'Español', pt:'Português'};
+    Array.from(sw.querySelectorAll('[data-lang]')).forEach(function(button) {
+      var lang = button.dataset.lang;
+      button.lang = lang;
+      button.translate = false;
+      button.title = labels[lang];
+      button.setAttribute('aria-label',labels[lang]);
+    });
+  }
   function markButtons(){
     var sw=doc.getElementById('langSw');
-    if(sw)[].forEach.call(sw.children,function(b){var on=b.dataset.lang===cur;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);});
+    if(sw)[].forEach.call(sw.children,function(b){var on=b.dataset.lang===cur;b.setAttribute('aria-pressed',String(on));if(b.classList.contains('on')!==on)b.classList.toggle('on',on);});
   }
   function setLang(l){
     if(!LANGS.hasOwnProperty(l))return;
@@ -342,6 +417,7 @@
     started=true;
     merge();
     var sw=doc.getElementById('langSw');
+    if(sw)labelLanguageButtons(sw);
     if(sw)sw.addEventListener('click',function(e){var b=e.target.closest('button');if(b)setLang(b.dataset.lang);});
     markButtons();
     register(doc,win);

@@ -18711,7 +18711,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     var grid=card.querySelector("#vccGrid");
     function close(){try{ov.remove();}catch(_){} try{document.removeEventListener("keydown",escClose);}catch(_){}}   /* 2.559 — ×·바깥클릭으로 닫으면 리스너가 남아 열 때마다 쌓였다 */
     choices.forEach(function(it){
-      var b=document.createElement("button");b.type="button";b.className="vcc-item"+(it.team?" vcc-team":"");b.style.setProperty("--vcc",it.color);
+      var b=document.createElement("button");b.type="button";b.dataset.createType=it.type;b.className="vcc-item"+(it.team?" vcc-team":"");b.style.setProperty("--vcc",it.color);
       b.innerHTML='<span class="vcc-ic">'+it.icon+'</span><span><span class="vcc-nm">'+it.name+'</span><span class="vcc-ds">'+it.desc+'</span></span><span class="vcc-go">›</span>';
       b.onclick=function(e){e.stopPropagation();close();
         /* 2.285 — 남아 있던 만들기 띠·흐름 상태를 먼저 걷는다(안 걷으면 나중에 취소할 때 엉뚱한 흐름으로 돌아간다) */
@@ -18935,10 +18935,10 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       var _st=(team?(_shf?('☁ '+folderLeaf(_shf)+'에서 공유 중'+(_mine?'':' · 받은 자료')):(_bk?'▣ 내 자료 · 백업됨':'▣ 이 기기에만')):"");
       if(_st)_sub.push(_st);
       if(team&&d.createdBy){ try{ var _ow=itemCreatorLabel(d); if(_ow)_sub.push(_ow); }catch(_){} }if(window.PSCoEdit)_sub.push(PSCoEdit.last(d));
-      bd.innerHTML='<div class="vc-txt two"><div class="vc-nm">'+esc(d.name||"항목")+_edc+'</div>'
+      bd.innerHTML='<div class="vc-txt two"><div class="vc-nm">'+(d.name?'<span translate="no">'+esc(d.name)+'</span>':'항목')+_edc+'</div>'
         +'<div class="vc-mt">'+esc(_sub.filter(Boolean).join(" · "))+'</div></div>';
     }else{
-    bd.innerHTML='<div class="vc-txt"><div class="vc-nm">'+esc(d.name||"항목")+_edc+'</div><div class="vc-mt">'+esc(meta)+'</div>'+storageHtml+ownerHtml+((d.tags&&d.tags.length)?'<div class="vc-tags">'+d.tags.map(function(_t){return '<span class="vc-tag">#'+esc(_t)+'</span>';}).join("")+'</div>':"")+'</div>';
+    bd.innerHTML='<div class="vc-txt"><div class="vc-nm">'+(d.name?'<span translate="no">'+esc(d.name)+'</span>':'항목')+_edc+'</div><div class="vc-mt">'+esc(meta)+'</div>'+storageHtml+ownerHtml+((d.tags&&d.tags.length)?'<div class="vc-tags">'+d.tags.map(function(_t){return '<span class="vc-tag">#'+esc(_t)+'</span>';}).join("")+'</div>':"")+'</div>';
     }
     var more=document.createElement("button");more.className="vc-more";more.textContent="\u22ef";more.title="더보기";
     more.onclick=function(e){e.stopPropagation();vaultItemMenu(e,d);};
@@ -19842,7 +19842,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
         if(tr.name||line)desc+='<div><b>'+esc(tr.name||'훈련')+'</b>'+esc(line)+'</div>';});
       if(d.trainings.length>4)desc+='<div style="color:var(--txt-dim,#8a9099)">＋ 훈련 '+(d.trainings.length-4)+'개 — 큰 화면에서 전체</div>';
     }
-    el.innerHTML='<div class="vx-preview-name">'+esc(d.name||"항목")+'</div>'
+    el.innerHTML='<div class="vx-preview-name"'+(d.name?' translate="no"':'')+'>'+esc(d.name||"항목")+'</div>'
       +'<div class="vx-chips">'+chips+'</div>'
       +'<div class="vx-preview-thumb"><div class="vx-pg-host">'+(vxThumbOf(d)||'<span class="vx-preview-ph">'+esc(typeLabel(ty))+' 미리보기 없음</span>')+'</div>'
       +((vxFramesOf(d)||(_pg&&_pg.some(function(x){return x&&x.fr&&vxFramesOf({frames:x.fr});})))?'<button class="vx-play" type="button" data-vx-play aria-label="애니메이션 재생">▶</button>':'')+vxPagesNav(_pg)+'</div>'

@@ -5641,7 +5641,7 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
                   <label id="matchDateField">날짜<input class="inp" type="date" data-match-field="date"><small id="matchDateGuide" hidden style="font-size:10px;line-height:1.35;color:var(--muted)">날짜는 일정에서 변경</small></label>
                   <label>시간<input class="inp" type="time" data-match-field="time"></label>
                   <label>장소<input class="inp" data-match-field="venue" placeholder="경기장"></label>
-                  <label>구분<select class="inp" data-match-field="homeAway"><option value="">미정</option><option>홈</option><option>원정</option><option>중립</option></select></label>
+                  <label>구분<select class="inp" data-match-field="homeAway"><option value="">미정</option><option value="홈">홈</option><option value="원정">원정</option><option value="중립">중립</option></select></label>
                 </div>
               </section>
               <section class="match-card">
@@ -6180,7 +6180,7 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
           <div class="row">
             <div class="field" style="flex:1 1 90px"><label>관찰 경기수</label><input class="inp" id="plWatch" inputmode="numeric" placeholder="3"></div>
             <div class="field" style="flex:1 1 120px"><label>관찰 일자</label><input class="inp" id="plWatchDate" placeholder="2026. 6. 1."></div>
-            <div class="field" style="flex:1 1 120px"><label>이적 가능성</label><select class="inp" id="plTransfer"><option value="">미정</option><option>가능</option><option>협상 필요</option><option>어려움</option></select></div>
+            <div class="field" style="flex:1 1 120px"><label>이적 가능성</label><select class="inp" id="plTransfer"><option value="">미정</option><option value="가능">가능</option><option value="협상 필요">협상 필요</option><option value="어려움">어려움</option></select></div>
             <!-- 1.866 — 계약 상태(FA / 만료 연도 → 남은 기간 자동)·시장가치(사용자) -->
             <div class="field" style="flex:1 1 130px"><label>계약 상태</label><select class="inp" id="plContract"><option value="">미확인</option><option value="fa">FA (자유계약)</option><option value="loan">임대</option><option value="under">계약 중</option></select></div>
             <div class="field" style="flex:1 1 120px"><label>계약 만료 <span id="plContractLeft" style="color:var(--blue,var(--ps-navy,#14213D));font-weight:700"></span></label><input class="inp" id="plContractEnd" placeholder="예) 2027 또는 2027-06" inputmode="numeric"></div>
