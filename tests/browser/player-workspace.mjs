@@ -48,6 +48,14 @@ try{
   await frame.locator('#plClose').click();await frame.locator('#plEditModal').waitFor({state:'hidden'});
   await etc(frame,'edit');   /* «배치 · 명단 편집»은 «⋯» 안(선수단 화면 줄이기 A안) */
   assert.equal(await frame.locator('#teamList').isVisible(),true,'existing edit controls remain reachable');
+  const grips = await frame.locator('#tbPitch .tb-h').evaluateAll(nodes => {
+    const pitch = document.getElementById('tbPitch').getBoundingClientRect();
+    return nodes.map(n => {
+      const r = n.getBoundingClientRect();
+      return r.width > 0 && r.left >= pitch.left && r.right <= pitch.right;
+    });
+  });
+  assert.ok(grips.length > 0 && grips.every(Boolean), 'all formation drag handles stay inside the pitch');
   if(phone)await page.locator('#teamBottom [data-tb="scouting"]').click();
   else await page.locator('#teamNav [data-team-key="scouting"]').click();
   await frame.locator('#pwScout .pw-depth-pitch').waitFor();

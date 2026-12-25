@@ -2415,3 +2415,13 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "{}명 → {}명": "{1} players → {2} players",
   "{}일째 저장 대기 · {}건": "Save pending for {1} days · {2} items"
 }]);
+
+(window.PS_I18N_CATALOGUES || (window.PS_I18N_CATALOGUES = [])).push([
+  "en",
+  {
+    "앱 설정에서 영어 또는 일본어를 고르면 팀 일정과 선수단, 훈련 편집기와 보관함을 선택한 언어로 사용할 수 있어요.": "Choose English or Japanese in app settings to use the team schedule, squad, training editor and library in that language.",
+    "휴대폰 선수단에서 경기장 가장자리의 포지션 카드도 손잡이를 끌어 배치할 수 있어요.": "On a phone, you can now drag the handles of position cards at the edge of the pitch.",
+    "v3.535 · 영어·일본어 팀 운영과 훈련 설계": "v3.535 · Team management and training design in English and Japanese"
+  },
+  {}
+]);

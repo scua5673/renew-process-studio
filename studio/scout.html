@@ -425,6 +425,14 @@ h3{font-size:var(--fs-title);font-weight:var(--fw-head);letter-spacing:-.3px;mar
 .tb-bx{position:absolute;top:26%;bottom:26%;width:88px;border:2px solid rgba(255,255,255,.85)}
 .tb-bx.l{left:14px;border-left:0}.tb-bx.r{right:14px;border-right:0}
 .tb-slot{position:absolute;transform:translate(-50%,calc(-50% + var(--oy,0px)));background:var(--surface);border-radius:13px;box-shadow:0 10px 24px rgba(0,0,0,.22);padding:6px 7px;width:180px;display:flex;flex-direction:column;gap:3px;z-index:2}   /* 2.269 — 패딩 8→6·간격 4→3(촘촘 v3) */
+/* Keep the whole drag handle on the pitch without changing the saved formation. */
+@supports (width: 1cqw) {
+  #tbPitch { container-type: inline-size; }
+  #tbPitch .tb-slot {
+    --card-offset: clamp(calc(4px - var(--pitch-x)), -50%, calc(100cqw - var(--pitch-x) - 100% - 4px));
+    transform: translate(var(--card-offset), calc(-50% + var(--oy, 0px)));
+  }
+}
 /* 1.672 — 포지션 카드 겹침(L-1): 카드가 180px 고정이라 1200px 아래에선 이웃 포지션
    (LCB↔LB, RCB↔RB) 기본 간격보다 카드가 넓어 서로의 선수 이름을 덮었다.
    좌표(tbXY)는 사용자 데이터라 그대로 두고 ① 좁은 폭에서 카드만 슬림하게(.pn은 말줄임)
@@ -11550,7 +11558,7 @@ function tbRender(){
   var xy=tbXYStore(),def=tbDefaultMap(),seen={};
   pitch.innerHTML=TB_PITCH_LINES+tbGroups().map(function(gr){
     var pos=tbCardPos(gr.id,gr.ab,gr.name,xy,def,seen);   /* 3.040 — 자리 없는 카드는 왼쪽 아래 한 줄이 아니라 그 포지션 자리로 */
-    return '<div class="tb-slot" data-posid="'+esc(gr.id)+'" style="left:'+pos.x+'%;top:'+pos.y+'%">'
+    return '<div class="tb-slot" data-posid="'+esc(gr.id)+'" style="left:'+pos.x+'%;top:'+pos.y+'%;--pitch-x:'+pos.x+'cqw">'
       +'<div class="tb-t"><span class="tb-h" title="끌어서 자리 이동" aria-label="자리 이동"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="12" height="12" style="display:block;pointer-events:none" aria-hidden="true"><path d="M8 6h8M8 12h8M8 18h8"/></svg></span>'+tbPosSelectHTML(gr)+'<u title="지금 '+gr.players.length+'명">'+gr.players.length+'</u></div>'
       +gr.players.map(function(p,i){return tbPillHTML(p,i===0);}).join("")
       +'<button type="button" class="tb-add" data-posid="'+esc(gr.id)+'">＋ 선수</button></div>';
@@ -11633,6 +11641,7 @@ function tbWire(){
         var x=Math.max(4,Math.min(96,(ev.clientX-pr.left)/pr.width*100));
         var y=Math.max(6,Math.min(94,(ev.clientY-pr.top)/pr.height*100));
         card.style.left=x+"%";card.style.top=y+"%";
+        card.style.setProperty("--pitch-x",x+"cqw");
       }
       function up(){
         document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);
