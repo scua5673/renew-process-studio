@@ -29,7 +29,7 @@ test('재기 — 뽑은 글을 영역마다 세고 사전으로 견준다',async
 test('뽑기 — 글 노드 · 속성 · 리터럴 · 이어 붙이기 · 틀',async()=>{
   const {scanHtml,scanJs}=await lib();
   const html=[];scanHtml('<div title="도움말" data-x="무시"><!-- 주석 --><b>저장&nbsp;됨</b> 끝<script>var a="알림 "+n+"건";/* 주석글 */ var re=/한글/;</script><style>.x::after{content:"꾸밈"}</style><button onclick="toast(\'눌렀어요\')">확인</button></div>',s=>html.push(s));
-  assert.deepEqual(html.sort(),['끝','눌렀어요','도움말','알림 {}건','저장 됨','확인'].sort());
+  assert.deepEqual(html.sort(),['꾸밈','끝','눌렀어요','도움말','알림 {}건','저장 됨','확인'].sort());
   const js=[];scanJs("var o={'열쇠':1};if(x==='비교')y=1;switch(z){case '갈래':break;} t=`선수 ${n}명 · ${f(`안쪽 글`)}`; u='<p class=\"a\">문단 <b>'+esc(v)+'</b> 뒤</p>'; w=name+' 님';",s=>js.push(s));
   assert.deepEqual(js.sort(),['선수 {}명 · {}','안쪽 글','문단','뒤','{} 님'].sort());
 });

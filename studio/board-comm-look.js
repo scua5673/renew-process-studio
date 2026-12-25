@@ -148,6 +148,31 @@
     win.__commWantShape = shown(pr.shape, device(win)) || null; win.__commWantLabel = pr.label || null; win.__tagName = pr.label === 'name';
   }
 
+  let commTokenObserver=null;
+  function watchCommunityBoard(post){
+    if(commTokenObserver)commTokenObserver.disconnect();
+    if(post.item?.type!=="board")return;
+    const frames=post.item.frames;
+    function repair(){
+      if(__commPost!==post||!document.body.classList.contains("comm-viewing")||animPlaying||animPaused)return;
+      const snap=frames?.length>1?frames[Math.max(0,animActive)]?.snap:post.item.snap;
+      if(!snap?.players?.length)return;
+      if(state.players.length && tokenLayer.childElementCount>=state.players.length)return;
+      // Stop observing while rebuilding so a failed render cannot loop.
+      commTokenObserver.disconnect();
+      try{
+        if(!state.players.length)loadSnap(snap,{skipPitch:true,keepLook:true});
+        renderTokens();
+        renderDrawings();
+        applyView();
+      }finally{
+        commTokenObserver.observe(tokenLayer,{childList:true});
+      }
+    }
+    commTokenObserver=new MutationObserver(repair);
+    commTokenObserver.observe(tokenLayer,{childList:true});
+    repair();
+  }
   function mount(win) {
     var doc = win.document, wrap = doc.getElementById('editorBoardWrap'); if (!wrap) return null;
     if (!doc.getElementById('ps-comm-look-css')) { var st = doc.createElement('style'); st.id = 'ps-comm-look-css'; st.textContent = css(); doc.head.appendChild(st); }
@@ -238,5 +263,5 @@
     _play.setAttribute("aria-label","작전판 재생");_pause.setAttribute("aria-label","일시정지");_stop.setAttribute("aria-label","정지");
     return progress;
   }
-  return { transport: transport, KEY: KEY, SHAPES: SHAPES, NAME: NAME, LABELS: LABELS, LNAME: LNAME, labelFor: labelFor, has: has, read: read, write: write, device: device, can3d: can3d, shapesFor: shapesFor, shown: shown, choose: choose, summary: summary, hint: hint, css: css, prime: prime, mount: mount };
+  return { watchCommunityBoard, transport: transport, KEY: KEY, SHAPES: SHAPES, NAME: NAME, LABELS: LABELS, LNAME: LNAME, labelFor: labelFor, has: has, read: read, write: write, device: device, can3d: can3d, shapesFor: shapesFor, shown: shown, choose: choose, summary: summary, hint: hint, css: css, prime: prime, mount: mount };
 });
