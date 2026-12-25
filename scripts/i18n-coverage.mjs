@@ -4,7 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {root,coverage,extractAll,loadDictionaries,AREAS,OTHER_AREAS} from './i18n-lib.mjs';
-const args=process.argv.slice(2),cov=coverage(extractAll(),loadDictionaries({packs:!args.includes('--base-only')}));
+const args=process.argv.slice(2);
+const language=args.includes('--ja')?'ja':'en';
+if(language!=='en'&&args.includes('--write-baseline'))throw Error('The baseline tracks English coverage.');
+const cov=coverage(extractAll(),loadDictionaries({packs:!args.includes('--base-only'),language}));
 const table={};
 for(const a of [...AREAS,...OTHER_AREAS]){const c=cov.areas[a];table[a]={total:c.total,translated:c.translated,untranslated:c.untranslated,pct:c.pct};}
 table['app (9 areas)']={total:cov.app.total,translated:cov.app.translated,untranslated:cov.app.total-cov.app.translated,pct:cov.app.pct};

@@ -5641,7 +5641,7 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
                   <label id="matchDateField">날짜<input class="inp" type="date" data-match-field="date"><small id="matchDateGuide" hidden style="font-size:10px;line-height:1.35;color:var(--muted)">날짜는 일정에서 변경</small></label>
                   <label>시간<input class="inp" type="time" data-match-field="time"></label>
                   <label>장소<input class="inp" data-match-field="venue" placeholder="경기장"></label>
-                  <label>구분<select class="inp" data-match-field="homeAway"><option value="">미정</option><option>홈</option><option>원정</option><option>중립</option></select></label>
+                  <label>구분<select class="inp" data-match-field="homeAway"><option value="">미정</option><option value="홈">홈</option><option value="원정">원정</option><option value="중립">중립</option></select></label>
                 </div>
               </section>
               <section class="match-card">
@@ -6180,7 +6180,7 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
           <div class="row">
             <div class="field" style="flex:1 1 90px"><label>관찰 경기수</label><input class="inp" id="plWatch" inputmode="numeric" placeholder="3"></div>
             <div class="field" style="flex:1 1 120px"><label>관찰 일자</label><input class="inp" id="plWatchDate" placeholder="2026. 6. 1."></div>
-            <div class="field" style="flex:1 1 120px"><label>이적 가능성</label><select class="inp" id="plTransfer"><option value="">미정</option><option>가능</option><option>협상 필요</option><option>어려움</option></select></div>
+            <div class="field" style="flex:1 1 120px"><label>이적 가능성</label><select class="inp" id="plTransfer"><option value="">미정</option><option value="가능">가능</option><option value="협상 필요">협상 필요</option><option value="어려움">어려움</option></select></div>
             <!-- 1.866 — 계약 상태(FA / 만료 연도 → 남은 기간 자동)·시장가치(사용자) -->
             <div class="field" style="flex:1 1 130px"><label>계약 상태</label><select class="inp" id="plContract"><option value="">미확인</option><option value="fa">FA (자유계약)</option><option value="loan">임대</option><option value="under">계약 중</option></select></div>
             <div class="field" style="flex:1 1 120px"><label>계약 만료 <span id="plContractLeft" style="color:var(--blue,var(--ps-navy,#14213D));font-weight:700"></span></label><input class="inp" id="plContractEnd" placeholder="예) 2027 또는 2027-06" inputmode="numeric"></div>
@@ -10242,7 +10242,7 @@ function evalSheetHTML(pl,p,opts){
   </div>`;
 }
 function evalDocHTML(players,p,note){
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const noteB=note?`<div class="ev-note"><b>코멘트</b> ${esc(note)}</div>`:"";
   return `<div class="ev-doc">
     <div class="ev-doc-h"><div class="ev-doc-t">세부 평가 · ${esc(p.name)}</div><div class="ev-doc-m">대상 ${players.length}명 · ${today}</div></div>
@@ -10300,7 +10300,7 @@ function resumePageHTML(pl, lang, pageLb, more){   /* pageLb: 인쇄 짝(1/2·2/
   </div>`;
 }
 function evalPageHTML(pl,p,opts){
-  opts=opts||{}; const today=new Date().toLocaleDateString("ko-KR");
+  opts=opts||{}; const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const GR={strong:['강력 추천','#2E7D63'],rec:['추천','#3A6DF0'],cond:['조건부 추천','#B5762B'],hold:['보류','#646A73'],no:['비추천','#C24A46']};
   const g=GR[opts.grade]; const gradeB=g?`<span class="ev-grade" style="background:${g[1]}">${g[0]}</span>`:'';
   const noteB=opts.note?`<div class="ev-note"><b>코멘트</b> ${esc(opts.note)}</div>`:"";
@@ -11550,7 +11550,7 @@ function tbRender(){
   var xy=tbXYStore(),def=tbDefaultMap(),seen={};
   pitch.innerHTML=TB_PITCH_LINES+tbGroups().map(function(gr){
     var pos=tbCardPos(gr.id,gr.ab,gr.name,xy,def,seen);   /* 3.040 — 자리 없는 카드는 왼쪽 아래 한 줄이 아니라 그 포지션 자리로 */
-    return '<div class="tb-slot" data-posid="'+esc(gr.id)+'" style="left:'+pos.x+'%;top:'+pos.y+'%">'
+    return '<div class="tb-slot" data-posid="'+esc(gr.id)+'" style="left:'+pos.x+'%;top:'+pos.y+'%;--pitch-x:'+pos.x+'cqw">'
       +'<div class="tb-t"><span class="tb-h" title="끌어서 자리 이동" aria-label="자리 이동"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" width="12" height="12" style="display:block;pointer-events:none" aria-hidden="true"><path d="M8 6h8M8 12h8M8 18h8"/></svg></span>'+tbPosSelectHTML(gr)+'<u title="지금 '+gr.players.length+'명">'+gr.players.length+'</u></div>'
       +gr.players.map(function(p,i){return tbPillHTML(p,i===0);}).join("")
       +'<button type="button" class="tb-add" data-posid="'+esc(gr.id)+'">＋ 선수</button></div>';
@@ -11633,6 +11633,7 @@ function tbWire(){
         var x=Math.max(4,Math.min(96,(ev.clientX-pr.left)/pr.width*100));
         var y=Math.max(6,Math.min(94,(ev.clientY-pr.top)/pr.height*100));
         card.style.left=x+"%";card.style.top=y+"%";
+        card.style.setProperty("--pitch-x",x+"cqw");
       }
       function up(){
         document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);
@@ -12511,7 +12512,7 @@ function mdayDocHTML(blank,ink){
     ?'<span style="display:inline-block;width:26mm;border-bottom:1px solid #14161A;height:2.6mm;vertical-align:baseline"></span>' // 빈 폼 — 팀명 펜 기입 칸
     :(team?esc(team):"");
   const formName=mdayFormLabel(xi.form)||((tmCustomForms().find(f=>f.id===xi.form)||{}).name||"");
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const sub=["MATCH DAY",teamHtml,formName?esc(formName):""].filter(Boolean).join(" · ");
   const hd='<div class="hd">'
     +'<div class="wm"><div class="t">매치<b>데이</b></div><div class="s">'+sub+'</div></div>'
@@ -12623,7 +12624,7 @@ function rosterDocHTML(ink){
   const starters={};xi.assign.forEach(pl=>{if(pl)starters[pl.id]=1;});
   const team=((data.meta&&data.meta.teamName)||"").trim()||"OUR TEAM";
   const formName=mdayFormLabel(xi.form)||((tmCustomForms().find(f=>f.id===xi.form)||{}).name||"");
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const pIdx=pl=>{const i=data.positions.findIndex(p2=>p2.id===pl.posId);return i<0?999:i;};
   const all=tmOurs().slice().sort((a,b2)=>{
     const pa=pIdx(a),pb=pIdx(b2); if(pa!==pb) return pa-pb;
@@ -12679,7 +12680,7 @@ function printRoster(){printStandalone(rosterDocHTML(false),ink=>rosterDocHTML(!
 function scoutRosterDocHTML(ink){
   ink=!!ink;
   const title=((data.meta&&data.meta.scoutName)||"").trim()||"SCOUT TARGETS";
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const pIdx=pl=>{const i=data.positions.findIndex(p2=>p2.id===pl.posId);return i<0?999:i;};
   const all=data.players.filter(p=>p.type==="target").slice().sort((a,b2)=>{
     const pa=pIdx(a),pb=pIdx(b2); if(pa!==pb)return pa-pb;
@@ -20829,7 +20830,7 @@ function idpGoalsStrip(idp){
   return `<div class="idp-gstrip">${rows.map(r=>`<div class="idp-gs"><span>${r[0]}</span><p>${esc(r[1]).replace(/\n/g,"<br>")}</p></div>`).join("")}</div>`;
 }
 function idpEvalDocHTML(pl,p){
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   return `<div class="ev-doc"><div class="ev-doc-h"><div class="ev-doc-t">평가표 · ${esc(pl.name||"선수")}</div><div class="ev-doc-m">${esc(p.name)} 기준 · ${today}</div></div>${idpRadarSVG(pl,p)}${evalSheetHTML(pl,p,{coreOnly:false})}<div class="ev-legend">● 현재 레벨 · ○ 미달 · 파란 테두리 = 목표 · 점선 레이더 = 포지션 목표</div></div>`;
 }
 function renderIDP(){

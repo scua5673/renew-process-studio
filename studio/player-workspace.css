@@ -413,3 +413,12 @@ body.ps-roster-locked .pw-quickadd,body.ps-roster-locked .pw-rq-edit{display:non
 /* 폰은 «조 · 학년» 칸이 접힌다 — 학년은 이름 아래 작은 글씨로 */
 .pw-row-year{display:none}
 @media(max-width:700px){.pw-row-year{display:inline}}
+
+/* Keep the whole drag handle on the pitch without changing the saved formation. */
+@supports (width: 1cqw) {
+  #tbPitch { container-type: inline-size; }
+  #tbPitch .tb-slot {
+    --card-offset: clamp(calc(4px - var(--pitch-x)), -50%, calc(100cqw - var(--pitch-x) - 100% - 4px));
+    transform: translate(var(--card-offset), calc(-50% + var(--oy, 0px)));
+  }
+}

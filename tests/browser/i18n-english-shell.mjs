@@ -28,11 +28,11 @@ function leftovers(page,{all=false}={}){
     let n;
     while((n=w.nextNode())){
       const t=n.nodeValue.replace(/\s+/g,' ').trim(),p=n.parentElement;
-      if(!t||!H.test(t)||!p||p.closest('script,style,noscript,template'))continue;
+      if(!t||!H.test(t)||!p||p.closest('script,style,noscript,template,#langSw [data-lang="ko"]'))continue;
       if(all||shown(p))out.push({kind:'text',text:t,where:(p.id?'#'+p.id:p.tagName.toLowerCase()+(p.className&&typeof p.className==='string'?'.'+p.className.split(' ')[0]:''))});
     }
     for(const el of document.body.querySelectorAll('*')){
-      if(!all&&!shown(el))continue;
+      if(el.matches('#langSw [data-lang="ko"]')||(!all&&!shown(el)))continue;
       for(const a of attrs){const v=el.getAttribute(a);if(v&&H.test(v))out.push({kind:a,text:v.replace(/\s+/g,' ').trim(),where:el.id?'#'+el.id:el.tagName.toLowerCase()});}
     }
     return out;
