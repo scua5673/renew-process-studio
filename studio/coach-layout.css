@@ -8,7 +8,13 @@ html.ps-page-scout body #homeView #ckHome.pc-layout{display:grid;grid-template-c
 .pc-dialog footer button:last-child{background:var(--c-ink);color:var(--c-surface)}
 .pc-week .wk{width:100%;margin:8px 0}
 .pc-week{overflow:auto}
-.pc-count{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+#ckHome.pc-layout .pc-squad{container-type:inline-size}
+#ckHome.pc-layout .pc-squad>.hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ckHome.pc-layout .pc-squad>.hd [data-ck="players"]{margin-left:auto}
+.pc-count{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
+@container (min-width:660px){
+  .pc-count{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
 .pc-count[hidden]{display:none}
 .pc-count>div{background:var(--c-surface-2);border-radius:10px;display:grid;gap:5px;text-align:center;padding:14px}
 .pc-count b{font-size:var(--t-7);font-variant-numeric:tabular-nums}

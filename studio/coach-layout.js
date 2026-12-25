@@ -1,8 +1,8 @@
 /* Keep Studio's live cards and their original listeners. Reflow on every
    native refresh, including updates from another coach and date switches. */
 (()=>{
-  const defaults={routine:4,session:2,news:3,week:1,players:5,available:5,stats:6};
-  const labels={routine:'하루 일과',session:'오늘의 일정',news:'팀 공지',week:'이번 주',players:'선수 관리',available:'가용인원',stats:'지금까지'};
+  const defaults={routine:4,session:2,news:3,week:1,players:5,stats:6};
+  const labels={routine:'하루 일과',session:'오늘의 일정',news:'팀 공지',week:'이번 주',players:'선수 관리',stats:'지금까지'};
   const make=(tag,text,cls)=>{
     const el=document.createElement(tag);el.className=cls||'';el.textContent=text||'';
     if(tag==='button')el.type='button';
@@ -19,16 +19,27 @@
     let layout={...defaults};
     try{Object.assign(layout,JSON.parse(localStorage.getItem('ps_coach_layout_v1:'+owner)||'{}'))}catch{layout={...defaults}}
     const head=make('div','','pc-head'),settings=make('button','구성 편집');
-    const squad=make('section','','pn pc-squad');
+    // Keep the old availability row if the player summary used to be hidden.
+    if(layout.players===0&&layout.available)layout.players=layout.available;
+    const squad=host.querySelector('.avail-pn')||make('section','','pn');
+    squad.classList.add('pc-squad');
     const h=make('div','선수 관리','hd'),open=make('button','선수단','r ps-btn-text');
     open.dataset.ck='players';h.append(open);
     const stats=make('div','','pc-count');
     for(const [name,num] of [['선수',players.length],['훈련',counts.ok],['부상',counts.injury],['재활',counts.rehab],['휴식',counts.rest],['불참',counts.out]]){
       const cell=make('div');cell.append(make('b',String(num||0)),make('small',name));stats.append(cell);
     }
-    squad.append(h,stats);stats.hidden=loading;
+    const check=squad.querySelector('[data-ck="avail"]');
+    if(check){
+      check.textContent='가용인원 체크';
+      check.classList.remove('r');
+      h.append(check);
+    }
+    squad.querySelector('.hd')?.remove();
+    squad.prepend(h,stats);
+    stats.hidden=loading;
     const cards={routine:host.querySelector('.psrt'),session:host.querySelector('.sess'),news:host.querySelector('.ck-side'),
-      players:squad,available:host.querySelector('.avail-pn'),stats:host.querySelector('.sofar')};
+      players:squad,stats:host.querySelector('.sofar')};
     const weekHead=host.querySelector('.wk-hd'),week=host.querySelector('.wk');
     if(weekHead&&week){
       cards.week=make('div','','pc-week');weekHead.before(cards.week);cards.week.append(weekHead,week);
