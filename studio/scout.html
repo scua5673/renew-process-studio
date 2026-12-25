@@ -10242,7 +10242,7 @@ function evalSheetHTML(pl,p,opts){
   </div>`;
 }
 function evalDocHTML(players,p,note){
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const noteB=note?`<div class="ev-note"><b>코멘트</b> ${esc(note)}</div>`:"";
   return `<div class="ev-doc">
     <div class="ev-doc-h"><div class="ev-doc-t">세부 평가 · ${esc(p.name)}</div><div class="ev-doc-m">대상 ${players.length}명 · ${today}</div></div>
@@ -10300,7 +10300,7 @@ function resumePageHTML(pl, lang, pageLb, more){   /* pageLb: 인쇄 짝(1/2·2/
   </div>`;
 }
 function evalPageHTML(pl,p,opts){
-  opts=opts||{}; const today=new Date().toLocaleDateString("ko-KR");
+  opts=opts||{}; const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const GR={strong:['강력 추천','#2E7D63'],rec:['추천','#3A6DF0'],cond:['조건부 추천','#B5762B'],hold:['보류','#646A73'],no:['비추천','#C24A46']};
   const g=GR[opts.grade]; const gradeB=g?`<span class="ev-grade" style="background:${g[1]}">${g[0]}</span>`:'';
   const noteB=opts.note?`<div class="ev-note"><b>코멘트</b> ${esc(opts.note)}</div>`:"";
@@ -12511,7 +12511,7 @@ function mdayDocHTML(blank,ink){
     ?'<span style="display:inline-block;width:26mm;border-bottom:1px solid #14161A;height:2.6mm;vertical-align:baseline"></span>' // 빈 폼 — 팀명 펜 기입 칸
     :(team?esc(team):"");
   const formName=mdayFormLabel(xi.form)||((tmCustomForms().find(f=>f.id===xi.form)||{}).name||"");
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const sub=["MATCH DAY",teamHtml,formName?esc(formName):""].filter(Boolean).join(" · ");
   const hd='<div class="hd">'
     +'<div class="wm"><div class="t">매치<b>데이</b></div><div class="s">'+sub+'</div></div>'
@@ -12623,7 +12623,7 @@ function rosterDocHTML(ink){
   const starters={};xi.assign.forEach(pl=>{if(pl)starters[pl.id]=1;});
   const team=((data.meta&&data.meta.teamName)||"").trim()||"OUR TEAM";
   const formName=mdayFormLabel(xi.form)||((tmCustomForms().find(f=>f.id===xi.form)||{}).name||"");
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const pIdx=pl=>{const i=data.positions.findIndex(p2=>p2.id===pl.posId);return i<0?999:i;};
   const all=tmOurs().slice().sort((a,b2)=>{
     const pa=pIdx(a),pb=pIdx(b2); if(pa!==pb) return pa-pb;
@@ -12679,7 +12679,7 @@ function printRoster(){printStandalone(rosterDocHTML(false),ink=>rosterDocHTML(!
 function scoutRosterDocHTML(ink){
   ink=!!ink;
   const title=((data.meta&&data.meta.scoutName)||"").trim()||"SCOUT TARGETS";
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   const pIdx=pl=>{const i=data.positions.findIndex(p2=>p2.id===pl.posId);return i<0?999:i;};
   const all=data.players.filter(p=>p.type==="target").slice().sort((a,b2)=>{
     const pa=pIdx(a),pb=pIdx(b2); if(pa!==pb)return pa-pb;
@@ -20829,7 +20829,7 @@ function idpGoalsStrip(idp){
   return `<div class="idp-gstrip">${rows.map(r=>`<div class="idp-gs"><span>${r[0]}</span><p>${esc(r[1]).replace(/\n/g,"<br>")}</p></div>`).join("")}</div>`;
 }
 function idpEvalDocHTML(pl,p){
-  const today=new Date().toLocaleDateString("ko-KR");
+  const today=new Date().toLocaleDateString(document.documentElement.lang || "ko-KR");
   return `<div class="ev-doc"><div class="ev-doc-h"><div class="ev-doc-t">평가표 · ${esc(pl.name||"선수")}</div><div class="ev-doc-m">${esc(p.name)} 기준 · ${today}</div></div>${idpRadarSVG(pl,p)}${evalSheetHTML(pl,p,{coreOnly:false})}<div class="ev-legend">● 현재 레벨 · ○ 미달 · 파란 테두리 = 목표 · 점선 레이더 = 포지션 목표</div></div>`;
 }
 function renderIDP(){

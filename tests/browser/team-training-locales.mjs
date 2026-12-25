@@ -29,6 +29,19 @@ try {
     const heading = board.locator('#editorModal.on #modalTitle');
     await heading.filter({hasText:title}).waitFor({state:'attached'});
     assert.equal(await heading.textContent(), title);
+    const editorFrame = await (await page.locator('#fBoard').elementHandle()).contentFrame();
+    await editorFrame.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.id = 'locale-generated-label';
+      document.body.appendChild(probe);
+      const style = document.createElement('style');
+      style.textContent = '#locale-generated-label::before { content: "출전 시간(분)" }';
+      document.head.appendChild(style);
+    });
+    await editorFrame.waitForFunction(expected => {
+      const probe = document.getElementById('locale-generated-label');
+      return getComputedStyle(probe, '::before').content === JSON.stringify(expected);
+    }, lang === 'en' ? 'Minutes played' : '出場時間（分）');
     const sessionName = lang === 'en' ? 'Rondo · Third-player run' : 'ロンド・3人目の動き';
     await board.locator('#epNameTop').fill(sessionName);
     await board.locator('#editorDone').click();
@@ -43,6 +56,12 @@ try {
     await reopened.locator('body.editing #editorModal.on').waitFor();
     assert.equal(await reopened.locator('#epNameTop').inputValue(), sessionName);
     assert.equal(await reopened.evaluate(() => editorReadOnly), false);
+    // A user may give a drill exactly the same name as a translated menu label.
+    const originalName = '경기 준비';
+    await reopened.locator('#epNameTop').fill(originalName);
+    await reopened.locator('#editorDone').click();
+    await reopened.locator('.vx-items').getByText(originalName, {exact:true}).click();
+    assert.equal(await reopened.locator('.vx-preview-name').textContent(), originalName);
     await context.close();
     console.log(lang, 'team schedule, unchanged player name and save, reload and reopen passed');
   }

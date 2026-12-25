@@ -52,10 +52,15 @@ export function decodeEntities(s){
 }
 export const norm=s=>String(s).replace(/\s+/g,' ').trim();
 
+function cssLabels(css){
+  return Array.from(css.matchAll(/(?:^|[;{])\s*content\s*:\s*(["'])(.*?)\1/g), match => norm(match[2])).filter(label => HANGUL.test(label));
+}
+
 /* 글 리터럴(또는 틀) 하나 → 화면 글 단위들 */
 function chunksOf(pattern){
   const out=[];
   let p=pattern;
+  if (/::?(?:after|before)\s*\{/.test(p)) return cssLabels(p);
   // Interpolated attribute lists can be assembled separately from their tag.
   if (/^\s*(?:data-[\w-]+|aria-[\w-]+|class|title|placeholder)(?:\s*=|\s+(?:aria-|data-))/.test(p)) p='<span '+p+'>';
   if(/[<>]/.test(p)){
@@ -217,6 +222,7 @@ export function scanHtml(html,add){
     if(!m[1]&&(name==='script'||name==='style')){
       const close=new RegExp('</'+name+'\\s*>','i'),rest=html.slice(i),e=rest.search(close);
       const body=e<0?rest:rest.slice(0,e);
+      if(name==='style')cssLabels(body).forEach(add);
       if(name==='script'&&!/\bsrc\s*=/.test(tag)&&!/type\s*=\s*["']?(application\/(ld\+)?json|text\/template)/i.test(tag)){
         /* app.html 의 번역 사전 블록은 원문이 아니라 사전이다 */
         if(!/var DICT = \{/.test(body))scanJs(body,add);
@@ -255,15 +261,6 @@ export function loadDictionaries({packs:usePacks=true,language="en"}={}){
   const ctx={};vm.createContext(ctx);
   vm.runInContext(app.slice(a,b)+';this.D=DICT;this.R=RULES;',ctx);
   const win={};const packs={};
-  const dir=path.join(root,'studio/i18n');
-  for(const f of usePacks&&fs.existsSync(dir)?fs.readdirSync(dir).sort():[]){
-    if (!f.startsWith(language+'-')) continue;
-    const m=/^(?:en|ja)-([a-z]+)\.js$/.exec(f);if(!m)continue;
-    const before=new Set(Object.keys(win.PS_I18N_EXTRA||{})),rb=(win.PS_I18N_RULES_EXTRA||[]).length;
-    const c={window:win};vm.createContext(c);
-    vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),c,{filename:f});
-    packs[m[1]]={file:'studio/i18n/'+f,keys:Object.keys(win.PS_I18N_EXTRA||{}).filter(k=>!before.has(k)),rules:(win.PS_I18N_RULES_EXTRA||[]).slice(rb)};
-  }
   /* 찾기는 앱과 같은 코드(studio/i18n.js)로 한다 — 가짜 창에 사전을 싣고 PSI18n.has 를 부른다 */
   const store={cs_lang:language};
   Object.assign(win,{PS_I18N_BASE:{D:ctx.D,R:ctx.R},navigator:{language:'en'},setTimeout(){return 0;},clearTimeout(){},addEventListener(){},
@@ -272,12 +269,23 @@ export function loadDictionaries({packs:usePacks=true,language="en"}={}){
   win.window=win;
   const mod={window:win,Promise,Map,WeakMap,Object,String,RegExp};vm.createContext(mod);
   vm.runInContext(fs.readFileSync(path.join(root,'studio/i18n.js'),'utf8'),mod,{filename:'i18n.js'});
+  const dir=path.join(root,'studio/i18n');
+  for(const f of usePacks&&fs.existsSync(dir)?fs.readdirSync(dir).sort():[]){
+    if (!f.startsWith(language+'-')) continue;
+    const m=/^(?:en|ja)-([a-z]+)\.js$/.exec(f);if(!m)continue;
+    const before=new Set(Object.keys(win.PS_I18N_EXTRA||{})),rb=(win.PS_I18N_RULES_EXTRA||[]).length;
+    const c={window:win};vm.createContext(c);
+    vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),c,{filename:f});
+    win.PSI18n.refresh();
+    packs[m[1]]={file:'studio/i18n/'+f,keys:Object.keys(win.PS_I18N_EXTRA||{}).filter(k=>!before.has(k)),rules:(win.PS_I18N_RULES_EXTRA||[]).slice(rb)};
+  }
+  win.PSI18n.refresh();
   const XR=win.PS_I18N_RULES_EXTRA||[];
   const en=t=>win.PSI18n.has(t,'en');
   /* 틀({})은 구멍에 보기 값을 넣어 규칙이 받는지 본다 */
   function covered(s){
-    if(!s.includes('{}'))return win.PSI18n.has(s,language);
-    for(const sample of ['3','Kim','12:30'])if(win.PSI18n.has(s.split('{}').join(sample),language))return true;
+    if(!s.includes('{}'))return win.PSI18n.has(s,language,false);
+    for(const sample of ['3','Kim','12:30'])if(win.PSI18n.has(s.split('{}').join(sample),language,false))return true;
     return false;
   }
   return {base:ctx,extra:win.PS_I18N_EXTRA||{},rules:XR,packs,en,covered};

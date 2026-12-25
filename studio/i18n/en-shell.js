@@ -2373,3 +2373,45 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "선택한 보류 {}건을 모두 해제했습니다. 원문은 그대로 남아 있습니다. 팀 반영 여부는 저장 상태에서 확인해 주세요.": "Released all {} selected holds. Originals kept. Check the save status for team sync.",
 "선수 입력 {}건이 확인을 기다려요. 해당 선수의 번호와 가용인원이 다른 코치 화면과 다를 수 있어요.": "{} player entries need review. Their numbers and availability may differ on other coaches’ screens."
 },{});
+
+/* Extended team and training catalogue. */
+(window.PS_I18N_CATALOGUES || (window.PS_I18N_CATALOGUES = [])).push(["en", {
+  "4국면 — 한 줄 원칙": "4 phases of play — one-line principles",
+  "⚠ 두 계정": "⚠ Two accounts",
+  "경기 복구 모듈을 열 수 없습니다": "Could not open the match recovery module.",
+  "경기 화면 원문을 읽지 못했습니다": "Could not read the original data from the match screen.",
+  "경기장 / 날씨": "Venue / weather",
+  "그린 선과 도형만 삭제": "Delete only the lines and shapes you drew",
+  "두 기기의 경기 변경을 그대로 보관하고 있습니다": "Match changes from both devices are being preserved.",
+  "두 원문 복사": "Copy both originals",
+  "모눈 / 괘선 노트": "Grid / ruled notebook",
+  "선수 명단의 세 사본": "Three copies of the squad list",
+  "선택한 두 판본을 다시 확인한 뒤 반영합니다": "Review both selected versions before applying the changes.",
+  "선택한 포메이션에 맞춰 선발 11명만 배치합니다": "Place only the starting 11 in the selected formation.",
+  "설정 → 전환 백업 복구": "Settings → Restore pre-switch backup",
+  "세 문장 · 4국면 · 원칙": "Three sentences · 4 phases of play · Principles",
+  "세 사본 원문 내려받기": "Download the original contents of all three copies",
+  "세 사본의 원문을 읽고 있어요…": "Reading the original contents of all three copies…",
+  "속도·지구력·경합": "Speed, endurance and duels",
+  "안드로이드 · 삼성 인터넷": "Android · Samsung Internet",
+  "워크스페이스": "Workspace",
+  "이 기기에 전환 백업이 없어요": "There is no pre-switch backup on this device.",
+  "일정의 하루 형식이 올바르지 않습니다": "A day in the schedule has an invalid format.",
+  "잠시만요 — 화면이 한 번 새로 열려요": "Please wait — the screen will reload once.",
+  "전환 대상 키 목록을 확인할 수 없습니다": "Could not verify the list of keys to switch.",
+  "전환 백업 복구": "Restore the backup made before switching",
+  "전환 백업은 로그인한 계정의 자료가 확인된 뒤 열 수 있습니다.": "The pre-switch backup can be opened after the signed-in account’s data is verified.",
+  "전환 보류 · 확인할 변경이 남아 있습니다": "Switch on hold · Changes still need review",
+  "전환 취소 — 로그인 확인이 필요합니다": "Switch cancelled — please verify your sign-in.",
+  "전환 취소 — 일정 탭의 편집 창을 닫은 뒤 다시 시도하세요": "Switch cancelled — close the editor in the schedule tab and try again.",
+  "전환을 멈췄습니다 — 다시 눌러 주세요": "Switching stopped — please try again.",
+  "전환이 오래 걸리고 있어요 — 잠시만요": "Switching is taking longer than usual. Please wait.",
+  "충돌 사본을 내보내지 못했습니다. 사본은 그대로 남아 있습니다.": "Could not export the conflicting copy. The copy has been preserved.",
+  "팀 운영 하위": "Team submenu",
+  "팀원 내보내기는 팀을 만든 사람만 할 수 있어요": "Only the team creator can remove team members.",
+  "필수 경기 삭제 기록 범위 초과": "Required match deletion records exceed the supported range"
+}, {
+  "{} 파일을 가져올 편집 권한이 없습니다": "You need editing permission to import the {1} file.",
+  "{}명 → {}명": "{1} players → {2} players",
+  "{}일째 저장 대기 · {}건": "Save pending for {1} days · {2} items"
+}]);
