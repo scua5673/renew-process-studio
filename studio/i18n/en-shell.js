@@ -909,6 +909,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "선수 C":"Player C",
 "선수 계정은 팀 자료를 보기만 할 수 있어요 — 변경은 저장되지 않아요.":"Player accounts can only view team data — changes are not saved.",
 "선수 관리":"Player management",
+"가용인원 체크":"Check availability",
 "선수 기기 원문을 확인하지 못했습니다":"Couldn't verify the player's device original",
 "선수 기록과 코치 피드백":"Player records and coach feedback",
 "선수 기준":"Player criteria",
