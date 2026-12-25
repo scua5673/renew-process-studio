@@ -42,6 +42,18 @@ try {
       const probe = document.getElementById('locale-generated-label');
       return getComputedStyle(probe, '::before').content === JSON.stringify(expected);
     }, lang === 'en' ? 'Minutes played' : '出場時間（分）');
+    const protectedTitle = await editorFrame.evaluate(async () => {
+      const span = document.createElement('span');
+      span.translate = false;
+      document.body.appendChild(span);
+      await new Promise(requestAnimationFrame);
+      span.title = '경기 준비';
+      await new Promise(requestAnimationFrame);
+      const title = span.title;
+      span.remove();
+      return title;
+    });
+    assert.equal(protectedTitle, '경기 준비');
     const sessionName = lang === 'en' ? 'Rondo · Third-player run' : 'ロンド・3人目の動き';
     await board.locator('#epNameTop').fill(sessionName);
     await board.locator('#editorDone').click();

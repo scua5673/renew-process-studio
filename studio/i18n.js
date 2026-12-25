@@ -326,7 +326,7 @@
       delete st[a];
     }
     if(v==null||!HANGUL.test(v))return;
-    if(el.parentNode&&inSkip(el.parentNode))return;
+    if(el.translate===false||(el.parentNode&&inSkip(el.parentNode)))return;
     setAttr(el,a,lang);
   }
   function walk(root,lang){
