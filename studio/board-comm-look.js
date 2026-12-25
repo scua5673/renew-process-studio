@@ -153,7 +153,18 @@
     if(commTokenObserver)commTokenObserver.disconnect();
     if(post.item?.type!=="board")return;
     const frames=post.item.frames;
+    // buildPitch() keeps the SVG but replaces its token layer. Observe both
+    // direct child lists, so animation changes elsewhere do not trigger repair.
+    const board = document.getElementById("board");
+    let observedLayer;
+    function observeLayer(){
+      commTokenObserver.disconnect();
+      observedLayer = tokenLayer;
+      commTokenObserver.observe(board, {childList:true});
+      commTokenObserver.observe(observedLayer, {childList:true});
+    }
     function repair(){
+      if (observedLayer !== tokenLayer) observeLayer();
       if(__commPost!==post||!document.body.classList.contains("comm-viewing")||animPlaying||animPaused)return;
       const snap=frames?.length>1?frames[Math.max(0,animActive)]?.snap:post.item.snap;
       if(!snap?.players?.length)return;
@@ -166,11 +177,11 @@
         renderDrawings();
         applyView();
       }finally{
-        commTokenObserver.observe(tokenLayer,{childList:true});
+        observeLayer();
       }
     }
     commTokenObserver=new MutationObserver(repair);
-    commTokenObserver.observe(tokenLayer,{childList:true});
+    observeLayer();
     repair();
   }
   function mount(win) {
