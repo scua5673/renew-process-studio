@@ -24,7 +24,11 @@ try{
   const dlgPress=async(label)=>{await f.evaluate(l=>{[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()===l&&b.offsetParent!==null).pop().click();},label);await f.waitForFunction(()=>![...document.querySelectorAll('button')].some(b=>b.hasAttribute('data-ps-ok')&&b.offsetParent!==null));};
   /* 3.078 — 떠 있는 도크의 위쪽 막대: «새 보드» · «이전 보드»는 «보드 ▾» 메뉴 안에 있다(board-topbar.js) */
   const menuClick=async sel=>{ if(await f.locator('#tbBrand').isVisible().catch(()=>false)&&!(await f.locator(sel).isVisible().catch(()=>false)))await f.click('#tbBrand'); await f.click(sel); };
-  const confirm=async(re)=>{ await f.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.hasAttribute('data-ps-ok')&&b.offsetParent!==null));const t=await dlgText();if(re)assert.match(t,re,t);await f.evaluate(()=>{[...document.querySelectorAll('button[data-ps-ok]')].filter(b=>b.offsetParent!==null).pop().click();});await f.waitForFunction(()=>![...document.querySelectorAll('button[data-ps-ok]')].some(b=>b.offsetParent!==null));};
+  const setup=f=>f.locator('#nbSetup');
+  const confirm=async re=>{
+    if(re)assert.match(await setup(f).innerText(),re);
+    await setup(f).locator('.empty').click();
+  };
   // 1) 이전 작업 — 두 페이지, 선수·그림, 장면 둘
   await f.evaluate(()=>{pushUndo();state.players.push({id:'nb1',team:'blue',num:'9',name:'가상 공격수',x:400,y:300},{id:'nb2',team:'red',num:'4',x:600,y:330});
     state.drawings.push({type:'line',pts:[{x:300,y:200},{x:500,y:260}],color:'#fff'});renderTokens();renderDrawings();});
@@ -64,9 +68,37 @@ try{
   s=await st();
   assert.equal(s.tabs.length,1,'새로고침해도 페이지 하나 '+JSON.stringify(s));assert.equal(s.players,0,'옛 작업이 돌아오지 않는다');assert.equal(s.drawings,0);assert.equal(s.frames,0);
   assert.equal(s.undo,false,'새로고침 뒤에는 «이전 보드»가 없다');
-  // 5) 이미 빈 한 장이면 묻지 않는다
-  await menuClick('#bpNewBoard');await page.waitForTimeout(400);
-  assert.equal(await dlgOpen(),false,'빈 보드는 확인 창 없이');
+  // Empty boards also offer the formation picker. Preview is non-destructive.
+  for(const [spec,n,home,away] of [['fifa',11,'4231','352'],['u12',8,'322','241'],['futsal',5,'f31','f121']]){
+    await menuClick('#bpNewBoard');
+    const dialog=setup(f);
+    await dialog.locator('button[value="'+spec+'"]').click();
+    await dialog.locator('select').first().selectOption(home);
+    await dialog.locator('select').last().selectOption(away);
+    const points=await dialog.locator('g[data-team]').evaluateAll(nodes=>nodes.map(el=>{
+      const m=el.transform.baseVal[0].matrix;
+      return [el.dataset.team,m.e/600,m.f/(el.ownerSVGElement.viewBox.baseVal.height-30)];
+    }));
+    assert.equal(points.length,2*n);
+    if(spec==='u12')await dialog.screenshot({path:path.join(SHOTS,'board-formation-preview.png')});
+    await dialog.locator('.create').click();
+    const result=await f.evaluate(()=>{const p=PR();return [state.pitchSpec,state.players.map(t=>[t.team,(t.x-p.L)/p.PW,(t.y-p.T)/p.PH])];});
+    assert.equal(result[0],spec);
+    assert.equal(result[1].length,points.length);
+    points.forEach(([team,x,y],i)=>{
+      const [side,u,v]=result[1][i];
+      assert.ok(team===side&&Math.abs(x-u)<0.0001&&Math.abs(y-v)<0.0001);
+    });
+    await page.waitForTimeout(450);
+  }
+  await page.reload({waitUntil:'domcontentloaded'});await ready(page);await page.waitForTimeout(1500);
+  f=await openBoard();
+  assert.deepEqual(await f.evaluate(()=>[state.pitchSpec,state.players.length]),['futsal',10]);
+  await menuClick('#bpNewBoard');
+  assert.equal(await setup(f).locator('select').first().inputValue(),'f31');
+  await setup(f).locator('button[value="fifa"]').click();
+  await confirm();
+  await page.waitForTimeout(500);
   /* 6) 3.031 — 오류 제보 88a82188 후속 «시간이 좀 지나고 누르니 초기화가 안 되고 선수는 그대로». 보드 설정 › 배치 › 기본 세팅에 선수가 있으면
      «새 보드»가 그 선수들로 시작했다(확인 창은 «모두 지워요»). 이제 묻는다: 빈 보드로 / 기본 세팅으로(선수 N명) / 취소 */
   const choice=()=>f.evaluate(()=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent!==null&&/^(빈 보드로 시작|기본 세팅으로 시작|취소)/.test(b.textContent.trim())).map(b=>b.textContent.trim()));
