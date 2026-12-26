@@ -98,6 +98,13 @@
       all('[data-wg-player]',function(b){b.onclick=function(){selected=b.dataset.wgPlayer;notice='';api.render();};});
       if(!m)return;
       if(!isCoachView){
+        // Only the currently mounted personal view exposes its presentation fields.
+        host.signedToday=function(){
+          if(!host.isConnected||model!==m||!m.owner||api.currentOwner?.()!==m.owner||!m.week.attempts)return;
+          return {date:m.today,action:m.action.text,attempts:m.week.attempts,
+            sessions:m.sessions.filter(s=>s.day===m.today),question:m.week.question?.reaction.t,
+            rest:m.rest,editable:m.writable&&!m.rest,notice:host.querySelector('.wg-status')?.textContent};
+        };
         all('[data-wg-attempt]',function(b){b.onclick=function(){var patch=attemptPatch(m.week.today,b.dataset.wgAttempt,m.action);if(!patch||!api.writePlayer(m,patch,true)){status('저장하지 못했어요. 화면의 저장 안내를 확인해 주세요.');return;}notice='오늘의 시도를 이 기기에 저장했어요.';api.render();};});
         ['scene','next'].forEach(function(id){var el=host.querySelector('#wg-'+id);if(!el)return;el.oninput=function(){var patch={};patch[id==='scene'?'memo':'next']=el.value;if(!api.writePlayer(m,patch,false))status('입력을 저장하지 못했어요. 내용을 복사한 뒤 저장 안내를 확인해 주세요.');};});
         all('[data-wg-save]',function(b){b.onclick=function(){var id=b.dataset.wgSave,el=host.querySelector(id==='memo'?'#wg-scene':'#wg-next');if(!el.value.trim()){status(id==='memo'?'기억나는 장면을 먼저 적어 주세요.':'다음에 해볼 행동을 먼저 적어 주세요.');el.focus();return;}var patch={};patch[id]=el.value;if(!api.writePlayer(m,patch,true)){status('저장을 확인하지 못했어요. 입력은 화면에 남아 있어요.');return;}notice=(id==='memo'?'장면':'다음 시도')+'을 이 기기에 저장했어요.';api.render();};});

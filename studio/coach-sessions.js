@@ -333,5 +333,27 @@
     if(scope===dateScope)return;
     dateScope=scope;window.__sessSel=0;window.__twOff=0;
   }
-  window.PSCoachSessions={draw,syncDate};
+  // Read the same roster, group and blocks as Today. No change to the date cursor.
+  const openedFor=teamScope();
+  function teamScope(){
+    try{return JSON.stringify([parent.PSSync.session()?.uid,parent.PSSync.activeWs(),localStorage.getItem('ps_cache_owner_v1')]);}catch{return ''}
+  }
+  function todayHome(date){
+    if(!openedFor||openedFor!==teamScope()||!parent.PSSync.dataUnlocked()||!['executive','admin','staff'].includes(PSPerms.role()))return;
+    rosterRecoveryContext(false);
+    if(scoutBootPending||!scoutDataLoaded||scMainMigrationPending||ckDataWait().s)return;
+    const day=teamHomeDayAt(0)?.day,raw={players:tmOurs(),positions:data.positions,meta:data.meta};
+    const list=sessions(day),group=schedGrpCur();
+    const rows=list.length?list:[{tr:{},slot:'',rows:[]}];
+    return {date,group,items:rows.map(s=>{
+      const t=s.tr;
+      return {slot:s.slot,editable:!!(s.native&&PSPerms.canEdit('team')&&list.filter(x=>x.slot===s.slot).length===1),
+        title:list.length?(t.sessionPlan?.title||t.aims||t.title||day?.board?.theme||'팀 훈련'):
+          (day?.match||day?.board?.sched==='경기'?'경기':day?.off||day?.board?.sched==='OFF'?'휴식일':'등록된 훈련이 없습니다'),
+        time:t.time,place:t.place,note:t.note||t.aims||day?.board?.theme,
+        people:roster(raw,date,s.slot,t,window.PSParticipation).map(p=>({...p,label:states[p.status]})),
+        drills:s.rows.map(r=>({name:r.title,seconds:r.seconds,required:r.source?.trainingPlan?.members?.length}))};
+    })};
+  }
+  window.PSCoachSessions={draw,syncDate,todayHome};
 })();

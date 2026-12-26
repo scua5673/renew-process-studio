@@ -194,6 +194,8 @@ export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false
   if(!phoneStart&&sizeName==='phone'){
     const opened=await page.waitForFunction(()=>document.body.classList.contains('ps-team-open'),null,{timeout:4000}).then(()=>true,()=>false);
     if(opened){
+      const full=page.locator('#signedHome [data-action=full]');
+      if(await full.isVisible())await full.click();
       await page.locator('#teamBottom [data-tb="more"]').click();
       await page.locator('#teamMoreSheet [data-tb-app="board"]').click();
       await page.waitForFunction(()=>document.body.dataset.psApp==='board'&&!document.body.classList.contains('ps-team-open'));

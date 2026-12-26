@@ -11,7 +11,7 @@
 <script src="idp-recovery.js"></script>
 <script src="idp-weekly-growth.js"></script><script src="idp-body.js?v=3.416"></script><script src="pdf-export.js"></script><script src="condition-report.js?v=3.416"></script>
 <link rel="stylesheet" href="idp-weekly-growth.css">
-<script src="idp-roster-refresh.js?v=3.536"></script>
+<script src="idp-roster-refresh.js?v=3.537"></script>
 <script src="shared-view-observation.js"></script>
 <link rel="stylesheet" href="idp-recovery.css">
 <link rel="stylesheet" href="idp-start.css">
@@ -6111,7 +6111,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
   function idpWeekly(){
     if(_idpWeeklyGrowth)return _idpWeeklyGrowth;
     _idpWeeklyGrowth=PSIDPWeeklyGrowth.create({
-      player:function(){return idpWeeklyModel(doc,viewing,(doc.profile||{}).name);},
+      currentOwner:idpWeeklyOwner,player:function(){return idpWeeklyModel(doc,viewing,(doc.profile||{}).name);},
       coach:function(selected){
         var messages={unlinked:'계정 연결이 필요합니다',ambiguous:'계정 연결을 확인해 주세요',pending:'IDP 자료를 기다리고 있습니다',invalid:'IDP 자료를 확인해 주세요',unavailable:'열람 권한을 확인해 주세요'};
         var rows=sqEvalPlayers().map(function(p){var ctx=sqStoryContext(p),w=ctx.state==='ready'?PSIDPWeeklyGrowth.weekData(ctx.doc,null,ymd(new Date())):null;
