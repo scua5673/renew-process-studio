@@ -130,7 +130,6 @@
           if(++attempts<300)return setTimeout(ready,100);
           return alert('편집기를 불러오지 못했습니다. 탭을 닫고 다시 시도하세요.');
         }
-        w.PSOpenChooser?.leave?.(w);
         w.setView('session');
         if(kind!=='vault'){
           w.__openCreateMenu();
@@ -144,7 +143,12 @@
       }
       ready();
     },{once:true});
-    tabs.push(t);host.append(frame);remember();select(t);
+    tabs.push(t);host.append(frame);
+    if(slot){
+      // Recovered tabs remain available without covering the personal board.
+      frame.style.display='none';
+      paint();
+    }else{remember();select(t);}
   }
   for(const [kind,name] of [['board','새 보드'],['train','새 훈련설계'],['vault','보관함에서 열기']])
     button(menu,name,()=>open(kind));
@@ -160,7 +164,7 @@
       for(const t of tabs)t.frame.remove();
       tabs.length=0;active=null;moving=null;owner=next;strip.replaceChildren();
     }
-    const show=!!owner&&innerWidth>=900&&main.style.display==='block'&&
+    const show=!!owner&&innerWidth>=900&&main.style.display!=='none'&&document.body.matches('[data-ps-app=board],[data-ps-app=design]')&&
       !document.body.matches('.ps-booting,.ps-match-edit,.force-phone')&&!!main.contentWindow?.__boardReady;
     if(visible===show&&(!show||strip.childElementCount))return;
     visible=show;strip.hidden=!show;menu.hidden=true;

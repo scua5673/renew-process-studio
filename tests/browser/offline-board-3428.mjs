@@ -49,7 +49,7 @@ try{
     /* 인터넷 끊김 흉내: 웹킷의 setOffline 은 워커보다 먼저 이동을 끊어 쓰지 않는다 — 접속은 서버가 끊고, navigator.onLine 은 이 표시가 정한다(모든 프레임) */
     try{const d=Object.getOwnPropertyDescriptor(Navigator.prototype,'onLine');Object.defineProperty(Navigator.prototype,'onLine',{configurable:true,get(){try{if(localStorage.getItem('__pt_offline')==='1')return false;}catch(_){}return d.get.call(this);}});}catch(_){}
     if(window.top!==window)return;
-    try{localStorage.setItem('ps_one_window','0');localStorage.setItem('ps_open_chooser_v1','0');}catch(_){}
+    try{localStorage.setItem('ps_one_window','0');}catch(_){}
     if(localStorage.getItem('wt_seeded'))return;localStorage.setItem('wt_seeded','1');
     localStorage.setItem('ps_sync_session',JSON.stringify({uid:A,at:'fixture-access-A',rt:'fixture-refresh-A',exp:Date.now()+36000000,email:'a@example.invalid'}));
     localStorage.setItem('ps_coach_start_v1:'+A+'|'+WT,'0'); // Exercise a coach who starts at the offline board.

@@ -14,6 +14,7 @@ try{
     return f.contentFrame();
   };
   const a=await plus(1);
+  await a.waitForSelector('#vCreateBar.on');
   await a.click('#bpAddPage');
   await a.waitForFunction(()=>__psPages.exportList()?.length===2);
   await a.waitForSelector('.tb-tabs .bp-tab[aria-current=page]');
@@ -70,6 +71,16 @@ try{
   assert.deepEqual(pages,[[],[7]]);
   assert.deepEqual(logs.filter(x=>x.type==='pageerror').map(x=>x.text?.slice(0,100)),[]);
   console.log('tabs, pages, training, vault save and reopen passed');
+  // Reopen the personal board even when a vault document was the last visible tab.
+  await page.reload();
+  await page.waitForSelector('#psWorkTabs .workDoc.current');
+  await page.waitForFunction(()=>document.querySelectorAll('.workDoc').length===5);
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-work-slot]')].every(f=>f.contentWindow.__boardRestoreDone));
+  assert.equal(await page.locator('.workDoc.current').innerText(),'기본 작업');
+  assert.equal(await page.locator('[data-work-slot]:visible').count(),0);
+  assert.equal(await page.frameLocator('#fBoard').locator('#psOpenChooser').count(),0);
+  await page.click('#psWorkTabs button:text-is("불러오기")');
+  await page.frameLocator('[data-work-slot]:visible').locator('.vcard').filter({hasText:'가상 탭 저장'}).first().waitFor();
   // Hold the queue until the original team is no longer active.
   await page.evaluate(()=>{
     const board=document.getElementById('fBoard').contentWindow;

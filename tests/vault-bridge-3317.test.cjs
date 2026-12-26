@@ -1,9 +1,9 @@
 'use strict';
 /* 3.317 — 보관함↔보드 다리(B안). 편집 띠 말 하나(저장 · 저장하고 닫기 · 닫기) · 빵부스러기 · 목록 «편집 중» 칩 ·
-   초안 띠 «돌아가기 · 저장하고 닫기 · 버리기»가 그 자료를 다시 열어 초안을 입힌다 · 불러오기 «이어서»가 그 초안을 본다.
+   초안 띠 «돌아가기 · 저장하고 닫기 · 버리기»가 그 자료를 다시 열어 초안을 입힌다.
    화면 흐름은 tests/browser/vault-bridge-3317. 여기서는 소스 모양과 모듈을 가짜 창으로 본다. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const D=require('../studio/board-vault-draft.js'),OC=require('../studio/board-open-chooser.js');
+const D=require('../studio/board-vault-draft.js');
 const OWNER={uid:'synthetic-coach',wid:'synthetic-team',seal:'s'};
 const board=fs.readFileSync(path.join(__dirname,'../studio/board.html'),'utf8');
 
@@ -102,14 +102,8 @@ test('새로 만들던 초안(libId 없음)의 띠와 되살리기는 예전 그
   const api=D.install(w);await w.flush();await w.flush();
   assert.equal(api.state().offered,true);assert.equal(api.editingId(),null,'libId 가 없으면 칩을 달 자료가 없다');
 });
-
-test('불러오기 창의 «이어서»: 고치다 둔 보관함 자료가 있으면 그 자료, 아니면 예전 그대로',()=>{
-  assert.deepEqual(OC.workMeta({draft:{name:'4-3-3 빌드업',folder:'팀/전술'}}),{label:'이어서',name:'4-3-3 빌드업',meta:'보관함 · 저장 안 한 변경 · 전술'});
-  assert.deepEqual(OC.workMeta({draft:{}}),{label:'이어서',name:'보관함 작전판',meta:'보관함 · 저장 안 한 변경'});
-  assert.deepEqual(OC.workMeta({empty:true}),{label:'이어서',name:'빈 보드로 시작',meta:'운동장만 있습니다'});
-  assert.deepEqual(OC.workMeta({pages:1,frames:0}),{label:'이어서',name:'작업 보드',meta:'마지막에 보던 판 그대로'});
-  const src=fs.readFileSync(path.join(__dirname,'../studio/board-open-chooser.js'),'utf8');
-  assert.match(src,/vd\.pending\(\)\.then\(function \(rec\)/);assert.match(src,/cont\.onclick = function \(\) \{ close\(win\); vd\.restore\(\); \}/);
+test('보관함 초안 복구는 시작 팝업에 의존하지 않는다',()=>{
   const vd=fs.readFileSync(path.join(__dirname,'../studio/board-vault-draft.js'),'utf8');
-  assert.match(vd,/body:has\(#psOpenChooser\) #psVaultDraftBar\{display:none!important\}/,'창이 떠 있는 동안 초안 띠는 숨긴다');
+  assert.doesNotMatch(vd,/psOpenChooser/);
+  assert.match(vd,/vd-keep/);
 });

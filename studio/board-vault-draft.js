@@ -133,7 +133,7 @@
         +'#psVaultDraftBar .vd-tx{flex:1 1 auto;min-width:0}#psVaultDraftBar button{flex:0 0 auto;min-height:38px;padding:0 12px;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:rgba(255,255,255,.12);color:#fff}'
         +'#psVaultDraftBar button.vd-keep{background:#ffd24a;color:#14213D}#psVaultDraftBar button:focus-visible{outline:2px solid #9AA8C4;outline-offset:2px}'
         +'body:has(#boardDraftBar) #psVaultDraftBar{top:calc(128px + env(safe-area-inset-top,0px))}'
-        +'body.editing #psVaultDraftBar,body.meet-mode #psVaultDraftBar,body.vcreating #psVaultDraftBar,body.vault-full #psVaultDraftBar,body.comm-viewing #psVaultDraftBar,body.focus-board #psVaultDraftBar,body:has(#psOpenChooser) #psVaultDraftBar{display:none!important}';
+        +'body.editing #psVaultDraftBar,body.meet-mode #psVaultDraftBar,body.vcreating #psVaultDraftBar,body.vault-full #psVaultDraftBar,body.comm-viewing #psVaultDraftBar,body.focus-board #psVaultDraftBar{display:none!important}';
       doc.head.appendChild(st);
     }
     function barShow(o,rec){
