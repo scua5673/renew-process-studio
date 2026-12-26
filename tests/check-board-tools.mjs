@@ -25,6 +25,37 @@ try{
   await tools.locator('.bt-inline-settings').waitFor();
   assert.equal(await tabs.nth(1).getAttribute('aria-pressed'),'true');
   assert.ok(await pick('pass').isHidden());
+  const settings=tools.locator('.cmd-board-settings-content');
+  const menus=tools.locator('.cmd-board-settings-tabs button');
+  await tools.locator('#cmd-board-settings-motion-tab').waitFor();
+  assert.equal(await menus.count(),5);
+  for(const name of ['pitch','look','form','motion','view']){
+    const section=tools.locator('#cmd-board-settings-'+name+'-tab');
+    await section.click();
+    assert.equal(await section.getAttribute('aria-selected'),'true');
+    assert.equal(await settings.evaluate(el=>el.scrollTop),0);
+    if(name==='form'){
+      await tools.locator('[data-format="8"]').click();
+      assert.ok(await tools.locator('.eh-f[data-f="331"]').first().isVisible());
+      assert.ok(await tools.locator('.eh-f[data-f="433"]').first().isHidden());
+      await tools.locator('[data-format="all"]').click();
+    }
+    if(name==='motion')assert.ok(await tools.locator('.bt-playback').isVisible());
+    if(size==='desktop' && await settings.evaluate(el=>el.scrollHeight>el.clientHeight+1)){
+      const box=await settings.boundingBox(),y=(await section.boundingBox()).y;
+      await p.mouse.move(box.x+box.width/2,box.y+box.height/2);
+      await p.mouse.wheel(0,1800);
+      await f.waitForFunction(()=>{
+        const el=document.querySelector('#boardTools .cmd-board-settings-content');
+        return el.scrollTop>0 && el.scrollHeight-el.clientHeight-el.scrollTop<2;
+      },null,{timeout:3000});
+      assert.equal((await section.boundingBox()).y,y);
+    }
+  }
+  await menus.first().click();
+  await tools.locator('#cmdOrientSeg [data-o="v"]').click();
+  await tools.locator('#cmdOrientSeg [data-o="h"]').click();
+  await p.waitForTimeout(450);
   await tabs.first().click();
   assert.deepEqual(await data(),before);
   assert.equal(await tabs.first().getAttribute('aria-pressed'),'true');

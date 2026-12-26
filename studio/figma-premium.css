@@ -1742,7 +1742,11 @@ html.ps-page-board body #cmd-board-settings-pop{display:none!important;}
   }
   html.ps-page-board body.command-dock-v5 #cmd-board-settings-pop .cmd-board-settings-content{
     flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
-    padding:10px 14px 14px!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
+    padding:10px 14px 14px!important;-webkit-overflow-scrolling:touch!important;
+  }
+  /* Inline settings expand to full height. Let wheel and touch reach #boardTools. */
+  html.ps-page-board body.command-dock-v5 #cmd-board-settings-pop:not(.bt-inline-settings) .cmd-board-settings-content{
+    overscroll-behavior:contain!important;
   }
   html.ps-page-board body.command-dock-v5 #cmd-board-settings-pop .cmd-board-settings-pane[hidden]{display:none!important;}
   html.ps-page-board body.command-dock-v5 #cmd-board-settings-pop :is(#viewMenu,#moreMenu).cmd-board-settings-source{
