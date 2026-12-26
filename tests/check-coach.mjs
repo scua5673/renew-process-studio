@@ -68,7 +68,7 @@ try{
  assert.equal(await idp.locator('.pc-profile section').count(),4);
  await nav.locator('[data-app=community]').click();await p.waitForTimeout(800);await shot('community');
  await p.evaluate(()=>window.__psShowApp('process'));
- await (await (await p.waitForSelector('#fProcess')).contentFrame()).evaluate(()=>{focusScheduleDate(0,1);document.querySelector('#vtoggle [data-v=day]').click();renderDay()});
+ await (await (await p.waitForSelector('#fProcess')).contentFrame()).evaluate(()=>{document.querySelector('#vtoggle [data-v=day]').click();focusScheduleDate(0,1);renderDay()});
   await cal.locator('.ps-plan-link:visible').first().click();
  const planner=p.locator('#ps-drill-week');
  await planner.locator('[data-day="1"]').click();

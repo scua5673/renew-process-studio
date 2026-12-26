@@ -28,7 +28,9 @@ try{
   await planner.locator('[data-op=home]').tap();
   const cal=await(await page.waitForSelector('#fProcess')).contentFrame();
   async function day(i){
-    await cal.evaluate(i=>{focusScheduleDate(0,i);document.querySelector('#vtoggle [data-v=day]').click();renderDay()},i);
+    await cal.locator('#psPhSeg [data-sv=day]').tap();
+    const current=await cal.evaluate(()=>wk*7+dayIdx);
+    for(let n=0;n<Math.abs(current-i);n++)await cal.locator('#psPhBar [data-d="'+(current>i?'-1':'1')+'"]').tap();
   }
   await day(2);
   await cal.locator('#dayView .restoff').waitFor();
