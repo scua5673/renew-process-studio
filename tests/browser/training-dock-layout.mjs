@@ -62,7 +62,10 @@ try{
    // its boot layout pass. Check the real reveal boundary before hit-testing.
    await page.waitForFunction(()=>document.body&&!document.body.classList.contains('ps-booting')&&!document.querySelector('#loading:not(.ps-boot-done)'));
    const fromHome=await page.locator('#coachHome').isVisible();
-   await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
+   // Signed Home replaces the compact rail with the two creation cards.
+   // Click the visible entry even if roster loading finishes during the click.
+   if(fromHome)await page.locator('#coachHome').getByRole('button',{name:'작전판',exact:true}).click();
+   else await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
    if(fromHome)await page.getByRole('button',{name:'새 보드 만들기',exact:true}).click();
    await page.locator('#fBoard:visible').waitFor();
    await page.mouse.move(0,0);

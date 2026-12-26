@@ -55,6 +55,7 @@
      button.type='button';button.dataset.action=key;
      const name=document.createElement('span');
      name.textContent=window.PSI18n?.t(index?'훈련디자인':'작전판')||source.textContent;
+     button.setAttribute('aria-label',name.textContent);
      const art=source.querySelector('svg').cloneNode(true);
      art.setAttribute('aria-hidden','true');
      button.append(name,art);tools.append(button);
