@@ -5322,7 +5322,7 @@ function makeToken(p,kind){
   }else{
     const ov=state.teamColors&&state.teamColors[p.team];
     let col=ov||TEAMCOL[p.team]||TEAMCOL.blue, txtc=ov?autoTxt(col):(TEAMTXT[p.team]||"#fff");
-    const isGK=(!p.coach&&((""+(p.num))==="1"||p.pos==="GK"));
+    const isGK=(!p.coach&&!p.poolId&&((""+(p.num))==="1"||p.pos==="GK"));
     if(isGK){col=gkColFor(p.team);txtc=autoTxt(col);}
     if(p.coach&&!p.color){col=coachColor();txtc=autoTxt(col);}   /* 2.928 — 코치는 유니폼과 대비되는 색 */
     if(p.color){col=p.color;txtc=autoTxt(p.color);}   // 이 토큰만 색 지정(팀색 위에 우선) — colorCtl
@@ -5388,7 +5388,7 @@ function makeToken(p,kind){
 }
 function playerTeamCol(p){   // p.color 없을 때의 유효 팀색 — 렌더 로직과 동일 규칙(현재색 하이라이트용)
   const ov=state.teamColors&&state.teamColors[p.team];
-  const isGK=(!p.coach&&((""+(p.num))==="1"||p.pos==="GK"));
+  const isGK=(!p.coach&&!p.poolId&&((""+(p.num))==="1"||p.pos==="GK"));
   if(isGK)return gkColFor(p.team);
   if(p.coach)return coachColor();   /* 2.928 */
   return ov||TEAMCOL[p.team]||TEAMCOL.blue;
@@ -23818,6 +23818,6 @@ body.bk-map-on #ps-command-dock{visibility:hidden!important}
 @media (max-width:520px){#bkImpOv .bk-irow{grid-template-columns:56px minmax(0,1fr)}#bkImpOv .bk-igo{grid-column:2}}
 </style>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
-<link rel="stylesheet" href="training-lineup.css"><script defer src="training-lineup.js"></script>
+<link rel="stylesheet" href="training-lineup.css"><script defer src="training-lineup.js"></script><script defer src="training-pool.js"></script>
 </body>
 </html>

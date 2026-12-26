@@ -886,6 +886,8 @@
   }
   function showEditorTab(key){
     const tools=key==='tools';
+    editor.classList.toggle('lk-available',key==='available');
+    window.trainingPool?.(key==='available');
     if(!tools&&editor.classList.contains('lk-tool-view'))drawButton('move')?.click();
     editor.classList.toggle('lk-tool-view',tools);
     editor.classList.toggle('lk-roster',key==='roster'||key==='rotation');
@@ -1034,7 +1036,7 @@
 
   function setupEditorTabs(){
     editorTabs.setAttribute('role','group');editorTabs.setAttribute('aria-label','훈련 설계');
-    editorTabs.innerHTML=Object.entries({details:'훈련 정보',tools:'훈련 도구',roster:'선수 배치',rotation:'교대 계획'})
+    editorTabs.innerHTML=Object.entries({details:'훈련 정보',tools:'훈련 도구',available:'가용인원',roster:'선수 배치',rotation:'교대 계획'})
       .map(([key,label])=>`<button type="button" data-tab="${key}">${label}</button>`).join('');
     editorTabs.onclick=e=>{
       const key=e.target.closest('[data-tab]')?.dataset.tab;
@@ -1059,7 +1061,7 @@
       editor.classList.toggle('lk-editable',editable);
       trainingDock(editable);
       if(!editable){
-        if(editor.classList.contains('lk-tool-view'))showEditorTab('details');
+        if(editor.matches('.lk-tool-view,.lk-available'))showEditorTab('details');
         palette.replaceChildren();
       }else showEditorTab(ctx?tab:'details');
     }
@@ -1134,6 +1136,9 @@
       }
     }
     #lsPop.lk-line-pop::after{display:none}
+    html body.linked-training #editorModal #editorPanel #lk-tabs [data-tab="available"],
+    html body #editorModal #editorPanel:not(.lk-available)>#training-pool,
+    html body #editorModal #editorPanel.lk-available>:not(#training-pool):not(#lk-tabs),
     html body #editorModal #editorPanel:not(.lk-editable)>#lk-tabs,
     html body:not(.linked-training) #editorModal #editorPanel #lk-tabs :is([data-tab="roster"],[data-tab="rotation"]),
     html body #editorModal #editorPanel:not(.lk-tool-view)>#lk-tools,
