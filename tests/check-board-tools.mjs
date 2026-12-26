@@ -18,6 +18,16 @@ try{
     await p.mouse.move(box.x+box.width*x,box.y+box.height*y,{steps:16});await p.mouse.up();
   };
   await tools.waitFor();assert.equal(await tools.locator('[data-pick]').count(),30);
+  const tabs=tools.locator('.bt-tabs button');
+  assert.equal(await tabs.count(),2);
+  const before=await data();
+  await tabs.nth(1).click();
+  await tools.locator('.bt-inline-settings').waitFor();
+  assert.equal(await tabs.nth(1).getAttribute('aria-pressed'),'true');
+  assert.ok(await pick('pass').isHidden());
+  await tabs.first().click();
+  assert.deepEqual(await data(),before);
+  assert.equal(await tabs.first().getAttribute('aria-pressed'),'true');
   const area=await stage.boundingBox(),pan=await tools.boundingBox();
   assert.ok(area.x+area.width<=pan.x);
   const prior=await data();

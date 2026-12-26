@@ -1723,7 +1723,7 @@ html.ps-page-board body #cmd-board-settings-pop{display:none!important;}
     border:1px solid #C3CCDD!important;border-radius:999px!important;background:#E9EDF5!important;color:var(--ps-navy-h,#1D2D50)!important;
     font:800 10px/1 Pretendard,sans-serif!important;white-space:nowrap!important;
   }
-  html.ps-page-board body.command-dock-v5 #cmd-board-settings-pop .cmd-board-settings-close{
+  html.ps-page-board body.command-dock-v5 #cmd-board-settings-pop:not(.bt-inline-settings) .cmd-board-settings-close{
     flex:0 0 32px!important;display:grid!important;place-items:center!important;width:32px!important;height:32px!important;
     margin:0!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;
     color:#646A73!important;font:500 22px/1 Pretendard,sans-serif!important;cursor:pointer!important;
@@ -3280,4 +3280,3 @@ html.ps-page-board body.fmdark #ps-command-dock>#floatBar:not(#_){background:var
  width:100%;min-width:0;max-width:100%;height:auto;max-height:none;
  transform:none;visibility:visible;opacity:1;pointer-events:auto;box-shadow:none;box-sizing:border-box}
 #boardTools .bt-inline-settings .cmd-board-settings-close{display:none}
-#boardTools header button[aria-pressed=true]{font-weight:750;border-bottom:2px solid currentColor}
