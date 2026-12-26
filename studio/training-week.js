@@ -215,24 +215,30 @@
       }
       draw();bar.after(el);
     }
+    function dailyLinks(wrap,day,i){
+      if(!owner()||day.off||day.board?.sched==='OFF')return;
+      const date=wkDayYmd(wk,i);
+      const rows=doc.createElement('div');
+      for(const tr of day.trainings||[]){
+        if(!tr||!schedSesActive(tr,day)||!schedGrpShow(tr,i,day))continue;
+        const slot=slotOf(tr);
+        if(day.trainings.filter(t=>t&&slotOf(t)===slot).length!==1)continue;
+        const row=doc.createElement('div'),label=doc.createElement('strong'),link=doc.createElement('button');
+        row.className='ps-daily-session';
+        label.textContent=[slot,tr.time,tr.sessionPlan?.title||tr.aims].filter(Boolean).join(' · ')||'팀 훈련';
+        link.type='button';link.className='ps-plan-link';link.textContent='훈련 구성';
+        link.onclick=()=>{if(!owner())return schedBlockNotice();app.PSPlanner.open(date,slot)};
+        row.append(label,link);rows.append(row);
+      }
+      if(rows.childElementCount)wrap.prepend(rows);
+    }
     function install(){
       const bar=doc.getElementById('vtoggle'),sheet=doc.getElementById('sheet');
       if(!bar||!sheet||win.PSWeekLink)return;
-      const link=doc.createElement('button');
-      link.type='button';link.className='ps-plan-link';link.textContent='훈련 구성';
-      link.onclick=()=>{if(!owner())return schedBlockNotice();app.PSPlanner?.open()};
-      bar.append(link);
-      const phone=doc.getElementById('psPhSeg');
-      if(phone){
-        // The calendar owns all buttons in its view switcher, including aria-pressed.
-        const row=doc.createElement('div'),alt=link.cloneNode(true);
-        row.className='ps-plan-row';alt.onclick=link.onclick;
-        phone.before(row);row.append(phone,alt);
-      }
       const nativeRender=win.wksFillRender;
       win.wksFillRender=function(...args){const out=nativeRender.apply(this,args);rosterPanel();return out};
       new MutationObserver(rosterPanel).observe(sheet,{childList:true});
-      win.PSWeekLink={read,write,fill,current,owner,setSessionStatus,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
+      win.PSWeekLink={dailyLinks,read,write,fill,current,owner,setSessionStatus,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
         range(mode,i){focusScheduleDate(wk,i);doc.querySelector('#vtoggle [data-v="'+mode+'"]')?.click()}};
     }
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',install);else install();

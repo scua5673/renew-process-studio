@@ -939,3 +939,79 @@
   }
   return {escape:esc,family:family,scored:scored,evaluated:evaluated,filter:filter,select:select,toggle:toggle,rosterMatch:rosterMatch,reconcile:reconcile,candidates:candidates,depthBoard:depthBoard,depthSelection:depthSelection,layoutRows:layoutRows,moveCard:moveCard,rowsIds:rowsIds,rowLabel:rowLabel,ROW_MAX:ROW_MAX,mount:mount};
 });
+
+// Reuse the editor's position buttons so team-specific roles and saving keep their normal behavior.
+function renderPlayerPitch() {
+  const card = document.getElementById('plEditCard');
+  const pitch = document.getElementById('plPosChips');
+  const foot = document.getElementById('plFoot');
+  if (!card.querySelector('#plFootChoices')) {
+    const choices = document.createElement('div');
+    choices.id = 'plFootChoices';
+    choices.className = 'pl-chips';
+    foot.before(choices);
+    foot.style.display = 'none';
+    for (const option of foot.options) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = option.value;
+      button.textContent = option.textContent;
+      button.onclick = () => {
+        foot.value = option.value;
+        foot.dispatchEvent(new Event('change', {bubbles:true}));
+        markFoot();
+      };
+      choices.append(button);
+    }
+    const posRow = pitch.closest('.field');
+    for (const id of ['plGrpChips','plYearChips','plFoot']) {
+      const row = document.getElementById(id)?.closest('.field');
+      if (row) posRow.before(row);
+    }
+    document.getElementById('plNum').onfocus = event => event.target.select();
+  }
+  function markFoot() {
+    for (const button of document.getElementById('plFootChoices').children) {
+      const selected = button.value === foot.value;
+      button.classList.toggle('on',selected);
+      button.setAttribute('aria-pressed',String(selected));
+    }
+  }
+  markFoot();
+  const lanes = [
+    ['LW','CF','ST','RW'], ['LM','AM','CAM','RM'], ['LCM','CM','RCM'],
+    ['LWB','LDM','DM','CDM','RDM','RWB'], ['LB','LCB','CB','RCB','RB'], ['GK']
+  ];
+  const columns = [[1,3,4,6],[1,3,4,6],[2,3,5],[1,2,3,4,5,6],[1,2,3,5,6],[3]];
+  const occupied = new Set();
+  let extra = 0;
+  for (const button of pitch.children) {
+    const code = button.textContent.trim().toUpperCase();
+    const row = lanes.findIndex(line => line.includes(code));
+    if (row >= 0 && !occupied.has(code)) {
+      occupied.add(code);
+      button.style.gridRow = String(row + 1);
+      const column = columns[row][lanes[row].indexOf(code)];
+      const central = ['GK','CB','CM','DM','AM','CF'].includes(code);
+      const adjacent = ['ST','CDM','CAM'][['CF','DM','AM'].indexOf(code)];
+      const hasAdjacent = adjacent && [...pitch.children].some(b => b.textContent === adjacent);
+      button.style.gridColumn = (central && !hasAdjacent ? 6 : column * 2 - 1) + ' / span 2';
+    } else {
+      button.style.gridRow = String(7 + Math.floor(extra / 3));
+      extra++;
+      button.classList.add('pl-extra-position');
+    }
+    button.setAttribute('aria-pressed',String(button.classList.contains('on')));
+  }
+  const subs = document.getElementById('plSubs');
+  let details = subs.closest('details');
+  if (!details) {
+    details = document.createElement('details');
+    details.className = 'pl-position-choice';
+    subs.before(details);
+    details.append(document.createElement('summary'),subs);
+  }
+  if (details.dataset.player !== String(editingPlayer)) details.open = false;
+  details.dataset.player = String(editingPlayer);
+  details.querySelector('summary').textContent = [...subs.querySelectorAll('.on')].map(b => b.textContent).join(' · ') || '+';
+}

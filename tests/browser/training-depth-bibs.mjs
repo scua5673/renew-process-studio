@@ -16,7 +16,7 @@ seed.meta.tbXY=Object.fromEntries(slots.map(([ab,x,y])=>['pos_'+ab,{x,y}]));
 seed.players=[];
 function add(pos,depth,status='ok'){
  const i=seed.players.length+1,id='vp'+String(i).padStart(2,'0'),name='선수'+String(i).padStart(2,'0');
- const p={id,name,num:String(60-i),posId:'pos_'+pos,posName:pos,grp:i%2?'A팀':'B팀',status,type:'ours',levels:{},profile:{}};
+ const p={id,name,num:String(60-i),posId:'pos_'+pos,posName:pos,schoolYear:['0','1','2','3',''][i%5],grp:i%2?'A팀':'B팀',status,type:'ours',levels:{},profile:{}};
  seed.players.push(p);
  if(status==='ok')expected[depth].push(name);
  const k='sq:'+id;
@@ -41,6 +41,11 @@ try{
  await f.locator('body.editing #editorModal.on').waitFor();
  await f.locator('#epNameTop').fill('선수단 뎁스 훈련');
  const all=f.locator('#epSquadRow .ep-sq-all');
+ await f.locator('#epSquadRow .ep-sq-pick').click();
+ const picker=f.locator('#boardScoutDialog');
+ await picker.waitFor();
+ assert.deepEqual(await picker.locator('.bsi-year-heading').allTextContents(),['신입생','1학년','2학년','3학년','학년 미지정']);
+ await picker.locator('[data-close]').click();
  await all.click();
  await f.waitForFunction(()=>state.players.filter(p=>!p.coach&&p.name).length===38);
  await f.evaluate(()=>document.fonts.ready.then(()=>true));
@@ -70,19 +75,20 @@ try{
   });
   assert.equal(players.length,38);
   assert.equal(new Set(players.map(p=>p.name)).size,38);
-  const colors=keys.map((team,i)=>{
-   const members=players.filter(p=>p.team===team);
-   assert.deepEqual(members.map(p=>p.name).sort(),expected[i].slice().sort(),'one depth tier per team '+team);
-   assert.equal(members.filter(p=>p.pos==='GK').length,i<3?1:0);
-   const color=members[0].bib;
-   assert.match(color,/^#[0-9a-f]{6}$/i);
-   assert.ok(members.every(p=>p.named&&p.bib===color&&p.fill.toLowerCase()===color.toLowerCase()),'visible names and matching bibs');
-   return color.toLowerCase();
-  });
-  assert.equal(new Set(colors).size,4);
-  for(const axis of ['x','y']){
-   const v=players.map(p=>p[axis]),lo=Math.min(...v),hi=Math.max(...v);
-   assert.ok(lo>=0&&lo<.15&&hi>.85&&hi<=1,'use both ends of '+axis+' within pitch, got '+lo+'..'+hi);
+  assert.deepEqual(players.map(p=>p.name).sort(),expected.flat().sort());
+  assert.ok(players.every(p=>p.named&&!p.bib&&!p.fill&&p.team===keys[0]));
+  for(const p of players){
+    assert.equal(p.pos,seed.players.find(q=>q.name===p.name).posName);
+    assert.ok(p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1);
+  }
+  let last=-1;
+  for(const year of ['0','1','2','3','']){
+    const members=players.filter(p=>seed.players.find(q=>q.name===p.name).schoolYear===year);
+    assert.ok(Math.min(...members.map(p=>p.y))>last,'separate year rows');
+    last=Math.max(...members.map(p=>p.y));
+    const ordered=members.slice().sort((a,b)=>a.x-b.x);
+    const ranks=ordered.map(p=>slots.find(s=>s[0]===p.pos)[1]);
+    assert.deepEqual(ranks,ranks.slice().sort((a,b)=>a-b));
   }
   assert.deepEqual(overlaps,[],'players and name tags must stay clear of one another');
  }

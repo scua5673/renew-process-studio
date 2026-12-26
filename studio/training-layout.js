@@ -61,7 +61,7 @@
       const extent=[0,1].map(i=>group.map(item=>item.slot[i]));
       function fraction(i,v){
         const min=Math.min(...extent[i]),max=Math.max(...extent[i]);
-        const n=max===min ? .5 : (v-min)/(max-min);
+        const n=view.byPosition ? v : max===min ? .5 : (v-min)/(max-min);
         return group[0].right?1-n:n;
       }
       const bounds=group.map(item=>size(item.token,view));
@@ -82,6 +82,39 @@
       }
     }
   }
+  function placeYearRows(items,view,blockers){
+    const years=new Map();
+    for(const item of items){
+      const key=item.year==null||item.year===''?Infinity:Number(item.year);
+      if(!years.has(key))years.set(key,[]);
+      years.get(key).push(item);
+    }
+    const a=view.pitch, availableWidth=view.vertical?a.PH:a.PW;
+    const largest=Math.max(1,...items.map(({token})=>view.vertical?size(token,view).h:size(token,view).w));
+    const capacity=Math.max(1,Math.floor(availableWidth/(largest+12)));
+    const rows=[];
+    for(const [,members] of [...years].sort(([a],[b])=>a-b)){
+      for(let i=0;i<members.length;i+=capacity)rows.push(members.slice(i,i+capacity));
+    }
+    const occupied=blockers.map(p=>box(p,view));
+    if(view.ball)occupied.push({x:view.ball.x,y:view.ball.y,w:32,h:32});
+    rows.forEach((row,r)=>row.forEach(({token},c)=>{
+      const cols=Math.min(capacity,Math.max(...rows.map(line=>line.length)));
+      let left=c/cols,right=(c+1)/cols,top=r/rows.length,bottom=(r+1)/rows.length;
+      if(view.vertical){
+        [left,right,top,bottom]=view.flip?[top,bottom,1-right,1-left]:[1-bottom,1-top,left,right];
+      }
+      const area={l:a.L+left*a.PW,r:a.L+right*a.PW,t:a.T+top*a.PH,b:a.T+bottom*a.PH};
+      const centre={x:(area.l+area.r)/2,y:(area.t+area.b)/2};
+      for(const factor of [1,.9,.8,.7,.6,.5,.4,.3,.25]){
+        if(factor===1)delete token.scale;else token.scale=factor;
+        const b=size(token,view),at=nearest(centre,b,area,occupied);
+        if(!at)continue;
+        token.x=at.x-b.dx;token.y=at.y-b.dy;occupied.push(box(token,view));return;
+      }
+      throw Error('겹치지 않게 놓을 공간이 부족합니다. 인원을 나눠 불러와 주세요.');
+    }));
+  }
   function build(win,players,side,groups,view,nextId){
     const teams=win.PSTeams;
     const owned=p=>!p.coach&&(p.trainingSide||p.team)===side;
@@ -91,7 +124,7 @@
     // If the other import already occupies this side as overflow, keep its
     // players and coordinates, moving just that team to the next free colour.
     const moved=new Map();
-    if(used.has(side)){
+    if(!view.byPosition && used.has(side)){
       const to=free.shift();
       if(!to)throw Error('배치할 빈 팀이 없습니다.');
       for(const p of keep)if(!p.coach&&p.team===side)moved.set(p.id,{team:to,bib:bib(to)});
@@ -100,12 +133,13 @@
     if(keys.length<groups.length)throw Error('빈 팀이 부족합니다. 인원을 나눠 불러와 주세요.');
     const byId=new Map(),unused=new Set(old);
     const ready=groups.map((group,i)=>group.map(({p,slot})=>{
-      const team=keys[i],token=win.PSTeamLoad.dress({team,bib:bib(team),trainingSide:side,num:p.no||'',pos:p.pos||''},p);
+      const team=keys[i],token=win.PSTeamLoad.dress({team,...(view.byPosition?{}:{bib:bib(team)}),trainingSide:side,num:p.no||'',pos:p.pos||''},p);
       const same=old.find(o=>unused.has(o)&&o.name===token.name&&String(o.num??'')===String(token.num));
       if(same){token.id=same.id;unused.delete(same);}
-      return {token,slot,right:teams.right(team)};
+      return {token,slot,year:p.year,right:teams.right(team)};
     }));
-    place(ready,view,keep);
+    if(view.byPosition)placeYearRows(ready.flat(),view,keep);
+    else place(ready,view,keep);
     const tokens=ready.flat().map(q=>q.token);
     for(const p of tokens){
       if(p.id==null){const prev=unused.values().next().value;p.id=prev?prev.id:nextId();if(prev)unused.delete(prev);}

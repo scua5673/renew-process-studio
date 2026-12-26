@@ -422,3 +422,28 @@ body.ps-roster-locked .pw-quickadd,body.ps-roster-locked .pw-rq-edit{display:non
     transform: translate(var(--card-offset), calc(-50% + var(--oy, 0px)));
   }
 }
+
+.pl-exports{position:relative}.pl-exports summary{padding:7px 10px;cursor:pointer;font-weight:650}.pl-exports>div{position:absolute;right:0;z-index:4;top:100%;display:grid;gap:4px;min-width:max-content;padding:6px;background:var(--panel,white);border:1px solid var(--line);border-radius:10px;box-shadow:0 5px 18px rgba(20,33,61,.14)}
+.pl-position-choice{min-width:0;flex:1}.pl-position-choice summary{padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:650}.pl-position-choice[open] summary{margin-bottom:6px}
+
+#plEditCard #plHero{display:flex;align-items:center;gap:12px;margin:8px 0 14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+#plEditCard .pl-photo-stack{display:flex;gap:6px;align-items:center}
+#plEditCard #plHero .pl-photo{width:34px;height:34px;margin:0;font-size:var(--t-5)}
+#plEditCard #plHero .pl-photorow{margin:0}
+#plEditTitle{overflow-wrap:anywhere}
+#plEditCard .field:has(#plPosChips){display:block}
+#plEditCard #plPosChips{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(6,minmax(44px,auto));gap:3px;padding:6px;margin-top:5px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(transparent 49.7%,var(--line) 49.7% 50.3%,transparent 50.3%),radial-gradient(circle at center,transparent 21px,var(--line) 22px 23px,transparent 24px),var(--bar2)}
+#plEditCard #plPosChips button{min-width:0;min-height:44px;padding:0 2px;align-self:center;font:inherit;font-size:var(--t-3);font-weight:650}
+#plEditCard #plPosChips button.on,#plEditCard #plFootChoices button.on{color:var(--c-surface);background:var(--c-act)}
+#plEditCard #plPosChips .pl-extra-position{grid-column:span 4}
+#plEditCard .pl-rows .pl-chips button{min-height:40px}
+#plEditCard .pl-rows .field[hidden]{display:none}
+@media(max-width:540px){#plEditModal{padding:6px}#plEditCard .card-h{flex-wrap:wrap}#plEditCard .pl-rows .field>label{flex-basis:52px}#plEditCard .pl-rows .field>label.pl-lb2{flex-basis:25px}#plEditCard .pl-rows .inp{min-height:38px}#plEditCard #plFootChoices button{padding-inline:7px}}
+#plEditCard #plPosChips{position:relative;isolation:isolate}
+#plPosChips::before,#plPosChips::after{content:"";position:absolute;z-index:-1;pointer-events:none;left:31%;width:38%;height:11%;border:1px solid var(--line)}
+#plPosChips::before{top:0}#plPosChips::after{bottom:0}
+#plEditCard .pl-rows{--pl-label-width:4.5rem;row-gap:10px}
+#plEditCard .pl-rows>.field:not(:has(#plPosChips))>label:first-child{flex:0 0 var(--pl-label-width);margin:0}
+#plEditCard .pl-rows>.field:has(.pl-chips){align-items:baseline}
+#plEditCard .pl-rows .pl-chips{align-items:center;gap:4px}
+@media(max-width:540px){#plEditCard .pl-rows{--pl-label-width:3.25rem}}

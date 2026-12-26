@@ -218,7 +218,7 @@
   let selected={};
   function draw({host,head,settings,box,weekBox,weekHead,week,wk,date,session,players,meta,owner,loading,canEdit,showWeek}){
     const waiting=host.classList.contains('ck-wait-s'),nav=el('div','pc-nav');
-    const actions=header(head,date,settings,nav,showWeek);
+    header(head,date,settings,nav,showWeek);
     if(weekBox)weekCard(weekBox,weekHead,week,wk,waiting);
     const day=teamHomeDayAt(window.__sessSel||0)?.day,list=waiting?[]:sessions(day);
     const team=parent.PSSync.activeWsObj().id;
@@ -233,13 +233,6 @@
       });
       if(selected.key!==key||selected.id!==null&&!list.some(s=>s.id===selected.id))
         selected={key,id:list[today&&next>=0?next:0].id};
-    }
-    if(canEdit){
-      const config=button('pc-config','훈련 구성',()=>{
-        const s=list.find(x=>x.id===selected.id);
-        parent.PSPlanner.open(date,s?.edit?s.slot:undefined);
-      });
-      actions.append(config);
     }
     if(!list.length||!box)return;
     const rows=el('div','pc-sessions');
@@ -306,12 +299,15 @@
       trigger.onclick=()=>{
         const show=detail.hidden;
         for(const item of rows.querySelectorAll('.pc-trigger[aria-expanded=true]')){
-          item.setAttribute('aria-expanded','false');item.nextElementSibling.hidden=true;
+          item.setAttribute('aria-expanded','false');item.closest('.pc-part').querySelector('.pc-detail').hidden=true;
         }
         selected={key,id:show?s.id:null};expand(show);
         if(show)trigger.scrollIntoView({block:'nearest'});
       };
-      part.append(trigger,detail);rows.append(part);expand(s.id===selected.id);
+      const line=el('div','pc-session-line');
+      line.append(trigger);
+      if(s.edit)line.append(button('pc-config','훈련 구성',()=>parent.PSPlanner.open(date,slot)));
+      part.append(line,detail);rows.append(part);expand(s.id===selected.id);
     }
   }
   // A storage notification redraws Today after each save. Preserve the current

@@ -29,6 +29,7 @@ async function open(){
   await show();
 }
 async function show(){
+  await (await (await page.waitForSelector('#fProcess')).contentFrame()).evaluate(()=>{focusScheduleDate(0,1);document.querySelector('#vtoggle [data-v=day]').click();renderDay()});
   await sheet().locator('.ps-plan-link:visible').first().click();
   await day().click();
 }
