@@ -18,7 +18,7 @@
 })(typeof window==='undefined'?null:window,function(){
   'use strict';
   var PREFIX='ps_private_board_draft_v1:',TAIL=':vault-unsaved:',WAIT=800;
-  function key(o){return PREFIX+encodeURIComponent(o.uid)+TAIL+encodeURIComponent(o.wid);}
+  function key(o){return PREFIX+encodeURIComponent(o.uid)+TAIL+encodeURIComponent(o.wid)+(typeof window!=='undefined'&&window.frameElement?.dataset.workSlot?':'+window.frameElement.dataset.workSlot:'');}
   function make(o,doc,meta,at){
     meta=meta||{};
     return JSON.stringify({v:1,uid:o.uid,wid:o.wid,at:at,libId:meta.libId||null,name:String(meta.name||'').slice(0,120),folder:String(meta.folder||''),tags:Array.isArray(meta.tags)?meta.tags.slice(0,20):[],book:meta.book?1:0,raw:JSON.stringify(doc)});

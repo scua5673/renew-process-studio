@@ -115,6 +115,15 @@
       S + ' .bp-tab:not(.on) .bpx{display:none!important}',
       S + ' .tb-add{width:26px!important;min-width:26px!important;height:26px!important;padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;font:700 0/0 a!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;cursor:pointer}',
       S + ' .tb-add:before{content:"＋";font:800 14px/1 Pretendard,-apple-system,sans-serif}',
+      '@media(min-width:780px){'+
+        S+' .tb-tabs{gap:3px;padding:3px;scroll-padding-inline:4px}'+
+        S+' .tb-tabs .bp-tab{height:28px!important;padding:0 10px!important;gap:6px!important;font-weight:600!important}'+
+        S+' .tb-tabs .bp-tab.on{font-weight:750!important}'+
+        S+' .tb-tabs .bp-tab>span:first-child{max-width:clamp(76px,12vw,192px);overflow:hidden;text-overflow:ellipsis}'+
+        S+' .tb-tabs .bp-tab .bpx:hover{opacity:1}'+
+        S+' #bpAddPage.tb-add{width:auto!important;padding:0 9px!important;font:650 12px/1 Pretendard,-apple-system,sans-serif!important;white-space:nowrap}'+
+        S+' #bpAddPage.tb-add:before{content:none}'+
+        S+' .tb-tabs .bp-tab:focus-visible,'+S+' #bpAddPage:focus-visible{outline:2px solid currentColor;outline-offset:-2px}}',
       // 오른쪽
       S + '>.tb-r>*{flex:none}',
       S + '>.tb-r button:not(#vaultSave){height:28px!important;min-height:0!important;border-radius:8px!important;font:700 12px/1 Pretendard,-apple-system,sans-serif!important;border:0!important;align-items:center!important;gap:5px!important;padding:0 10px!important;white-space:nowrap!important;vertical-align:middle!important}',   // display 은 두지 않는다 — 첨부 · 편집 · 미팅 모드의 숨김 규칙이 이기게
@@ -145,6 +154,8 @@
         X + '>.tb-g{' + t[1] + '}',
         X + ' .bp-tab,' + X + ' .tb-add,' + X + '>.tb-r button:not(#vaultSave):not(#boardManualSave){color:' + t[4] + '!important;background:transparent!important;box-shadow:none!important}',
         X + ' .bp-tab.on{' + t[2] + '}',
+        X + ' .tb-tabs .bp-tab.on{background:'+(dark?'#414754':'#fff')+'!important;color:'+ink+'!important;box-shadow:0 1px 4px #12274a20!important}',
+        X + ' .tb-tabs .bp-tab.bp-over{box-shadow:inset 3px 0 var(--blue)!important}',
         X + ' .bp-tab:hover:not(.on),' + X + ' .tb-add:hover,' + X + '>.tb-r button:not(#vaultSave):not(#boardManualSave):hover{color:' + ink + '!important;background:' + (dark ? 'rgba(255,255,255,.08)' : 'rgba(20,33,61,.06)') + '!important}',
         X + ' #bpBoardSettings{color:' + ink + '!important}',
         X + ' #bpBoardSettings[aria-expanded="true"]{background:' + t[5] + '!important}',
@@ -239,7 +250,7 @@
         if (win.__matchSurface) brand.title = '팀 유니폼';
         L.appendChild(brand); adoptDoor(L);
         var tabs = mk('div', 'tb-tabs');
-        if (g.tabs.length) { L.appendChild(mk('span', 'tb-sep')); g.tabs.forEach(function (t) { tabs.appendChild(t); }); L.appendChild(tabs); }
+        if (g.tabs.length) { L.appendChild(mk('span', 'tb-sep')); g.tabs.forEach(function (t) { t.setAttribute('aria-current',t.classList.contains('on')?'page':'false'); tabs.appendChild(t); }); L.appendChild(tabs); }
         if (g.add) { g.add.classList.add('tb-add'); g.add.setAttribute('aria-label', g.add.title || '페이지 추가'); L.appendChild(g.add); }
         // 메뉴에 들어갈 단추는 메뉴 창으로(누르면 메뉴를 닫고 원래 동작)
         menu.innerHTML = ''; g.menu.forEach(function (b) { if (win.__matchSurface) b.hidden = true; menu.appendChild(b); });
@@ -251,6 +262,10 @@
         exportBtn(R);
         s.appendChild(L); s.appendChild(R);
         s.classList.add('ps-tb');
+        var selected=tabs.querySelector('.bp-tab.on');
+        if(selected&&tabs.scrollWidth>tabs.clientWidth){
+          tabs.scrollLeft=selected.getBoundingClientRect().left-tabs.getBoundingClientRect().left+(selected.offsetWidth-tabs.clientWidth)/2;
+        }
         paintView(); win.setTimeout(clearSelCtl, 0); win.setTimeout(function () { try { center(); } catch (_) {} }, 0);
       } finally { busy = false; }
     }
