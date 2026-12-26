@@ -2786,7 +2786,7 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "삭제됨 · {}에서도 지웠습니다": "Deleted · Removed from {1}.",
   "새 보드로 시작했습니다{} · 보관함 자료는 그대로입니다": "Starting with a new database. {1} · Files remain in the library.",
   "새 보드를 어떻게 시작할까요? {}· «새 보드 기본 세팅»에 선수 {}명 배치가 저장돼 있어요(보드 설정 › 내 화면 › 새 보드 › 기본값) · 보관함에 저장한 자료는 그대로입니다{}": "How would you like to start the new board? {1}· Your new board defaults include a layout with {2} players (Board settings › My screen › New board › Defaults). Items in your library will be preserved.{3}",
-  "새 빈 페이지 추가 (독립된 작전판, 최대 {}개)": "Add a new blank page (independent tactics board, up to {1}).",
+  "현재 보드에 빈 페이지 추가 (최대 {}개)": "Add a blank page to this board (up to {1}).",
   "선수 {} 순서 바꾸기 — 위·아래 화살표": "Player {1} - Change Order — Up and Down arrows",
   "선수 {} 연속 배치": "Player {1} continuous layout",
   "선수 {} 제거": "Player {1} removed",

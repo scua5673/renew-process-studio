@@ -4224,11 +4224,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.541"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.543"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.541"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.543"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -8468,7 +8468,8 @@ const SESS_KEY="training_sessions_v1",SESS_CUR="training_session_cur_v1";
 /* Working boards belong to an account. Legacy team/unowned live, recovery and
    view snapshots remain untouched; their timestamp is not proof of ownership. */
 const PRIVATE_BOARD_PREFIX="ps_private_board_draft_v1:";
-const EDRAFT_KEY="cs_editor_draft_v1";
+var workSlot=window.frameElement?.dataset?.workSlot;
+const EDRAFT_KEY="cs_editor_draft_v1"+(workSlot?":"+workSlot:"");
 const EWORK_KEY="cs_editor_work_v1";
 let matchActive=false;
 let _bliveT=null;
@@ -8974,6 +8975,7 @@ function boardSaveLive(){
   try{if(document.body.classList.contains("editing")){_schedEditorDraft();return;}}catch(_){}
   var v=(window.__csView||"board");
   if(PSBoardDraft.borrowedView(window,v))return;
+  if(typeof workSlot!=="undefined"&&workSlot)return;
   if(window.__animExport)return;   /* 2.752 — 내보내기 중간 좌표는 뷰 스냅에도 라이브에도 안 찍는다(끝나면 exportVideo/exportGif 가 한 번 부른다) */
   if((v==="board"||v==="match")&&!window.__vaultEdit&&!document.body.classList.contains("editing")){   /* 1.962 — 편집 중엔 뷰 스냅도 편집기 화면으로 덮지 않는다 */
     try{window.__viewSnaps=window.__viewSnaps||{};window.__viewSnaps[v]=captureSnap();}catch(_){}
@@ -8995,6 +8997,7 @@ function restoreAnimBeforeCapture(){
   try{if(typeof animPlaying!=="undefined"&&animPlaying)stopAnim();}catch(_){}
 }
 function boardFlushLive(){
+  if(typeof workSlot!=="undefined"&&workSlot)return;
   if(_vaultBoardContext||_vaultBoardRestoring)return null;
   try{if(new URLSearchParams(location.search).get("community_view")==="1"||document.body.classList.contains("comm-viewing"))return null;}catch(_){}
   if(window.__capLock)return null;
@@ -11352,13 +11355,9 @@ function psVaultUnlocked(){
 }
 function psVaultLockedError(){ var e=new Error("보관함은 로그인한 뒤 열 수 있습니다");e.name="PSVaultLockedError";e.psVaultLocked=true;return e; }
 function libWrite(lib){if(!psVaultUnlocked())return Promise.reject(psVaultLockedError());return Promise.resolve().then(function(){if(!psVaultUnlocked())throw psVaultLockedError();return boardStore.set(LIB_KEY,lib);});}
-/* 2.991 — 보관함은 목록 한 덩어리(cs_drill_lib_v1)라 «읽고-고치고-쓰기» 둘이 겹치면 늦게 쓰는 쪽이 먼저 쓴 쪽을 지운다.
-   실측(리눅스 CI 웹킷 45회 중 3회): 미팅 자동 저장이 새 내용을 쓴 1~27ms 뒤, 그보다 먼저 목록을 읽어 둔 썸네일 채우기(vxThumbOf)가
-   옛 목록을 통째로 되써 자동 저장이 사라졌다 — 상태 줄은 «이 기기에 저장됨 ✓», 동기화·저장소 경고는 없었다.
-   이 보드 안의 읽고-쓰기는 libTurn 으로 한 줄로 세운다: task 는 libGet 부터 libSet 이 끝날 때까지를 담은 Promise 를 돌려준다.
-   앞 차례의 쓰기가 끝난 뒤에 읽으므로 서로 지우지 않는다. (셸의 동기화는 원문 비교 저장(replaceIfValue)이라 따로 안전하다) */
+/* 모든 작업 탭의 보관함 읽기·수정·쓰기는 기본 보드의 큐에서 순서대로 처리한다. */
 var _libTurnTail=Promise.resolve();
-function libTurn(task){var run=_libTurnTail.then(function(){return task();});_libTurnTail=run.then(function(){},function(){});return run;}
+function libTurn(task){var run=_libTurnTail.then(function(){return typeof workSlot!=="undefined"&&workSlot?parent.psTabQueue(task):task();});_libTurnTail=run.then(function(){},function(){});return run;}
 /* 3.095 숨은 보관함: 10초 24번·21MB→0.9GB. 시작 전이고 꼬리가 같은 읽기만 공유. 대기·읽기 중 닫히면 재진입까지 미룬다. */
 var _vrq=null;
 function psVaultRenderRead(){if(typeof __psVaultDefer==='function'&&__psVaultDefer())return Promise.resolve(null);   /* 숨은 작전판은 보일 때 그린다(board-vault-lazy.js) */
@@ -21276,7 +21275,7 @@ try{ var _nb=document.getElementById('dfNew');
     }
     if((!pages || n<MAXP)&&!_bkRo&&!_lent){
       var add1=document.createElement("button"); add1.type="button"; add1.className="bp-add"; add1.id="bpAddPage";
-      add1.textContent="＋ "+_pw; add1.title=_bk?"새 시퀀스 추가":("새 빈 페이지 추가 (독립된 작전판, 최대 "+MAXP+"개)");
+      add1.textContent="＋ "+_pw; add1.title=_bk?"새 시퀀스 추가":("현재 보드에 빈 페이지 추가 (최대 "+MAXP+"개)");
       add1.onclick=add; box.appendChild(add1);
     }
     if(!_bk&&!_lent&&(!pages || n+MEET_SET.length<=MAXP)){
