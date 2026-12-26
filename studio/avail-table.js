@@ -262,3 +262,61 @@ function avMatchHistoryTabs(player,from,to){
   if(!games.length)return html+'<div class="av-empty">이 기간에 경기 기록이 없습니다.</div>';
   return html+'<table class="av-total-table"><thead><tr><th>날짜</th><th>상대팀</th><th>출전 시간</th></tr></thead><tbody>'+games.map(({match,minutes})=>'<tr><td>'+esc(match.date)+'</td><td>'+esc(match.opponent||'상대 미정')+'</td><td>'+(minutes===null?'미입력':minutes+'분')+'</td></tr>').join('')+'</tbody></table>';
 }
+
+function avDayNavigation(day,today){
+  var h='<section class="av-daily" id="avDailyCard" tabindex="-1" aria-label="'+esc(avDayLabel(day)+' 가용인원 명단')+'"><div class="av-dnav"><button type="button" data-av-day="-1" aria-label="전날">‹</button><b>'+avDayLabel(day)+'</b>'+(day===today?'<span class="av-today">오늘</span>':'')+'<button type="button" data-av-day="1" aria-label="다음 날">›</button>'+(day!==today?'<button type="button" data-av-day="0">오늘</button>':'')+'<span class="av-spacer"></span>'+avGrouping()+'</div>';
+  return h;
+}
+
+// Build a shareable headcount only. Names, reasons and notes stay in team records.
+function avPlanBar(ours,day,today){
+  var future=day>today;
+  var h='<div class="av-dnav" style="flex-wrap:wrap" data-plan-nav>';
+  [1,2].forEach(function(n){
+    var d=stAddDays(today,n);
+    h+='<button type="button" data-av-date="'+d+'" aria-pressed="'+(d===day)+'">'+(n===1?'내일':'모레')+'</button>';
+  });
+  h+='<input type="date" aria-label="명단 날짜" value="'+esc(day)+'" min="1000-01-01" max="9999-12-31" style="max-width:145px;border:1px solid var(--line);border-radius:8px;padding:5px;color:inherit;background:transparent"></div>';
+  if(!future){
+    var rows=data.meta&&data.meta.participationDays;
+    var plans=rows&&rows['plan:'+day],sessionPlan=availSlot&&rows&&rows['plan:'+day+'@'+availSlot];
+    if(!plans&&!sessionPlan)return h;
+    var marked=ours.filter(function(p){return sessionPlan&&sessionPlan[p.id]||plans&&plans[p.id];});
+    var okPlan=marked.filter(function(p){return (sessionPlan&&sessionPlan[p.id]||plans[p.id]).s==='ok';});
+    return h+'<p class="av-note">사전 예상 · 직접 설정한 '+marked.length+'명 중 가능 '+okPlan.length+'명 · 아래는 실제 기록입니다.</p>';
+  }
+  var ok=0,gk=0,edited=0;
+  ours.forEach(function(p){
+    var r=avResolve(p,day,availSlot);
+    if(r.planned)edited++;
+    if(r.s==='ok'){ok++;if(avIsGk(p))gk++;}
+  });
+  var summary=day+' · '+(availSlot||'하루')+' · 훈련 가능 예상 '+ok+' / '+ours.length+'명 · GK '+gk+' · 필드 '+(ok-gk);
+  return h+'<div class="av-note" style="padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px">'+
+    '<strong data-plan-summary>'+esc(summary)+'</strong>'+
+    '<div style="margin:6px 0">직접 설정 '+edited+'명 · 나머지는 현재 상태와 일정 기준입니다. 예상은 팀에 동기화되며 실제 출석에는 포함되지 않습니다.</div>'+
+    '<button class="av-cta" type="button" data-plan-copy>예상 인원 복사</button> <span role="status" data-plan-feedback></span></div>';
+}
+function avBindPlan(root){
+  if(!root.querySelector)return;
+  var date=root.querySelector('[data-plan-nav] input');
+  if(!date)return;
+  date.onchange=function(){
+    if(!date.value||!date.validity.valid)return;
+    avClosePicker();avUiNotice=null;availDay=date.value===stYmd()?null:date.value;
+    renderAvail();avFocusCard('avDailyCard');
+  };
+  var copy=root.querySelector('[data-plan-copy]');
+  if(!copy)return;
+  var summary=root.querySelector('[data-plan-summary]'),msg=root.querySelector('[data-plan-feedback]');
+  copy.onclick=async function(){
+    try{
+      await navigator.clipboard.writeText(summary.textContent);
+      msg.textContent='인원수를 복사했습니다.';
+    }catch(_){
+      var range=document.createRange();range.selectNodeContents(summary);
+      var selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+      msg.textContent='선택된 인원수를 복사해 주세요.';
+    }
+  };
+}

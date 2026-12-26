@@ -12,8 +12,10 @@
     const players=(raw.players||[]).filter(p=>p?.id&&!p.grad&&p.type!=='target'&&(p.manual||String(p.name||'').trim())).map(p=>{
       let st=Object.hasOwn(states,p.status)?p.status:'ok';
       if(['out','rest'].includes(st)&&p.statusUntil&&p.statusUntil<day)st='ok';
-      const actual=participation?.resolve(raw.meta||{},p.id,day,'train',st,today,true,period);
-      if(['record','session'].includes(actual?.source)&&Object.hasOwn(states,actual.s))st=actual.s;
+      const actual=day>today&&participation?.forecast
+        ?participation.forecast(raw.meta||{},p.id,day,'train',st,today,period,p.statusUntil)
+        :participation?.resolve(raw.meta||{},p.id,day,'train',st,today,true,period);
+      if((day>today||['record','session'].includes(actual?.source))&&Object.hasOwn(states,actual.s))st=actual.s;
       const custom=Object.hasOwn(map,p.id)&&Object.hasOwn(states,map[p.id]);
       const pos=raw.positions?.find(q=>q.id===p.posId)?.name||'';
       return {id:String(p.id),name:String(p.name||'이름 미등록'),no:String(p.num||'–'),status:custom?map[p.id]:st,

@@ -34,9 +34,12 @@
     return day+'@'+slot;
   }
   function record(meta,pid,day,s,k,at,today,n,slot){
+    return writeCell(meta,pid,day,s,k,at,today,n,slot,false);
+  }
+  function writeCell(meta,pid,day,s,k,at,today,n,slot,isPlan){
     if(!player(pid))throw new TypeError('Invalid participation player ID');
-    if(dateNumber(day)===null||dateNumber(today)===null||day>today)throw new RangeError('Invalid participation date');
-    day=rowKey(day,slot);
+    if(dateNumber(day)===null||dateNumber(today)===null||(!isPlan&&day>today))throw new RangeError('Invalid participation date');
+    day=isPlan?planKey(day,slot):rowKey(day,slot);
     if(!day)throw new TypeError('Invalid participation slot');
     if(!state(s)||!kind(k))throw new TypeError('Invalid participation state or kind');
     if(typeof at!=='number'||!Number.isFinite(at)||at<0)throw new TypeError('Invalid participation timestamp');
@@ -196,5 +199,32 @@
     });
     return out.sort(function(a,b){return a.from.localeCompare(b.from);});
   }
-  return {record:record,resolve:resolve,totals:totals,episodes:episodes};
+  // Plans share the team's timestamped cell merge but never a date key
+  // used by attendance, injury episodes or daily/season totals.
+  function planKey(day,slot){
+    var key=rowKey(day,slot);
+    if(!key||dateNumber(day)===null)throw new RangeError('Invalid forecast date or slot');
+    return 'plan:'+key;
+  }
+  function plan(meta,pid,day,s,k,at,today,n,slot){
+    if(dateNumber(today)===null||dateNumber(day)===null||day<=today)throw new RangeError('Expected a future day');
+    return writeCell(meta,pid,day,s,k,at,today,n,slot,true);
+  }
+  function forecast(meta,pid,day,k,current,today,slot,until){
+    if(!player(pid)||dateNumber(day)===null||dateNumber(today)===null||day<=today)return none(k);
+    var days=meta&&meta.participationDays;
+    for(var period of (slot?[slot,'']:[''])){
+      var key=planKey(day,period),row=has(days,key)?days[key]:null;
+      if(has(row,pid)){
+        var cell=row[pid];
+        if(!validRecord(cell))throw new Error('Invalid availability plan');
+        return {s:cell.s,kind:cell.kind,source:period?'session':'record',slot:slot||'',note:note(cell),planned:true};
+      }
+    }
+    var base=resolve(meta,pid,day,k,current,undefined,false,slot);
+    if(base.s)return base;
+    if((current==='rest'||current==='out')&&until&&until<day)current='ok';
+    return Object.assign(offRest({s:state(current)?current:'',kind:k,source:'estimate',note:''},k),{slot:slot||''});
+  }
+  return {plan:plan,forecast:forecast,planKey:planKey,record:record,resolve:resolve,totals:totals,episodes:episodes};
 });

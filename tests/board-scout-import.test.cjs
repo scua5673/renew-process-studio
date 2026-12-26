@@ -98,6 +98,7 @@ test('team rows carry the school year and the daily-state expiry without leaking
 test('초등 훈련 명단은 등록 인원과 관계없이 1~6학년을 고를 수 있고 실제 선수만 불러온다',()=>{
  const list=['4','5','6'].map(year=>({kind:'team',year,name:year,availability:'ok'}));
  const grades=['1','2','3','4','5','6'];
+ assert.deepEqual(API.yearsOf([{year:'4'}],{}),['1','2','3','4']);
  assert.deepEqual(API.yearsOf(list,{level:'elem'}),grades);
  assert.deepEqual(API.yearsOf([],{level:'elem'}),grades);
  assert.deepEqual(API.yearsOf(list,{}),grades,'학교급이 없지만 5·6학년이 있는 기존 명단');

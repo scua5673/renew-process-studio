@@ -16,7 +16,7 @@ function freeze(o) {
 test('UMD publishes the same pure API without browser storage or a clock', () => {
   const context = { window: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../studio/participation.js'), 'utf8'), context);
-  assert.deepEqual(Object.keys(context.window.PSParticipation), ['record', 'resolve', 'totals', 'episodes']);
+  assert.deepEqual(Object.keys(context.window.PSParticipation), ['plan', 'forecast', 'planKey', 'record', 'resolve', 'totals', 'episodes']);
 });
 
 test('past-day edit is immutable and preserves every other date, player, run note, and unknown field', () => {
@@ -476,4 +476,46 @@ test('malformed training slots cannot overwrite a day or read as an inferred ses
     assert.equal(P.resolve({},pid,today,'train','ok',today,true,slot).source,'none');
   }
   assert.throws(()=>P.record({},pid,'2026-09-16','ok','train',1,today,'','오전'));
+});
+
+test('team forecasts are shared by date and period without creating attendance or altering current availability',()=>{
+  const today='2026-12-31',day='2027-01-01',pid='fixture';
+  const before=P.record({},pid,today,'rest','train',10,today);
+  const all=P.plan(before,pid,day,'out','train',11,today,'day only');
+  const next=P.plan(all,pid,day,'ok','train',12,today,'session only','오후');
+  const shared=JSON.parse(JSON.stringify(next));
+  const check=(meta,slot)=>P.forecast(meta,pid,day,'train','rehab',today,slot);
+  assert.equal(check(shared,'오전').s,'out');
+  assert.equal(check(shared,'오후').s,'ok');
+  assert.equal(check(shared,'오전').note,'day only');
+  assert.equal(check({},'오후').s,'rehab');
+  assert.equal(check(before,'오후').s,'rehab');
+  assert.equal(P.resolve(shared,pid,today,'train','rest',today).s,'rest');
+  assert.equal(P.resolve(shared,pid,day,'train','injury',day,true,'오후').s,'injury');
+  assert.deepEqual(P.totals(shared,pid,today,day,()=> 'train','injury',day),P.totals(before,pid,today,day,()=> 'train','injury',day));
+  assert.deepEqual(P.episodes(shared,pid,'ok',day),P.episodes(before,pid,'ok',day));
+  assert.equal(P.forecast({},pid,day,'off','ok',today,'오전').s,'rest');
+  assert.equal(P.forecast({},pid,day,'train','rest',today,'오전',today).s,'ok');
+  for(const d of [today,'2027-02-29'])assert.throws(()=>P.plan({},pid,d,'ok','train',1,today));
+  assert.throws(()=>P.plan({},pid,day,'ok','train',1,today,'','invalid'));
+  const board=require('../studio/board-scout-import.js');
+  assert.equal(board.dayState(shared,{id:pid,availability:'rehab'},day,today,P,'오후').s,'ok');
+  assert.equal(board.dayState(shared,{id:pid,availability:'rehab'},day,today,P,'오전').s,'out');
+});
+
+test('a saved 12-player plan with two absences yields 10 in the correct training session',()=>{
+  const today='2026-12-25',date='2026-12-26';
+  const players=Array.from({length:12},(_,i)=>({id:'p'+i,name:'fixture'+i,status:'ok'}));
+  const ctx={window:{},Date:class extends Date{constructor(...args){super(...(args.length?args:[2026,11,25,12]));}}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../studio/session-players.js'),'utf8'),ctx);
+  const raw={players,meta:{}},original=JSON.stringify(raw);
+  let meta=raw.meta;
+  for(const id of ['p1','p2'])meta=P.plan(meta,id,date,'out','train',10,today,'','오전');
+  const saved=JSON.parse(JSON.stringify({players,meta}));
+  const available=(doc,day,slot)=>ctx.window.PSSessionPlayers.roster(doc,day,slot,{},P).filter(p=>p.status==='ok').length;
+  assert.equal(available(saved,date,'오전'),10);
+  assert.equal(available(saved,date,'오후'),12);
+  assert.equal(available(saved,today,'오전'),12);
+  assert.equal(available(raw,date,'오전'),12);
+  assert.equal(JSON.stringify(raw),original);
 });

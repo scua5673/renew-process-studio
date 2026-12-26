@@ -16067,9 +16067,9 @@ function avCellSignature(doc,pid,day,slot){
   var p=(doc.players||[]).find(function(x){return x.id===pid&&!isTargetPl(x);});
   if(!p)throw new Error("현재 명단에 없는 선수입니다.");
   var kind=avDayKind(new Date(day+"T00:00:00"),plGrpOf(p));
-  var resolved=PSParticipation.resolve(doc.meta||{},pid,day,kind,plStatusOf(p),stYmd(),true,slot);
+  var resolved=day>stYmd()?PSParticipation.forecast(doc.meta,pid,day,kind,plStatusOf(p),stYmd(),slot,p.statusUntil):PSParticipation.resolve(doc.meta||{},pid,day,kind,plStatusOf(p),stYmd(),true,slot);
   if(slot&&resolved.slot!==slot)throw new Error("훈련 시간대 기록 기능을 새로고침해 주세요.");
-  var key=slot?day+"@"+slot:day;
+  var key=day>stYmd()?PSParticipation.planKey(day,slot):slot?day+"@"+slot:day;
   var rec=doc.meta&&doc.meta.participationDays&&doc.meta.participationDays[key]&&doc.meta.participationDays[key][pid];
   return JSON.stringify([rec||null,resolved,!slot&&day===stYmd()?plStatusOf(p):null]);
 }
@@ -16118,7 +16118,8 @@ async function stSetAt(pid,st,ymd,captured,note,until){
     var kind=avDayKind(new Date(day+"T00:00:00"),plGrpOf(p)),today=stYmd();
     // A slot edit, including this morning, never modifies a roster row,
     // return estimate, ongoing injury or another training session.
-    latest.meta=PSParticipation.record(latest.meta||{},pid,day,st,ctx.slot?"train":kind,Date.now(),today,note,ctx.slot);
+    if(ctx.plan&&day<=today)throw Error("날짜를 다시 선택해 주세요.");
+    latest.meta=(ctx.plan?PSParticipation.plan:PSParticipation.record)(latest.meta||{},pid,day,st,ctx.slot?"train":kind,Date.now(),today,note,ctx.slot);
     if(day===today&&!ctx.slot){var _pv=plStatusOf(p);p.status=st;stApplyUntil(p,_pv,st,until);avCurrentStatus(latest.meta,pid,st,today,note);}
     if(!avEditCurrent(ctx)||localStorage.getItem(KEY)!==raw)throw new Error("자료가 바뀌었습니다. 다시 열어 확인해 주세요.");
     var targets=(data.players||[]).filter(isTargetPl),ids=new Set(latest.players.map(function(x){return x.id;}));
@@ -16144,7 +16145,7 @@ function avResolve(p,day,slot){
   var model=window.PSParticipation;
   if(!model||typeof model.resolve!=="function")throw new Error("가용인원 기록 기능을 불러오지 못했습니다. 새로고침해 주세요.");
   if(slot===undefined&&avRenderCache)slot=avRenderCache.slot;
-  var result=model.resolve(data.meta||{},p.id,day,avDayKind(new Date(day+"T00:00:00"),plGrpOf(p)),plStatusOf(p),stYmd(),true,slot);
+  var result=day>stYmd()?model.forecast(data.meta,p.id,day,avDayKind(new Date(day+"T00:00:00"),plGrpOf(p)),plStatusOf(p),stYmd(),slot,p.statusUntil):model.resolve(data.meta||{},p.id,day,avDayKind(new Date(day+"T00:00:00"),plGrpOf(p)),plStatusOf(p),stYmd(),true,slot);
   if(slot&&result.slot!==slot)throw new Error("훈련 시간대 기록 기능을 새로고침해 주세요.");
   return result;
 }
@@ -16183,9 +16184,8 @@ function avIsGk(p){ return /GK|GOALKEEPER|골키퍼|키퍼/.test(String(avPositi
 function avFieldGk(n,gk){ if(availView==='pos'||!n)return ''; return '<span class="fgk">필드 <b>'+(n-gk)+'</b> · GK <b>'+gk+'</b></span>'; }
 function renderAvailDaily(ours){
   var today=stYmd(),day=availDay||today,total={ok:0,rest:0,scheduled:0},rc={gk:0,field:0,rehab:0,out:0};
-  var h='<section class="av-daily" id="avDailyCard" tabindex="-1" aria-label="'+esc(avDayLabel(day)+' 가용인원 명단')+'"><div class="av-dnav"><button type="button" data-av-day="-1" aria-label="전날">‹</button><b>'+avDayLabel(day)+'</b>'+(day===today?'<span class="av-today">오늘</span>':'')+'<button type="button" data-av-day="1" aria-label="다음 날"'+(day>=today?' disabled':'')+'>›</button>'+(day!==today?'<button type="button" data-av-day="0">오늘</button>':'')+'<span class="av-spacer"></span>'+avGrouping()+'</div>';
-  /* 3.308 — 몸통은 표(avail-table.js — 조 묶음 · 학년 묶음 줄 · 조 칩 · 폰은 2.939 «운동 / 참여 못 함» 두 덩어리). 셈(total · rc)도 거기서 */
-  h+=avSlotPicker();
+  var h=avDayNavigation(day,today);
+  h+=avPlanBar(ours,day,today)+avSlotPicker();
   var built=avTableBody(ours,day),body=built.html;total=built.total;rc=built.rc;
   if(availSlot)rc.availSlot=availSlot;
   var _un=ours.length-total.ok-total.rest;h=h+avSummary(ours,day)+'<div class="av-dsched"><b>'+(availSlot?esc(availSlot)+' 훈련 명단':'날짜별 명단')+'</b>'+(_un>0?'<span class="sum">미기록 <b>'+_un+'</b></span>':'')+'</div>';   /* 3.372 — 가능 · 쉼 수는 조별 요약 표가 말한다 */
@@ -16270,7 +16270,7 @@ function avSaveReason(error){
 function avOpenPicker(button){
   if(typeof avCanEdit!=='function'||!avCanEdit()||typeof avEditContext!=='function'||typeof avEditCurrent!=='function')return;
   var pid=button.dataset.avSt,day=button.dataset.avEditDay||availDay||stYmd(),slot=button.dataset.avSlot||'',ctx;
-  try{ctx=avEditContext(pid,day,slot);}catch(_){avClosePicker();renderAvail();return;}
+  try{ctx=avEditContext(pid,day,slot);ctx.plan=day>stYmd();}catch(_){avClosePicker();renderAvail();return;}
   if(!ctx||!avEditCurrent(ctx))return;
   var p=tmOurs().find(function(x){return String(x.id)===String(pid);});if(!p)return;
   var current=avResolve(p,day,slot),selected=current.s||'ok',isToday=!slot&&day===stYmd(),returning=isToday&&(plStatusOf(p)==='injury'||plStatusOf(p)==='rehab'),wasSpan=!!ST_SPAN[plStatusOf(p)];
@@ -16435,7 +16435,7 @@ function renderAvail(){
   if(avUiNotice&&(!avUiNotice.context||typeof avEditCurrent!=='function'||!avEditCurrent(avUiNotice.context)))avUiNotice=null;
   var ours=tmOurs().filter(function(p){return p.manual===true||String(p.name||'').trim();});
   var today=stYmd(),season=availRange==='season'&&availMode!=='days',N=[14,28,90].indexOf(availRange)>=0?availRange:14,from=season?today.slice(0,4)+'-01-01':stAddDays(today,1-N);   /* 2.943 — 선수별 누적은 «시즌»(올해 1월 1일부터)도 본다 */
-  if(availDay&&availDay>today)availDay=null;
+
   var h='<div class="av-head"><h3>가용인원</h3><span class="n">'+(season?'시즌 '+stMD(from)+'–':'최근 '+N+'일')+'</span><span class="av-seg" role="group" aria-label="조회 기간">'+[[14,'2주'],[28,'4주'],[90,'90일']].concat(availMode!=='days'?[['season','시즌']]:[]).map(function(x){var on=(season?'season':N)===x[0];return '<button type="button" data-av-range="'+x[0]+'" aria-pressed="'+on+'"'+(on?' class="on"':'')+'>'+x[1]+'</button>';}).join('')+'</span></div><div class="av-subnav" role="group" aria-label="가용인원 보기">'+[['days','날짜별'],['players','선수별 누적'],['injury','부상 리포트']].map(function(x){return '<button type="button" data-av-mode="'+x[0]+'" aria-pressed="'+(availMode===x[0])+'"'+(availMode===x[0]?' class="on"':'')+'>'+x[1]+'</button>';}).join('')+'</div>';
   if(avUiNotice)h+='<p class="av-feedback" role="status">'+esc(avUiNotice.text)+'</p>';
   if(typeof avCanEdit==='function'&&!avCanEdit())h+='<p class="av-note av-readonly">조회만 가능한 상태입니다. 가용인원 기록은 수정할 수 없습니다.</p>';
@@ -16457,6 +16457,7 @@ function renderAvail(){
     }
   }catch(error){h+='<div class="av-empty" role="alert">가용인원 기록을 불러오지 못했습니다. 화면을 다시 열거나 새로고침해 주세요.</div>';}finally{avRenderCache=null;}
   root.innerHTML=h;
+  if(availMode==='days')avBindPlan(root);
   if(availMode==='injury')irBind(root,ours,from,today);
   root.querySelectorAll('[data-av-mode]').forEach(function(b){b.onclick=function(){avClosePicker();availMode={players:1,injury:1}[b.dataset.avMode]?b.dataset.avMode:'days';renderAvail();};});
   root.querySelectorAll('[data-av-range]').forEach(function(b){b.onclick=function(){avClosePicker();availRange=b.dataset.avRange==='season'?'season':(+b.dataset.avRange||14);renderAvail();};});
@@ -16466,8 +16467,8 @@ function renderAvail(){
     var active=root.querySelector('[data-av-slot-pick][aria-pressed="true"]');if(active)active.focus({preventScroll:true});
   };});
   root.querySelectorAll('[data-av-view]').forEach(function(b){b.onclick=function(){avClosePicker();availView=b.dataset.avView||'grp';try{localStorage.setItem('cs_av_view_v1',availView);}catch(_){}renderAvail();};});
-  root.querySelectorAll('[data-av-date]').forEach(function(b){b.onclick=function(){avClosePicker();availDay=b.dataset.avDate===stYmd()?null:b.dataset.avDate;availMode='days';renderAvail();avFocusCard('avDailyCard');};});
-  root.querySelectorAll('[data-av-day]').forEach(function(b){b.onclick=function(){avClosePicker();var n=+b.dataset.avDay;availDay=n===0?null:stAddDays(availDay||stYmd(),n);if(availDay&&availDay>=stYmd())availDay=null;renderAvail();avFocusCard('avDailyCard');};});
+  root.querySelectorAll('[data-av-date]').forEach(function(b){b.onclick=function(){avClosePicker();avUiNotice=null;availDay=b.dataset.avDate===stYmd()?null:b.dataset.avDate;availMode='days';renderAvail();avFocusCard('avDailyCard');};});
+  root.querySelectorAll('[data-av-day]').forEach(function(b){b.onclick=function(){avClosePicker();avUiNotice=null;var n=+b.dataset.avDay;availDay=n===0?null:stAddDays(availDay||stYmd(),n);if(availDay&&availDay===stYmd())availDay=null;renderAvail();avFocusCard('avDailyCard');};});
   root.querySelectorAll('[data-av-player-total]').forEach(function(b){b.onclick=function(){avClosePicker();availPlayer=b.dataset.avPlayerTotal;availMode='players';renderAvail();avFocusCard('avPlayerHistory');};});
   root.querySelectorAll('[data-av-player-edit]').forEach(function(b){b.onclick=function(){avClosePicker();try{openPlayer(b.dataset.avPlayerEdit);}catch(e){try{toast('프로필을 열지 못했어요 — '+String(e&&e.message||e));}catch(_){}}};});   /* 3.307 — 날짜별 명단의 이름 → 선수 프로필. 닫으면 closePlayer 가 명단을 다시 그린다 */
   root.querySelectorAll('[data-av-st]').forEach(function(b){b.onclick=function(e){e.stopPropagation();avOpenPicker(b);};});

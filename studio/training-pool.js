@@ -25,16 +25,17 @@
     <nav><button data-grids="1">4v4+3 한 그룹</button><button data-grids="2">두 그리드 배치</button></nav>
     <div class="summary" aria-live="polite"></div>
     <nav><button data-by="">전체</button><button data-by="pos">포지션별</button><button data-by="year">학년별</button><button data-by="club">조별</button></nav>
+    <div class="grades" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px"></div>
     <input type="search" placeholder="이름 · 등번호 검색" aria-label="선수 검색">
     <div class="row"><label><input type="checkbox"> 미배치만 보기</label><select aria-label="빈자리 채울 그리드" style="margin-left:auto;color:inherit;background:var(--lk-light);padding:5px;border-radius:6px"><option value="">양쪽 전체</option><option value="1">왼쪽</option><option value="2">오른쪽</option></select></div>
     <div class="list"></div>`;
   panel.append(root);
   const q=s=>root.querySelector(s),list=q('.list'),search=q('[type=search]'),only=q('[type=checkbox]');
-  let data,by='',version=0,watch,selected,signature;
+  let data,by='',grade='',version=0,watch,selected,signature;
   const field=()=>state.players.filter(t=>!t.coach);
   const key=p=>String(p.id);
   function invalidate(){
-    clearInterval(watch);data=selected=null;list.replaceChildren();
+    clearInterval(watch);data=selected=null;list.replaceChildren();grade='';q('.grades').replaceChildren();
     q('header').textContent=q('small').textContent=q('.summary').textContent='';
     root.querySelectorAll('[data-grids]').forEach(b=>b.disabled=true);
   }
@@ -80,10 +81,23 @@
     const side=q('select');
     side.hidden=!field().some(t=>t.poolGrid===2);
     const slots=field().filter(t=>vacant(t)&&(side.hidden||!side.value||t.poolGrid===Number(side.value)));
+    const grades=q('.grades');
+    grades.replaceChildren();
+    if(by==='year'){
+      for(const y of ['',...data.years]){
+        const chip=document.createElement('button');
+        chip.type='button';chip.dataset.grade=y;
+        chip.textContent=y==='0'?'신입생':y?y+'학년':'전체 학년';
+        chip.setAttribute('aria-pressed',String(y===grade));
+        chip.onclick=()=>{grade=y;paint();};
+        grades.append(chip);
+      }
+    }
     const groups=new Map();
     for(const p of all){
+      if(by==='year'&&grade&&p.year!==grade)continue;
       if(only.checked&&used(p)||!(p.name+' '+p.no).toLowerCase().includes(search.value.trim().toLowerCase()))continue;
-      const label=!by?'전체':!p[by]?'미지정':by==='year'&&/^\d+$/.test(p.year)?p.year+'학년':p[by];
+      const label=!by?'전체':!p[by]?'미지정':by==='year'&&/^\d+$/.test(p.year)?(p.year==='0'?'신입생':p.year+'학년'):p[by];
       if(!groups.has(label))groups.set(label,[]);
       groups.get(label).push(p);
     }
@@ -113,7 +127,7 @@
   search.oninput=only.onchange=q('select').onchange=paint;
   root.addEventListener('click',e=>{
     const d=e.target.dataset;
-    if(d.by!==undefined){by=d.by;paint();}
+    if(d.by!==undefined){by=d.by;grade='';paint();}
     if(d.grids&&valid())grids(+d.grids);
   });
   function commit(){
