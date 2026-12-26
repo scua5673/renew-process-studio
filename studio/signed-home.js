@@ -145,10 +145,9 @@
      if(!scout.getAttribute('src'))window.psHomeScout();
      data=scout.contentWindow?.PSCoachSessions?.todayHome(date);
    }
-   if(!data||data.date!==date){
-     if(s.player){if(kind)restore();return}
-     data={date,items:[]};
-   }
+   // Until the scoped roster is ready, leave the native creation cards
+   // and navigation in place. Never swap the rail for an empty dashboard.
+   if(!data||data.date!==date){if(kind)restore();return}
    layout(s.player,!s.player&&document.body.dataset.psApp==='home');
    const next=JSON.stringify([data,s.name,slot,choice,document.documentElement.lang]);
    if(stamp===next)return;
@@ -156,7 +155,7 @@
    const d=new Date(),caption=d.toLocaleDateString(document.documentElement.lang||'ko',{month:'long',day:'numeric',weekday:'long'});
    const title='<h1>'+t('오늘')+'<small>'+caption+'</small></h1>';
    view.innerHTML=(phone.matches?'':'<header><b>'+esc(s.name)+'</b>'+btn('full',s.player?'IDP 전체 보기 ›':'팀 운영 전체 보기 ›')+'</header>')+
-     '<main>'+row(title,phone.matches?btn('full',s.player?'IDP 전체 보기 ›':'팀 운영 전체 보기 ›'):btn('team','팀 일정','pill'))+'<div class="grid '+(s.player?'':'coach')+'">'+(s.player?player(data):data.items.length?coach(data):'')+'</div></main>';
+     '<main>'+row(title,phone.matches?btn('full',s.player?'IDP 전체 보기 ›':'팀 운영 전체 보기 ›'):btn('team','팀 일정','pill'))+'<div class="grid '+(s.player?'':'coach')+'">'+(s.player?player(data):coach(data))+'</div></main>';
    if(!s.player)view.querySelector('main').prepend(createTools());
    if(choice){
      const action=view.querySelector('[data-action=record]');
