@@ -6126,10 +6126,10 @@ body.fmdark #matchMeetCard .mmv-empty .b .mm-new{background:rgba(127,152,208,.16
       </div>
       <div class="pl-modal" id="plEditModal" style="display:none">
       <div class="card" id="plEditCard">
-        <div class="card-h"><span class="t" id="plEditTitle">선수 편집</span><span class="sp"></span><button class="btn primary sm" id="plPdf" title="이력서+세부평가 2장 PDF — IDP와 동일 양식"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;vertical-align:-2px;margin-right:3px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF 내보내기</button><button class="btn sm" id="plCard" title="선수 카드 — A4 1장(프로필 요점 + 평가 막대)">선수 카드</button><button class="btn sm" id="plSheet" title="프로필 한 장 — A4 1장(장점·보완할 점·영상 QR)">프로필 한 장</button><button class="btn ghost sm" id="plDelete" style="color:var(--red,#C24A46)">선수 삭제</button><button class="btn ghost sm" id="plClose">닫기</button></div>
-        <!-- 1.852 — 스카우팅 프로필 패널(.sc-dbody)과 같은 문법(사용자 "똑같이"): 사진 정사각 상단 · 라벨 왼쪽 52px · 포지션은 칩 -->
-        <div class="pl-photo" id="plPhotoPrev" aria-label="선수 사진"></div>
+        <div class="card-h"><span class="t">선수 편집</span><span class="sp"></span><details class="pl-exports"><summary>내보내기</summary><div><button class="btn primary sm" id="plPdf" title="이력서+세부평가 2장 PDF — IDP와 동일 양식"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;vertical-align:-2px;margin-right:3px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF 내보내기</button><button class="btn sm" id="plCard" title="선수 카드 — A4 1장(프로필 요점 + 평가 막대)">선수 카드</button><button class="btn sm" id="plProfilePdf" title="프로필 한 장 — A4 1장(장점·보완할 점·영상 QR)">프로필 한 장</button></div></details><button class="btn ghost sm" id="plDelete" style="color:var(--red,#C24A46)">선수 삭제</button><button class="btn ghost sm" id="plClose">닫기</button></div>
+        <div id="plHero"><div class="pl-photo-stack"><div class="pl-photo" id="plPhotoPrev" aria-label="선수 사진"></div>
         <div class="pl-photorow"><button type="button" class="pl-mini" id="plPhotoUp">사진 올리기</button><button type="button" class="pl-mini" id="plPhotoDel" style="display:none">지우기</button><input type="file" accept="image/*" id="plPhoto" style="display:none"></div>
+        </div><div class="pl-identity"><strong id="plEditTitle" translate="no"></strong></div></div>
         <div class="row pl-rows">
           <div class="field"><label>이름</label><input class="inp" id="plName" placeholder="이름"></div>
           <div class="field pl-pair"><label>생년월일</label><input class="inp" id="plDob" placeholder="2005. 3. 1."><label class="pl-lb2">등번</label><input class="inp half" id="plNum" placeholder="#" inputmode="numeric"></div>
@@ -6518,7 +6518,7 @@ function scRenderProfile(pl){
   block.innerHTML='<div class="sc-source-actions"><span>후보 원본 · 배치 '+d.players.filter(function(p){return PSScoutStore.idOf(p)===c.id&&p.posId&&!p._scoutHidden;}).length+'곳</span>'+(pl.posId?'<button class="btn sm" type="button" data-sc-unplace>보드에서 내리기</button>':'<button class="btn sm" type="button" data-sc-place>자리에 붙이기</button>')+'</div>'+(diff.length?'<details><summary>기존 기록의 다른 값 '+diff.length+'개</summary><p>값을 선택해도 이전 기록은 남습니다.</p>'+diff.map(function(v,i){var text=v.field==='profile.photo'?'이전 사진':typeof v.value==='object'?'이전에 저장한 항목':String(v.value==null?'':v.value);return '<div class="sc-source-row"><span><b>'+esc(labels[v.field]||v.field.replace('profile.',''))+'</b> '+esc(text||'(빈 값)')+'<small>'+esc(/^배치 기록 /.test(v.source||'')?'다른 배치의 기록':v.source||'이전 기록')+'</small></span><button type="button" class="btn sm" data-sc-variant="'+i+'">이 값 사용</button></div>';}).join('')+'</details>':'');
   var histories=d.scoutRegistry.placementHistory&&d.scoutRegistry.placementHistory[pl.id]||[];
   if(histories.length)block.innerHTML+='<details><summary>이 배치의 이전 평가·메모 '+histories.length+'개</summary>'+histories.map(function(h,i){return '<details class="sc-source-row"><summary>이전 기록 '+(i+1)+'</summary>'+scHistoryHTML(h)+'<button type="button" class="btn sm" data-sc-history="'+i+'">이 기록으로 복원</button></details>';}).join('')+'</details>';
-  $('plEditCard').insertBefore(block,$('plPhotoPrev'));
+  $('plEditCard').insertBefore(block,$('plHero'));
   block.querySelectorAll('[data-sc-history]').forEach(function(b){b.onclick=function(){try{scStore().check();var next=PSScoutStore.copy(scStore().state.doc),p=next.players.find(function(p){return p.id===pl.id;}),h=histories[+b.dataset.scHistory];Object.keys(h).forEach(function(k){p[k]=PSScoutStore.copy(h[k]);});p._scoutHidden=false;p._scoutMove=scStore().stamp();if(scoutStore.set(TKEY,next)){scRefreshCandidates();openPlayer(pl.id);}}catch(e){scWarn(e);}};});
   var un=block.querySelector('[data-sc-unplace]');if(un)un.onclick=function(){scUnplace(pl.id);};var place=block.querySelector('[data-sc-place]');if(place)place.onclick=function(){closePlayer();__scOpenAttach({id:c.id,nameKr:c.info.name});};
   block.querySelectorAll('[data-sc-variant]').forEach(function(b){b.onclick=function(){try{scStore().check();var v=diff[+b.dataset.scVariant];PSScoutStore.edit(scStore().state.doc,c.id,v.field,v.value,scStore().stamp());save();openPlayer(pl.id);}catch(e){scWarn(e);}};});
@@ -9840,9 +9840,9 @@ function openPlayer(id,opts){
   if(pl.type==="target"){try{scStore().check();scProject(pl);}catch(e){scWarn(e);return;}}
   editBinding=pl.type==="target"?null:{pl,owner:teamSaveOwner()};
   var _m=$("plEditModal"); if(_m&&_m.parentNode!==document.body)document.body.appendChild(_m);   // 숨겨진 뷰 밖(body)으로 옮겨 어느 탭에서든 표시
-  _m.style.display="flex";$("plEditTitle").textContent=pl.name||"선수 편집";
+  _m.querySelector(".pl-exports").open=false;_m.style.display="flex";$("plEditTitle").textContent=pl.name||"선수 편집";
   if($("plPdf"))$("plPdf").onclick=()=>printPlayerReport(pl.id);
-  if($("plSheet"))$("plSheet").onclick=()=>printProfileSheet(pl.id);   /* 2.617 */
+  $("plProfilePdf").onclick=()=>printProfileSheet(pl.id);   /* 2.617 */
   if($("plCard"))$("plCard").onclick=()=>printPlayerCard(pl.id);   /* 3.094 */
   /* 1.691 — 모달에서 바로 삭제(사용자). 명단의 ✕와 같은 동작·같은 확인 문구 */
   if($("plDelete"))$("plDelete").onclick=()=>{
@@ -9855,7 +9855,7 @@ function openPlayer(id,opts){
     });
   };
   $("plName").value=pl.name||"";$("plMemo").value=pl.memo||"";
-  if($("plNum")){$("plNum").value=pl.num||"";$("plNum").oninput=()=>{pl.num=$("plNum").value;save();renderPlayers();};}
+  if($("plNum")){$("plNum").value=pl.num||"";$("plNum").oninput=()=>{pl.num=$("plNum").value;save();drawPhoto();renderPlayers();};}
   if($("plFoot")){$("plFoot").value=pl.foot||"";$("plFoot").onchange=()=>{pl.foot=$("plFoot").value;save();};}
   const ps=$("plPos");ps.innerHTML='<option value="">포지션 미지정</option>'+data.positions.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
   ps.value=pl.posId||"";$("plType").value=pl.type||"ours";
@@ -9863,7 +9863,6 @@ function openPlayer(id,opts){
     if(p.type!=="target")p.levels=plSeedLv(p.posId,p.levels||{});   /* 2.123 — 자리가 정해지면 그 자리 8문항도 1 로 */
     },function(p){save();renderPlayers();openPlayer(p.id);});};
   $("plType").onchange=()=>{var v=$("plType").value;if(pl.type==="target"&&v==="ours")return scJoinRoster(pl);pl.type=v;save();renderPlayers();};
-  /* 1.852 — 포지션·구분 칩(스카우팅 패널과 같은 모양). 숨긴 select 와 값 동기화 */
   try{const pc=$("plPosChips");if(pc){pc.innerHTML="";data.positions.forEach(q=>{const b=document.createElement("button");b.type="button";b.textContent=posAbbr(q.name);b.title=q.name;b.className=(q.id===(pl.posId||""))?"on":"";b.onclick=()=>{ps.value=(pl.posId===q.id)?"":q.id;ps.onchange();};pc.appendChild(b);});}}catch(_){}
   try{const tc=$("plTypeChips");if(tc){tc.innerHTML="";[["ours","우리 선수"],["target","스카우트 대상"]].forEach(([v,l])=>{const b=document.createElement("button");b.type="button";b.textContent=l;b.className=((pl.type||"ours")===v)?"on":"";b.onclick=()=>{$("plType").value=v;$("plType").onchange();tc.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));};tc.appendChild(b);});}}catch(_){}
   try{tmAudienceEditChips(pl);}catch(e){console.warn("[openPlayer] audience chips",e);}   /* 3.283 — 조 · 학년 칩(roster-audience.js) */
@@ -9874,10 +9873,9 @@ function openPlayer(id,opts){
   setpf("plTeam","team");setpf("plAgent","agent");setpf("plDob","dob");setpf("plHt","height");setpf("plWt","weight");setpf("plBlood","blood");setpf("plMbti","mbti");setpf("plElem","elem");setpf("plMid","mid");setpf("plHigh","high");setpf("plUniv","univ");setpf("plPhone","phone");setpf("plEmail","email");setpf("plStart","startYear");setpf("plAwards","awards");setpf("plVideo","video");
   pf.subs = pf.subs || (pf.sub?[pf.sub]:[]); if("sub" in pf) delete pf.sub;
   const subBox=$("plSubs");
-  if(subBox){ const renderSubs=()=>{ subBox.innerHTML=""; data.positions.forEach(q=>{ if(q.id===pl.posId)return; const c=document.createElement("button"); c.type="button"; c.className="subchip"+(pf.subs.indexOf(q.id)>=0?" on":""); c.textContent=posAbbr(q.name); c.title=q.name; c.onclick=()=>{ const i=pf.subs.indexOf(q.id); if(i>=0)pf.subs.splice(i,1); else pf.subs.push(q.id); save(); renderSubs(); }; subBox.appendChild(c); }); }; renderSubs(); }
-  /* 1.852 — 사진 미리보기(정사각) + '사진 올리기' 버튼 */
+  if(subBox){ const renderSubs=()=>{ subBox.innerHTML=""; data.positions.forEach(q=>{ if(q.id===pl.posId)return; const c=document.createElement("button"); c.type="button"; c.className="subchip"+(pf.subs.indexOf(q.id)>=0?" on":""); c.textContent=posAbbr(q.name); c.title=q.name; c.onclick=()=>{ const i=pf.subs.indexOf(q.id); if(i>=0)pf.subs.splice(i,1); else pf.subs.push(q.id); save(); renderSubs(); }; subBox.appendChild(c); }); renderPlayerPitch(); }; renderSubs(); }
   const drawPhoto=()=>{try{const pv=$("plPhotoPrev");if(!pv)return;let src="";try{src=window.PSImg.src(pf.photo);}catch(_){src=pf.photo||"";}
-    pv.innerHTML=src?('<img alt="" src="'+String(src).replace(/"/g,"&quot;")+'">'):esc((pl.name||"?").charAt(0));const dl=$("plPhotoDel");if(dl)dl.style.display=pf.photo?"":"none";}catch(_){}};
+    pv.innerHTML=src?('<img alt="" src="'+String(src).replace(/"/g,"&quot;")+'">'):esc(String(pl.num||"–"));const dl=$("plPhotoDel");if(dl)dl.style.display=pf.photo?"":"none";}catch(_){}};
   drawPhoto(); try{ if(window.PSImg&&PSImg.ready)Promise.resolve(PSImg.ready()).then(drawPhoto); }catch(_){}
   if($("plPhotoUp"))$("plPhotoUp").onclick=()=>{const f=$("plPhoto");if(f)f.click();};   /* 2.670 — 코치 쪽 보호자 동의 묻기·안내는 뺐다(사용자 "이건 필요없어"). 동의는 선수 IDP 프로필(2.668)에서만 */
   if($("plPhotoDel"))$("plPhotoDel").onclick=()=>{try{if(pf.photo&&window.PSImg&&PSImg.del)PSImg.del(pf.photo);}catch(_){}delete pf.photo;save();drawPhoto();};

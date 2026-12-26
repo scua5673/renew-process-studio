@@ -68,5 +68,27 @@
       return slots.filter(s=>g.members.has(s)).map(s=>({p:g.members.get(s),slot:s.slot.slice()}));
     });
   }
-  return {assign};
+  function byPosition(list,team,normalize=load.code) {
+    // Coordinates run from the defending goal (x=0) towards the attacking goal.
+    const anchors={GK:[.06,.5],LB:[.24,.1],LCB:[.19,.32],CB:[.19,.5],RCB:[.19,.68],RB:[.24,.9],
+      LWB:[.39,.1],LDM:[.39,.34],DM:[.39,.5],RDM:[.39,.66],RWB:[.39,.9],
+      LM:[.55,.1],LCM:[.54,.32],CM:[.54,.5],RCM:[.54,.68],RM:[.55,.9],AM:[.69,.5],
+      LW:[.8,.12],CF:[.88,.5],ST:[.91,.5],RW:[.8,.88]};
+    const cards=new Map(),codes=new Map(),meta=team?.meta||{};
+    for(const [i,c] of (meta.tbSlots||[]).entries()){
+      if(!c||![c.x,c.y].every(n=>n!=null&&n!==''&&Number.isFinite(+n)&&+n>=0&&+n<=100))continue;
+      const xy=[c.x/100,c.y/100],id=c.posId||meta.tbCards?.[i];
+      if(id)cards.set(id,xy);
+      codes.set(normalize(c.ab),xy);
+    }
+    const players=new Map((team?.players||[]).map(p=>[p.id,p]));
+    const ordered=list.map(p=>{
+      const code=normalize(p.pos),id=p.kind==='scout'?null:players.get(p.id)?.posId;
+      const slot=cards.get(id)||codes.get(code)||anchors[code]||[1,1];
+      return {p,slot};
+    });
+    ordered.sort((a,b)=>a.slot[0]-b.slot[0]||a.slot[1]-b.slot[1]);
+    return [ordered];
+  }
+  return {assign,byPosition};
 });

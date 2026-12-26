@@ -39,6 +39,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "GK 글자":"GK text",
 "필드 무늬":"Shirt pattern",
 "GK 무늬":"GK pattern",
+"학년별로 줄을 나누고 포지션 순으로 배치합니다":"Arrange players in rows by school year, ordered by position.",
 "선수단 뎁스 순으로 11명씩 팀을 나눠 조끼를 입힙니다 — 부상 · 재활 · 불참을 뺄지는 «고르기…»의 상태 조건을 따릅니다":"Use the depth chart to form teams of 11 in different bibs. The status filter in «Choose…» controls availability.",
 "스카우팅 후보를 11명씩 나눠 팀별 조끼를 입힙니다":"Split scouting candidates into teams of 11 with different bibs",
 "선택한 팀부터 포지션별 뎁스 순으로 11명씩 배치하고 팀마다 다른 색 조끼를 입힙니다. 체크하지 않은 선수는 재활 또는 부상·불참으로 셉니다.":"Starting with the selected team, players are grouped into teams of 11 by position and depth. Each team wears different bibs. Unchecked players count as in rehab, injured or absent.",

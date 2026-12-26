@@ -181,7 +181,11 @@ function showWeek(at,slot){
     d.selected=0;
     d.sessions.forEach(s=>{s.key=s.slot??('S'+crypto.randomUUID().replaceAll('-','').slice(0,12));loadRows(s)});
   }
-  if(slot!=null&&days[active].sessions)days[active].selected=Math.max(0,days[active].sessions.findIndex(s=>s.slot===slot));
+  if(slot!=null){
+    const matches=(days[active]?.sessions||[]).filter(s=>s.slot===slot);
+    if(matches.length!==1)throw Error('선택한 세션이 변경되었거나 현재 일정 필터에 없습니다. 일정을 확인해 주세요.');
+    days[active].selected=days[active].sessions.indexOf(matches[0]);
+  }
   persisted=clone(days);undo=[];redo=[];version++;resetView();
   $('.pw-period h2').textContent=days[0].date.slice(0,4)+'년 '+dayText(0)+' – '+dayText(6);
   $('.pw-brand span').textContent=window.PSSync.activeWsObj().name||'우리 팀';

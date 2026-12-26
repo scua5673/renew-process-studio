@@ -69,7 +69,7 @@ try {
     assert.equal(await reopened.locator('#epNameTop').inputValue(), sessionName);
     assert.equal(await reopened.evaluate(() => editorReadOnly), false);
     // A user may give a drill exactly the same name as a translated menu label.
-    const originalName = '경기 준비';
+    const originalName = lang === 'en' ? '경기 준비' : '훈련 구성';
     await reopened.locator('#epNameTop').fill(originalName);
     await reopened.locator('#editorDone').click();
     await reopened.locator('.vx-items').getByText(originalName, {exact:true}).click();

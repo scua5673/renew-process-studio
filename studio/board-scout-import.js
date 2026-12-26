@@ -122,8 +122,8 @@
       var list=cardRows(),keys=groupsOf(list).filter(function(k){return k!=='__none';}),all=FIXED.concat(keys.filter(function(k){return FIXED.indexOf(k)<0;}));
       box.textContent='';box.appendChild(el('span','ep-roster-label ep-sq-lb','불러오기'));var host=el('span','ep-sq-btns');box.appendChild(host);
       function chip(label,cls,title,has,fn){var b=el('button','ep-sq-btn'+(cls?' '+cls:''),label);b.type='button';b.title=title;b.__has=has;b.disabled=!has||!editable();b.onclick=function(){fn(b);};host.appendChild(b);}
-      chip('전체','ep-sq-all','선수단 뎁스 순으로 11명씩 팀을 나눠 조끼를 입힙니다 — 부상 · 재활 · 불참을 뺄지는 «고르기…»의 상태 조건을 따릅니다',!!list.length,function(b){quick({src:'team',grp:''},b);});
-      all.forEach(function(k){var has=keys.indexOf(k)>=0,lb=groupLabel(k);chip(lb,'',has?lb+' 선수를 11명씩 나눠 팀별 조끼를 입힙니다':lb+'에 등록된 선수가 없습니다',has,function(b){quick({src:'team',grp:k},b);});});
+      chip('전체','ep-sq-all','학년별로 줄을 나누고 포지션 순으로 배치합니다',!!list.length,function(b){quick({src:'team',grp:''},b);});
+      all.forEach(function(k){var has=keys.indexOf(k)>=0,lb=groupLabel(k);chip(lb,'',has?lb+' · '+'학년별로 줄을 나누고 포지션 순으로 배치합니다':lb+'에 등록된 선수가 없습니다',has,function(b){quick({src:'team',grp:k},b);});});
       if(allowed('scout'))chip('스카우팅','ep-sq-scout','스카우팅 후보를 11명씩 나눠 팀별 조끼를 입힙니다',true,function(b){quick({src:'scout',grp:''},b);});
       chip('고르기…','ep-sq-pick','출처 · 조 · 상태 · 포지션 · 학년을 골라 불러옵니다',true,function(b){open(null,b);});
       card.mode='new';card.box=box;
@@ -203,7 +203,7 @@
       var d=el('dialog');d.id='boardScoutDialog';d.setAttribute('aria-labelledby','boardScoutTitle');
       d.innerHTML='<form><header><div><h2 id="boardScoutTitle">명단 불러오기</h2><p class="bsi-sub"></p></div><label class="bsi-side">배치할 팀<select name="side" aria-label="배치할 팀"><option value="blue">팀 1</option><option value="red">팀 2</option></select></label><button type="button" class="btn" data-close aria-label="명단 불러오기 닫기">닫기</button></header><div class="bsi-body"><div class="bsi-conds"></div><input class="bsi-search" name="search" type="search" placeholder="이름·소속팀·등번호 검색" aria-label="명단 검색"><div class="bsi-selection"><span data-count aria-live="polite"></span><button type="button" class="btn" data-all>모두</button><button type="button" class="btn" data-none>없음</button></div><div class="bsi-list"></div></div><footer><p class="bsi-foot"></p><p data-error role="status"></p><div><button type="button" class="btn" data-cancel>취소</button><button type="submit" class="btn primary" data-load>불러오기</button></div></footer></form>';
       d.querySelector('.bsi-sub').textContent=isTraining?dateLabel(day)+(slotOf(isTraining)?' '+slotOf(isTraining):'')+' 훈련 · 상태는 그날 가용인원 기준':'작업 보드 · 상태는 오늘 가용인원 기준';
-      d.querySelector('.bsi-foot').textContent=isTraining?'선택한 팀부터 포지션별 뎁스 순으로 11명씩 배치하고 팀마다 다른 색 조끼를 입힙니다. 체크하지 않은 선수는 재활 또는 부상·불참으로 셉니다.':'선택한 팀의 기존 자리에 이름 · 등번호를 입힙니다. 자리가 부족하면 대기 줄에 두고, 기존 선수 불러오기처럼 다른 장면 · 페이지에도 반영됩니다.';
+      d.querySelector('.bsi-foot').textContent=isTraining&&c.src!=='scout'?'학년별로 줄을 나누고 포지션 순으로 배치합니다':isTraining?'선택한 팀부터 포지션별 뎁스 순으로 11명씩 배치하고 팀마다 다른 색 조끼를 입힙니다. 체크하지 않은 선수는 재활 또는 부상·불참으로 셉니다.':'선택한 팀의 기존 자리에 이름 · 등번호를 입힙니다. 자리가 부족하면 대기 줄에 두고, 기존 선수 불러오기처럼 다른 장면 · 페이지에도 반영됩니다.';
       var conds=d.querySelector('.bsi-conds'),form=d.querySelector('form'),search=form.elements.search,box=d.querySelector('.bsi-list'),loadBtn=d.querySelector('[data-load]');
       function condRow(key,label,sub){var w=el('div','bsi-cond');w.setAttribute('data-cond',key);var l=el('span','bsi-lbl',label);if(sub)l.appendChild(el('small','',sub));var h=el('div','bsi-chips');h.setAttribute('role','group');h.setAttribute('aria-label',label);w.append(l,h);conds.appendChild(w);return {w:w,h:h};}
       var R={src:condRow('src','출처'),grp:condRow('grp','조'),stage:condRow('stage','영입 단계'),avail:condRow('avail','상태','그날 가용인원 기준'),pos:condRow('pos','포지션'),year:condRow('year','학년')};
@@ -236,7 +236,15 @@
       function count(){var pl=pool(data.all,c),off=pl.filter(function(p){return p.name&&!fit(p,c)&&!selected.has(p.id);}).length;
         d.querySelector('[data-count]').textContent=selected.size+'명 선택 / 전체 '+pl.length+'명'+(off?' · 조건 밖 '+off+'명은 체크 해제됨':'');loadBtn.textContent=selected.size+'명 불러오기';loadBtn.disabled=!selected.size;}
       function paint(){box.textContent='';var shown=visible();
-        shown.forEach(function(p){var ok=fit(p,c),label=el('label','bsi-candidate'+(ok?'':' off')),input=el('input');input.type='checkbox';input.checked=selected.has(p.id);input.disabled=!p.name;input.value=p.id;input.setAttribute('aria-label',(p.name||'이름 미등록')+' 선택');input.onchange=function(){if(input.checked)selected.add(p.id);else selected.delete(p.id);count();};
+        const groupYears=isTraining && c.src==='team';
+        let previous=null;
+        if(groupYears)shown.sort((a,b)=>(a.year===''?Infinity:Number(a.year))-(b.year===''?Infinity:Number(b.year)));
+        shown.forEach(function(p){
+          if(groupYears&&previous!==p.year){
+            previous=p.year;
+            box.appendChild(el('strong','bsi-year-heading',p.year===''?'학년 미지정':A.yearLabel(p.year)));
+          }
+          var ok=fit(p,c),label=el('label','bsi-candidate'+(ok?'':' off')),input=el('input');input.type='checkbox';input.checked=selected.has(p.id);input.disabled=!p.name;input.value=p.id;input.setAttribute('aria-label',(p.name||'이름 미등록')+' 선택');input.onchange=function(){if(input.checked)selected.add(p.id);else selected.delete(p.id);count();};
           var text=el('span','bsi-person');text.appendChild(el('strong','',p.name||'이름 미등록'));text.appendChild(el('small','',[p.kind==='scout'?'후보':p.club,p.kind==='scout'?p.club:years.indexOf(p.year)>=0?A.yearLabel(p.year):'',p.no?'#'+p.no:'',p.positions.join(' / ')||'포지션 미지정'].filter(Boolean).join(' · ')));
           var st=el('span','bsi-stage');if(p.kind==='scout')st.textContent=STAGES[p.status]||'';else{st.appendChild(el('span','bsi-st st-'+p.day.s,p.day.label));if(p.day.note)st.appendChild(el('small','bsi-note',p.day.note));}
           label.append(input,text,st);box.appendChild(label);});
@@ -265,13 +273,13 @@
     var choice=win.document.getElementById(side==='red'?'formAway':'formHome');
     var form=String(team?.meta?.form||team?.form||'').replace(/[^0-9]/g,'');
     var slots=[FORM[form],FORM[choice?.value],FORM['433']].find(f=>Array.isArray(f)&&f.length===11);
-    var groups;
+    var groups,byPosition=list.some(p=>p.kind!=='scout');
     var before=state.tokenScale,first=!state.players.some(p=>!p.coach),next=uid,result;
     try{
-      groups=win.PSTrainingDepth.assign(list,team,slots,{code:win.posCode,base:win.posBase,group:win.posGroup});
+      groups=byPosition?win.PSTrainingDepth.byPosition(list,team,win.posCode):win.PSTrainingDepth.assign(list,team,slots,{code:win.posCode,base:win.posBase,group:win.posGroup});
       if(first)win._editorTokBoost();
       result=win.PSTrainingLayout.build(win,state.players,side,groups,{
-        pitch:win.PR(),vertical:state.orientation==='v',flip:state.spFlip,ball:state.ball,
+        byPosition:byPosition,pitch:win.PR(),vertical:state.orientation==='v',flip:state.spFlip,ball:state.ball,
         nameSize:win._nameK(),above:win.__namePos==='above',scale:p=>win._normTokS(p)
       },()=>next++);
     }catch(e){
@@ -286,7 +294,7 @@
     win.syncEpRosterUI({counts:counts,syncInputs:true,persist:true});
     sel=null;multiSel=[];
     win.renderTokens();win.renderDrawings();win.autoSaveAnimFrame();if(win.boardSaveLive)win.boardSaveLive();
-    win.toast(label+' · '+list.length+'명 배치 · '+groups.map(g=>g.length+'명').join(' / ')+(left?' · 제외 '+left+'명':''));
+    win.toast(label+' · '+list.length+'명 배치'+(byPosition?'':' · '+groups.map(g=>g.length+'명').join(' / '))+(left?' · 제외 '+left+'명':''));
   }
   function apply(win,list,side,label,counts,left,team){
     if(counts)return trainingTeams(win,list,side,label,counts,left,team);

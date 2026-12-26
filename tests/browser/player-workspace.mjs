@@ -45,6 +45,14 @@ try{
   await frame.getByRole('button',{name:'가상 선수 1 GK',exact:true}).click();
   await frame.locator('#plEditModal').waitFor({state:'visible'});assert.equal(await frame.locator('#pwDrawer[open]').count(),0);
   assert.equal(await frame.locator('#plName').inputValue().catch(()=>frame.evaluate(()=>player(editingPlayer).name)),'가상 선수 1');
+  assert.equal(await frame.locator('#plPosChips button[aria-pressed=true]').count(),1);
+  const subChoices=frame.locator('.pl-position-choice').filter({has:frame.locator('#plSubs')});
+  await subChoices.locator('summary').click();
+  await subChoices.locator('summary').click();
+  await frame.locator('.pl-exports summary').click();
+  for(const id of ['plPdf','plCard','plProfilePdf'])assert.ok(await frame.locator('#'+id).isVisible());
+  await frame.locator('.pl-exports summary').click();
+  assert.ok(await frame.locator('#plEditCard').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await frame.locator('#plClose').click();await frame.locator('#plEditModal').waitFor({state:'hidden'});
   await etc(frame,'edit');   /* «배치 · 명단 편집»은 «⋯» 안(선수단 화면 줄이기 A안) */
   assert.equal(await frame.locator('#teamList').isVisible(),true,'existing edit controls remain reachable');
