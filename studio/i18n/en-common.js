@@ -1874,5 +1874,16 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "외 {}곳": "plus {1} other locations",
   "장면 {}개": "Scene {1}",
   "재활 {}일째": "Rehabilitation day {1}",
+  "작업 팀이 변경되었습니다": "Workspace changed",
+  "{} 탭을 닫을까요? 보관함에 저장하지 않은 변경은 사라질 수 있습니다.": "Close {1}? Unsaved changes may be lost.",
+  "기본 작업": "Main workspace",
+  "두 번 눌러 탭 이름 변경": "Double-click to rename tab",
+  "탭 이름 (저장할 자료 이름은 편집기에서 설정)": "Tab name (set the document name in the editor)",
+  "{} 닫기": "Close {1}",
+  "＋ 새 작업": "＋ New tab",
+  "열린 작업을 저장하고 탭을 닫은 뒤 다시 시도하세요.": "Save your work and close a tab first.",
+  "편집기를 불러오지 못했습니다. 탭을 닫고 다시 시도하세요.": "Editor failed to load. Close the tab and try again.",
+  "새 훈련설계": "New training plan",
+  "보관함에서 열기": "Open from library",
   "팀 {}": "Team {1}"
 }]);

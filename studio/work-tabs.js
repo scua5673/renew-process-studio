@@ -1,0 +1,175 @@
+// Opt-in staging trial. The original board owns the personal board and vault queue.
+// Additional frames only edit vault documents. Never copy a document into a page.
+(() => {
+  'use strict';
+  if (!['testprocess.netlify.app','localhost','127.0.0.1'].includes(location.hostname) ||
+      new URLSearchParams(location.search).get('worktabs') !== '1') return;
+  const main = document.getElementById('fBoard'), host = main.parentElement;
+  const strip = document.createElement('div'), menu = document.createElement('div');
+  strip.id = 'psWorkTabs';
+  menu.id = 'psWorkMenu';
+  const style = document.createElement('style');
+  style.textContent = `
+    #psWorkTabs,#psWorkMenu{position:absolute;top:0;left:0;z-index:10;display:flex;gap:4px;align-items:center;background:#18263a;padding:4px 8px;box-sizing:border-box}
+    #psWorkTabs{width:100%;height:40px;overflow-x:auto;scrollbar-width:none}
+    #psWorkMenu{top:40px;flex-direction:column;border-radius:0 0 10px 10px;box-shadow:0 8px 18px #0003}
+    #psWorkTabs[hidden],#psWorkMenu[hidden]{display:none}
+    #psWorkTabs button,#psWorkMenu button{border:0;border-radius:6px;background:transparent;color:#dae5f0;font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer;white-space:nowrap}
+    #psWorkTabs button:hover,#psWorkMenu button:hover{background:#ffffff21}
+    #psWorkTabs .workDoc{display:flex;flex:none;align-items:center;border-right:1px solid #ffffff29}
+    #psWorkTabs .workDoc button:first-child{max-width:175px;overflow:hidden;text-overflow:ellipsis}
+    #psWorkTabs .current{background:#f4f7fb;border-radius:6px}
+    #psWorkTabs .current button{color:#15263c}
+    #psWorkTabs .addWork{color:#8ceacf}
+    .frames.psWorking>iframe[data-work-slot],.frames.psWorking>#fBoard{top:40px!important;height:calc(100% - 40px)!important}
+    .frames.psWorking.psExtra>#fBoard{visibility:hidden!important;pointer-events:none}
+    .frames.psWorking>iframe[data-work-slot]{z-index:2}
+    @media print{#psWorkTabs,#psWorkMenu{display:none!important}}`;
+  document.head.append(style);
+  menu.hidden = strip.hidden = true;
+  host.append(strip,menu);
+  let owner='', active=null, serial=0, moving, visible=false;
+  const tabs=[];
+  function scope(){
+    try{
+      const api=window.PSSync, uid=api.session()?.uid, ws=api.activeWsObj();
+      const seal=JSON.parse(localStorage.getItem('ps_cache_owner_v1'));
+      if(uid && ws?.id && seal?.uid===uid && seal.wid===ws.id && api.dataUnlocked() &&
+        localStorage.getItem('ps_active_ws')===ws.id && !localStorage.getItem('ps_ws_switch_guard_v1') &&
+        ['staff','executive','admin'].includes(window.PSPerms.role()))return JSON.stringify([uid,ws.id,seal.nonce]);
+    }catch{}
+    return '';
+  }
+  window.psTabQueue = task => main.contentWindow.libTurn(()=>{
+    if(!owner || owner!==scope())throw Error('작업 팀이 변경되었습니다');
+    return task();
+  });
+  function button(parent,text,action){
+    const b=document.createElement('button');
+    b.type='button';b.textContent=text;b.onclick=action;parent.append(b);return b;
+  }
+  // Keep only opaque slot ids and document types for a reload in this browser tab.
+  function remember(){
+    try{sessionStorage.setItem('ps-work-tabs:'+owner,JSON.stringify(tabs.map(t=>[t.frame.dataset.workSlot,t.kind])));}catch{}
+  }
+  function select(tab){
+    if(!visible || owner!==scope())return refresh();
+    menu.hidden=true;
+    active=tab;
+    host.classList.toggle('psExtra',!!tab);
+    for(const t of tabs)t.frame.style.display=t===active?'block':'none';
+    if(strip.childElementCount===tabs.length+3){
+      [...strip.querySelectorAll('.workDoc')].forEach((el,i)=>el.classList.toggle('current',i?tabs[i-1]===active:!active));
+    }else paint();
+    const win=(tab?.frame||main).contentWindow;
+    requestAnimationFrame(()=>{if(win && !win.closed)win.dispatchEvent(new win.Event('resize'));});
+  }
+  function close(t){
+    if(!confirm(t.title+' 탭을 닫을까요? 보관함에 저장하지 않은 변경은 사라질 수 있습니다.'))return;
+    const i=tabs.indexOf(t);
+    tabs.splice(i,1);t.frame.remove();remember();
+    select(active===t?tabs[i-1]||tabs[0]||null:active);
+  }
+  function paint(){
+    strip.replaceChildren();
+    for(const t of [null,...tabs]){
+      const group=document.createElement('div');
+      group.className='workDoc'+(active===t?' current':'');
+      strip.append(group);
+      const b=button(group,t?(t.changed?'● ':'')+t.title:'기본 작업',()=>select(t));
+      if(!t)continue;
+      b.title='두 번 눌러 탭 이름 변경';
+      b.ondblclick=()=>{
+        const s=prompt('탭 이름 (저장할 자료 이름은 편집기에서 설정)',t.title)?.trim();
+        if(s){t.title=s.slice(0,50);paint();}
+      };
+      group.draggable=true;
+      group.ondragstart=e=>{moving=t;e.dataTransfer.setData('text/plain','work');};
+      group.ondragover=e=>e.preventDefault();
+      group.ondragend=()=>moving=null;
+      group.ondrop=e=>{
+        e.preventDefault();
+        if(!moving||moving===t)return;
+        const i=tabs.indexOf(t);
+        tabs.splice(tabs.indexOf(moving),1);tabs.splice(i,0,moving);moving=null;remember();paint();
+      };
+      button(group,'×',()=>close(t)).setAttribute('aria-label',t.title+' 닫기');
+    }
+    button(strip,'＋ 새 작업',e=>{
+      menu.style.left=Math.max(0,Math.min(strip.clientWidth-180,e.currentTarget.offsetLeft-strip.scrollLeft))+'px';
+      menu.hidden=!menu.hidden;
+    }).className='addWork';
+    button(strip,'불러오기',()=>open('vault'));
+    strip.querySelector('.current')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
+  function open(kind,slot){
+    if(!visible||!owner||owner!==scope())return refresh();
+    menu.hidden=true;
+    if(tabs.length>=6)return alert('열린 작업을 저장하고 탭을 닫은 뒤 다시 시도하세요.');
+    const frame=document.createElement('iframe');
+    const t={frame,kind,title:({board:'작전판',train:'훈련디자인',vault:'보관함'})[kind]+' '+(++serial)};
+    frame.title=t.title;
+    frame.dataset.workSlot=slot||crypto.randomUUID();
+    frame.src='/studio/board.html?v='+encodeURIComponent(window.PS_BUILD);
+    frame.addEventListener('load',()=>{
+      const w=frame.contentWindow, doc=w.document;
+      let attempts=0;
+      function ready(){
+        if(!frame.isConnected||owner!==scope())return;
+        if(!w.__boardReady||!w.__boardRestoreDone||!w.__openCreateMenu){
+          if(++attempts<300)return setTimeout(ready,100);
+          return alert('편집기를 불러오지 못했습니다. 탭을 닫고 다시 시도하세요.');
+        }
+        w.PSOpenChooser?.leave?.(w);
+        w.setView('session');
+        if(kind!=='vault'){
+          w.__openCreateMenu();
+          doc.querySelector('[data-create-type="'+kind+'"]').click();
+        }
+        doc.addEventListener('pointerdown',()=>menu.hidden=true,true);
+        const changed=()=>{if(!t.changed){t.changed=true;paint();}};
+        doc.addEventListener('input',changed,true);
+        doc.addEventListener('pointerup',e=>{if(e.target.closest('svg,canvas')&&!e.target.closest('button'))changed();},true);
+        w.dispatchEvent(new w.Event('resize'));
+      }
+      ready();
+    },{once:true});
+    tabs.push(t);host.append(frame);remember();select(t);
+  }
+  for(const [kind,name] of [['board','새 보드'],['train','새 훈련설계'],['vault','보관함에서 열기']])
+    button(menu,name,()=>open(kind));
+  document.addEventListener('pointerdown',e=>{if(!strip.contains(e.target)&&!menu.contains(e.target))menu.hidden=true;});
+  window.addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.data?.type!=='goApp'||e.data.app!=='design')return;
+    const t=tabs.find(t=>t.frame.contentWindow===e.source);
+    if(t&&scope()===owner){e.stopImmediatePropagation();e.source.setView('session');t.changed=false;t.kind='vault';t.title='보관함 '+(tabs.indexOf(t)+1);remember();paint();}
+  },true);
+  function refresh(){
+    const next=scope();
+    if(next!==owner){
+      for(const t of tabs)t.frame.remove();
+      tabs.length=0;active=null;owner=next;strip.replaceChildren();
+    }
+    const show=!!owner&&innerWidth>=900&&main.style.display==='block'&&
+      !document.body.matches('.ps-booting,.ps-match-edit,.force-phone')&&!!main.contentWindow?.__boardReady;
+    if(visible===show&&(!show||strip.childElementCount))return;
+    visible=show;strip.hidden=!show;menu.hidden=true;
+    host.classList.toggle('psWorking',show);
+    host.classList.remove('psExtra');
+    for(const t of tabs)t.frame.style.display='none';
+    if(show){
+      select(null);
+      if(!tabs.length){
+        let prior;
+        try{prior=JSON.parse(sessionStorage.getItem('ps-work-tabs:'+owner));}catch{}
+        if(Array.isArray(prior))for(const [slot,kind] of prior.slice(0,6)){
+          if(/^[a-f0-9-]{36}$/.test(slot)&&['train','board','vault'].includes(kind))open(kind==='board'?'vault':kind,slot);
+        }
+      }
+    }
+  }
+  window.addEventListener('beforeunload',e=>{if(tabs.length){e.preventDefault();e.returnValue=true;}});
+  for(const event of ['storage','ps-auth-state','ps-sync-state','resize'])window.addEventListener(event,refresh);
+  new MutationObserver(refresh).observe(main,{attributes:true,attributeFilter:['style','src']});
+  setInterval(refresh,500);
+})();
