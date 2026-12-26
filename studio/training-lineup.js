@@ -969,6 +969,204 @@
     tabs.append(toolsTab,settingsTab);
     boardTools.querySelector('strong').replaceWith(tabs);
     fold.title=fold.getAttribute('aria-label');
+    // Reuse the board's live controls. Undo only the layout properties we own
+    // when the same nodes return to the floating settings dialog.
+    function mountSettings(panel){
+      const content=panel.querySelector('.cmd-board-settings-content');
+      const bar=panel.querySelector('.cmd-board-settings-tabs');
+      const cleanup=[];
+      function style(el,props){
+        if(!el)return;
+        for(const [key,value] of Object.entries(props)){
+          const prev=el.style.getPropertyValue(key),priority=el.style.getPropertyPriority(key);
+          el.style.setProperty(key,value,'important');
+          cleanup.push(()=>el.style.setProperty(key,prev,priority));
+        }
+      }
+      const previousHidden=panel.getAttribute('aria-hidden');
+      panel.removeAttribute('aria-hidden');
+      cleanup.push(()=>{if(previousHidden!==null)panel.setAttribute('aria-hidden',previousHidden)});
+      style(panel,{flex:'1 1 0','min-height':'0',overflow:'hidden'});
+      style(content,{flex:'1 1 0','min-height':'0','overflow-y':'auto','overflow-x':'hidden',
+        'overscroll-behavior':'contain','padding':'4px 5px 20px','scrollbar-width':'thin'});
+      style(bar,{margin:'0 0 4px',padding:'0',gap:'0',background:'transparent',
+        'border-radius':'0','border-bottom':'1px solid var(--lk-edge)',flex:'none'});
+      const head=panel.querySelector('.cmd-board-settings-head');
+      style(head,{order:'2',padding:'5px 0',border:'none','min-height':'0',flex:'none'});
+      style(head.querySelector('.cmd-board-settings-title'),{display:'none'});
+      const look=id('cmd-board-settings-look-tab'),oldLabel=look.textContent;
+      if(oldLabel==='선수 표시')look.textContent='선수';
+      cleanup.push(()=>{look.textContent=oldLabel});
+      const styled=new WeakSet();
+      function sync(){
+        for(const b of bar.querySelectorAll('button')){
+          if(styled.has(b))continue;
+          styled.add(b);
+          style(b,{margin:'0',padding:'0 1px',flex:'1 1 0','min-width':'0',height:'40px',
+            'border-radius':'0',background:'transparent','box-shadow':'var(--bt-mark,none)',
+            'font-size':'var(--t-3)',color:'var(--bt-label,var(--lk-muted))'});
+        }
+      }
+      sync();
+      const watch=new MutationObserver(sync);
+      watch.observe(bar,{childList:true});
+      const reset=()=>{content.scrollTop=0};
+      function moveTab(e){
+        if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+        const items=Array.from(bar.querySelectorAll('button'));
+        const current=items.indexOf(e.target);
+        if(current<0)return;
+        e.preventDefault();e.stopImmediatePropagation();
+        const next=items[(current+(e.key==='ArrowRight'?1:-1)+items.length)%items.length];
+        next.click();next.focus();
+      }
+      bar.addEventListener('keydown',moveTab,true);
+      cleanup.push(()=>bar.removeEventListener('keydown',moveTab,true));
+      bar.addEventListener('click',reset);
+      reset();
+      for(const key of ['pitchSeg','cmdPitchViewSeg','shapeSeg']){
+        const seg=id(key);
+        if(!seg)continue;
+        style(seg.closest('.menurow').querySelector('.menulbl'),{flex:'none',width:'auto','min-height':'0'});
+        style(seg.closest('.menurow'),{'flex-direction':'column','align-items':'stretch',gap:'5px'});
+        style(seg,{display:'grid','grid-template-columns':'repeat('+(key==='pitchSeg'?3:key==='shapeSeg'?'auto-fit':4)+',minmax('+(key==='shapeSeg'?'54px':'0')+',1fr))',
+          width:'100%','max-width':'100%',gap:'5px',padding:'0',background:'transparent'});
+        for(const b of seg.querySelectorAll('button')){
+          style(b,{...(key==='shapeSeg'?{}:{display:'flex'}),height:'auto','min-height':'56px','justify-content':'center',padding:'4px',
+            'flex-direction':'column',gap:'4px','border-radius':'9px',width:'100%',
+            'box-shadow':'inset 0 0 0 1px var(--bt-border,var(--lk-edge))',
+            background:'var(--bt-fill,var(--lk-bg))',color:'var(--bt-label,var(--lk-ink))'});
+        }
+      }
+      const extra=[];
+      function add(parent,html){
+        const el=document.createElement('div');
+        el.className='bt-extra';el.innerHTML=html;parent.prepend(el);extra.push(el);
+        return el;
+      }
+      const presets=add(content,'<button data-tone="calm">경기 분석</button><button data-tone="train">훈련</button><button data-tone="navy">발표</button>');
+      presets.classList.add('bt-presets');
+      presets.setAttribute('aria-label','피치와 전술 구역 바로 선택');
+      for(const b of presets.children)b.title={calm:'딥그린 · 구역 없음',train:'훈련 · 격자',navy:'네이비 · 3등분'}[b.dataset.tone];
+      presets.onclick=e=>{
+        const tone=e.target.dataset.tone;
+        if(!tone)return;
+        id('pitchSeg').querySelector('[data-p="'+tone+'"]')?.click();
+        const zone={calm:'off',train:'grid',navy:'thirds'}[tone];
+        id('zonePreset')?.querySelector('[data-ps="full|'+zone+'"]')?.click();
+      };
+      const colors=add(content,'');
+      colors.classList.add('bt-colors');
+      for(const key of ['blue','red']){
+        const src=document.querySelector('.teamcol-sw input[data-team="'+key+'"]');
+        if(!src)continue;
+        const label=document.createElement('label'),picker=document.createElement('input');
+        label.textContent=src.getAttribute('aria-label');
+        picker.type='color';picker.value=src.value;
+        label.append(picker);colors.append(label);
+        for(const type of ['input','change'])picker.addEventListener(type,()=>{
+          src.value=picker.value;src.dispatchEvent(new Event(type,{bubbles:true}));
+        });
+        const syncColor=()=>{picker.value=src.value};
+        bar.addEventListener('click',syncColor);
+        cleanup.push(()=>bar.removeEventListener('click',syncColor));
+      }
+      const form=add(content,'<button data-format="all">전체</button><button data-format="11">11인제</button><button data-format="8">8인제</button><button data-format="5">풋살</button>');
+      form.classList.add('bt-format');
+      function chooseFormat(value){
+        for(const btn of form.children)btn.setAttribute('aria-pressed',String(btn.dataset.format===value));
+        for(const el of document.querySelectorAll('#emptyHint .eh-forms [data-f],#emptyHint .eh-sub')){
+          const code=el.dataset.f;
+          const count=code?.startsWith('f')?5:code?.split('').reduce((n,x)=>n+Number(x),1);
+          el.classList.toggle('bt-filtered',value!=='all'&&code!==''&&String(count)!==value);
+        }
+      }
+      form.onclick=e=>{if(e.target.dataset.format)chooseFormat(e.target.dataset.format)};
+      chooseFormat('all');
+      cleanup.push(()=>chooseFormat('all'));
+      const screen=add(content,'<button data-show>하단 도구 펼치기</button><button data-hide>접기</button>');
+      screen.classList.add('bt-screen');
+      const dockState=()=>{
+        const folded=document.body.classList.contains('cmd-dock-folded');
+        screen.firstChild.setAttribute('aria-pressed',String(!folded));
+        screen.lastChild.setAttribute('aria-pressed',String(folded));
+      };
+      screen.firstChild.onclick=()=>window.__psDockFold?.('open');
+      screen.lastChild.onclick=()=>window.__psDockFold?.('close');
+      const dockWatch=new MutationObserver(dockState);
+      dockWatch.observe(document.body,{attributes:true,attributeFilter:['class']});
+      dockState();cleanup.push(()=>dockWatch.disconnect());
+      for(const h of panel.querySelectorAll('#viewMenu>.bs-sec')){
+        const rows=[];
+        for(let r=h.nextElementSibling;r&&!r.classList.contains('bs-sec')&&r.dataset.bsTab===h.dataset.bsTab;r=r.nextElementSibling)rows.push(r);
+        if(!rows.length)continue;
+        const toggle=document.createElement('button');
+        toggle.type='button';toggle.className='bt-section';
+        toggle.textContent=h.textContent;
+        const original=Array.from(h.childNodes);
+        h.replaceChildren(toggle);
+        toggle.setAttribute('aria-expanded','true');
+        const collapsed=[];
+        function expand(){
+          collapsed.splice(0).forEach(restore=>restore());
+          toggle.setAttribute('aria-expanded','true');
+        }
+        toggle.onclick=()=>{
+          if(collapsed.length)return expand();
+          toggle.setAttribute('aria-expanded','false');
+          for(const r of rows){
+            const value=r.style.display,priority=r.style.getPropertyPriority('display');
+            r.style.setProperty('display','none','important');
+            collapsed.push(()=>r.style.setProperty('display',value,priority));
+          }
+        };
+        cleanup.push(()=>{expand();h.replaceChildren(...original)});
+      }
+      let themeSwitch;
+      try{themeSwitch=window.parent.document.getElementById('themeSw')}catch{}
+      if(themeSwitch){
+        const theme=add(content,'<button data-mode="light">밝게</button><button data-mode="dark">어둡게</button><button data-mode="auto">자동</button>');
+        theme.classList.add('bt-screen');
+        theme.setAttribute('aria-label','앱 테마');
+        const syncTheme=()=>{
+          for(const b of theme.children){
+            const src=themeSwitch.querySelector('[data-theme="'+b.dataset.mode+'"]');
+            b.setAttribute('aria-pressed',String(!!src?.classList.contains('on')));
+          }
+        };
+        theme.onclick=e=>{
+          const src=themeSwitch.querySelector('[data-theme="'+e.target.dataset.mode+'"]');
+          if(src){src.click();document.body.classList.toggle('fmdark',themeSwitch.ownerDocument.body.classList.contains('fmdark'));syncTheme()}
+        };
+        syncTheme();
+      }
+      const motion=add(content,'<button type="button" data-play>장면 재생</button><button type="button" data-loop>반복</button><select aria-label="장면 이동 속도"></select>');
+      motion.classList.add('bt-playback');
+      const speed=id('animSpeedSel'),play=id('animPlay'),loop=id('animLoopBtn');
+      if(speed&&play&&loop){
+        const sel=motion.querySelector('select'),go=motion.querySelector('[data-play]'),again=motion.querySelector('[data-loop]');
+        sel.replaceChildren(...Array.from(speed.options,o=>o.cloneNode(true)));
+        const refresh=()=>{
+          sel.value=speed.value;sel.disabled=speed.disabled;
+          go.disabled=play.disabled;again.disabled=loop.disabled;
+          go.textContent=play.getAttribute('aria-pressed')==='true'?'일시 정지':'장면 재생';
+          again.setAttribute('aria-pressed',String(loop.getAttribute('aria-pressed')==='true'));
+        };
+        go.onclick=()=>play.click();again.onclick=()=>loop.click();
+        sel.onchange=()=>{speed.value=sel.value;speed.dispatchEvent(new Event('change',{bubbles:true}));refresh()};
+        const observer=new MutationObserver(refresh);
+        for(const el of [play,loop,speed])observer.observe(el,{attributes:true,attributeFilter:['disabled','aria-pressed']});
+        speed.addEventListener('change',refresh);bar.addEventListener('click',refresh);refresh();
+        cleanup.push(()=>{observer.disconnect();speed.removeEventListener('change',refresh);bar.removeEventListener('click',refresh)});
+      }else motion.remove();
+      return ()=>{
+        watch.disconnect();bar.removeEventListener('click',reset);
+        extra.forEach(el=>el.remove());
+        cleanup.reverse().forEach(fn=>fn());
+        reset();
+      };
+    }
+    let unmountSettings;
     let settingsHome=null,settingsStyle;
     function switchPanel(settings){
       const panel=id('cmd-board-settings-pop');
@@ -983,8 +1181,10 @@
           panel.style.setProperty(key,value,'important');
         }
         panel.classList.add('bt-inline-settings');
+        unmountSettings=mountSettings(panel);
         panel.__psSelectTab?.(panel.__psSavedTab?.()||'view');
       }else if(!settings&&settingsHome){
+        unmountSettings?.();unmountSettings=null;
         panel.classList.remove('bt-inline-settings');
         panel.style.cssText=settingsStyle;
         settingsHome.replaceWith(panel);

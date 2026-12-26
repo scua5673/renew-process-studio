@@ -199,3 +199,59 @@ body.fmdark #boardTools{--lk-accent:#A9BCE6}
   border-color:color-mix(in srgb,var(--lk-accent) 18%,var(--lk-bg))
 }
 @media(any-pointer:coarse){#boardTools>header>button{min-width:42px}}
+
+/* Board settings: keep the two navigation rows and save scope visible. */
+#boardTools.bt-settings-selected:not([hidden]):not(body.ps-insp-on:not(.ps-selection-open) *){display:flex;flex-direction:column;overflow:hidden}
+#boardTools.bt-settings-selected>header{flex:none;padding-bottom:4px}
+#boardTools .cmd-board-settings-tabs button.on{
+  --bt-mark:inset 0 -2px var(--lk-accent);--bt-label:var(--lk-accent)
+}
+#boardTools .bt-inline-settings .seg button.on{
+  --bt-fill:var(--lk-selected);--bt-border:var(--lk-accent);--bt-label:var(--lk-accent)
+}
+#boardTools .bt-extra{display:none;gap:4px;padding:3px;border-radius:10px;background:var(--lk-light);margin:6px 0 12px}
+#boardTools [data-bs-tab=pitch]>.cmd-board-settings-content>.bt-presets,
+#boardTools [data-bs-tab=motion]>.cmd-board-settings-content>.bt-playback{display:flex}
+#boardTools .bt-extra :is(button,select){
+  flex:1;min-width:0;min-height:34px;border:0;background:transparent;color:var(--lk-ink);
+  font:600 var(--t-3) var(--nx-font,system-ui);border-radius:8px;cursor:pointer
+}
+#boardTools .bt-extra :is(button:hover,select,[aria-pressed=true]){background:var(--lk-bg);box-shadow:var(--sh-1)}
+#boardTools .bt-extra button:disabled{opacity:.5;cursor:default}
+#boardTools :is(#viewMenu,#moreMenu) .bs-sec{
+  color:var(--lk-ink);font-size:var(--t-5);letter-spacing:-.02em;padding-top:14px;margin-bottom:9px
+}
+#boardTools :is(#pitchSeg,#cmdPitchViewSeg) button:before{
+  content:"";display:block;width:100%;height:26px;border-radius:5px;
+  background:linear-gradient(90deg,transparent 49%,var(--bt-white) 49% 51%,transparent 51%),
+    radial-gradient(circle,transparent 4px,var(--bt-white) 4px 5px,transparent 5px),var(--bt-grass,var(--bt-deep));
+  --bt-white:rgba(255,255,255,.65);outline:1px solid var(--bt-white);outline-offset:-4px
+}
+#boardTools #pitchSeg [data-p=real]{--bt-grass:var(--c-ok)}
+#boardTools #pitchSeg [data-p=navy]{--bt-grass:var(--c-act)}
+#boardTools #pitchSeg [data-p=white]:before,#boardTools #pitchSeg [data-p=train]:before{--bt-white:var(--c-faint);--bt-grass:var(--c-line-3)}
+#boardTools #pitchSeg [data-p=train]:before{--bt-grass:repeating-linear-gradient(90deg,#e3e6ea 0 1px,#f4f5f7 1px 6px)}
+#boardTools #cmdPitchViewSeg [data-v=q1]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 25%,var(--c-faint) 25%)}
+#boardTools #cmdPitchViewSeg [data-v=half]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 50%,var(--c-faint) 50%)}
+#boardTools #cmdPitchViewSeg [data-v=q3]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 75%,var(--c-faint) 75%)}
+#boardTools #shapeSeg button:before{
+  content:"7";display:block;margin:0 auto 3px;width:24px;line-height:24px;
+  background:var(--c-act);color:white;border-radius:50%;text-align:center
+}
+#boardTools #shapeSeg [data-s=shirt]:before{border-radius:0;clip-path:polygon(30% 0,50% 12%,70% 0,100% 18%,90% 45%,82% 40%,82% 100%,18% 100%,18% 40%,10% 45%,0 18%)}
+#boardTools #shapeSeg [data-s=shaper]:before{border-radius:5px}
+#boardTools #shapeSeg [data-s=person]:before{content:"♟"}
+#boardTools{--bt-deep:color-mix(in srgb,var(--c-ok) 60%,var(--c-act))}
+#boardTools [data-bs-tab=form]>.cmd-board-settings-content>.bt-format,
+#boardTools [data-bs-tab=view]>.cmd-board-settings-content>.bt-screen{display:flex}
+#boardTools #emptyHint .bt-filtered{display:none}
+#boardTools .bt-section{
+  display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;min-height:30px;
+  font:700 var(--t-5) var(--nx-font,system-ui);color:var(--lk-ink);background:none;border:none;cursor:pointer
+}
+#boardTools .bt-section::after{content:"−";color:var(--lk-muted)}
+#boardTools .bt-section[aria-expanded=false]::after{content:"＋"}
+#boardTools .bt-screen [data-show]{flex:2}
+#boardTools [data-bs-tab=look]>.cmd-board-settings-content>.bt-colors:not(:empty){display:flex}
+#boardTools .bt-colors label{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;font-size:var(--t-3)}
+#boardTools .bt-colors input{cursor:pointer;width:32px;height:34px;padding:2px;background:transparent;border:0}
