@@ -884,8 +884,30 @@
       button.setAttribute('aria-pressed',String(key===active));
     }
   }
+  // Move the live controls, preserving every handler and the original dock position.
+  const settingsHome=document.createComment('training settings return point');
+  function settingsPane(on){
+    const box=id('cmd-board-settings-pop');
+    if(!box)return;
+    if(on&&!settingsHome.parentNode){
+      window.__psToggleBoardSettings?.('force-close');
+      box.before(settingsHome);
+      editorTabs.after(box);
+      box.setAttribute('aria-hidden','false');
+      box.setAttribute('role','region');
+      box.__psSelectTab?.('pitch');
+    }else if(!on&&settingsHome.parentNode){
+      settingsHome.replaceWith(box);
+      box.setAttribute('aria-hidden','true');
+      box.setAttribute('role','dialog');
+    }
+    editor.classList.toggle('lk-settings',on);
+  }
   function showEditorTab(key){
+    settingsPane(key==='settings');
     const tools=key==='tools';
+    editor.classList.toggle('lk-available',key==='available');
+    window.trainingPool?.(key==='available');
     if(!tools&&editor.classList.contains('lk-tool-view'))drawButton('move')?.click();
     editor.classList.toggle('lk-tool-view',tools);
     editor.classList.toggle('lk-roster',key==='roster'||key==='rotation');
@@ -1034,7 +1056,7 @@
 
   function setupEditorTabs(){
     editorTabs.setAttribute('role','group');editorTabs.setAttribute('aria-label','훈련디자인');
-    editorTabs.innerHTML=Object.entries({details:'훈련 정보',tools:'훈련 도구',roster:'선수 배치',rotation:'교대 계획'})
+    editorTabs.innerHTML=Object.entries({details:'훈련 정보',tools:'훈련 도구',settings:'보드 설정',available:'가용인원',roster:'선수 배치',rotation:'교대 계획'})
       .map(([key,label])=>`<button type="button" data-tab="${key}">${label}</button>`).join('');
     editorTabs.onclick=e=>{
       const key=e.target.closest('[data-tab]')?.dataset.tab;
@@ -1059,7 +1081,7 @@
       editor.classList.toggle('lk-editable',editable);
       trainingDock(editable);
       if(!editable){
-        if(editor.classList.contains('lk-tool-view'))showEditorTab('details');
+        if(editor.matches('.lk-tool-view,.lk-available,.lk-settings'))showEditorTab('details');
         palette.replaceChildren();
       }else showEditorTab(ctx?tab:'details');
     }
@@ -1134,6 +1156,18 @@
       }
     }
     #lsPop.lk-line-pop::after{display:none}
+    html body #editorModal #editorPanel.lk-settings>:not(#cmd-board-settings-pop):not(#lk-tabs){display:none!important}
+    html body #editorModal #editorPanel.lk-settings>#cmd-board-settings-pop#cmd-board-settings-pop#cmd-board-settings-pop#cmd-board-settings-pop#cmd-board-settings-pop{
+      display:flex!important;flex-direction:column;position:relative!important;inset:auto!important;transform:none!important;
+      width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;flex:1 0 auto;height:auto!important;
+      max-height:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;z-index:1!important;
+      border:0!important;box-shadow:none!important;padding:0!important;background:transparent!important
+    }
+    html body #editorModal #editorPanel.lk-settings #cmd-board-settings-close{display:none!important}
+    html body #editorModal #editorPanel.lk-settings #cmd-board-settings-pop .cmd-board-settings-content{max-height:none!important;overflow:visible!important;padding:0!important}
+    html body.linked-training #editorModal #editorPanel #lk-tabs [data-tab="available"],
+    html body #editorModal #editorPanel:not(.lk-available)>#training-pool,
+    html body #editorModal #editorPanel.lk-available>:not(#training-pool):not(#lk-tabs),
     html body #editorModal #editorPanel:not(.lk-editable)>#lk-tabs,
     html body:not(.linked-training) #editorModal #editorPanel #lk-tabs :is([data-tab="roster"],[data-tab="rotation"]),
     html body #editorModal #editorPanel:not(.lk-tool-view)>#lk-tools,

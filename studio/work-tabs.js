@@ -1,29 +1,35 @@
-// Opt-in staging trial. The original board owns the personal board and vault queue.
+// Staging trial. The original board owns the personal board and vault queue.
 // Additional frames only edit vault documents. Never copy a document into a page.
 (() => {
   'use strict';
   if (!['testprocess.netlify.app','localhost','127.0.0.1'].includes(location.hostname) ||
-      new URLSearchParams(location.search).get('worktabs') !== '1') return;
+      (new URLSearchParams(location.search).get('worktabs') || (location.hostname==='testprocess.netlify.app'?'1':'0')) !== '1') return;
   const main = document.getElementById('fBoard'), host = main.parentElement;
   const strip = document.createElement('div'), menu = document.createElement('div');
   strip.id = 'psWorkTabs';
   menu.id = 'psWorkMenu';
   const style = document.createElement('style');
   style.textContent = `
-    #psWorkTabs,#psWorkMenu{position:absolute;top:0;left:0;z-index:10;display:flex;gap:4px;align-items:center;background:#18263a;padding:4px 8px;box-sizing:border-box}
+    #psWorkTabs,#psWorkMenu{position:absolute;top:0;left:0;z-index:10;display:flex;gap:4px;align-items:center;background:#f2f3f6;border-bottom:1px solid #e2e5ea;padding:4px 8px;box-sizing:border-box}
     #psWorkTabs{width:100%;height:40px;overflow-x:auto;scrollbar-width:none}
-    #psWorkMenu{top:40px;flex-direction:column;border-radius:0 0 10px 10px;box-shadow:0 8px 18px #0003}
+    #psWorkMenu{top:40px;background:white;flex-direction:column;border-radius:0 0 10px 10px;box-shadow:0 8px 18px #0003}
     #psWorkTabs[hidden],#psWorkMenu[hidden]{display:none}
-    #psWorkTabs button,#psWorkMenu button{border:0;border-radius:6px;background:transparent;color:#dae5f0;font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer;white-space:nowrap}
-    #psWorkTabs button:hover,#psWorkMenu button:hover{background:#ffffff21}
-    #psWorkTabs .workDoc{display:flex;flex:none;align-items:center;border-right:1px solid #ffffff29}
+    #psWorkTabs button,#psWorkMenu button{border:0;border-radius:6px;background:transparent;color:#565f70;font-size:13px;font-weight:600;padding:6px 10px;cursor:pointer;white-space:nowrap}
+    #psWorkTabs button:hover,#psWorkMenu button:hover{background:#e5e8ef}
+    #psWorkTabs .workDoc{display:flex;flex:none;align-items:center;border-right:1px solid #dce0e6}
     #psWorkTabs .workDoc button:first-child{max-width:175px;overflow:hidden;text-overflow:ellipsis}
-    #psWorkTabs .current{background:#f4f7fb;border-radius:6px}
+    #psWorkTabs .current{background:white;border-radius:8px;box-shadow:0 1px 4px #12274a20}
     #psWorkTabs .current button{color:#15263c}
-    #psWorkTabs .addWork{color:#8ceacf}
+    #psWorkTabs .addWork{color:#1f3354}
     .frames.psWorking>iframe[data-work-slot],.frames.psWorking>#fBoard{top:40px!important;height:calc(100% - 40px)!important}
     .frames.psWorking.psExtra>#fBoard{visibility:hidden!important;pointer-events:none}
     .frames.psWorking>iframe[data-work-slot]{z-index:2}
+    #psWorkTabs .workDoc button:last-child{font-size:15px;padding:3px 8px;color:#737c8b}
+    #psWorkTabs .current button:first-child{font-weight:750}
+    #psWorkTabs .addWork{margin-left:4px}
+    body.fmdark :is(#psWorkTabs,#psWorkMenu){background:#24272d;border-color:#393f49}
+    body.fmdark :is(#psWorkTabs,#psWorkMenu) button{color:#eceef2}
+    body.fmdark #psWorkTabs .current,body.fmdark :is(#psWorkTabs,#psWorkMenu) button:hover{background:#414754}
     @media print{#psWorkTabs,#psWorkMenu{display:none!important}}`;
   document.head.append(style);
   menu.hidden = strip.hidden = true;
