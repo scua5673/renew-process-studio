@@ -161,3 +161,12 @@ html.ps-page-scout body #homeView #ckHome.pc-layout{display:grid;grid-template-c
 .pc-drill.pc-linked .pc-drill-title b:after{content:' ↗';color:var(--c-muted);font-weight:400}
 #ckHome.pc-layout .pc-drill.pc-linked .pc-drill-expand{display:grid;place-items:center}
 .pc-drill.pc-linked .pc-drill-expand[aria-expanded]:after{margin-inline:auto}
+
+.pc-layout .duo-count{display:flex;align-items:center;justify-content:space-between;margin:12px 0 16px;background:linear-gradient(115deg,var(--c-duo-navy),var(--c-duo-field));color:white;padding:18px;border-radius:15px;gap:8px;flex-wrap:wrap}
+.pc-layout .duo-count b{color:white;font-size:var(--t-7);line-height:1.35}
+.pc-layout .duo-count span{color:var(--c-duo-mint)}
+#ckHome.pc-layout .pc-blocks .duo-review{background:var(--c-duo-button);color:white;border:0;border-radius:12px;margin-top:16px;width:100%;min-height:46px;cursor:pointer;font-weight:700}
+@media(min-width:901px){
+ .pc-layout .pc-detail:not([hidden]){grid-template-columns:minmax(280px,1fr) minmax(0,1.45fr)}
+ .pc-layout .pc-people{grid-column:1;grid-row:1;border-left:0;border-right:1px solid var(--c-line);padding:0 20px 0 0}
+}

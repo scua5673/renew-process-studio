@@ -207,6 +207,10 @@
       (ok?ready:other).append(chip);
     }
     head.append(el('span','pc-badge',ready.childElementCount+'명'));
+    const summary=el('div','duo-count');
+    summary.append(el('b','',ready.childElementCount+'명 / '+people.length+'명'));
+    if(other.childElementCount)summary.append(el('span','',other.childElementCount+'명 제외'));
+    panel.append(summary);
     if(fill){
       const actions=el('div','pc-actions');
       actions.append(button('pc-link','가용 선수 체크 ›',()=>fill('roster')));head.append(actions);
@@ -293,6 +297,8 @@
             await parent.PSPlanner.setSessionStatus({scope:owner,date,slot,start:tr.time||'',id:p.id,previous:p.status,value});
             if(!panel.isConnected){renderCkHome();return}
             p.status=value;counts();
+            const review=info.querySelector('.duo-review');
+            if(review)review.textContent=people.filter(p=>p.status==='ok').length+'명 기준으로 훈련 구성 검토 →';
             const next=peoplePanel(people,fill,loading,change);
             panel.replaceWith(next);
             if(!detail.hidden)Array.from(next.querySelectorAll('.pc-person')).find(n=>n.dataset.player===p.id)?.focus({preventScroll:true});
@@ -301,7 +307,12 @@
             toast(error.message||'저장하지 못했습니다.');
           }
         }
-        detail.append(info,peoplePanel(people,fill,loading,change));
+        if(fill&&!loading&&people.length){
+          const review=button('duo-review','',()=>fill('train'));
+          const refresh=()=>{review.textContent=people.filter(p=>p.status==='ok').length+'명 기준으로 훈련 구성 검토 →'};
+          refresh();info.append(review);
+          detail.append(info,peoplePanel(people,fill,loading,change));
+        }else detail.append(info,peoplePanel(people,fill,loading,change));
       }
       trigger.onclick=()=>{
         const show=detail.hidden;

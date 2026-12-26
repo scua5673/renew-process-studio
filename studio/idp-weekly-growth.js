@@ -18,7 +18,10 @@
     var start=monday(today),end=add(start,6),logs=object(d.log)?d.log:{},reacts=pub&&object(pub.reacts)?pub.reacts:{};
     var scenes=Object.keys(logs).filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)&&k>=start&&k<=today&&object(logs[k])&&typeof logs[k].memo==='string'&&logs[k].memo.trim();}).sort().reverse().map(function(k){return {day:k,log:logs[k],reaction:object(reacts['day:'+k])?reacts['day:'+k]:{}};});
     var questions=scenes.filter(function(s){return typeof s.reaction.t==='string'&&s.reaction.t.trim();}).sort(function(a,b){return (+b.reaction.tAt||+b.reaction.at||0)-(+a.reaction.tAt||+a.reaction.at||0);});
-    return {start:start,end:end,scenes:scenes,question:questions[0]||null,today:object(logs[today])?logs[today]:{}};
+    return {attempts:Array.from({length:7},function(_,i){
+      var day=add(start,i),log=day<=today&&object(logs[day])?logs[day]:{};
+      return {day:day,value:state(log),label:stateLabel(log)};
+    }),start:start,end:end,scenes:scenes,question:questions[0]||null,today:object(logs[today])?logs[today]:{}};
   }
   function attemptPatch(log,value,action){
     if(!action||!action.text||['0','1','none'].indexOf(value)<0)return null;
@@ -31,6 +34,12 @@
   function button(label,attrs,primary){return '<button type="button" class="'+(primary?'ps-btn-primary':'ps-btn-secondary')+'" '+(attrs||'')+'>'+label+'</button>';}
   function link(label,to){return '<button type="button" class="ps-btn-text" data-wg-go="'+to+'">'+label+' <span aria-hidden="true">↗</span></button>';}
   function empty(s){return '<p class="wg-empty">'+esc(s)+'</p>';}
+  function days(w,today){
+    return '<div class="duo-days">'+w.attempts.map(function(a){
+      var mark={'1':'✓','0':'–',none:'○'}[a.value]||a.day.slice(-2);
+      return '<time datetime="'+a.day+'" title="'+a.label+'" aria-label="'+a.day+' '+a.label+'" data-now="'+(today===a.day)+'" data-log="'+a.value+'">'+mark+'</time>';
+    }).join('')+'</div>';
+  }
   function focus(m){return '<div class="wg-focus"><span class="wg-eyebrow">이번 주 집중할 한 가지</span><h2>'+esc(m.action.text||'훈련에서 해볼 행동 하나를 정해요.')+'</h2>'+(m.statement?'<p>내 방향 · '+esc(m.statement)+'</p>':'')+'</div>';}
   function schedule(m){return '<div class="wg-schedule"><span class="wg-eyebrow">이번 주 팀 훈련·경기</span>'+(m.sessions.length?'<ul>'+m.sessions.map(function(s){return '<li><time>'+short(s.day)+'</time><span>'+esc(s.text)+'</span></li>';}).join('')+'</ul>':empty('연결된 팀 일정이 아직 없습니다.'))+'</div>';}
   function personal(m,coach){return '<details class="wg-personal"><summary>개인 훈련 · 선택</summary>'+(m.personal.length?m.personal.map(function(t){return '<p><b>'+esc(t.title)+'</b><small>'+esc(t.when)+'</small></p>';}).join(''):empty('등록한 개인 훈련이 아직 없습니다.'))+(coach?'':link('개인 훈련·루틴 열기','routine'))+'</details>';}
@@ -48,13 +57,13 @@
     function renderPlayer(){
       coachView=false;model=api.player();var m=model,w=m.week,lg=w.today,disabled=m.writable?'':' disabled';
       return '<div class="wg-root" data-wg-root><header class="wg-heading"><div><span class="wg-eyebrow">MY DEVELOPMENT · '+short(w.start)+' — '+short(w.end)+'</span><h1>이번 주, 한 걸음.</h1></div>'+link('일지 전체 보기','cal')+'</header>'
-        +'<div class="wg-player-grid"><section class="wg-panel wg-main">'+focus(m)+link(m.action.text?'목표·내 방향 보기':'행동 하나 정하기','goal')+schedule(m)+personal(m,false)
+        +'<div class="wg-player-grid"><section class="wg-panel wg-main">'+focus(m)+link(m.action.text?'목표·내 방향 보기':'행동 하나 정하기','goal')+days(w,m.today)
         +'<div class="wg-section"><div class="wg-section-title"><h3>오늘의 시도</h3><time>'+short(m.today)+'</time></div><div class="wg-attempts" role="group" aria-label="오늘의 시도">'
         +[['0','아직 못 해봤어'],['1',lg.try===2?'계속 해봤어':'해봤어'],['none','기회가 없었어']].map(function(x){return '<button type="button" data-wg-attempt="'+x[0]+'" aria-pressed="'+(state(lg)===x[0])+'"'+(!m.action.text||m.rest? ' disabled':disabled)+'>'+x[1]+'</button>';}).join('')+'</div>'
         +(m.rest?'<p class="wg-hint">쉬는 날에는 시도를 기록하지 않습니다.</p>':'')
         +'<label class="wg-label" for="wg-scene">어떤 장면이 기억나?</label><textarea id="wg-scene" rows="4" maxlength="3000" placeholder="언제, 무엇을 해봤고, 어떤 일이 있었는지 적어봐요."'+disabled+'>'+esc(lg.memo||'')+'</textarea><div class="wg-actions"><span class="wg-hint">일지와 함께 자동 저장됩니다.</span>'+button('장면 남기기','data-wg-save="memo"'+disabled,true)+'</div></div>'
         +'<div class="wg-section"><label class="wg-label" for="wg-next">다음에는 무엇을 해볼까?</label><textarea id="wg-next" rows="2" maxlength="500" placeholder="다음 훈련에서 해볼 행동 하나"'+disabled+'>'+esc(lg.next||'')+'</textarea><div class="wg-actions">'+button('내 다음 시도로 정하기','data-wg-save="next"'+disabled)+'</div></div><p class="wg-status" role="status" aria-live="polite">'+esc(notice)+'</p></section>'
-        +'<aside class="wg-aside"><section class="wg-panel"><div class="wg-section-title"><h3>이번 주 남긴 장면</h3><span>'+w.scenes.length+'개</span></div>'+scenes(w)+'</section>'+question(w)
+        +'<aside class="wg-aside"><section class="wg-panel">'+schedule(m)+personal(m,false)+'</section>'+question(w)+'<section class="wg-panel"><div class="wg-section-title"><h3>이번 주 남긴 장면</h3><span>'+w.scenes.length+'개</span></div>'+scenes(w)+'</section>'
         +'<section class="wg-panel"><span class="wg-eyebrow">성장 리뷰 · 6주</span><h3>'+(m.reviewNext?'다음 리뷰 · '+esc(m.reviewNext):'작은 장면을 모아 돌아봐요.')+'</h3><div class="wg-actions">'+link('평가·성장 리뷰','profile')+link('이야기','story')+'</div></section></aside></div></div>';
     }
     function renderCoach(){
