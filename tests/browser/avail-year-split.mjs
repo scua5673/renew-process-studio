@@ -137,7 +137,8 @@ try{
     await frame.evaluate(()=>openPlayer('p4'));await frame.locator('#plYearChips button').first().waitFor();
     const chips=id=>frame.evaluate(id=>[...document.querySelectorAll('#'+id+' button')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')),id);
     assert.deepEqual(await chips('plGrpChips'),['없음','A팀','B팀*','C팀']);assert.deepEqual(await chips('plYearChips'),['미지정*','신입생','1학년','2학년','3학년']);
-    assert.ok(await frame.evaluate(()=>{const f=document.getElementById('plTypeChips').closest('.field');return f.nextElementSibling.contains(document.getElementById('plGrpChips'))&&f.nextElementSibling.nextElementSibling.contains(document.getElementById('plYearChips'));}),'«구분» 바로 아래');
+    const quickOrder=await frame.evaluate(()=>Array.from(document.querySelectorAll('#plEditCard .pl-rows > .field')).flatMap(row=>['plGrpChips','plYearChips','plFootChoices','plPosChips'].filter(id=>row.querySelector('#'+id))));
+    assert.deepEqual(quickOrder,['plGrpChips','plYearChips','plFootChoices','plPosChips'],'빠른 입력 순서');
     await frame.locator('#plYearChips button',{hasText:'2학년'}).click();await flush(frame);
     assert.equal(await frame.evaluate(()=>data.players.find(x=>x.id==='p4').schoolYear),'2');assert.deepEqual(await chips('plYearChips'),['미지정','신입생','1학년','2학년*','3학년']);
     await frame.locator('#plGrpChips button',{hasText:'A팀'}).click();await flush(frame);
