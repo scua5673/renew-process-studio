@@ -80,18 +80,13 @@ try{
   await f.evaluate(()=>document.getElementById('vCreateCancel').click());
   await f.waitForFunction(()=>!_vaultBoardContext,null,{timeout:10000});
   await until(f,gone,'저장하고 닫으면 초안이 걷힌다');
-  // ⑧ 불러오기 창의 «이어서»는 고치다 둔 그 자료 · 창이 떠 있는 동안 띠는 숨는다
+  // ⑧ 작업 보드에서 팝업 없이 초안 띠로 돌아간다
   await openEdit(f);await nudge(f,575);await until(f,s=>!!s.rec&&s.rec.libId===id,'다시 고친 초안');
   await boardTab(f);await f.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:15000});
-  /* 앱을 다시 여는 대신 창을 직접 띄운다 — 시험 fixture 는 페이지마다 ps_open_chooser_v1='0' 을 넣는다 */
-  await f.evaluate(()=>{try{localStorage.removeItem('ps_open_chooser_v1');}catch(_){}try{parent.__psOpenChooserShown=false;}catch(_){}return PSOpenChooser.run(window);});
-  await f.waitForSelector('#psOpenChooser',{state:'attached',timeout:20000});
-  await f.waitForFunction(n=>document.querySelector('#psOpenChooserContinue .oc-nm')?.textContent===n,NAME,{timeout:8000});
-  assert.match(await f.evaluate(()=>document.querySelector('#psOpenChooserContinue .oc-mt').textContent),/^보관함 · 저장 안 한 변경/);
-  b=await bar(f);assert.equal(!b||!b.shown,true,'창이 떠 있는 동안 초안 띠는 보이지 않는다');
-  await f.evaluate(()=>document.getElementById('psOpenChooserContinue').click());
+  assert.equal(await f.locator('#psOpenChooser').count(),0);
+  await f.locator('#psVaultDraftBar .vd-keep').click();
   await f.waitForFunction(i=>window.__curVaultId===i&&!!window.__vaultEdit&&!window.__vaultHydrating,id,{timeout:15000});await page.waitForTimeout(900);
-  assert.equal(await f.evaluate(()=>state.players[0].x),575,'«이어서»도 초안의 판');
+  assert.equal(await f.evaluate(()=>state.players[0].x),575,'복구한 초안의 판');
   await page.screenshot({path:path.join(out,`vault-bridge-${engine}-reopened.png`),animations:'disabled'});
   // 정리 — 버리고 닫기
   await f.evaluate(()=>document.getElementById('vCreateCancel').click());

@@ -216,7 +216,7 @@
        if(!template&&w.__editorDraft){w.document.getElementById('dfNew')?.click();return}
        w.openEditor(null,'train',template);
      }else{
-       goBoard();w.PSOpenChooser?.leave(w);w.__psPages.newBoard();
+       goBoard();w.__psPages.newBoard();
      }
    }
    async function explorer(){
@@ -403,7 +403,7 @@
    if(home.hidden&&!startsAtHome(scope()))return;
    event.preventDefault();event.stopImmediatePropagation();startChoice(false);
  },true);
- const startsAtHome=key=>localStorage.getItem('ps_coach_start_v1:'+key)!=='0';
+ const startsAtHome=key=>localStorage.getItem('ps_coach_start_v1:'+key)==='1';
  let ticket=0,owner=null;
  remember.onchange=()=>{if(owner&&scope()===owner)localStorage.setItem('ps_coach_start_v1:'+owner,remember.checked?'1':'0')};
  all.onclick=goVault;
