@@ -109,9 +109,15 @@
       menu.style.left=Math.max(0,Math.min(strip.clientWidth-180,e.currentTarget.offsetLeft-strip.scrollLeft))+'px';
       menu.hidden=!menu.hidden;
     }).className='addWork';
-    button(strip,'불러오기',()=>open('vault'));
+    button(strip,'불러오기',window.psOpenVaultTab);
     strip.querySelector('.current')?.scrollIntoView({block:'nearest',inline:'nearest'});
   }
+  window.psOpenVaultTab=()=>{
+    if(!visible)return null;
+    const before=tabs.length;
+    open('vault');
+    return tabs.length>before;
+  };
   function open(kind,slot){
     if(!visible||!owner||owner!==scope())return refresh();
     menu.hidden=true;

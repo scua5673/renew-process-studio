@@ -25,7 +25,10 @@
         #nbSetup svg{display:block;width:100%;height:auto;max-height:37dvh;border-radius:12px;background:#264934}
         #nbSetup p{font-size:12px;color:#586478;font-weight:500}
         #nbSetup footer{flex-wrap:wrap;margin-top:14px;align-items:center}
-        #nbSetup footer button{font-size:13px}
+        #nbSetup footer button{font-size:13px;white-space:nowrap}
+        #nbSetup footer .start-options{flex-wrap:wrap}
+        #nbSetup footer div>button{flex:none}
+        #nbSetup footer .finish-options{margin-left:auto}
         #nbSetup .cancel{margin-left:auto;background:white}
       </style>
       <h2 id="nbTitle">새 보드 만들기</h2>
@@ -36,9 +39,10 @@
            <label>● 상대 팀<select aria-label="상대 팀 포메이션"></select></label></div>
       <svg role="img" xmlns="http://www.w3.org/2000/svg"></svg>
       <p></p>
-      <footer><button class="empty">빈 보드로 시작</button>
+      <footer><div class="start-options"><button class="empty">빈 보드로 시작</button>
+        <button type="button" class="load">불러오기</button></div>
         ${dn?'<button class="saved">기본 세팅으로 시작 (선수 '+dn+'명)</button>':''}
-        <button class="cancel">취소</button><button class="create">보드 만들기</button></footer>`;
+        <div class="finish-options"><button class="cancel">취소</button><button class="create">보드 만들기</button></div></footer>`;
     const svg=box.querySelector("svg"),sides=[...box.querySelectorAll("select")];
     const formats=[...box.querySelectorAll("button[value]")];
     const presets={fifa:["433","442"],u12:["232","331"],futsal:["f121","f22"]};
@@ -96,6 +100,19 @@
       "지금 보드의 "+warning+"선수·장비·그림을 지웁니다. 보관함에 저장한 자료는 그대로예요. 1분 안에 «↶ 이전 보드»로 복구할 수 있습니다.";
     box.onclose=()=>box.remove();
     box.querySelector(".cancel").onclick=()=>box.close();
+    box.querySelector(".load").onclick=()=>{
+      // Loading never calls start(), which replaces the current board.
+      if(parent.psOpenVaultTab){
+        const opened=parent.psOpenVaultTab();
+        if(opened!==null){
+          if(opened)box.close();
+          return;
+        }
+      }
+      box.close();
+      if(typeof parent.__psShowApp==="function")parent.__psShowApp("design");
+      else window.setView("session");
+    };
     box.querySelector(".empty").onclick=()=>{box.close();start({spec,players:[]});};
     if(dn)box.querySelector(".saved").onclick=()=>{box.close();start(true);};
     box.querySelector(".create").onclick=()=>{
