@@ -10,7 +10,7 @@ try{
  await page.evaluate(()=>document.querySelector('#appSeg [data-app="design"]').click());
  const f=await (await page.waitForSelector('#fBoard')).contentFrame();
  await f.locator('#dfNew').click();
- await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련 설계'}).click();
+ await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련디자인'}).click();
  await f.locator('body.editing #editorModal.on').waitFor();
  await f.evaluate(()=>{state.players=[{id:'toolbar-test-player',team:'A',num:7,name:'프로세스FC 선수',x:600,y:350}];renderTokens();});
  // The page strip can rerender after the editor moved the board. This is the

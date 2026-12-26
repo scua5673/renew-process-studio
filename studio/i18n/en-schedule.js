@@ -72,7 +72,7 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "OFF를 해제하고 경기일로 바꿀까요?": "Should we disable OFF and change it to match time?",
   "OFF를 해제할까요?": "Should we disable OFF?",
   "PDF 미리보기": "Preview PDF",
-  "PROCESS — 코치를 위한 훈련 설계": "Process — Training Design for Coaches",
+  "PROCESS — 코치를 위한 훈련디자인": "Process — Training Design for Coaches",
   "RPE × 분 · 색은 하루 평균": "RPE × minutes · Colour shows the daily average",
   "____월 ____일 (___) 훈련": "Training on [Month] [Day] ([___])",
   "____월 ____주": "____ month, ____ week",

@@ -41,7 +41,7 @@ try{for(const size of ['desktop','ipad','phone']){
     if(size==='ipad')await page.setViewportSize({width:768,height:1024});
     // ① 새 훈련(마법사) — 예전 그대로 단추가 있다
     await f.locator('#dfNew').waitFor({state:'visible'});await f.locator('#dfNew').click();
-    await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련 설계'}).click();await f.locator('body.editing #editorModal.on').waitFor();
+    await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련디자인'}).click();await f.locator('body.editing #editorModal.on').waitFor();
     row.wizard=await libBtn();assert.equal(row.wizard.n,1,'wizard keeps the import button '+JSON.stringify(row.wizard));
     // 마법사에서 불러오기 — 탭 줄이 바로 늘어난다(예전엔 _activateTraining 만이라 탭 줄이 «훈련 1» 그대로였다)
     await f.locator('#trainingStrip .tr-lib').click();await f.locator('#twImportOverlay').waitFor({state:'visible'});

@@ -470,14 +470,14 @@ function posts(){
 }
 function setup(){
  const fields={setup:'준비물과 권장 크기',method:'훈련 방법',coaching:'코칭 포인트',prog:'난이도 조절',memoQuick:'교대와 메모'}
- show('setup','훈련 설계','<div class="params">'+Object.entries(fields).map(([k,label])=>'<label>'+label+'<textarea data-field="'+k+'" rows="3" maxlength="4000">'+esc(project.doc[k]||'')+'</textarea></label>').join('')+'</div><div class="modal-actions">'+(port&&macIndex[current.code]?btn('restore','Mac 수정본 불러오기','','',null,'border'):'')+btn('export','설계 받기','','',null,'border')+btn('save','저장','check','',null,'done')+'</div>')
+ show('setup','훈련디자인','<div class="params">'+Object.entries(fields).map(([k,label])=>'<label>'+label+'<textarea data-field="'+k+'" rows="3" maxlength="4000">'+esc(project.doc[k]||'')+'</textarea></label>').join('')+'</div><div class="modal-actions">'+(port&&macIndex[current.code]?btn('restore','Mac 수정본 불러오기','','',null,'border'):'')+btn('export','설계 받기','','',null,'border')+btn('save','저장','check','',null,'done')+'</div>')
 }
 async function review(done){
  stop()
  if(done){project.state='수정 완료';dirty++}
  await save()
  const r=current,sub=frame().cap||''
- show('review',done?'수정 완료':'릴스 미리보기','<div class="review"><div class="reel"><div class="credit">프로세스 스튜디오로 만들었습니다<small>Made with Process Studio</small></div><div class="film">'+(objectURL?'<video muted playsinline></video>':'<button data-act="connect">영상 연결</button>')+'</div><div class="roster">'+roster(snap(),true)+'</div><div class="field">'+draw(snap(),true)+'</div><b class="sub">'+esc(sub)+'</b></div><div class="dests"><h3>'+esc(r.club+' · '+r.title)+'</h3><p class="note">선택 장면 '+time(t)+' · 9:16</p>'+[['ig','인스타그램','@process_football'],['people','커뮤니티','프로세스 아이디어'],['library','내 보관함','훈련 설계']].map(([icon,name,dest])=>'<div class="target">'+ic(icon)+'<div>'+name+'<small>'+dest+'</small></div></div>').join('')+'<p class="note">이 기기의 수정본입니다. Mac에서 완성 영상과 게시글을 검토하고 별도로 확정해야 공개됩니다.</p></div></div><div class="modal-actions">'+btn('exit','계속 편집','','',null,'border')+btn('post','게시글','text','',null,'border')+btn(port?'transfer':'connect',port?'Mac에서 완성':'영상 연결','','',null,'done')+'</div>')
+ show('review',done?'수정 완료':'릴스 미리보기','<div class="review"><div class="reel"><div class="credit">프로세스 스튜디오로 만들었습니다<small>Made with Process Studio</small></div><div class="film">'+(objectURL?'<video muted playsinline></video>':'<button data-act="connect">영상 연결</button>')+'</div><div class="roster">'+roster(snap(),true)+'</div><div class="field">'+draw(snap(),true)+'</div><b class="sub">'+esc(sub)+'</b></div><div class="dests"><h3>'+esc(r.club+' · '+r.title)+'</h3><p class="note">선택 장면 '+time(t)+' · 9:16</p>'+[['ig','인스타그램','@process_football'],['people','커뮤니티','프로세스 아이디어'],['library','내 보관함','훈련디자인']].map(([icon,name,dest])=>'<div class="target">'+ic(icon)+'<div>'+name+'<small>'+dest+'</small></div></div>').join('')+'<p class="note">이 기기의 수정본입니다. Mac에서 완성 영상과 게시글을 검토하고 별도로 확정해야 공개됩니다.</p></div></div><div class="modal-actions">'+btn('exit','계속 편집','','',null,'border')+btn('post','게시글','text','',null,'border')+btn(port?'transfer':'connect',port?'Mac에서 완성':'영상 연결','','',null,'done')+'</div>')
  const preview=$('.reel video')
  if(preview){preview.dataset.reel=film.dataset.reel;preview.onloadedmetadata=()=>{fitVideo(preview);preview.currentTime=Math.min(preview.duration-.05,t)};preview.src=objectURL}
 }

@@ -24,7 +24,7 @@ async function run(role,size){
    assert.equal(await home.evaluate(h=>h.scrollWidth<=h.clientWidth+1),true);
    await page.screenshot({path:SHOTS+'/signed-'+role+'-'+size+'.png'});
    if(player){
-     assert.equal(await home.locator('.tokens').count(),0);
+     assert.equal(await home.locator('.tokens,.create-tools').count(),0);
      await action('record');await action('try1');
      await home.getByText('기록한 1일 중 1일 시도').waitFor();
      await page.reload({waitUntil:'domcontentloaded'});
@@ -34,6 +34,19 @@ async function run(role,size){
    }else{
      assert.equal(await home.locator('.tokens span').count(),18);
      assert.equal(await home.locator('.tokens .out').count(),3);
+     const tools=home.locator('.create-tools button');
+     assert.deepEqual(await tools.locator('span').allTextContents(),['작전판','훈련디자인']);
+     assert.ok((await tools.first().boundingBox()).y<(await home.locator('h1').boundingBox()).y);
+     for(const key of ['board','design']){
+       await action(key);
+       if(size==='desktop'){
+         await page.getByRole('button',{name:key==='board'?'새 보드 만들기':'새 훈련 만들기',exact:true}).waitFor();
+       }else if(key==='board')await page.frameLocator('#fBoard').locator('#psPhoneBoard').waitFor();
+       else await page.locator('#ps-drill-week:visible').waitFor();
+       console.log('opened',size,key);
+       await page.reload({waitUntil:'domcontentloaded'});
+       await home.getByText(/17:00/).waitFor();
+     }
      await action('plan');
      await page.frameLocator('#fProcess').locator('#wfNote').waitFor({state:'attached'});
    }

@@ -37,7 +37,7 @@ try{
  const source=await f.evaluate(()=>localStorage.getItem('scout_tool_v1'));
  await page.evaluate(()=>document.querySelector('#appSeg [data-app=design]').click());
  await f.locator('#dfNew').click();
- await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련 설계'}).click();
+ await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련디자인'}).click();
  await f.locator('body.editing #editorModal.on').waitFor();
  await f.locator('#epNameTop').fill('선수단 뎁스 훈련');
  const all=f.locator('#epSquadRow .ep-sq-all');

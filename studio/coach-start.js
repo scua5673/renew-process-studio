@@ -83,7 +83,7 @@
    b.onclick=()=>startChoice(train);
    choices.append(b);
  }
- choose('작전판',false);choose('훈련 설계',true);
+ choose('작전판',false);choose('훈련디자인',true);
  // Reuse the bundled grass tile already loaded by the board. Never read the user's pitch or photos.
  const grass=choices.querySelector('#pcGrass image');
  function loadGrass(){
@@ -95,7 +95,7 @@
  content.append(header,choices,recent,list);home.append(content);
  const open=nav('홈','M3 11 12 3l9 8v10h-6v-7H9v7H3Z');
  open.dataset.app='home';
- const train=nav('훈련 설계','M3 4h18v16H3zM12 4v16M3 9h4v6H3m18-6h-4v6h4',()=>startChoice(true));
+ const train=nav('훈련디자인','M3 4h18v16H3zM12 4v16M3 9h4v6H3m18-6h-4v6h4',()=>startChoice(true));
  // Let the native phone bar capture its destinations before adding desktop actions.
  function syncRail(){
    if(!eligible()){
@@ -186,7 +186,7 @@
    landing.hidden=false;
    home.scrollTop=0;
    let busy=false;
-   const title=make('h1',training?'훈련 설계':'작전판');
+   const title=make('h1',training?'훈련디자인':'작전판');
    const options=make('div','','pc-start-options'),status=make('p');
    status.setAttribute('role','status');
    const active=()=>visit===generation&&!home.hidden&&workspace===scope();
@@ -293,7 +293,7 @@
        detail.replaceChildren(make('h3',r.name),make('p',note||r.overview||r.method||r.folder||''));
        const setup=training&&setupSummary(r===example?exampleDetail:r);
        if(setup)detail.append(make('p',setup));
-       detail.append(button(training?'훈련 설계 열기':'보드 열기',()=>run(async win=>{
+       detail.append(button(training?'훈련디자인 열기':'보드 열기',()=>run(async win=>{
          if(r===example){
            const res=await fetch('rondo-angle.json');
            if(!res.ok)throw Error();
@@ -423,7 +423,7 @@
      const date=f=>Number(f.editedAt||f.savedAt)||0;
      for(const file of rows.sort((a,b)=>date(b)-date(a)).slice(0,6)){
        const row=make('button'),time=date(file);
-       row.append(make('small',({board:'작전판',train:'훈련 설계',setpiece:'세트피스',meeting:'미팅'})[file.type]||'보관함'),
+       row.append(make('small',({board:'작전판',train:'훈련디자인',setpiece:'세트피스',meeting:'미팅'})[file.type]||'보관함'),
          make('b',file.name),make('small',time?new Date(time).toLocaleDateString():''));
        row.onclick=async()=>{
          if(!active())return;

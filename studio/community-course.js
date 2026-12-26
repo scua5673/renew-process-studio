@@ -98,7 +98,7 @@
     const shell=head.parentNode,info=node(shell,'section','ct-info'),cap=node(shell,'div','ct-caption');
     node(cap,'span','',d.parts+'단계'+(d.total>0?' · 총 '+d.total+'분':''));
     node(cap,'span','',m.facts.find(f=>f.label==='권장 연령')?.value);
-    node(info,'div','ct-label','훈련 설계');
+    node(info,'div','ct-label','훈련디자인');
     node(info,'h3','',d.objective);
     const facts=node(info,'dl','ct-facts');
     for(const [key,val] of d.facts){

@@ -628,7 +628,7 @@ function openClasses({initial={},count,apply,title,defaults,fixedSpace,locked=[]
   const group=(key,condition=false)=>{
     const [name,options]=facets[key];
     return `<fieldset data-class="${key}" class="${condition?'pc-condition':''}"><legend>${name}</legend><div>${options.map(v=>
-      `<button type="button" data-option="${v}" aria-pressed="false"${locked.includes(v)?' disabled title="훈련 설계에서 고른 세부 국면"':''}>${v}</button>`).join('')}</div></fieldset>`;
+      `<button type="button" data-option="${v}" aria-pressed="false"${locked.includes(v)?' disabled title="훈련디자인에서 고른 세부 국면"':''}>${v}</button>`).join('')}</div></fieldset>`;
   };
   const fixed=!!fixedSpace;
   dialog.innerHTML=`<form>
@@ -637,7 +637,7 @@ function openClasses({initial={},count,apply,title,defaults,fixedSpace,locked=[]
       <button type="button" aria-label="닫기" data-close>${icon('close',19)}</button></header>
     <div class="pc-scroll">
       ${['moment','form','goal','target'].map(k=>group(k)).join('')}
-      ${locked.length?'<small>훈련 설계에서 고른 세부 국면은 해당 화면에서 해제할 수 있어요.</small>':''}
+      ${locked.length?'<small>훈련디자인에서 고른 세부 국면은 해당 화면에서 해제할 수 있어요.</small>':''}
       <section class="pc-limits"><h3>훈련 조건</h3>
         ${filtering?`<div class="pc-numbers">
           <label>인원 <input name="players" type="number" inputmode="numeric" min="1" max="100" placeholder="전체">명 이하</label>
@@ -800,7 +800,7 @@ function shelfEmpty(){
   if(vaultStatus)return `<div class="pw-empty" role="status">${vaultStatus}</div>`;
   const team=shelfScope==='team';
   return `<div class="pw-empty">${icon(team?'people':'pitch',27)}<h3>${team?'팀에 공유된 훈련이 없어요':'개인 훈련이 없어요'}</h3>
-    <p>${team?'보관함에서 훈련의 ‘팀과 공유’를 켜면 이곳에서 사용할 수 있어요.':'훈련 설계에서 보관함에 저장한 내 훈련이 여기에 표시돼요.'}</p>
+    <p>${team?'보관함에서 훈련의 ‘팀과 공유’를 켜면 이곳에서 사용할 수 있어요.':'훈련디자인에서 보관함에 저장한 내 훈련이 여기에 표시돼요.'}</p>
     <button class="pw-copy" data-op="vault-files">보관함 열기</button></div>`;
 }
 function drillKeywords(b,info){
@@ -1098,7 +1098,7 @@ async function launchDesign(j,d,row,lineup,resume=false,play=false){
   const shell=window;
   const loading=document.createElement('div');
   loading.id='ps-busy';loading.setAttribute('role','status');
-  loading.textContent='훈련 설계를 여는 중 · 가용 '+d.players+'명';
+  loading.textContent='훈련디자인을 여는 중 · 가용 '+d.players+'명';
   document.body.append(loading);
   const oldScroll=window.scrollY, n=d.players, day=active;
   function back(){

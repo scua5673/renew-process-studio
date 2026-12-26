@@ -55,3 +55,6 @@ body.ps-player-idp-only #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{dis
 .pc-start-page .pc-recent button{grid-template-columns:36px minmax(0,1fr) auto;border:0;border-bottom:1px solid var(--c-line);border-radius:0;padding:10px 6px}
 .pc-start-page .pc-file-icon{width:36px;height:24px;fill:none;stroke:var(--c-muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .pc-start-page .pc-recent small,.pc-start-page .pc-recent b{display:block}
+
+/* Signed team Home renders these same two launchers above the day's sessions. */
+#signedHome ~ .pc-content .pc-choices{display:none}

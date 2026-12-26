@@ -7442,7 +7442,7 @@ function buildMonthGrid(g){
     if(W&&W[c2]&&((W[c2].trainings&&W[c2].trainings.length)||W[c2].match))any=true;});
   if(!any){
     const cta=document.createElement('div');cta.className='mcta';
-    const btn=document.createElement('button');btn.className='btn solid';btn.textContent='＋ 이번 주 훈련 설계하기';
+    const btn=document.createElement('button');btn.className='btn solid';btn.textContent='＋ 이번 주 훈련디자인하기';
     btn.onclick=()=>{const w=document.querySelector('#vtoggle div[data-v="week"]');if(w)w.click();};
     cta.appendChild(btn);g.appendChild(cta);
     try{ const tt=g.querySelector('.mcell.today .mtxt'); if(tt&&!tt.textContent.trim())tt.innerHTML='<span class="mtoday-hint">＋ 오늘 기록</span>'; }catch(_){}   /* 빈 달 첫 진입 — 오늘 셀에 진입점 표시(클릭은 기존 그대로 그날 열기) */
@@ -7719,7 +7719,7 @@ function pNextMatch(){
 function pFooter(){
   const d=new Date();
   const ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
-  return `<footer><span>PROCESS — 코치를 위한 훈련 설계</span><span>${ds}</span></footer>`;
+  return `<footer><span>PROCESS — 코치를 위한 훈련디자인</span><span>${ds}</span></footer>`;
 }
 /* 2.586 — PDF 에 코칭 포인트 한 줄(사용자 "PDF로 내보내기 했을 때 코칭 포인트도 나오게"). 일정은 드릴의 글을 갖고 있지 않다 —
    칩이 가리키는 보관함 드릴(fromLib/libId, 없으면 같은 이름)에서 코칭 포인트를 끌어온다. **첫 문장·70자**까지(종이는 한 장 고정).
@@ -10065,7 +10065,7 @@ window.quickFillWeek=function(){
       +'<ul>'
       +'<li><b>①</b>경기일을 정하면 그 주가 자동으로 짜여요 <span class="sh-dim">(위 ‘다음 경기’ 누르기)</span></li>'
       +'<li><b>②</b>날짜 칸을 눌러 훈련·미팅을 추가</li>'
-      +'<li><b>③</b>아래 <b style="color:#1f3a6e">＋ 이번 주 훈련 설계하기</b>로 한 번에 만들기</li>'
+      +'<li><b>③</b>아래 <b style="color:#1f3a6e">＋ 이번 주 훈련디자인하기</b>로 한 번에 만들기</li>'
       +'</ul>';
     tg.parentNode.insertBefore(d, tg.nextSibling);
     d.querySelector(".sh-x").addEventListener("click",function(){ d.remove(); try{localStorage.setItem(KEY,"1");}catch(e){} });

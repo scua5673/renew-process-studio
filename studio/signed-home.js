@@ -45,6 +45,23 @@
    return col(hero+week)+col(training+message);
  }
  let slot,selected;
+ // Reuse the native home artwork without copying any board or library data.
+ function createTools(){
+   const tools=document.createElement('div');
+   tools.className='create-tools';
+   for(const [index,key] of ['board','design'].entries()){
+     const source=home.querySelectorAll('.pc-choices button')[index];
+     const button=document.createElement('button');
+     button.type='button';button.dataset.action=key;
+     const name=document.createElement('span');
+     name.textContent=window.PSI18n?.t(index?'훈련디자인':'작전판')||source.textContent;
+     button.setAttribute('aria-label',name.textContent);
+     const art=source.querySelector('svg').cloneNode(true);
+     art.setAttribute('aria-hidden','true');
+     button.append(name,art);tools.append(button);
+   }
+   return tools;
+ }
  function coach(m){
    const clock=new Date().toTimeString().slice(0,5);
    selected=m.items.find(i=>i.slot===slot)||m.items.find(i=>i.time>=clock)||m.items[0];
@@ -68,7 +85,7 @@
    const notes=card(head('오늘의 관찰 포인트',s.editable?btn('note','세션 메모 ›'):'')+'<p>'+esc(s.note||'훈련 목표와 메모를 일정에서 확인하세요.')+'</p>');
    return col(summary+squad)+col(plan+notes);
  }
- const paths={today:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4',plan:'M5 5h14v16H5zM9 3h6v4H9zM8 14l3 3 5-6',match:'M7 4h10v7a5 5 0 0 1-10 0zM7 6H3q0 7 5 7m9-7h4q0 7-5 7m-4 3v5m-5 0h10',players:'M3 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M9 3a4 4 0 1 0 .01 0M16 4q6 4 0 7m1 4q4 0 4 6',vault:'M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1zM12 5v16',profile:'M12 3a4 4 0 1 0 .01 0M4 21v-1q0-6 8-6t8 6v1',more:'M4 12h2m5 0h2m5 0h2'};
+ const paths={pitch:'M2 4h20v16H2zM12 4v16M2 9h4v6H2m20-6h-4v6h4M12 9a3 3 0 1 0 .01 0',today:'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4',plan:'M5 5h14v16H5zM9 3h6v4H9zM8 14l3 3 5-6',match:'M7 4h10v7a5 5 0 0 1-10 0zM7 6H3q0 7 5 7m9-7h4q0 7-5 7m-4 3v5m-5 0h10',players:'M3 21v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2M9 3a4 4 0 1 0 .01 0M16 4q6 4 0 7m1 4q4 0 4 6',vault:'M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1zM12 5v16',profile:'M12 3a4 4 0 1 0 .01 0M4 21v-1q0-6 8-6t8 6v1',more:'M4 12h2m5 0h2m5 0h2'};
  const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
  let current='',stamp='',kind='',dismissed=false,model,choice=false;
  const saved=new Map();
@@ -93,7 +110,7 @@
    document.body.dataset.signedHome=player?'player':'coach';
    if(phone.matches&&!player){hide($('teamBottom'));hide(menu)}
    const links=player?[['today','오늘'],['growth','내 성장','match'],['team','팀','players'],['profile','나']]:
-     [['today','오늘'],['training','훈련','plan'],['match','경기'],['players','선수'],['vault','자료실']];
+     [['today','홈'],['board','작전판','pitch'],['design','훈련디자인','plan'],['players','선수'],['vault','자료실']];
    if(!phone.matches)links.push(['more','전체 메뉴']);
    nav.innerHTML='<nav>'+links.map(([key,label,p])=>btn(key,icon(p||key)+t(label))).join('')+'</nav>';
    if(phone.matches){
@@ -128,6 +145,8 @@
      if(!scout.getAttribute('src'))window.psHomeScout();
      data=scout.contentWindow?.PSCoachSessions?.todayHome(date);
    }
+   // Until the scoped roster is ready, leave the native creation cards
+   // and navigation in place. Never swap the rail for an empty dashboard.
    if(!data||data.date!==date){if(kind)restore();return}
    layout(s.player,!s.player&&document.body.dataset.psApp==='home');
    const next=JSON.stringify([data,s.name,slot,choice,document.documentElement.lang]);
@@ -137,6 +156,7 @@
    const title='<h1>'+t('오늘')+'<small>'+caption+'</small></h1>';
    view.innerHTML=(phone.matches?'':'<header><b>'+esc(s.name)+'</b>'+btn('full',s.player?'IDP 전체 보기 ›':'팀 운영 전체 보기 ›')+'</header>')+
      '<main>'+row(title,phone.matches?btn('full',s.player?'IDP 전체 보기 ›':'팀 운영 전체 보기 ›'):btn('team','팀 일정','pill'))+'<div class="grid '+(s.player?'':'coach')+'">'+(s.player?player(data):coach(data))+'</div></main>';
+   if(!s.player)view.querySelector('main').prepend(createTools());
    if(choice){
      const action=view.querySelector('[data-action=record]');
      if(action){action.insertAdjacentHTML('afterend','<div class="row choices">'+btn('try1','해봤어')+btn('try0','아직 못 해봤어')+btn('trynone','기회가 없었어')+'</div>')}
@@ -166,7 +186,16 @@
      b?.click();return;
    }
    if(key==='vault'){$('psTrainBtn').click();return}
-   if(key==='training'){team('training');return}
+   if(key==='board'||key==='design'){
+     if(!phone.matches){
+       home.querySelectorAll('.pc-choices button')[key==='design'?1:0].click();
+     }else if(key==='board'){
+       ($('psPhoneBoardBtn')||menu.querySelector('[data-app=board]:not([data-train])'))?.click();
+     }else{
+       window.PSPlanner.open(now(),session?.slot);
+     }
+     return;
+   }
    if(key==='players'||key==='match'){team(key);return}
    if(key==='roster'&&!session?.editable){team('players');document.querySelector('#teamSub [data-team-key=avail]')?.click();return}
    if(session?.editable&&['roster','plan','note'].includes(key)){

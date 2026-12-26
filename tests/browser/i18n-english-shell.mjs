@@ -165,7 +165,7 @@ try{
     const seen=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name));
     assert.deepEqual(seen.concat(reqKo).filter(u=>/\/i18n\/en-/.test(u)),[],'Korean boot requests no English dictionary');
     assert.equal(await page.evaluate(()=>document.documentElement.lang),'ko');
-    assert.deepEqual(await page.locator('#appSeg button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>e.textContent.trim())),['홈','보드','훈련 설계','보관함','팀 운영','커뮤니티'],'Korean rail, Learning removed');
+    assert.deepEqual(await page.locator('#appSeg button').evaluateAll(es=>es.filter(e=>e.getClientRects().length).map(e=>e.textContent.trim())),['홈','보드','훈련디자인','보관함','팀 운영','커뮤니티'],'Korean rail, Learning removed');
     /* 영어 → 한국어로 돌린 화면과 처음부터 한국어인 화면의 고정 문구가 같다 */
     const staticKo=()=>page.evaluate(()=>[...document.querySelectorAll('#appSeg button span,#gearPop .gp-section-title,#gearPop .gp-lb,#teamBottom button span,#appMoreSheet button,#teamMoreSheet button')].map(e=>e.textContent.trim()));
     const before=await staticKo();
