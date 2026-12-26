@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {startFixture,openApp} from '../fixtures/team-app.mjs';
 const fx=await startFixture(), browsers={};
 try{
-  const {page,logs}=await openApp(fx,'desktop',{browsers,oneWindow:true});
+  const {page,logs}=await openApp(fx,process.env.PS_SIZE||'desktop',{browsers,oneWindow:true});
   await page.goto(new URL('?worktabs=1',page.url()).href);
   await page.waitForFunction(()=>typeof window.__psShowApp==='function'&&!document.body.classList.contains('ps-booting'));
   await page.evaluate(()=>window.__psShowApp('design'));
@@ -21,6 +21,25 @@ try{
   assert.equal(await b.evaluate(()=>__psPages.exportList()?.length||1),1);
   const c=await plus(2);
   await c.fill('#epNameTop','가상 훈련');
+  const settings=c.locator('#lk-tabs [data-tab=settings]');
+  await settings.click();
+  await c.click('#editorPanel #cmd-board-settings-look-tab');
+  await c.click('#editorPanel #cmd-board-settings-pitch-tab');
+  if(process.env.PS_TAB_SHOT)await page.screenshot({path:process.env.PS_TAB_SHOT});
+  const pitch=c.locator("#editorPanel #pitchSeg");
+  assert.equal(await pitch.locator("button.on").getAttribute("data-p"),"train");
+  for(const value of ["calm","train"]){
+    await pitch.locator("[data-p="+value+"]").click();
+    assert.equal(await c.evaluate(()=>document.documentElement.dataset.pitch),value);
+  }
+  await c.click('#lk-tabs [data-tab=tools]');
+  assert.equal(await c.locator('#editorPanel #cmd-board-settings-pop').count(),0);
+  await c.click('#lk-tabs [data-tab=available]');
+  await c.waitForSelector('#training-pool');
+  await c.click('#lk-tabs [data-tab=details]');
+  await c.click('#trainingStrip .tr-add');
+  assert.equal(await c.locator('#trainingStrip .tr-tab').count(),2);
+  assert.equal(await page.locator('.workDoc').count(),4);
   await page.click('.workDoc:nth-child(2) button');
   assert.equal(await a.evaluate(()=>__psPages.exportList()?.length),2);
   await a.evaluate(()=>{state.players=[{id:901,team:'blue',num:7,x:300,y:370}];renderTokens();});
