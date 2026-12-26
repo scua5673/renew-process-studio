@@ -8,7 +8,7 @@ try{
 
  await p.locator('#appSeg [data-app=board]:not([data-train])').evaluate(n=>n.click());
  await f.waitForFunction(()=>window.__boardRestoreDone);
-  const tools=f.locator('#boardTools'),open=f.locator('#boardToolsToggle'),fold=tools.locator('header button');
+  const tools=f.locator('#boardTools'),open=f.locator('#boardToolsToggle'),fold=tools.locator('header button[aria-controls=boardTools]');
   const pick=key=>tools.locator('[data-pick="'+key+'"]');
   const data=()=>f.evaluate(()=>[state.players.length,state.equipment.length,state.drawings.length,document.body.dataset.tool]);
   const stage=f.locator('#boardStage > svg.board');
@@ -47,7 +47,9 @@ try{
   const frame=await (await p.locator('#fBoard').elementHandle()).contentFrame();
   await frame.locator('#boardToolsToggle').waitFor();
   await frame.locator('#boardToolsToggle').click();await frame.locator('#boardTools').waitFor();
-  await p.locator('#appSeg [data-app=home]').click();await p.locator('.pc-choices button').last().click();
+  await p.evaluate(()=>document.querySelector('#appSeg [data-app=design]').click());
+  await frame.locator('#dfNew').click();
+  await frame.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련 설계'}).click();
   await frame.locator('#editorModal.on').waitFor();
   assert.ok(await frame.locator('#boardTools').isHidden());
   await frame.locator('#lk-tabs [data-tab=tools]').click();

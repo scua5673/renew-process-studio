@@ -165,6 +165,16 @@
       var scout=src.doc?rows(src.doc,src.team,src.tombs,win.PSScoutStore,win.posCode).map(function(p){return Object.assign({},p,{kind:'scout',availability:'ok'});}):null;
       return {team:team,scout:scout,all:team.concat(scout||[])};
     }
+    win.trainingAvailability=async function(){
+      const dest=destination(),src=await read(win,'team');
+      function check(){
+        src.check();
+        if(!training()||!editable()||destination()!==dest)throw Error('훈련이 변경되었습니다.');
+      }
+      check();
+      const day=dayOf(true);
+      return {check,day,slot:slotOf(true),players:build(src,day,today()).team};
+    };
     var opening=false;
     // The training editor also exposes group shortcuts inside board settings.
     win.psTrainingGroup=function(grp,button){

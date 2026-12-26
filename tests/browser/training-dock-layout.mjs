@@ -69,6 +69,7 @@ try{
    const initial=await inspect(frame);result.states.push({stage:'board',...initial});if(!baseline)check(initial,false);
    await enter(page,frame);await page.mouse.move(0,0);
    const edit=await inspect(frame);result.states.push({stage:'training',...edit});await page.screenshot({path:path.join(out,spec.width+'-training.png')});
+
    if(!baseline){
     check(edit,true);await history(frame);
     await frame.locator('#viewBtn').click();assert.ok(await frame.locator('#cmd-board-settings-pop').isVisible());await frame.locator('#cmd-board-settings-close').click();
@@ -82,11 +83,14 @@ try{
     // of writing a board; training's own save below writes only fake local data.
     /* 3.077 — #vaultSave 단추는 숨는다(«저장» 하나). 보관함 저장 시트는 같은 처리기(window.__vaultSave)로 연다. */
     await frame.evaluate(()=>window.__vaultSave());await frame.locator('#pssName').waitFor({state:'visible'});await frame.locator('#pssCancel').click();
-    await enter(page,frame);await frame.locator('#epNameTop').fill('가상 훈련 도크 검증');await frame.locator('#editorDone').click();
+    await enter(page,frame);
+    if(process.env.PS_POOL_TEST)await (await import("./training-pool.mjs")).default(frame,page);
+    await frame.locator('#epNameTop').fill('가상 훈련 도크 검증');await frame.locator('#editorDone').click();
     await frame.waitForFunction(async()=>((await boardStore.get('cs_drill_lib_v1'))||[]).some(d=>d.name==='가상 훈련 도크 검증'));
     await page.evaluate(()=>document.querySelector('#appSeg [data-app=board]').click());await settle(page);const saved=await inspect(frame);result.states.push({stage:'after-training-save',...saved});check(saved,false);
     await page.screenshot({path:path.join(out,spec.width+'-returned.png')});
    }
+    if(process.env.PS_POOL_TEST)await (await import("./training-pool.mjs")).reopen(frame);
    const realErrors=result.errors.filter(e=>!/^ResizeObserver loop /.test(e));assert.deepEqual(realErrors,[]);result.ok=true;
   }catch(e){result.ok=false;result.error=e.stack;await page.screenshot({path:path.join(out,spec.width+'-failure.png')}).catch(()=>{});}
   await context.close();console.log(JSON.stringify({engine,width:spec.width,baseline,ok:result.ok,collisions:result.states.find(s=>s.stage==='training')?.collisions,error:result.error?.slice(0,1600)}));
