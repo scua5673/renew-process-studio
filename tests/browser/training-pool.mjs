@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 export default async function check(frame,page){
   await frame.evaluate(async()=>{
     const players=Array.from({length:24},(_,i)=>({id:'fake'+i,name:'가상'+i,num:i+1,pos:i%2?'GK':'MF',grp:i<11?'A팀':'B팀',schoolYear:i%3+1,status:i===22?'rehab':i===23?'out':'ok'}));
-    localStorage.setItem('scout_tool_v1',JSON.stringify({players}));await boardStore.set('scout_tool_v1',{players});
+    localStorage.setItem('scout_tool_v1',JSON.stringify({players,meta:{level:'elem'}}));await boardStore.set('scout_tool_v1',{players,meta:{level:'elem'}});
   });
   await frame.locator('[data-tab=available]').click();
   await page.waitForTimeout(700);
@@ -21,6 +21,11 @@ export default async function check(frame,page){
   for(const [by,n] of [['pos',2],['year',3],['club',2]]){
     await root.locator('[data-by="'+by+'"]').click();
     assert.equal(await root.locator('.cards').count(),n);
+    if(by==='year'){
+      assert.equal(await root.locator('[data-grade]').count(),7);
+      await root.locator('[data-grade="1"]').click();
+      assert.equal(await root.locator('.cards button').count(),8);
+    }
   }
   const cards=root.locator('.cards button');
   const target=frame.locator('#tokenLayer .token').first();

@@ -44,7 +44,7 @@
      앞날은 적어 둔 기록 · 기간이 그날을 덮을 때만 그것이고 없으면 지금 상태. 모듈이 없으면 지금 상태. */
   function dayState(meta,p,day,today,P,slot,kind){
     var cur=current(p,today),r=null;
-    if(P&&YMD.test(day||'')&&YMD.test(today||'')){try{r=day<=today?P.resolve(meta||{},String(p.id),day,kind||'train',cur,today,true,slot):P.resolve(meta||{},String(p.id),day,'train',cur,undefined,false);}catch(_){r=null;}}
+    if(P&&YMD.test(day||'')&&YMD.test(today||'')){try{r=day>today&&P.forecast?P.forecast(meta||{},String(p.id),day,kind||'train',cur,today,slot,p.until):day<=today?P.resolve(meta||{},String(p.id),day,kind||'train',cur,today,true,slot):P.resolve(meta||{},String(p.id),day,'train',cur,undefined,false);}catch(_){r=null;}}
     if(slot&&day<=today&&(!r||r.slot!==slot||!STATES[r.s]))throw Error('훈련 시간대 기록 확인 필요');
     var s=r&&STATES[r.s]?r.s:cur;return {s:s,label:STATES[s],note:r&&r.note?String(r.note):''};
   }
@@ -152,7 +152,7 @@
       // on the availability page. An explicit session still takes priority.
       function trainingKind(grp){
         var PS=win.PSSchedule;
-        if(!slot||!PS||!PS.view||!PS.cellOf||!PS.dayKind)return 'train';
+        if((!slot&&day<=td)||!PS||!PS.view||!PS.cellOf||!PS.dayKind)return 'train';
         if(!kinds.has(grp)){
           var c=PS.cellOf(new Date(day+'T00:00:00'),PS.anchor()),d=PS.view(grp)||{};
           var cell=c&&((d.weeks||{})[c.wk]||[])[c.di];
@@ -173,7 +173,8 @@
       }
       check();
       const day=dayOf(true);
-      return {check,day,slot:slotOf(true),players:build(src,day,today()).team};
+      const players=build(src,day,today()).team;
+      return {check,day,slot:slotOf(true),players,years:yearsOf(players,src.team.meta)};
     };
     var opening=false;
     // The training editor also exposes group shortcuts inside board settings.

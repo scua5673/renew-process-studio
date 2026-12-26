@@ -50,7 +50,7 @@ const train=()=>({board:{sched:'훈련',theme:'합성 훈련'}}),off=()=>({off:t
 const aWeeks={'-1':[{}, {}, {}, {}, train(), off(), {}],'0':[train(), {match:{opponent:'가상 상대'},board:{sched:'경기'}}, {}, {}, {}, off(), off()]};
 const bWeeks={'-1':[{}, {}, {}, train(), {}, off(), {}],'0':[train(), {}, {}, {}, {}, off(), off()]};
 const schedule={v:1,anchorMonday:'2026-09-14',weeks:aWeeks,grpWeeks:{'A팀':aWeeks,'B팀':bWeeks}};
-async function makeContext(browser,width){
+async function makeContext(browser,width,uid=UID,wid=WID){
   const context=await browser.newContext({locale:'ko-KR',viewport:{width,height:900},hasTouch:width<600,isMobile:width<600,timezoneId:'Asia/Seoul',serviceWorkers:'block'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort('blockedbyclient'));
   await context.routeWebSocket('**/*',socket=>socket.close());
@@ -70,7 +70,7 @@ async function makeContext(browser,width){
     // This isolated server confirms an initially absent synthetic roster.
     window.PSSync={session:()=>JSON.parse(localStorage.getItem('ps_sync_session')||'null'),dataUnlocked:()=>true,rosterReady:()=>true,keyReady:new Function(readiness)()};
     window.PSItems={active:()=>false};
-  },{UID,WID,readiness});
+  },{UID:uid,WID:wid,readiness});
   return context;
 }
 async function ready(page){const frame=page.frame({url:/studio\/scout\.html/});await frame.waitForFunction(()=>typeof renderAvail==='function'&&window.PSParticipation&&window.PSPerms&&typeof scoutBootPending!=='undefined'&&!scoutBootPending);return frame;}
@@ -142,6 +142,40 @@ try{
     const slot=label=>frame.locator('[data-av-slot-pick="'+label+'"]').click();
     const playerState=()=>frame.locator('#avDailyCard [data-av-st=p1]').innerText();
     const preset=async()=>JSON.parse(await frame.locator('[data-av-new]').getAttribute('data-av-roster'));
+    const tomorrow=()=>frame.locator('[data-av-date="2026-09-16"]').click();
+    await tomorrow();await slot('오전');
+    await choose(frame,'p1','out','planned');
+    assert.match(await playerState(),/불참/);
+    const head=await frame.locator('[data-plan-summary]').innerText();
+    assert.match(head,/2026-09-16 · 오전 · 훈련 가능 예상 2 \/ 5명/);
+    assert.doesNotMatch(head,/가상|planned/);
+    await frame.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async s=>window.copiedSummary=s}});});
+    await frame.locator('[data-plan-copy]').click();
+    assert.equal(await frame.evaluate(()=>window.copiedSummary),head);
+    // Model delivery of the persisted team document to isolated coach profiles.
+    const savedTeam=await frame.evaluate(()=>JSON.parse(localStorage.getItem('scout_tool_v1')));
+    for(const same of [true,false]){
+      const other=await makeContext(browser,width,'fixture-second-coach',same?WID:'fixture-other-team');
+      const tab=await other.newPage();await tab.goto(base+'/fixture-attendance.html');
+      const peer=await ready(tab);
+      await peer.evaluate(async doc=>{
+        await PSStorage.sharedReady();data=doc;scoutStore.set('scout_tool_v1',doc);await scoutStore.ready(true);
+        await scPrepare();load();setView('avail');
+      },same?savedTeam:fixture);
+      await peer.locator('[data-av-date="2026-09-16"]').click();
+      await peer.locator('[data-av-slot-pick="오전"]').click();
+      assert.match(await peer.locator('#avDailyCard [data-av-st=p1]').innerText(),same?/불참/:/가능/);
+      await other.close();
+    }
+    await slot('오후');assert.match(await playerState(),/가능/);
+    await frame.locator('[data-av-day="1"]').click();
+    await slot('오전');assert.match(await playerState(),/가능/);
+    await page.reload();frame=await ready(page);
+    await frame.evaluate(()=>{availRange=14;setView('avail');});
+    await tomorrow();await slot('오전');assert.match(await playerState(),/불참/);
+    assert.equal(await frame.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+    await frame.locator('[data-av-day="0"]').click();
+    assert.match(await playerState(),/가능/);
     await slot('오전');await choose(frame,'p1','injury','오전 발목 통증');
     assert.match(await playerState(),/✓.*부상/);assert.equal(await frame.locator('#stInjOv').count(),0);
     assert.deepEqual(await preset(),{gk:0,field:2,rehab:1,out:2,availSlot:'오전'});

@@ -147,6 +147,13 @@ try{
     await frame.locator('#plYearChips button',{hasText:'미지정'}).click();await flush(frame);
     assert.equal(await frame.evaluate(()=>'schoolYear' in data.players.find(x=>x.id==='p4')),false,'미지정은 칸을 지운다');
     await frame.evaluate(()=>closePlayer());
+    await frame.evaluate(()=>{data.meta.level='elem';openPlayer('p4');});
+    assert.deepEqual((await chips('plYearChips')).slice(2),['1학년','2학년','3학년','4학년','5학년','6학년']);
+    for(const n of [1,2,3]){
+      await frame.locator('#plYearChips button',{hasText:n+'학년'}).click();await flush(frame);
+      assert.equal(await frame.evaluate(()=>JSON.parse(localStorage.getItem('scout_tool_v1')).players.find(p=>p.id==='p4').schoolYear),String(n));
+    }
+    await frame.evaluate(()=>closePlayer());
     const geometry=await frame.locator('#availRoot').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth,viewport:innerWidth,body:document.documentElement.scrollWidth,wide:[...document.querySelectorAll("body *")].filter(x=>x.offsetParent&&x.getBoundingClientRect().right>innerWidth+1).filter(x=>!/^(TABLE|THEAD|TBODY|TR)$/.test(x.tagName)).slice(0,14).map(x=>x.tagName+"#"+x.id+"."+String(x.className).slice(0,40)+":"+Math.round(x.getBoundingClientRect().left)+"-"+Math.round(x.getBoundingClientRect().right)+"/"+getComputedStyle(x).display),mq:matchMedia("(max-width:700px)").matches,wrap:(()=>{const w=document.querySelector("#pwTeam .pw-table-wrap");return w?[w.clientWidth,w.scrollWidth,getComputedStyle(w).overflowX]:null;})()}));
     assert.ok(geometry.body<=width+1,JSON.stringify(geometry));assert.deepEqual(errors,[]);
     results.push({engine,width,passed:true,yearSplit:true,addSheet:true,editChips:true,geometry});

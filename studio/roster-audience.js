@@ -120,7 +120,13 @@ function tmAudienceEditChips(pl){
   function paint(){
     var cur=String(pl.grp||'').trim(),y0=String(pl.schoolYear||'');
     gb.replaceChildren();[''].concat(PSTeamAudience.keys(data)).forEach(function(k){chip(gb,k?tmGrpLabel(k):'없음',cur===k,function(){if(k)pl.grp=k;else delete pl.grp;});});
-    yb.replaceChildren();var yf=yb.closest('.field');if(yf)yf.hidden=tmYearsOff();tmYearOpts().forEach(function(o){chip(yb,o[1],y0===o[0],function(){if(o[0])pl.schoolYear=o[0];else delete pl.schoolYear;});});
+    yb.replaceChildren();
+    // Keep every lower grade visible even when the profile is narrow.
+    var primary=PSTeamAudience.level(data.meta)==='elem';
+    yb.style.display=primary?'grid':'';
+    yb.style.gridTemplateColumns=primary?'repeat(4,minmax(0,1fr))':'';
+    yb.style.maxHeight=primary?'none':'';
+    var yf=yb.closest('.field');if(yf)yf.hidden=tmYearsOff();tmYearOpts().forEach(function(o){chip(yb,o[1],y0===o[0],function(){if(o[0])pl.schoolYear=o[0];else delete pl.schoolYear;});});
   }
   paint();
 }

@@ -19,6 +19,11 @@
     if(school==='elem'||(!school&&present.some(function(y){return y==='5'||y==='6';}))){
       return yearList({level:'elem'}).filter(function(y){return y!=='0'||!rosterOnly||present.indexOf(y)>=0;});
     }
+    // A legacy roster containing just grade 4 does not identify its school.
+    // Offer the lower grades too, without assigning a level or changing promotion.
+    if(!school&&present.indexOf('4')>=0){
+      return years(present.concat(['1','2','3','4'],rosterOnly?[]:['0']));
+    }
     return rosterOnly?present:yearList(meta);
   }
   function yearOpts(meta){return [['','미지정']].concat(yearList(meta).map(function(y){return [y,yearLabel(y)];}));}
