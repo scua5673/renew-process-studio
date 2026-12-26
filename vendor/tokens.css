@@ -72,3 +72,14 @@ body.fmdark{
    단추 · 입력 칸은 브라우저 기본 글꼴을 쓰므로 부모 글꼴을 물려받게 한다(페이지 규칙이 따로 정하면 그쪽이 이긴다). */
 :root{--ps-font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,sans-serif}
 button,input,select,textarea,optgroup{font-family:inherit}
+
+:root{
+  --c-duo-navy:#10213d;
+  --c-duo-field:#193759;
+  --c-duo-line:#41617b;
+  --c-duo-mint:#69edc0;
+  --c-duo-light:#e1eeff;
+  --c-duo-soft:#c9f5e5;
+  --c-duo-green:#076951;
+  --c-duo-button:#122440;
+}
