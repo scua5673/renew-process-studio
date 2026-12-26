@@ -71,7 +71,7 @@ try{
  assert.equal(await f.locator('#epSquadRow .ep-sq-btn',{hasText:'C팀'}).isDisabled(),true);
  assert.ok(await f.evaluate(()=>{const b=document.getElementById('epSquadRow');return b.scrollWidth<=b.clientWidth+1&&[...b.querySelectorAll('.ep-sq-btn')].every(x=>x.getBoundingClientRect().height>=26);}),'chips fit the card');
  await f.locator('#epSquadRow .ep-sq-btn',{hasText:'전체'}).click();
- await f.waitForFunction(()=>state.players.filter(p=>p.team==='blue'&&p.name).length===11&&state.players.filter(p=>p.team==='red'&&p.name).length===5);
+ await f.waitForFunction(()=>state.players.filter(p=>p.team==='blue'&&p.name&&!p.bib).length===16);
  assert.deepEqual(await f.evaluate(()=>[session.pGk,session.pField,session.pRehab,session.pOut]),['2','14','1','1'],'quick chip: available players on the board, rehab/injured counted as excluded');
  await page.screenshot({path:path.join(SHOTS,'training-roster-import-'+engine+'.png')});
  // The status follows the training day: tomorrow 가상 선수 5 is absent (record) and 가상 선수 6 injured (run) — both unchecked, with their words.
@@ -84,7 +84,7 @@ try{
  await chip('상태','전부').click();assert.match(await countText(),/^18명 선택 \/ 전체 18명$/);
  await f.getByRole('button',{name:'18명 불러오기',exact:true}).click();await dlg().waitFor({state:'detached'});
  assert.deepEqual(await f.evaluate(()=>[session.pGk,session.pField,session.pRehab,session.pOut]),['2','12','1','3'],"the day's states count: rehab 1 · injured/absent 3");
- assert.deepEqual(await f.evaluate(()=>['blue','red'].map(t=>state.players.filter(p=>p.team===t&&p.name).length)),[11,7]);
+ assert.deepEqual(await f.evaluate(()=>['blue','red'].map(t=>state.players.filter(p=>p.team===t&&p.name&&!p.bib).length)),[18,0]);
  await f.evaluate(d=>{session.date=d;},today);
  // Cancel changes nothing; scouting candidates go to Team 2 through the same window.
  await f.locator('#epSquadRow .ep-sq-pick').click();await f.locator('#boardScoutDialog[open]').waitFor();
@@ -94,7 +94,7 @@ try{
  await f.getByRole('combobox',{name:'배치할 팀',exact:true}).selectOption('red');await f.getByRole('button',{name:'2명 불러오기',exact:true}).click();await dlg().waitFor({state:'detached'});
  assert.deepEqual(await f.evaluate(()=>[session.pGk,session.pField,session.pRehab,session.pOut]),['1','1','0','0']);
  assert.equal(await f.evaluate(()=>state.players.filter(p=>p.team==='red'&&p.name?.startsWith('가상 후보')).length),2);
- assert.deepEqual(await f.evaluate(()=>['blue','yellow'].map(t=>state.players.filter(p=>p.team===t&&p.name).length)),[11,7],'incoming team 2 keeps all previously imported players');
+ assert.deepEqual(await f.evaluate(()=>['blue','yellow'].map(t=>state.players.filter(p=>p.team===t&&p.name).length)),[18,0],'incoming team 2 keeps all previously imported players');
  // Save the training through its normal editor save, then reopen the stored card.
  await f.locator('#epNameTop').fill('명단 불러오기 검증');
  await f.locator('#editorDone').click();await f.waitForFunction(()=>!document.body.classList.contains('editing'));
