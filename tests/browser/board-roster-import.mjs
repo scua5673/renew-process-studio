@@ -63,7 +63,7 @@ try{
  // ② Training editor: the roster card has one «불러오기» row — quick chips put the group on Team 1 with the remembered status rule, «고르기…» opens the same window.
  await page.evaluate(()=>document.querySelector('#appSeg [data-app=design]').click());
  await f.locator('#dfNew').waitFor({state:'visible'});await f.locator('#dfNew').click();
- await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련 설계'}).click();await f.locator('body.editing #editorModal.on').waitFor();
+ await f.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련디자인'}).click();await f.locator('body.editing #editorModal.on').waitFor();
  await f.evaluate(()=>{localStorage.setItem('ps_roster_pick_v1','{"avail":"ok"}');});
  await f.waitForFunction(()=>document.querySelector('#epSquadRow .ep-sq-pick'));
  assert.deepEqual(await f.locator('#epSquadRow .ep-sq-btn').allTextContents(),['전체','1군','육성반','C팀','스카우팅','고르기…']);

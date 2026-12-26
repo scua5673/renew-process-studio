@@ -557,7 +557,7 @@
     parent.document.body.classList.toggle('lk-mini-shell',small);
     document.body.classList.toggle('lk-phone',small);
     document.body.style.setProperty('--lk-zoom',String(Math.max(1,1120/width)));
-    id('modalTitle').textContent=small?ctx.drill.title:'훈련 설계';
+    id('modalTitle').textContent=small?ctx.drill.title:'훈련디자인';
   }
   function start(data){
     ctx=data; round=0;picked=null;history=[];note='';tab='roster';previous=null;bibGroup=null;
@@ -1033,7 +1033,7 @@
   }
 
   function setupEditorTabs(){
-    editorTabs.setAttribute('role','group');editorTabs.setAttribute('aria-label','훈련 설계');
+    editorTabs.setAttribute('role','group');editorTabs.setAttribute('aria-label','훈련디자인');
     editorTabs.innerHTML=Object.entries({details:'훈련 정보',tools:'훈련 도구',roster:'선수 배치',rotation:'교대 계획'})
       .map(([key,label])=>`<button type="button" data-tab="${key}">${label}</button>`).join('');
     editorTabs.onclick=e=>{

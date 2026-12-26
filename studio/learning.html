@@ -737,7 +737,7 @@ function drillHtml(){
     var pr=''; (ph.principles||[]).some(function(x){ var t=String(typeof x==='string'?x:((x&&(x.t||x.text))||'')).trim(); if(t){pr=t;return true;} return false; });
     if(pr)rows.push({id:ph.id,name:(m.name||'')+' › '+(ph.name||''),pr:pr}); }); });
   if(!rows.length)return '<div class="keepbox"><b>내 원칙으로 훈련 만들기</b><div class="hint" style="margin:4px 0 0">내 게임모델에 아직 원칙이 없어요. 1장(게임모델)의 «내 게임모델에 담기»로 먼저 한 줄 담아 보세요.</div></div>';
-  return '<div class="keepbox"><b>내 원칙으로 훈련 만들기</b><div class="hint" style="margin:2px 0 6px">원칙을 고르면 훈련 설계가 열리고 제목 · 국면 · 코칭 포인트가 채워져요.</div>'
+  return '<div class="keepbox"><b>내 원칙으로 훈련 만들기</b><div class="hint" style="margin:2px 0 6px">원칙을 고르면 훈련디자인이 열리고 제목 · 국면 · 코칭 포인트가 채워져요.</div>'
     +rows.slice(0,8).map(function(r,i){ return '<button type="button" class="pick" data-mkdrill="'+i+'"><small>'+esc(r.name)+'</small>'+esc(r.pr)+'</button>'; }).join('')+'</div>';
 }
 document.addEventListener('click',function(e){

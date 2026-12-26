@@ -268,7 +268,7 @@
 }
 #ps-busy:before{content:"";height:20px;width:20px;border:3px solid var(--pw-tint);border-top-color:var(--pw-green);border-radius:50%;margin-right:12px;animation:psWait .8s infinite linear}
 @keyframes psWait{to{transform:rotate(1turn)}}
-@media(min-width:680px){#ps-drill-week .pw-direct:before{content:"훈련 설계  ·  "}}
+@media(min-width:680px){#ps-drill-week .pw-direct:before{content:"훈련디자인  ·  "}}
 #ps-drill-week .pw-ops .pw-import{font-weight:700;color:white;background:var(--field);border:1px solid var(--field);border-radius:var(--r-control);padding:0 15px;height:34px}
 #ps-drill-week .pw-ops .pw-import:hover{background:color-mix(in srgb,var(--field) 90%,black)}
 #ps-drill-week .pw-template-line{color:var(--sub);font-size:var(--t-4);margin-bottom:15px}

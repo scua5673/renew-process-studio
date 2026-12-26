@@ -33,7 +33,7 @@ async function enter(page,frame){
   // Existing shell route; all create/editor interactions use original DOM handlers.
   await page.evaluate(()=>document.querySelector('#appSeg [data-app=design]').click());
   await frame.locator('#dfNew').waitFor({state:'visible'});await frame.locator('#dfNew').click();
-  await frame.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련 설계'}).click();
+  await frame.locator('#vCreateChooser .vcc-item').filter({hasText:'훈련디자인'}).click();
   await frame.locator('body.editing #editorModal.on').waitFor();await settle(page);
 }
 async function history(frame){

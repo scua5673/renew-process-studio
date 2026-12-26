@@ -19,7 +19,7 @@ try{
   }
   await receive('first','board','가상 전술');
   await home.locator('.pc-recent:visible').getByText('가상 전술',{exact:true}).waitFor();
-  await home.getByRole('button',{name:'훈련 설계'}).click();
+  await home.getByRole('button',{name:'훈련디자인'}).click();
   await receive('second','train','가상 패스');
   await home.locator('.pc-recent:visible').getByText('가상 패스',{exact:true}).waitFor();
   await home.getByRole('button',{name:'저장된 훈련 불러오기'}).click();

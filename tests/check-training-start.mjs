@@ -6,7 +6,7 @@ try{
  const {page}=await openApp(fixture,device,{browsers,homeStart:true});
  page.setDefaultTimeout(9000);
  const home=page.locator('#coachHome:visible');
- await home.getByRole('button',{name:'훈련 설계'}).click();
+ await home.getByRole('button',{name:'훈련디자인'}).click();
  await page.getByRole('button',{name:'저장된 훈련 불러오기'}).click();
  await page.getByRole('searchbox',{name:'자료명 검색'}).fill('6v2 첫 터치');
  const people=page.getByRole('spinbutton',{name:'참가 인원 (명)'});
@@ -15,11 +15,11 @@ try{
  await people.fill('12');
  await page.getByRole('button',{name:'예시 · 6대2 이동 론도'}).click();
  await page.getByText('참가 12명 · 4분 · 10 × 10m 두 칸 · 간격 5m',{exact:true}).waitFor();
- for(const control of [people,page.getByRole('spinbutton',{name:'사용 가능한 시간 (분)'}),page.getByRole('button',{name:'훈련 설계 열기'})]){
+ for(const control of [people,page.getByRole('spinbutton',{name:'사용 가능한 시간 (분)'}),page.getByRole('button',{name:'훈련디자인 열기'})]){
    const bounds=await control.boundingBox();
    assert.ok(bounds&&bounds.x>=0&&bounds.x+bounds.width<=page.viewportSize().width,'입력과 열기 버튼이 화면 너비 안에 있어야 한다');
  }
- await page.getByRole('button',{name:'훈련 설계 열기'}).click();
+ await page.getByRole('button',{name:'훈련디자인 열기'}).click();
  const board=page.frameLocator('#fBoard');
  await board.locator('#editorModal.on').waitFor();
  assert.equal(await board.locator('#epName').inputValue(),'6대2 이동 론도');
@@ -37,7 +37,7 @@ try{
    rows.push({libId:'two-stages',type:'train',name:'두 단계 훈련',trainings:[{minutes:4},{minutes:6}]});
    window.libGet=async()=>[...rows,...await read()];
  });
- await page.locator('#appSeg [aria-label="훈련 설계"]').click();
+ await page.locator('#appSeg [aria-label="훈련디자인"]').click();
  await page.getByRole('button',{name:'저장된 훈련 불러오기'}).click();
  const results=page.locator('.pc-start-list button');
  await results.first().waitFor();
@@ -58,7 +58,7 @@ try{
  await page.getByRole('searchbox').fill('저장 복원 오른쪽 어깨');
  await page.getByRole('button',{name:'저장 복원 확인',exact:true}).waitFor();
  await page.getByText('코칭 포인트 · '+cue,{exact:true}).waitFor();
- await page.getByRole('button',{name:'훈련 설계 열기'}).click();
+ await page.getByRole('button',{name:'훈련디자인 열기'}).click();
  await board.locator('#editorModal.on').waitFor();
  assert.equal(await coaching.inputValue(),cue);
  assert.equal(await frame.evaluate(()=>editorFileName),'저장 복원 확인');
