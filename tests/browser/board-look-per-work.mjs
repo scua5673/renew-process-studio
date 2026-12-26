@@ -31,7 +31,7 @@ try{
   await saveVault('가상 크기 A');
   assert.equal((await vaultItem('가상 크기 A')).ts,big,'A 는 제 크기로 저장');
   // 작업 보드는 «새 보드»로 새로 — 가장 작은 크기
-  await f.evaluate(()=>window.__psPages.newBoard());await confirmIf();await put('b1',300);await shrinkAll();
+  await f.evaluate(()=>window.__psPages.newBoard());await f.locator('#nbSetup .empty').click();await put('b1',300);await shrinkAll();
   const small=await ts();assert.ok(small<big,'small '+small+' < big '+big);
   // ① 페이지: 2쪽에서 키우면 1쪽도 같은 크기 — 넘겨도 바뀌지 않는다
   await f.click('#boardPageStrip .bp-add:not(#bpImportBoard):not(#bpNewBoard)');await page.waitForTimeout(500);

@@ -4224,11 +4224,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.540"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.541"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.540"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.541"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -8560,11 +8560,16 @@ function boardPrivateResetCanvas(){
 /* 3.014 — «새 보드»(오류 제보 88a82188 «첫 화면 보드 초기화 하는 게 있으면 좋겠다 · 전 작업이 계속 남아 있다»).
    지금 페이지의 판을 «새 보드 기본 세팅»(없으면 빈 판 + 기본 겉모습)으로 바꾸고 장면·선택·되돌리기 기록을 비운다.
    페이지 묶음과 보관함 연결은 페이지 띠(__psPages.newBoard)가 맡는다. 계정 전환용 boardPrivateResetCanvas 와 달리 미팅·뷰 스냅은 건드리지 않는다. */
+window.__chooseBoardFormation=(...args)=>PSOpenChooser.formation(...args,FORM,PITCH_SPECS);
 function boardNewCanvas(keep){   /* 3.031 — keep===false: «빈 보드로» — 기본 세팅의 겉모습(운동장·색·토큰)만 쓰고 선수는 올리지 않는다 */
   try{restoreAnimBeforeCapture();}catch(_){}
   try{window.__animReset&&window.__animReset();}catch(_){}
   var d=null;try{d=boardDefaultRead();}catch(_){}
   if(d&&keep===false){d.players=[];d.ball={x:CX,y:CY};}
+  if(keep&&typeof keep==="object"){
+    d=PSOpenChooser.formationSnap(d,keep,PITCH_SPECS,CX,CY,M2U,()=>uid++);
+    keep=false;
+  }
   sel=null;multiSel=[];matchActive=false;
   loadSnap(d||{players:[],equipment:[],drawings:[],ball:{x:CX,y:CY},pitchN:1});
   undoStack.length=0;redoStack.length=0;
@@ -21093,11 +21098,7 @@ try{ var _nb=document.getElementById('dfNew');
     try{ window.__lookStampScenes&&window.__lookStampScenes(); }catch(_){} }
 
   function clearHistory(k){try{window.__clearBoardHistory&&window.__clearBoardHistory(k);}catch(_){}}
-  /* ══ 3.014 · «새 보드» — 작업 보드를 처음부터(오류 제보 88a82188) ══
-     사용자 «첫 화면 보드 초기화 하는 게 있으면 좋을 것 같습니다 · 전 작업이 계속 남아 있네요». 작업 보드는 마지막 «보드 저장»을 다시 열어서
-     예전 페이지·장면이 늘 남았고, 비우는 길은 보드 설정 › 접힌 «초기화 및 삭제» 속 «기본 배치로 초기화»뿐이었다(그것도 페이지·장면은 남긴다).
-     위 띠의 «새 보드»: 확인 → 페이지 하나·장면 없음·«새 보드 기본 세팅»(없으면 빈 판) → 바로 «보드 저장»(새로고침해도 새 보드).
-     보관함 연결은 끊는다(빈 판이 가져온 자료를 덮지 않게). 1분 동안은 띠의 «↶ 이전 보드»로 그대로 되살린다(되살릴 때도 보관함엔 쓰지 않는다). */
+  /* 새 보드 선택 후 보관함 연결을 끊고 한 페이지로 저장. 이전 작업은 1분간 복구 가능. */
   var _nbUndo=null,_nbT=0,NB_UNDO_MS=60000;
   function _nbAvailable(){ return !psPhoneBoardReadOnly()&&!_lent&&!_inVault&&!window.__vaultEdit&&!window.__vaultBook&&!window.__vaultReadOnly&&isBoardView(); }
   function _nbSave(msg){ var s=window.__boardSaveExplicit; Promise.resolve(s?s({noLink:true,quiet:true}):false).then(function(ok){ _toast(ok?msg:(msg+" · «저장»을 눌러 저장해 주세요")); },function(){ _toast(msg+" · «저장»을 눌러 저장해 주세요"); }); }
@@ -21126,6 +21127,11 @@ try{ var _nb=document.getElementById('dfNew');
       _nbSave("새 보드로 시작했습니다"+(dflt?" · 새 보드 기본 세팅으로":"")+" · 보관함 자료는 그대로입니다");
     };
     var what=(c.n>1?("페이지 "+c.n+"개, "):"")+(c.sc?("장면 "+c.sc+"개, "):"");
+    if(window.__chooseBoardFormation&&typeof HTMLDialogElement!=="undefined"&&HTMLDialogElement.prototype.showModal){
+      const warning=lose?what:null;
+      window.__chooseBoardFormation(warning,dn,choice=>{if(_nbAvailable())go(choice);});
+      return;
+    }
     if(dn){
       psChoice("새 보드를 어떻게 시작할까요?\n\n"+(lose?("· 지금 보드의 "+what+"선수·장비·그림은 지워요\n"):"")+"· «새 보드 기본 세팅»에 선수 "+dn+"명 배치가 저장돼 있어요(보드 설정 › 내 화면 › 새 보드 › 기본값)\n· 보관함에 저장한 자료는 그대로입니다"+(lose?"\n· 1분 안에는 위 띠의 «↶ 이전 보드»로 되살릴 수 있어요":""),
         [{label:"빈 보드로 시작",primary:true,value:"empty"},{label:"기본 세팅으로 시작 (선수 "+dn+"명)",value:"default"},{label:"취소",value:null}],
