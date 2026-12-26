@@ -70,8 +70,17 @@ try{
   assert.deepEqual(pages,[[],[7]]);
   assert.deepEqual(logs.filter(x=>x.type==='pageerror').map(x=>x.text?.slice(0,100)),[]);
   console.log('tabs, pages, training, vault save and reopen passed');
-  await page.evaluate(()=>localStorage.setItem('ps_active_ws','other'));
+  // Hold the queue until the original team is no longer active.
+  await page.evaluate(()=>{
+    const board=document.getElementById('fBoard').contentWindow;
+    const source=document.querySelector('[data-work-slot]').contentWindow;
+    const wait=new Promise(resolve=>{window.finishQueue=resolve;});
+    board.libTurn(()=>wait);
+    window.queuedResult=window.psTabQueue(()=>true,source).catch(()=>false);
+    localStorage.setItem('ps_active_ws','other');
+  });
   await page.waitForFunction(()=>!document.querySelector('[data-work-slot]'));
+  assert.equal(await page.evaluate(()=>{window.finishQueue();return window.queuedResult;}),false);
 }finally{
   for(const b of Object.values(browsers))await b.close();
   await fx.close();

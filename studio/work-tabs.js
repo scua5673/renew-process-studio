@@ -46,10 +46,14 @@
     }catch{}
     return '';
   }
-  window.psTabQueue = task => main.contentWindow.libTurn(()=>{
-    if(!owner || owner!==scope())throw Error('작업 팀이 변경되었습니다');
-    return task();
-  });
+  window.psTabQueue = (task,source) => {
+    const origin=owner, tab=tabs.find(t=>t.frame.contentWindow===source);
+    return main.contentWindow.libTurn(()=>{
+      if(!origin || owner!==origin || origin!==scope() || !tab?.frame.isConnected ||
+          tab.frame.contentWindow!==source)throw Error('작업 팀이 변경되었습니다');
+      return task();
+    });
+  };
   function button(parent,text,action){
     const b=document.createElement('button');
     b.type='button';b.textContent=text;b.onclick=action;parent.append(b);return b;
@@ -154,7 +158,7 @@
     const next=scope();
     if(next!==owner){
       for(const t of tabs)t.frame.remove();
-      tabs.length=0;active=null;owner=next;strip.replaceChildren();
+      tabs.length=0;active=null;moving=null;owner=next;strip.replaceChildren();
     }
     const show=!!owner&&innerWidth>=900&&main.style.display==='block'&&
       !document.body.matches('.ps-booting,.ps-match-edit,.force-phone')&&!!main.contentWindow?.__boardReady;
