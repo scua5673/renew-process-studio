@@ -964,7 +964,11 @@
     const toolsTab=document.createElement('button'),settingsTab=document.createElement('button');
     toolsTab.type=settingsTab.type='button';
     toolsTab.textContent='작전판 도구';settingsTab.textContent='보드 설정';
-    boardTools.querySelector('strong').replaceWith(toolsTab,settingsTab);
+    const tabs=document.createElement('div');
+    tabs.className='bt-tabs';
+    tabs.append(toolsTab,settingsTab);
+    boardTools.querySelector('strong').replaceWith(tabs);
+    fold.title=fold.getAttribute('aria-label');
     let settingsHome=null,settingsStyle;
     function switchPanel(settings){
       const panel=id('cmd-board-settings-pop');
@@ -975,7 +979,7 @@
         panel.before(settingsHome);
         boardTools.querySelector('header').after(panel);
         settingsStyle=panel.style.cssText;
-        for(const [key,value] of Object.entries({position:'relative',inset:'auto',display:'flex',width:'100%',height:'auto','max-height':'none',transform:'none',visibility:'visible',opacity:'1','pointer-events':'auto'})){
+        for(const [key,value] of Object.entries({position:'relative',inset:'auto','z-index':'0','box-shadow':'none',border:'0','padding-inline':'0',display:'flex',width:'100%',height:'auto','max-height':'none',transform:'none',visibility:'visible',opacity:'1','pointer-events':'auto'})){
           panel.style.setProperty(key,value,'important');
         }
         panel.classList.add('bt-inline-settings');
@@ -986,6 +990,7 @@
         settingsHome.replaceWith(panel);
         settingsHome=null;
       }
+      boardTools.scrollTop=0;
       boardTools.classList.toggle('bt-settings-selected',settings);
       toolsTab.setAttribute('aria-pressed',String(!settings));
       settingsTab.setAttribute('aria-pressed',String(settings));
@@ -1204,7 +1209,7 @@
     #editorModal #editorPanel.lk-editable>#epFields .ep-memo-pane.on{display:flex;flex-direction:column}
     #editorModal #editorPanel.lk-editable .ep-field:has(#ep_method){order:-2}
     #editorModal #editorPanel.lk-editable .ep-field:has(#ep_coaching){order:-1}
-    #boardTools #lk-tools,#editorModal #editorPanel.lk-tool-view #lk-tools{
+    #boardTools:not(.bt-settings-selected) #lk-tools,#editorModal #editorPanel.lk-tool-view #lk-tools{
       display:block!important;flex:0 0 auto;width:100%;color:var(--lk-ink);container-type:inline-size
     }
     #lk-tools .lk-tools-head{display:flex;gap:6px;align-items:center;min-height:30px;margin:0 0 6px}

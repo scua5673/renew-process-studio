@@ -172,3 +172,30 @@ body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);ou
 :is(#editorPanel,#boardTools) #lk-tools #lk-photo button:disabled{cursor:default;color:var(--lk-muted);background:var(--lk-light)}
 :is(#editorPanel,#boardTools) #lk-tools #lk-photo [hidden]{display:none}
 @media(any-pointer:coarse){:is(#editorPanel,#boardTools) #lk-tools #lk-photo button{min-height:40px}}
+
+/* Board only — follow the training editor's segmented header. */
+body #boardTools{--lk-accent:var(--c-act);scroll-padding-top:66px}
+body.fmdark #boardTools{--lk-accent:#A9BCE6}
+#boardTools>header{border:0;margin-bottom:2px;z-index:15}
+#boardTools .bt-tabs{
+  display:flex;flex:1;min-width:0;padding:3px;gap:2px;
+  background:var(--lk-light);border-radius:10px
+}
+#boardTools .bt-tabs button{
+  flex:1 1 0;min-width:0;padding:3px 2px;letter-spacing:-.035em;
+  font-size:var(--t-3);line-height:1.25;background:transparent;color:var(--lk-muted)
+}
+#boardTools .bt-tabs button:hover{color:var(--lk-ink)}
+#boardTools .bt-tabs button[aria-pressed=true]{
+  background:var(--lk-bg);color:var(--lk-ink);box-shadow:0 1px 3px #0001;font-weight:750
+}
+#boardTools>header>button{background:transparent;color:var(--lk-muted);padding:8px}
+#boardTools>header>button:hover{background:var(--lk-light);color:var(--lk-ink)}
+#boardTools>header>button span{display:none}
+#boardTools>header button:focus-visible{outline:2px solid var(--lk-accent)}
+#boardTools #lk-tools .lk-tools-grid button{border-color:transparent;border-radius:9px}
+#boardTools #lk-tools .lk-tools-grid button[aria-pressed=true]{
+  background:var(--lk-selected);color:var(--lk-accent);
+  border-color:color-mix(in srgb,var(--lk-accent) 18%,var(--lk-bg))
+}
+@media(any-pointer:coarse){#boardTools>header>button{min-width:42px}}
