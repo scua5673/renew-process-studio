@@ -81,6 +81,27 @@ try{
   assert.equal(await page.frameLocator('#fBoard').locator('#psOpenChooser').count(),0);
   await page.click('#psWorkTabs button:text-is("불러오기")');
   await page.frameLocator('[data-work-slot]:visible').locator('.vcard').filter({hasText:'가상 탭 저장'}).first().waitFor();
+  await page.locator('.workDoc').first().locator('button').first().click();
+  const main=await (await page.locator('#fBoard').elementHandle()).contentFrame();
+  const original=await main.evaluate(()=>{
+    state.players=[{id:907,team:'blue',num:9,x:333,y:370}];
+    renderTokens();boardSaveLive();
+    const snap=captureSnap().players;
+    __psPages.newBoard();
+    return snap;
+  });
+  const load=main.locator('#nbSetup .empty + .load');
+  await load.waitFor();
+  assert.ok(await load.evaluate(b=>b.offsetLeft>b.previousElementSibling.offsetLeft && b.offsetTop===b.previousElementSibling.offsetTop));
+  assert.ok(await main.locator("#nbSetup footer button").evaluateAll(bs=>bs.every(b=>b.scrollWidth<=b.clientWidth+1)));
+  if(process.env.PS_LOAD_SHOT)await page.screenshot({path:process.env.PS_LOAD_SHOT});
+  await load.click();
+  await main.waitForSelector('#nbSetup',{state:'detached'});
+  assert.equal(await page.locator('.workDoc').count(),7);
+  await page.frameLocator('[data-work-slot]:visible').locator('.vcard').filter({hasText:'가상 탭 저장'}).first().waitFor();
+  await page.locator('.workDoc').first().locator('button').first().click();
+  assert.deepEqual(await main.evaluate(()=>captureSnap().players),original);
+  console.log('new board load and original preserved');
   // Hold the queue until the original team is no longer active.
   await page.evaluate(()=>{
     const board=document.getElementById('fBoard').contentWindow;
