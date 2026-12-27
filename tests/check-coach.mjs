@@ -38,7 +38,13 @@ try{
  assert.equal(await choices.locator('.pc-training #pcGrid').count(),1);
  assert.equal(await choices.locator('use[href="#pcBib"]').count(),11);
  await p.locator('.pc-choices button').first().click();
- await p.getByRole('button',{name:'새 보드 만들기',exact:true}).click();
+ // In a single workspace, returning to a pending setup must not create behind it.
+ await f.locator('#nbSetup[open] .cancel').click();
+ assert.equal(await f.locator('#vCreateBar.on').count(),0);
+ await nav.locator('[data-app=home]').click();
+ await p.locator('.pc-choices button').first().click();
+ await f.locator('#vCreateBar.on').waitFor();
+ await f.locator('#vCreateCancel').click();
  await p.locator('#fBoard').waitFor();
  assert.ok(await p.locator('.pc-home').isHidden());
  await nav.locator('[data-app=home]').click();
@@ -61,7 +67,7 @@ try{
  console.log('today to session');
  }
  console.log('home, layout');
- await nav.locator('[data-app=idp]').click();
+ await p.locator('[data-team-key=idp]:visible').click();
  await idp.getByRole('button',{name:'선수',exact:true}).first().click();
  await idp.locator('[data-sqe-p]:visible').first().click();
  await idp.locator('.pc-profile').waitFor();await shot('idp');

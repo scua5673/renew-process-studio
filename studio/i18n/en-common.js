@@ -8,6 +8,23 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "바로 만들기": "Quick create",
+  "여러 장면을 단계별로 구성합니다.": "Arrange scenes in a sequence.",
+  "코너킥과 프리킥을 설계합니다.": "Plan corner kicks and free kicks.",
+  "장면과 핵심 포인트를 슬라이드로 만듭니다.": "Turn scenes and key points into slides.",
+  "상대의 주요 선수와 경기 국면을 정리합니다.": "Review key opponents and phases of play.",
+  "팀과 선수 명단을 등록합니다.": "Register a team and its players.",
+  "먼저 현재 작업을 저장하고 닫아 주세요.": "Save and close the current document first.",
+  "훈련 장비": "Equipment",
+  "＋ 내 장비": "＋ My gear",
+  "도구 색상": "Tool color",
+  "도구 색상 직접 선택": "Custom equipment color",
+  "도구 색상 선택": "Choose equipment color",
+  "포메이션 ›": "Formation ›",
+  "예시 담기": "Add examples",
+  "파일에서 가져오기": "Import file",
+  "노랑 마커": "Yellow marker",
+  "초록 마커": "Green marker",
   "날짜별": "By date",
   "선수별 누적": "Player totals",
   "선수단 현황": "Squad overview",
@@ -1874,5 +1891,6 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "편집기를 불러오지 못했습니다. 탭을 닫고 다시 시도하세요.": "Editor failed to load. Close the tab and try again.",
   "새 훈련설계": "New training plan",
   "보관함에서 열기": "Open from library",
+  "내 장비 {}": "My gear {1}",
   "팀 {}": "Team {1}"
 }]);

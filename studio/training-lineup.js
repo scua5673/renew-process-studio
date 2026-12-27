@@ -4,6 +4,18 @@
   'use strict';
   if (self.origin==='null' && new URLSearchParams(location.search).has('admin_preview')) return;
   const id=k=>document.getElementById(k);
+  // Let the installed meeting and import plugins add their choices before selecting one.
+  window.psStartCreation=function(kind){
+    if(!psVaultUnlocked()||psPhoneBoardReadOnly()||document.body.classList.contains("ps-viewonly"))return;
+    const extra={opp:".vcc-opp",examples:"#vccEx",import:"#vccImport"};
+    if(!Object.hasOwn(extra,kind)&&!['board','train','book','meeting','setpiece'].includes(kind))return;
+    const selector=extra[kind]||'[data-create-type="'+kind+'"]';
+    window.__openCreateMenu();
+    const chooser=id("vCreateChooser");
+    queueMicrotask(()=>{
+      if(chooser?.isConnected&&psVaultUnlocked())chooser.querySelector(selector)?.click();
+    });
+  };
   const copy=o=>JSON.parse(JSON.stringify(o));
   const node=(tag,key)=>Object.assign(document.createElement(tag),{id:key});
   const colors=['red','blue','yellow'];
@@ -852,7 +864,77 @@
         stampButton(key)?.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',cancelable:true}));
       });
     }
-    for(const key of ['ball','cone','marker','goalH','minigoal','pole','dummy','ladder','hurdle','minihurdle']){
+    if(editor.contains(palette)&&id('railEquip')&&id('eqColCtl')){
+      const playerHead=team.parentElement
+      playerHead.querySelector('strong').textContent='선수'
+      const formation=document.createElement('button')
+      formation.type='button';formation.className='lk-link'
+      formation.textContent='포메이션 ›'
+      formation.onclick=()=>{showEditorTab('settings');id('cmd-board-settings-form-tab')?.click()}
+      playerHead.insertBefore(formation,team)
+      const head=document.createElement('div')
+      head.className='lk-tools-head lk-equipment-head'
+      head.innerHTML='<strong>훈련 장비</strong><button type="button" class="lk-link" data-add-gear>＋ 내 장비</button>'
+      head.querySelector('button').onclick=()=>triggerEquipUpload()
+      const gear=document.createElement('div')
+      gear.className='lk-tools-grid lk-equipment'
+      gear.setAttribute('role','group')
+      gear.setAttribute('aria-label','훈련 장비')
+      const colors=document.createElement('div')
+      colors.className='gear-colors'
+      colors.setAttribute('role','group')
+      colors.setAttribute('aria-label','도구 색상 선택')
+      colors.innerHTML='<strong>도구 색상</strong>'
+      for(const dot of id('eqColCtl').querySelectorAll('.eqdot')){
+        const b=document.createElement('button')
+        b.type='button'
+        b.title=dot.title;b.setAttribute('aria-label',dot.title)
+        b.dataset.tone=dot.dataset.col
+        if(dot.dataset.col)b.style.setProperty('--tone',dot.dataset.col)
+        else b.textContent='기본'
+        b.onclick=()=>{dot.click();syncPalette()}
+        colors.append(b)
+      }
+      const wheel=document.createElement('input')
+      wheel.type='color';wheel.value=equipColor||'#14213d'
+      wheel.title='도구 색상 직접 선택';wheel.setAttribute('aria-label',wheel.title)
+      wheel.oninput=()=>{
+        equipColor=wheel.value
+        id('eqColWheel').value=equipColor
+        for(const dot of id('eqColCtl').querySelectorAll('.eqdot'))dot.classList.toggle('on',dot.dataset.col===equipColor)
+        syncEqColorTrigger();syncPalette()
+      }
+      wheel.onchange=()=>{renderBench();renderRailEquipment();syncPalette()}
+      colors.append(wheel)
+      palette.append(head,gear,colors)
+      const rail=id('railEquip')
+      let last=''
+      gear.refreshItems=()=>{
+        const sources=Array.from(rail.querySelectorAll('.equip:not(.chip-upload)'))
+        const signature=sources.map(el=>el.dataset.imageId||el.dataset.marker||el.dataset.equip).join('|')
+        if(signature===last)return
+        last=signature
+        gear.replaceChildren()
+        const marker=['#e23b3b','#d4a017','#34a56f']
+        let custom=0
+        for(const [idx,c] of sources.entries()){
+          const isImage=c.classList.contains('chip-img')
+          const n=marker.indexOf(c.dataset.marker)
+          const val=c.dataset.equip
+          if(!val)continue
+          const key=n>=0?['marker-red','marker-yellow','marker-green'][n]:isImage?'img-'+(++custom):val
+          const label=isImage?'내 장비 '+custom:c.title
+          const src=()=>rail.children[idx]
+          const pic=c.querySelector('svg,img').cloneNode(true)
+          const b=tile(gear,key,label,pic)
+          b.dataset.equip=val
+          if(n>=0)b.dataset.marker=c.dataset.marker
+          if(isImage)b.oncontextmenu=e=>{e.preventDefault();src()?.dispatchEvent(new MouseEvent('contextmenu',{cancelable:true}))}
+          connectPlacement(b,src,()=>equipStampSelect(src(),'equip',val,b.dataset.marker||null,isImage?{src:pic.src}:null))
+        }
+      }
+      gear.refreshItems()
+    }else for(const key of ['ball','cone','marker','goalH','minigoal','pole','dummy','ladder','hurdle','minihurdle']){
       if(!EQUIP_TYPES.includes(key))continue;
       const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
       icon.setAttribute('viewBox','-22 -22 44 44');icon.innerHTML=equipSVGInner(key);
@@ -867,6 +949,20 @@
   function syncPalette(){
     if(!editor.classList.contains('lk-tool-view')&&(!boardTools.contains(palette)||boardTools.hidden))return;
     const select=palette.querySelector('select');
+    const gear=palette.querySelector('.lk-equipment')
+    if(gear){
+      gear.refreshItems()
+      for(const chip of palette.querySelectorAll('.gear-colors button')){
+        chip.setAttribute('aria-pressed',String(chip.dataset.tone===(equipColor||'')))
+      }
+      const wheel=palette.querySelector('.gear-colors input')
+      if(equipColor&&wheel.value!==equipColor)wheel.value=equipColor
+      for(const b of gear.children){
+        const type=b.dataset.equip
+        const src=b.querySelector('svg')
+        if(src&&type!=='marker')src.style.color=EQUIP_COL_DEF[type]?(equipColor||EQUIP_COL_DEF[type]):'currentColor'
+      }
+    }
     const selectedTeam=window.__getBenchCat2?.();
     if(select&&select.value!==selectedTeam)select.value=selectedTeam;
     const active=window.__psTokenStampActive?
@@ -881,11 +977,14 @@
         badge.textContent=key==='player'?src.textContent:key;
         badge.style.background=src.style.background;badge.style.color=src.style.color;
       }
-      button.setAttribute('aria-pressed',String(key===active));
+      const on=button.dataset.marker ? active==='marker'&&button.dataset.marker===equipStamp?.color :
+        button.dataset.equip==='img'?active==='img'&&button.querySelector('img')?.src===equipStamp?.extra?.src:key===active;
+      button.setAttribute('aria-pressed',String(on));
     }
   }
   // Move the live controls, preserving every handler and the original dock position.
   const settingsHome=document.createComment('training settings return point');
+  let unmountTraining;
   function settingsPane(on){
     const box=id('cmd-board-settings-pop');
     if(!box)return;
@@ -895,8 +994,12 @@
       editorTabs.after(box);
       box.setAttribute('aria-hidden','false');
       box.setAttribute('role','region');
+      box.classList.add('bt-inline-settings');
+      unmountTraining=mountSettings(box);
       box.__psSelectTab?.('pitch');
     }else if(!on&&settingsHome.parentNode){
+      unmountTraining?.();unmountTraining=null;
+      box.classList.remove('bt-inline-settings');
       settingsHome.replaceWith(box);
       box.setAttribute('aria-hidden','true');
       box.setAttribute('role','dialog');
@@ -904,6 +1007,7 @@
     editor.classList.toggle('lk-settings',on);
   }
   function showEditorTab(key){
+    editor.scrollTop=0;
     settingsPane(key==='settings');
     const tools=key==='tools';
     editor.classList.toggle('lk-available',key==='available');
@@ -956,22 +1060,9 @@
     exit.type='button';exit.className='bp-set';exit.textContent='나가기';exit.title='보드 홈으로 나가기';
     exit.onclick=()=>parent.psBoardHome();box.append(exit);
   };
-  function setupBoardTools(){
-    const sideIcon='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg>';
-    boardTools.setAttribute('aria-label','작전판 도구');
-    boardTools.innerHTML='<header><strong>작전판 도구</strong><button type="button" aria-label="작전판 도구 접기">'+sideIcon+'<span>접기</span></button></header>';
-    const fold=boardTools.querySelector('button');
-    const toolsTab=document.createElement('button'),settingsTab=document.createElement('button');
-    toolsTab.type=settingsTab.type='button';
-    toolsTab.textContent='작전판 도구';settingsTab.textContent='보드 설정';
-    const tabs=document.createElement('div');
-    tabs.className='bt-tabs';
-    tabs.append(toolsTab,settingsTab);
-    boardTools.querySelector('strong').replaceWith(tabs);
-    fold.title=fold.getAttribute('aria-label');
     // Reuse the board's live controls. Undo only the layout properties we own
     // when the same nodes return to the floating settings dialog.
-    function mountSettings(panel){
+  function mountSettings(panel){
       const content=panel.querySelector('.cmd-board-settings-content');
       const bar=panel.querySelector('.cmd-board-settings-tabs');
       const cleanup=[];
@@ -983,6 +1074,7 @@
           cleanup.push(()=>el.style.setProperty(key,prev,priority));
         }
       }
+      if(panel.parentElement===editor)style(editor,{display:'flex','flex-direction':'column',overflow:'hidden','min-height':'0'});
       const previousHidden=panel.getAttribute('aria-hidden');
       panel.removeAttribute('aria-hidden');
       cleanup.push(()=>{if(previousHidden!==null)panel.setAttribute('aria-hidden',previousHidden)});
@@ -1166,6 +1258,19 @@
         reset();
       };
     }
+  function setupBoardTools(){
+    const sideIcon='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M14 4v16"/></svg>';
+    boardTools.setAttribute('aria-label','작전판 도구');
+    boardTools.innerHTML='<header><strong>작전판 도구</strong><button type="button" aria-label="작전판 도구 접기">'+sideIcon+'<span>접기</span></button></header>';
+    const fold=boardTools.querySelector('button');
+    const toolsTab=document.createElement('button'),settingsTab=document.createElement('button');
+    toolsTab.type=settingsTab.type='button';
+    toolsTab.textContent='작전판 도구';settingsTab.textContent='보드 설정';
+    const tabs=document.createElement('div');
+    tabs.className='bt-tabs';
+    tabs.append(toolsTab,settingsTab);
+    boardTools.querySelector('strong').replaceWith(tabs);
+    fold.title=fold.getAttribute('aria-label');
     let unmountSettings;
     let settingsHome=null,settingsStyle;
     function switchPanel(settings){
@@ -1267,7 +1372,7 @@
       const key=e.target.closest('[data-tab]')?.dataset.tab;
       if(!key)return;
       if(ctx)return action(e);
-      editor.scrollTop=0;showEditorTab(key);
+      showEditorTab(key);
     };
     // The document's outside-click handler would close the line settings
     // before the panel's second click reached the toggle and reopen them.
@@ -1369,7 +1474,7 @@
       border:0!important;box-shadow:none!important;padding:0!important;background:transparent!important
     }
     html body #editorModal #editorPanel.lk-settings #cmd-board-settings-close{display:none!important}
-    html body #editorModal #editorPanel.lk-settings #cmd-board-settings-pop .cmd-board-settings-content{max-height:none!important;overflow:visible!important;padding:0!important}
+    html body #editorModal #editorPanel.lk-settings #cmd-board-settings-pop .cmd-board-settings-content{max-height:none!important;}
     html body.linked-training #editorModal #editorPanel #lk-tabs [data-tab="available"],
     html body #editorModal #editorPanel:not(.lk-available)>#training-pool,
     html body #editorModal #editorPanel.lk-available>:not(#training-pool):not(#lk-tabs),
