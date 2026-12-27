@@ -48,6 +48,32 @@
     }
     return best;
   }
+  // Plan a compact group around the drop point without changing the board.
+  // A failed fit must leave the selection available for a smaller group.
+  function groupAt(tokens,point,view,blockers){
+    const {L:l,R:r,T:t,B:b}=view.pitch,area={l,r,t,b};
+    const occupied=blockers.map(p=>box(p,view));
+    if(view.ball)occupied.push({x:view.ball.x,y:view.ball.y,w:32,h:32});
+    const bounds=tokens.map(p=>size(p,view));
+    const w=Math.max(...bounds.map(s=>s.w))+14,h=Math.max(...bounds.map(s=>s.h))+14;
+    const cols=tokens.length<=3?tokens.length:Math.ceil(Math.sqrt(tokens.length));
+    const rows=Math.ceil(tokens.length/cols);
+    const centre=(v,lo,hi,span)=>lo+span>hi?(lo+hi)/2:Math.min(hi-span/2,Math.max(lo+span/2,v));
+    const x=centre(point.x,l,r,(view.vertical?rows:cols)*w);
+    const y=centre(point.y,t,b,(view.vertical?cols:rows)*h);
+    const points=[];
+    for(const [i,s] of bounds.entries()){
+      const row=Math.floor(i/cols),n=Math.min(cols,tokens.length-row*cols);
+      const across=i%cols-(n-1)/2,down=row-(rows-1)/2;
+      const dx=view.vertical?(view.flip?down:-down):across;
+      const dy=view.vertical?(view.flip?-across:across):down;
+      const at=nearest({x:x+dx*w,y:y+dy*h},s,area,occupied);
+      if(!at)return null;
+      occupied.push({...at,w:s.w,h:s.h});
+      points.push({x:at.x-s.dx,y:at.y-s.dy});
+    }
+    return points;
+  }
   function place(groups,view,blockers){
     const occupied=blockers.map(p=>box(p,view)),a=view.pitch;
     if(view.ball)occupied.push({x:view.ball.x,y:view.ball.y,w:32,h:32});
@@ -166,5 +192,5 @@
     }
     return {players:keep.map(replace).concat(tokens),frames};
   }
-  return {build,place,box};
+  return {build,place,box,groupAt};
 });
