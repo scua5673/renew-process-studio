@@ -2,7 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {assign}=require('../studio/training-depth.js');
-const {build,box}=require('../studio/training-layout.js');
+const {build,box,groupAt}=require('../studio/training-layout.js');
 const win={PSTeamLoad:require('../studio/team-load.js'),PSTeams:require('../studio/board-teams.js')};
 const pitch={L:50,T:30,R:1100,B:710,PW:1050,PH:680};
 const view={pitch,nameSize:1,scale:p=>.705*(p.scale||1),ball:{x:575,y:370}};
@@ -22,6 +22,23 @@ function verify(players,env=view){
     taken.push(b);
   }
 }
+test('drop a group near the pointer in selection order, clear of existing labels, the ball and edges',()=>{
+  const tokens=Array.from({length:11},(_,i)=>({name:'선수 '+(i+1)}));
+  const obstacles=[{name:'기존 선수',x:490,y:370},{x:820,y:220}];
+  const before=JSON.stringify([tokens,obstacles]);
+  for(const env of [view,{...view,above:true,vertical:true},{...view,vertical:true,flip:true}]){
+    for(const point of [{x:490,y:370},{x:60,y:700},{x:1099,y:35}]){
+      const points=groupAt(tokens,point,env,obstacles);
+      assert.equal(points.length,11);
+      verify([...obstacles,...points.map((p,i)=>({...tokens[i],...p}))],env);
+    }
+  }
+  const points=groupAt(tokens.slice(0,3),{x:550,y:150},view,[]);
+  assert.equal(points[1].x,550);
+  assert.ok(points[0].x<550&&points[2].x>550);
+  assert.equal(groupAt(tokens,{x:0,y:0},{...view,pitch:{L:0,R:100,T:0,B:100}},[]),null);
+  assert.equal(JSON.stringify([tokens,obstacles]),before);
+});
 test('full-pitch teams stay within all four touchlines and clear of other labels at different sizes',()=>{
   for(const n of [1,5,11,12,16,22,23,33,38,44,55,66]){
     for(const env of [view,{...view,above:true,vertical:true,flip:true,nameSize:1.25,scale:p=>.9*(p.scale||1)}]){
