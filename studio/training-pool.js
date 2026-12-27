@@ -18,6 +18,15 @@
     #training-pool input[type=search]{width:100%;padding:10px;box-sizing:border-box}
     #training-pool .row strong{flex:1}
     #training-pool .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+    #training-pool .pool-club{margin-bottom:16px}
+    #training-pool .pool-club .row{position:sticky;top:44px;z-index:1;background:var(--lk-bg);padding:5px 0;margin:0 0 4px}
+    #training-pool .pool-club .cards{grid-template-columns:minmax(0,1fr)}
+    #training-pool .pool-club .cards button{scroll-margin-top:48px}
+    #training-pool .position-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px}
+    #training-pool .position-row+.position-row{border-top:1px solid var(--lk-edge);padding-top:6px}
+    #training-pool .position-label{text-align:center;overflow-wrap:anywhere;padding-top:5px;font-size:12px;line-height:1.45;font-weight:750}
+    #training-pool .position-label span{display:block;color:var(--lk-muted);font-size:11px;font-weight:500}
+    #training-pool .position-players{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,108px),1fr));gap:6px}
     #training-pool .cards button{display:flex;align-items:center;gap:6px;text-align:left;overflow-wrap:anywhere;touch-action:pan-y;cursor:grab;user-select:none}
     #training-pool b{display:grid;place-items:center;border-radius:50%;background:#192946;color:white;min-width:29px;height:29px}
     </style>
@@ -65,6 +74,40 @@
   const match=(t,p)=>t.poolId!=null?String(t.poolId)===key(p):t.name===p.name&&String(t.num??'')===p.no;
   const used=p=>field().some(t=>match(t,p));
   const stamp=()=>JSON.stringify(field().map(t=>[t.id,t.poolId,t.name,t.num]));
+  function playerCard(p,grouped){
+    const b=document.createElement('button'),placed=used(p);
+    b.innerHTML='<b></b><span></span>';b.firstChild.textContent=p.no||'–';
+    b.lastChild.textContent=p.name+(grouped?'':' '+p.pos)+(placed?' ✓':'');
+    b.disabled=placed;b.setAttribute('aria-pressed',String(selected===p));
+    b.onclick=()=>{selected=selected===p?null:p;paint();};
+    b.onpointerdown=e=>drag(e,p);
+    return b;
+  }
+  function renderClub(cards,club,rows){
+    // Group only the visible cards. Keep the original squad order for batch placement.
+    const positions=new Map();
+    for(const p of rows){
+      const pos=p.pos||'미지정';
+      if(!positions.has(pos))positions.set(pos,[]);
+      positions.get(pos).push(p);
+    }
+    const rank=pos=>{
+      const i=SQ_POS.indexOf(pos);
+      return i>=0?i:SQ_POS.length+(pos==='미지정'?1:0);
+    };
+    for(const [pos,players] of [...positions].sort(([a],[b])=>rank(a)-rank(b)||a.localeCompare(b,'ko',{numeric:true}))){
+      const row=document.createElement('div');
+      row.className='position-row';
+      row.setAttribute('role','group');
+      row.setAttribute('aria-label',club+' · '+pos+' · '+players.length+'명');
+      row.innerHTML='<div class="position-label"></div><div class="position-players"></div>';
+      const count=document.createElement('span');
+      count.textContent=players.length+'명';
+      row.firstChild.append(pos,count);
+      for(const p of players)row.lastChild.append(playerCard(p,true));
+      cards.append(row);
+    }
+  }
   function paint(){
     if(!data)return;
     signature=stamp();
@@ -111,16 +154,16 @@
       const batch=row.lastChild;
       batch.disabled=!rows.some(p=>!used(p))||!slots.length;
       batch.onclick=()=>assign(rows.filter(p=>!used(p)),slots);
-      for(const p of rows){
-        const b=document.createElement('button');
-        b.innerHTML='<b></b><span></span>';b.firstChild.textContent=p.no||'–';
-        b.lastChild.textContent=p.name+' '+p.pos+(used(p)?' ✓':'');
-        b.disabled=used(p);b.setAttribute('aria-pressed',String(selected===p));
-        b.onclick=()=>{selected=selected===p?null:p;paint();};
-        b.onpointerdown=e=>drag(e,p);
-        cards.append(b);
+      if(by==='club'){
+        const club=document.createElement('div');
+        club.className='pool-club';
+        renderClub(cards,label,rows);
+        club.append(row,cards);
+        list.append(club);
+      }else{
+        for(const p of rows)cards.append(playerCard(p,false));
+        list.append(row,cards);
       }
-      list.append(row,cards);
     }
   }
   const vacant=t=>!t.poolId&&!t.name&&!t.img;
