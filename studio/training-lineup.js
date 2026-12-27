@@ -4,6 +4,18 @@
   'use strict';
   if (self.origin==='null' && new URLSearchParams(location.search).has('admin_preview')) return;
   const id=k=>document.getElementById(k);
+  // Let the installed meeting and import plugins add their choices before selecting one.
+  window.psStartCreation=function(kind){
+    if(!psVaultUnlocked()||psPhoneBoardReadOnly()||document.body.classList.contains("ps-viewonly"))return;
+    const extra={opp:".vcc-opp",examples:"#vccEx",import:"#vccImport"};
+    if(!Object.hasOwn(extra,kind)&&!['board','train','book','meeting','setpiece'].includes(kind))return;
+    const selector=extra[kind]||'[data-create-type="'+kind+'"]';
+    window.__openCreateMenu();
+    const chooser=id("vCreateChooser");
+    queueMicrotask(()=>{
+      if(chooser?.isConnected&&psVaultUnlocked())chooser.querySelector(selector)?.click();
+    });
+  };
   const copy=o=>JSON.parse(JSON.stringify(o));
   const node=(tag,key)=>Object.assign(document.createElement(tag),{id:key});
   const colors=['red','blue','yellow'];

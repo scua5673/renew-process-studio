@@ -18697,18 +18697,6 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   function closeVMenu(){var m=$id("vMenu");if(m)m.remove();}
   window.__psCloseCreateChooser=function(){try{var o=$id("vCreateChooser");if(o)o.remove();}catch(_){}try{closeVMenu();}catch(_){}};   /* 2.241 — 다른 화면으로 이동하면 만들기 카드 닫기(사용자) */
   window.__openCreateMenu=openCreateMenu;   /* 비로그인에서도 만들기 메뉴를 쓸 수 있게 노출(하단 부트 스크립트가 바인딩) */
-  // Let the installed meeting and import plugins add their choices before selecting one.
-  window.psStartCreation=function(kind){
-    if(!psVaultUnlocked()||psPhoneBoardReadOnly()||document.body.classList.contains("ps-viewonly"))return;
-    const extra={opp:".vcc-opp",examples:"#vccEx",import:"#vccImport"};
-    if(!Object.hasOwn(extra,kind)&&!['board','train','book','meeting','setpiece'].includes(kind))return;
-    const selector=extra[kind]||'[data-create-type="'+kind+'"]';
-    openCreateMenu();
-    const chooser=$id("vCreateChooser");
-    queueMicrotask(()=>{
-      if(chooser?.isConnected&&psVaultUnlocked())chooser.querySelector(selector)?.click();
-    });
-  };
   function openCreateMenu(ev){
     if(ev&&ev.stopPropagation)ev.stopPropagation();closeVMenu();
     try{var old=$id("vCreateChooser");if(old)old.remove();}catch(_){}
