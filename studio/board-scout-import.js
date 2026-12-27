@@ -165,16 +165,17 @@
       var scout=src.doc?rows(src.doc,src.team,src.tombs,win.PSScoutStore,win.posCode).map(function(p){return Object.assign({},p,{kind:'scout',availability:'ok'});}):null;
       return {team:team,scout:scout,all:team.concat(scout||[])};
     }
-    win.trainingAvailability=async function(){
+    win.trainingAvailability=async function(isTraining=true){
+      if(training()!==isTraining||!editable())throw Error('편집할 수 없습니다.');
       const dest=destination(),src=await read(win,'team');
       function check(){
         src.check();
-        if(!training()||!editable()||destination()!==dest)throw Error('훈련이 변경되었습니다.');
+        if(training()!==isTraining||!editable()||destination()!==dest)throw Error('작업이 변경되었습니다.');
       }
       check();
-      const day=dayOf(true);
+      const day=dayOf(isTraining);
       const players=build(src,day,today()).team;
-      return {check,day,slot:slotOf(true),players,years:yearsOf(players,src.team.meta)};
+      return {check,day,slot:slotOf(isTraining),players,years:yearsOf(players,src.team.meta)};
     };
     var opening=false;
     // The training editor also exposes group shortcuts inside board settings.

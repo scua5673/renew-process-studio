@@ -7,6 +7,7 @@
   root.innerHTML=`
     <style>
     #training-pool{color:var(--lk-ink);font:500 13px/1.5 var(--nx-font,system-ui);padding:12px 0 30px}
+    #training-pool [hidden]{display:none!important}
     #training-pool :is(button,input[type=search]){background:var(--lk-light);color:inherit;border:1px solid transparent;border-radius:9px;padding:8px 5px;font:600 12px/1.4 var(--nx-font,system-ui);cursor:pointer;min-width:0}
     #training-pool button:hover{border-color:var(--lk-accent)}
     #training-pool button:disabled{opacity:.46;cursor:default}
@@ -31,6 +32,7 @@
     #training-pool b{display:grid;place-items:center;border-radius:50%;background:#192946;color:white;min-width:29px;height:29px}
     </style>
     <header></header><small></small>
+    <nav class="board-teams" aria-label="배치할 팀" hidden></nav>
     <nav><button data-grids="1">4v4+3 한 그룹</button><button data-grids="2">두 그리드 배치</button></nav>
     <div class="summary" aria-live="polite"></div>
     <nav><button data-by="">전체</button><button data-by="pos">포지션별</button><button data-by="year">학년별</button><button data-by="club">조별</button></nav>
@@ -40,11 +42,14 @@
     <div class="list"></div>`;
   panel.append(root);
   const q=s=>root.querySelector(s),list=q('.list'),search=q('[type=search]'),only=q('[type=checkbox]');
-  let data,by='',grade='',version=0,watch,selected,signature;
+  const teams=q('.board-teams'),gridsNav=q('[data-grids]').parentElement;
+  let data,by='',grade='',version=0,watch,selected,signature,boardMode=false,sideTeam='blue';
   const field=()=>state.players.filter(t=>!t.coach);
   const key=p=>String(p.id);
   function invalidate(){
     clearInterval(watch);data=selected=null;list.replaceChildren();grade='';q('.grades').replaceChildren();
+    root.classList.remove('ready');search.value='';
+    teams.replaceChildren();teams.hidden=true;
     q('header').textContent=q('small').textContent=q('.summary').textContent='';
     root.querySelectorAll('[data-grids]').forEach(b=>b.disabled=true);
   }
@@ -53,27 +58,57 @@
       invalidate();q('header').textContent='가용인원 탭을 다시 열어 주세요.';return false;
     }
   }
-  window.trainingPool=async open=>{
+  // Only the visible editor owns the roster, selection and verification timer.
+  window.trainingPool=async (open,host=panel)=>{
+    if(!open&&root.parentElement!==host)return;
     const v=++version;
-    invalidate();q('select').value='';search.value='';only.checked=false;
-    if(!open)return;
+    invalidate();q('select').value='';only.checked=false;
+    if(!open){
+      if(root.parentElement!==panel)panel.append(root);
+      return;
+    }
+    boardMode=host!==panel;
+    if(root.parentElement!==host)host.append(root);
+    gridsNav.hidden=boardMode;
+    q('select').hidden=true;
+    root.scrollTop=0;
     q('header').textContent='명단 확인 중…';
     try{
-      const roster=await window.trainingAvailability();
+      const roster=await window.trainingAvailability(!boardMode);
       if(v!==version)return;
       data=roster;
       if(!valid())return;
+      root.classList.add('ready');
       paint();
       watch=setInterval(()=>{
         if(!valid())return;
-        if(signature!==stamp())paint();
+        if(signature!==stamp()){selected=null;paint();}
       },550);
     }catch{if(v===version){invalidate();q('header').textContent='팀 선수단과 편집 권한을 확인해 주세요.';}}
   };
   const pool=()=>data.players.filter(p=>p.availability==='ok'&&p.id!=null);
   const match=(t,p)=>t.poolId!=null?String(t.poolId)===key(p):t.name===p.name&&String(t.num??'')===p.no;
   const used=p=>field().some(t=>match(t,p));
-  const stamp=()=>JSON.stringify(field().map(t=>[t.id,t.poolId,t.name,t.num]));
+  const teamOptions=()=>Array.from(document.querySelectorAll('#benchCat .tpill[data-cat]'),el=>{
+    const team=el.dataset.cat;
+    return [team,teamHex(team)];
+  });
+  const stamp=()=>JSON.stringify([field().map(t=>[t.id,t.team,t.poolId,t.name,t.num,!!t.img]),
+    boardMode&&[window.__psPages?.book.idx(),teamOptions()]]);
+  function drawTeams(){
+    const options=teamOptions();
+    if(!options.some(([team])=>team===sideTeam))sideTeam='blue';
+    teams.hidden=false;
+    teams.replaceChildren();
+    for(const [team,color] of options){
+      const b=document.createElement('button');
+      b.type='button';b.dataset.side=team;b.textContent=window.PSTeams.name(team);
+      b.style.setProperty('--kit',color);
+      b.setAttribute('aria-pressed',String(team===sideTeam));
+      b.onclick=()=>{sideTeam=team;paint();};
+      teams.append(b);
+    }
+  }
   function playerCard(p,grouped){
     const b=document.createElement('button'),placed=used(p);
     b.innerHTML='<b></b><span></span>';b.firstChild.textContent=p.no||'–';
@@ -113,17 +148,19 @@
     signature=stamp();
     const all=pool(),count=all.filter(used).length,n=field().length;
     q('header').textContent=data.day+' '+data.slot+' · 가용 '+all.length+'명';
-    q('small').textContent=selected?selected.name+' · 토큰이나 빈 곳을 눌러 배치하세요':'선수를 토큰 위로 끌면 교체하고 빈 곳에 놓으면 추가합니다.';
+    if(boardMode)drawTeams();
+    q('small').textContent=selected?selected.name+' · 토큰이나 빈 곳을 눌러 배치하세요':
+      boardMode?'빈 곳에 놓으면 추가하고 선수 위에 놓으면 교체합니다.':'선수를 토큰 위로 끌면 교체하고 빈 곳에 놓으면 추가합니다.';
     q('.summary').textContent='배치 '+count+'명 · 미배치 '+(all.length-count)+'명 · 제외 '+(data.players.length-all.length)+'명';
-    const multi=editorScenes?.length>1||anim.frames?.length>1;
+    const multi=!boardMode&&(editorScenes?.length>1||anim.frames?.length>1);
     if(multi&&!selected)q('small').textContent+=' 그리드 복제는 단일 장면에서 가능합니다.';
     for(const b of root.querySelectorAll('[data-grids]')){
       b.disabled=!!(n!==0&&(n!==11||b.dataset.grids==='1')||multi);
     }
     for(const b of root.querySelectorAll('[data-by]'))b.setAttribute('aria-pressed',String(b.dataset.by===by));
     const side=q('select');
-    side.hidden=!field().some(t=>t.poolGrid===2);
-    const slots=field().filter(t=>vacant(t)&&(side.hidden||!side.value||t.poolGrid===Number(side.value)));
+    side.hidden=boardMode||!field().some(t=>t.poolGrid===2);
+    const slots=field().filter(t=>vacant(t)&&(boardMode?t.team===sideTeam:side.hidden||!side.value||t.poolGrid===Number(side.value)));
     const grades=q('.grades');
     grades.replaceChildren();
     if(by==='year'){
@@ -132,7 +169,7 @@
         chip.type='button';chip.dataset.grade=y;
         chip.textContent=y==='0'?'신입생':y?y+'학년':'전체 학년';
         chip.setAttribute('aria-pressed',String(y===grade));
-        chip.onclick=()=>{grade=y;paint();};
+        chip.onclick=()=>{grade=y;selected=null;paint();};
         grades.append(chip);
       }
     }
@@ -156,6 +193,7 @@
       row.innerHTML='<strong></strong><button class="batch">빈자리 채우기</button>';
       row.firstChild.textContent=label+' · '+rows.length+'명';
       const batch=row.lastChild;
+      if(boardMode)batch.textContent=window.PSTeams.name(sideTeam)+' 빈자리 채우기';
       batch.disabled=!rows.some(p=>!used(p))||!slots.length;
       batch.onclick=()=>assign(rows.filter(p=>!used(p)),slots);
       if(by==='club'||by==='year'){
@@ -171,32 +209,58 @@
     }
   }
   const vacant=t=>!t.poolId&&!t.name&&!t.img;
-  search.oninput=only.onchange=q('select').onchange=paint;
+  search.oninput=only.onchange=q('select').onchange=()=>{selected=null;paint();};
   root.addEventListener('click',e=>{
     const d=e.target.dataset;
-    if(d.by!==undefined){by=d.by;grade='';paint();}
-    if(d.grids&&valid())grids(+d.grids);
+    if(d.by!==undefined){by=d.by;grade='';selected=null;paint();}
+    if(!boardMode&&d.grids&&valid())grids(+d.grids);
   });
   function commit(){
     selected=sel=null;multiSel=[];
-    renderTokens();renderDrawings();updateDelUI();autoSaveAnimFrame();captureActiveTraining();renderSceneStrip();paint();
+    renderTokens();renderDrawings();updateDelUI();autoSaveAnimFrame();
+    if(boardMode)window.boardSaveLive?.();
+    else{captureActiveTraining();renderSceneStrip();}
+    paint();
   }
   function assign(rows,slots,point){
     if(!valid())return;
-    const pairs=rows.filter(p=>!used(p)).slice(0,point?1:slots.length);
-    if(!pairs.length||slots.some(t=>!state.players.includes(t)))return;
+    if(boardMode&&signature!==stamp()){selected=null;paint();return;}
+    const free=rows.filter(p=>!used(p));
+    if(!free.length||slots.some(t=>!state.players.includes(t)))return;
+    // Match the existing formation without moving tokens or adding a bench.
+    let pairs=free.slice(0,point?1:slots.length);
+    if(boardMode&&!point&&(slots.length>1||free.length>1)){
+      const flip=_sqTokFlip(field().filter(t=>t.team===sideTeam));
+      const {pick}=PSTeamLoad.match(_sqTokSlots(slots,flip),free,{code:posCode,base:posBase,group:posGroup});
+      pairs=pick.map(j=>free[j]);
+    }
+    const changes=new Map();
+    let added;
+    function dress(t,p){
+      // Board imports use name + number. Training grid identities disable the board's GK kit.
+      if(boardMode)delete t.poolId;
+      else t.poolId=key(p);
+      t.name=p.name;t.num=p.no;t.pos=p.pos;
+      delete t.img;delete t.imgTeam;delete t.hideLabel;
+      return t;
+    }
     pushUndo();
     pairs.forEach((p,i)=>{
+      if(!p)return;
       let t=slots[i];
-      if(!t){t={team:'blue',id:uid++,...point};state.players.push(t);}
-      t.poolId=key(p);t.name=p.name;t.num=p.no;t.pos=p.pos;
-      delete t.img;delete t.hideLabel;
-      for(const frame of anim.frames||[]){
-        const tokens=frame.snap?.players,other=tokens?.find(x=>x.id===t.id);
-        if(other){Object.assign(other,{poolId:t.poolId,name:t.name,num:t.num,pos:t.pos});delete other.img;delete other.hideLabel;}
-        else if(point)tokens?.push({...t});
+      if(!t){
+        added=t={team:boardMode?sideTeam:'blue',id:uid++,...point};
+        state.players.push(t);
       }
+      dress(t,p);changes.set(t.id,p);
     });
+    // Undo entries retain the old snapshots. Never mutate their player arrays.
+    for(const frame of anim.frames||[]){
+      if(!frame.snap?.players)continue;
+      const players=frame.snap.players.map(t=>changes.has(t.id)?dress({...t},changes.get(t.id)):t);
+      if(added&&!players.some(t=>t.id===added.id))players.push({...added});
+      frame.snap={...frame.snap,players};delete frame.thumb;
+    }
     commit();
   }
   function drop(e,p){
