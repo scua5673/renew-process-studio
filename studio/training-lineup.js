@@ -1303,17 +1303,20 @@
     boardTools.setAttribute('aria-label','작전판 도구');
     boardTools.innerHTML='<header><strong>작전판 도구</strong><button type="button" aria-label="작전판 도구 접기">'+sideIcon+'<span>접기</span></button></header>';
     const fold=boardTools.querySelector('button');
-    const toolsTab=document.createElement('button'),settingsTab=document.createElement('button');
-    toolsTab.type=settingsTab.type='button';
-    toolsTab.textContent='작전판 도구';settingsTab.textContent='보드 설정';
     const tabs=document.createElement('div');
     tabs.className='bt-tabs';
-    tabs.append(toolsTab,settingsTab);
+    for(const [key,label] of Object.entries({tools:'작전판 도구',settings:'보드 설정',available:'가용인원'})){
+      const button=document.createElement('button');
+      button.type='button';button.dataset.btTab=key;button.textContent=label;
+      button.onclick=()=>switchPanel(key);
+      tabs.append(button);
+    }
     boardTools.querySelector('strong').replaceWith(tabs);
     fold.title=fold.getAttribute('aria-label');
     let unmountSettings;
     let settingsHome=null,settingsStyle;
-    function switchPanel(settings){
+    function switchPanel(key){
+      const settings=key==='settings',available=key==='available';
       const panel=id('cmd-board-settings-pop');
       if(settings&&!panel)return;
       if(settings&&!settingsHome){
@@ -1337,12 +1340,14 @@
       }
       boardTools.scrollTop=0;
       boardTools.classList.toggle('bt-settings-selected',settings);
-      toolsTab.setAttribute('aria-pressed',String(!settings));
-      settingsTab.setAttribute('aria-pressed',String(settings));
+      if(available||boardTools.classList.contains('bt-available')){
+        if(available&&(document.body.dataset.tool!=='move'||window.__psTokenStampActive||window.__psEquipStampActive))drawButton('move')?.click();
+        boardTools.classList.toggle('bt-available',available);
+        window.trainingPool?.(available,boardTools);
+      }
+      for(const button of tabs.children)button.setAttribute('aria-pressed',String(button.dataset.btTab===key));
     }
-    toolsTab.onclick=()=>switchPanel(false);
-    settingsTab.onclick=()=>switchPanel(true);
-    switchPanel(false);
+    switchPanel('tools');
     handle.type='button';handle.title='작전판 도구 펼치기';
     handle.setAttribute('aria-label',handle.title);
     handle.innerHTML=sideIcon+'<span>도구</span>';
@@ -1357,7 +1362,7 @@
       const open=allowed&&(sidePref===null?wide.matches:sidePref==='1');
       const opening=open&&boardTools.hidden;
       if(!opening&&open&&palette.childElementCount&&boardTools.contains(palette))return;
-      if(!open&&settingsHome)switchPanel(false);
+      if(!open&&(settingsHome||boardTools.classList.contains('bt-available')))switchPanel('tools');
       boardTools.hidden=!open;handle.hidden=!allowed||open;
       stage.classList.toggle('bt-split',open);
       for(const b of [fold,handle])b.setAttribute('aria-expanded',String(open));
@@ -1554,7 +1559,7 @@
     #editorModal #editorPanel.lk-editable>#epFields .ep-memo-pane.on{display:flex;flex-direction:column}
     #editorModal #editorPanel.lk-editable .ep-field:has(#ep_method){order:-2}
     #editorModal #editorPanel.lk-editable .ep-field:has(#ep_coaching){order:-1}
-    #boardTools:not(.bt-settings-selected) #lk-tools,#editorModal #editorPanel.lk-tool-view #lk-tools{
+    #boardTools:not(.bt-settings-selected,.bt-available) #lk-tools,#editorModal #editorPanel.lk-tool-view #lk-tools{
       display:block!important;flex:0 0 auto;width:100%;color:var(--lk-ink);container-type:inline-size
     }
     #lk-tools .lk-tools-head{display:flex;gap:6px;align-items:center;min-height:30px;margin:0 0 6px}
