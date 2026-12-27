@@ -203,55 +203,91 @@ body.fmdark #boardTools{--lk-accent:#A9BCE6}
 /* Board settings: keep the two navigation rows and save scope visible. */
 #boardTools.bt-settings-selected:not([hidden]):not(body.ps-insp-on:not(.ps-selection-open) *){display:flex;flex-direction:column;overflow:hidden}
 #boardTools.bt-settings-selected>header{flex:none;padding-bottom:4px}
-#boardTools .cmd-board-settings-tabs button.on{
+:is(#boardTools,#editorPanel.lk-editable) .cmd-board-settings-tabs button.on{
   --bt-mark:inset 0 -2px var(--lk-accent);--bt-label:var(--lk-accent)
 }
-#boardTools .bt-inline-settings .seg button.on{
+:is(#boardTools,#editorPanel.lk-editable) .bt-inline-settings .seg button.on{
   --bt-fill:var(--lk-selected);--bt-border:var(--lk-accent);--bt-label:var(--lk-accent)
 }
-#boardTools .bt-extra{display:none;gap:4px;padding:3px;border-radius:10px;background:var(--lk-light);margin:6px 0 12px}
-#boardTools [data-bs-tab=pitch]>.cmd-board-settings-content>.bt-presets,
-#boardTools [data-bs-tab=motion]>.cmd-board-settings-content>.bt-playback{display:flex}
-#boardTools .bt-extra :is(button,select){
+:is(#boardTools,#editorPanel.lk-editable) .bt-extra{display:none;gap:4px;padding:3px;border-radius:10px;background:var(--lk-light);margin:6px 0 12px}
+:is(#boardTools,#editorPanel.lk-editable) [data-bs-tab=pitch]>.cmd-board-settings-content>.bt-presets,
+:is(#boardTools,#editorPanel.lk-editable) [data-bs-tab=motion]>.cmd-board-settings-content>.bt-playback{display:flex}
+:is(#boardTools,#editorPanel.lk-editable) .bt-extra :is(button,select){
   flex:1;min-width:0;min-height:34px;border:0;background:transparent;color:var(--lk-ink);
   font:600 var(--t-3) var(--nx-font,system-ui);border-radius:8px;cursor:pointer
 }
-#boardTools .bt-extra :is(button:hover,select,[aria-pressed=true]){background:var(--lk-bg);box-shadow:var(--sh-1)}
-#boardTools .bt-extra button:disabled{opacity:.5;cursor:default}
-#boardTools :is(#viewMenu,#moreMenu) .bs-sec{
+:is(#boardTools,#editorPanel.lk-editable) .bt-extra :is(button:hover,select,[aria-pressed=true]){background:var(--lk-bg);box-shadow:var(--sh-1)}
+:is(#boardTools,#editorPanel.lk-editable) .bt-extra button:disabled{opacity:.5;cursor:default}
+:is(#boardTools,#editorPanel.lk-editable) :is(#viewMenu,#moreMenu) .bs-sec{
   color:var(--lk-ink);font-size:var(--t-5);letter-spacing:-.02em;padding-top:14px;margin-bottom:9px
 }
-#boardTools :is(#pitchSeg,#cmdPitchViewSeg) button:before{
+:is(#boardTools,#editorPanel.lk-editable) :is(#pitchSeg,#cmdPitchViewSeg) button:before{
   content:"";display:block;width:100%;height:26px;border-radius:5px;
   background:linear-gradient(90deg,transparent 49%,var(--bt-white) 49% 51%,transparent 51%),
     radial-gradient(circle,transparent 4px,var(--bt-white) 4px 5px,transparent 5px),var(--bt-grass,var(--bt-deep));
   --bt-white:rgba(255,255,255,.65);outline:1px solid var(--bt-white);outline-offset:-4px
 }
-#boardTools #pitchSeg [data-p=real]{--bt-grass:var(--c-ok)}
-#boardTools #pitchSeg [data-p=navy]{--bt-grass:var(--c-act)}
-#boardTools #pitchSeg [data-p=white]:before,#boardTools #pitchSeg [data-p=train]:before{--bt-white:var(--c-faint);--bt-grass:var(--c-line-3)}
-#boardTools #pitchSeg [data-p=train]:before{--bt-grass:repeating-linear-gradient(90deg,#e3e6ea 0 1px,#f4f5f7 1px 6px)}
-#boardTools #cmdPitchViewSeg [data-v=q1]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 25%,var(--c-faint) 25%)}
-#boardTools #cmdPitchViewSeg [data-v=half]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 50%,var(--c-faint) 50%)}
-#boardTools #cmdPitchViewSeg [data-v=q3]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 75%,var(--c-faint) 75%)}
-#boardTools #shapeSeg button:before{
+:is(#boardTools,#editorPanel.lk-editable) #pitchSeg [data-p=real]{--bt-grass:var(--c-ok)}
+:is(#boardTools,#editorPanel.lk-editable) #pitchSeg [data-p=navy]{--bt-grass:var(--c-act)}
+:is(#boardTools,#editorPanel.lk-editable) #pitchSeg [data-p=white]:before,:is(#boardTools,#editorPanel.lk-editable) #pitchSeg [data-p=train]:before{--bt-white:var(--c-faint);--bt-grass:var(--c-line-3)}
+:is(#boardTools,#editorPanel.lk-editable) #pitchSeg [data-p=train]:before{--bt-grass:repeating-linear-gradient(90deg,#e3e6ea 0 1px,#f4f5f7 1px 6px)}
+:is(#boardTools,#editorPanel.lk-editable) #cmdPitchViewSeg [data-v=q1]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 25%,var(--c-faint) 25%)}
+:is(#boardTools,#editorPanel.lk-editable) #cmdPitchViewSeg [data-v=half]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 50%,var(--c-faint) 50%)}
+:is(#boardTools,#editorPanel.lk-editable) #cmdPitchViewSeg [data-v=q3]{--bt-grass:linear-gradient(90deg,var(--bt-deep) 75%,var(--c-faint) 75%)}
+:is(#boardTools,#editorPanel.lk-editable) #shapeSeg button:before{
   content:"7";display:block;margin:0 auto 3px;width:24px;line-height:24px;
   background:var(--c-act);color:white;border-radius:50%;text-align:center
 }
-#boardTools #shapeSeg [data-s=shirt]:before{border-radius:0;clip-path:polygon(30% 0,50% 12%,70% 0,100% 18%,90% 45%,82% 40%,82% 100%,18% 100%,18% 40%,10% 45%,0 18%)}
-#boardTools #shapeSeg [data-s=shaper]:before{border-radius:5px}
-#boardTools #shapeSeg [data-s=person]:before{content:"♟"}
-#boardTools{--bt-deep:color-mix(in srgb,var(--c-ok) 60%,var(--c-act))}
-#boardTools [data-bs-tab=form]>.cmd-board-settings-content>.bt-format,
-#boardTools [data-bs-tab=view]>.cmd-board-settings-content>.bt-screen{display:flex}
-#boardTools #emptyHint .bt-filtered{display:none}
-#boardTools .bt-section{
+:is(#boardTools,#editorPanel.lk-editable) #shapeSeg [data-s=shirt]:before{border-radius:0;clip-path:polygon(30% 0,50% 12%,70% 0,100% 18%,90% 45%,82% 40%,82% 100%,18% 100%,18% 40%,10% 45%,0 18%)}
+:is(#boardTools,#editorPanel.lk-editable) #shapeSeg [data-s=shaper]:before{border-radius:5px}
+:is(#boardTools,#editorPanel.lk-editable) #shapeSeg [data-s=person]:before{content:"♟"}
+:is(#boardTools,#editorPanel.lk-editable){--bt-deep:color-mix(in srgb,var(--c-ok) 60%,var(--c-act))}
+:is(#boardTools,#editorPanel.lk-editable) [data-bs-tab=form]>.cmd-board-settings-content>.bt-format,
+:is(#boardTools,#editorPanel.lk-editable) [data-bs-tab=view]>.cmd-board-settings-content>.bt-screen{display:flex}
+:is(#boardTools,#editorPanel.lk-editable) #emptyHint .bt-filtered{display:none}
+:is(#boardTools,#editorPanel.lk-editable) .bt-section{
   display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;min-height:30px;
   font:700 var(--t-5) var(--nx-font,system-ui);color:var(--lk-ink);background:none;border:none;cursor:pointer
 }
-#boardTools .bt-section::after{content:"−";color:var(--lk-muted)}
-#boardTools .bt-section[aria-expanded=false]::after{content:"＋"}
-#boardTools .bt-screen [data-show]{flex:2}
-#boardTools [data-bs-tab=look]>.cmd-board-settings-content>.bt-colors:not(:empty){display:flex}
-#boardTools .bt-colors label{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;font-size:var(--t-3)}
-#boardTools .bt-colors input{cursor:pointer;width:32px;height:34px;padding:2px;background:transparent;border:0}
+:is(#boardTools,#editorPanel.lk-editable) .bt-section::after{content:"−";color:var(--lk-muted)}
+:is(#boardTools,#editorPanel.lk-editable) .bt-section[aria-expanded=false]::after{content:"＋"}
+:is(#boardTools,#editorPanel.lk-editable) .bt-screen [data-show]{flex:2}
+:is(#boardTools,#editorPanel.lk-editable) [data-bs-tab=look]>.cmd-board-settings-content>.bt-colors:not(:empty){display:flex}
+:is(#boardTools,#editorPanel.lk-editable) .bt-colors label{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;font-size:var(--t-3)}
+:is(#boardTools,#editorPanel.lk-editable) .bt-colors input{cursor:pointer;width:32px;height:34px;padding:2px;background:transparent;border:0}
+
+html body #editorModal #editorPanel.lk-editable:is(.lk-tool-view,.lk-settings){
+ --lk-accent:var(--c-act);overscroll-behavior:contain;scrollbar-width:thin
+}
+html body.fmdark #editorModal #editorPanel.lk-editable:is(.lk-tool-view,.lk-settings){--lk-accent:#A9BCE6}
+#editorModal #editorPanel.lk-tool-view #lk-tools{padding-bottom:14px;box-sizing:border-box}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-tools-head .lk-link{
+ width:auto;padding:0 9px;border-color:transparent;background:var(--lk-light);color:var(--lk-accent);font-size:var(--t-3);white-space:nowrap
+}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-tools-head .lk-link:hover{background:var(--lk-selected)}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-tools-grid{gap:4px}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-tools-grid button{
+ height:clamp(44px,calc((100dvh - 517px) / 7),58px);
+ gap:3px;position:relative;border:1px solid transparent;border-radius:8px;font-size:var(--t-2);
+}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-tools-grid button[aria-pressed=true]{
+ border-color:color-mix(in srgb,var(--lk-accent) 20%,var(--lk-bg));background:var(--lk-selected)
+}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment-head{margin-top:10px;border-top:1px solid var(--lk-edge);padding-top:10px}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment{grid-template-columns:repeat(4,minmax(0,1fr))}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment button{cursor:grab;touch-action:none}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment button:active{cursor:grabbing}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment img{height:24px;width:28px;object-fit:contain}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment svg:not(.lk-grip){width:28px;height:24px}
+#editorModal #editorPanel.lk-tool-view #lk-tools .lk-grip{opacity:.32;width:6px;right:2px}
+#editorModal #editorPanel #lk-tools .gear-colors{display:flex;gap:3px;align-items:center;justify-content:space-between;margin:10px 0 2px;font-size:var(--t-3)}
+#editorModal #editorPanel #lk-tools .gear-colors button{
+ width:23px;min-width:20px;height:30px;border:0;background:none;display:grid;place-items:center
+}
+#editorModal #editorPanel #lk-tools .gear-colors button[data-tone=""]{width:38px;background:var(--lk-light);font-size:var(--t-2)}
+#editorModal #editorPanel #lk-tools .gear-colors button[data-tone=""][aria-pressed=true]{color:var(--lk-accent);background:var(--lk-selected)}
+#editorModal #editorPanel #lk-tools .gear-colors button:not([data-tone=""]):before{content:'';width:17px;height:17px;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #9994}
+#editorModal #editorPanel #lk-tools .gear-colors button:is(:hover,[aria-pressed=true]):before{outline:1.5px solid var(--lk-accent);outline-offset:2px}
+#editorModal #editorPanel #lk-tools .gear-colors input{padding:3px;min-width:22px;width:22px;height:22px;border-radius:50%;border:none;cursor:pointer;background:conic-gradient(var(--c-bad),gold,var(--c-ok),deepskyblue,mediumpurple,var(--c-bad))}
+.gear-colors input::-webkit-color-swatch-wrapper{padding:0}
+.gear-colors input::-webkit-color-swatch{border:2px solid white;border-radius:50%}

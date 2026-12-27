@@ -66,6 +66,15 @@
     if(!visible || owner!==scope())return refresh();
     menu.hidden=true;
     active=tab;
+    const nav=document.getElementById('appSeg');
+    const selector=tab?.kind==='train'?'[data-training-home]':
+      tab?.kind==='board'||(!tab&&document.body.dataset.psApp==='board')?'[data-app=board]:not([data-train])':'#psTrainBtn';
+    const selected=nav?.querySelector(selector);
+    if(selected)for(const btn of nav.querySelectorAll(':scope > button')){
+      btn.classList.toggle('on',btn===selected);
+      if(btn===selected)btn.setAttribute('aria-current','page');
+      else btn.removeAttribute('aria-current');
+    }
     host.classList.toggle('psExtra',!!tab);
     for(const t of tabs)t.frame.style.display=t===active?'block':'none';
     if(strip.childElementCount===tabs.length+3){
@@ -118,12 +127,20 @@
     open('vault');
     return tabs.length>before;
   };
+  const titles={board:'보드',train:'훈련 설계',vault:'보관함',book:'패턴북',setpiece:'세트피스',meeting:'미팅 자료',opp:'상대 분석'};
+  window.psOpenCreationTab=kind=>{
+    if(!Object.hasOwn(titles,kind)||kind==='vault')return false;
+    refresh();
+    if(!visible||!owner||owner!==scope())return false;
+    open(kind);
+    return true;
+  };
   function open(kind,slot){
     if(!visible||!owner||owner!==scope())return refresh();
     menu.hidden=true;
     if(tabs.length>=6)return alert('열린 작업을 저장하고 탭을 닫은 뒤 다시 시도하세요.');
     const frame=document.createElement('iframe');
-    const t={frame,kind,title:({board:'보드',train:'훈련 설계',vault:'보관함'})[kind]+' '+(++serial)};
+    const t={frame,kind,title:titles[kind]+' '+(++serial)};
     frame.title=t.title;
     frame.dataset.workSlot=slot||crypto.randomUUID();
     frame.src='/studio/board.html?v='+encodeURIComponent(window.PS_BUILD);
@@ -132,15 +149,12 @@
       let attempts=0;
       function ready(){
         if(!frame.isConnected||owner!==scope())return;
-        if(!w.__boardReady||!w.__boardRestoreDone||!w.__openCreateMenu){
+        if(!w.__boardReady||!w.__boardRestoreDone||!w.psStartCreation){
           if(++attempts<300)return setTimeout(ready,100);
           return alert('편집기를 불러오지 못했습니다. 탭을 닫고 다시 시도하세요.');
         }
         w.setView('session');
-        if(kind!=='vault'){
-          w.__openCreateMenu();
-          doc.querySelector('[data-create-type="'+kind+'"]').click();
-        }
+        if(kind!=='vault')w.psStartCreation(kind);
         doc.addEventListener('pointerdown',()=>menu.hidden=true,true);
         const changed=()=>{if(!t.changed){t.changed=true;paint();}};
         doc.addEventListener('input',changed,true);
@@ -162,7 +176,7 @@
   window.addEventListener('message',e=>{
     if(e.origin!==location.origin||e.data?.type!=='goApp'||e.data.app!=='design')return;
     const t=tabs.find(t=>t.frame.contentWindow===e.source);
-    if(t&&scope()===owner){e.stopImmediatePropagation();e.source.setView('session');t.changed=false;t.kind='vault';t.title='보관함 '+(tabs.indexOf(t)+1);remember();paint();}
+    if(t&&scope()===owner){e.stopImmediatePropagation();e.source.setView('session');t.changed=false;t.kind='vault';t.title='보관함 '+(tabs.indexOf(t)+1);remember();paint();if(active===t)select(t);}
   },true);
   function refresh(){
     const next=scope();
@@ -183,7 +197,7 @@
         let prior;
         try{prior=JSON.parse(sessionStorage.getItem('ps-work-tabs:'+owner));}catch{}
         if(Array.isArray(prior))for(const [slot,kind] of prior.slice(0,6)){
-          if(/^[a-f0-9-]{36}$/.test(slot)&&['train','board','vault'].includes(kind))open(kind==='board'?'vault':kind,slot);
+          if(/^[a-f0-9-]{36}$/.test(slot)&&Object.hasOwn(titles,kind))open(kind==='train'?'train':'vault',slot);
         }
       }
     }

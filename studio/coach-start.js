@@ -80,7 +80,8 @@
      ${train?trainingArt:boardArt}
      <g transform="translate(${train?'124 159':'223 141'})"><circle r="6.6" fill="white" stroke="#203040"/><path fill="#152130" d="M0-3 3-1 2 2.5H-2L-3-1ZM-3-5H3L0-6ZM4-3 6 1 6-3ZM-4-3-6 1-6-3ZM-4 3-4 5-1 6ZM4 3 4 5 1 6Z"/></g>
    </svg>`);
-   b.onclick=()=>startChoice(train);
+   b.dataset.kind=train?'train':'board';
+   b.onclick=()=>launch(b.dataset.kind);
    choices.append(b);
  }
  choose('작전판',false);choose('훈련 설계',true);
@@ -92,10 +93,76 @@
    if(turf)grass.setAttribute('href',turf);
  }
  byId('fBoard')?.addEventListener('load',loadGrass);
- content.append(header,choices,recent,list);home.append(content);
+ const shortcuts=make('section','','pc-create'),quickHead=make('div','','pc-recent-head'),actions=make('div','','pc-create-utils')
+ const tiles=make('div','','pc-tiles')
+ quickHead.append(make('h2','바로 만들기'),actions)
+ const quickTypes=[
+   ['book','패턴북','북','#7a5cff','여러 장면을 단계별로 구성합니다.'],
+   ['setpiece','세트피스','SP','#40a5a4','코너킥과 프리킥을 설계합니다.'],
+   ['meeting','미팅 자료','M','#db9d32','장면과 핵심 포인트를 슬라이드로 만듭니다.'],
+   ['opp','상대 분석','상','#d22e39','상대의 주요 선수와 경기 국면을 정리합니다.'],
+   ['analysis','팀 등록','팀','#396bf5','팀과 선수 명단을 등록합니다.']
+ ]
+ for(const [kind,title,mark,color,help] of quickTypes){
+    const b=make('button'),badge=make('span',mark)
+    b.dataset.kind=kind;b.title=help
+    badge.style.background=color;badge.setAttribute('aria-hidden',true)
+    b.append(badge,make('strong',title))
+    b.onclick=()=>launch(kind)
+    tiles.append(b)
+ }
+ for(const [kind,title,icon] of [
+   ['examples','예시 담기','M3 5h6l2 2h10v13H3z M12 10v7 M8.5 13.5h7'],
+   ['import','파일에서 가져오기','M5 15v5h14v-5 M12 3v12 M7 10l5 5 5-5']
+ ]){
+    const b=make('button',title);b.dataset.kind=kind
+    b.insertAdjacentHTML('afterbegin','<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+icon+'"/></svg>')
+    b.onclick=()=>launch(kind);actions.append(b)
+ }
+ shortcuts.append(quickHead,tiles)
+ content.append(header,choices,shortcuts,recent,list);home.append(content)
+ let opening=false
+ async function launch(kind){
+   if(opening||home.hidden||!eligible())return;
+   const team=scope(),visit=generation;
+   if(!team)return;
+   opening=true;
+   try{
+     const w=await ready();
+     if(home.hidden||team!==scope()||visit!==generation||content.hidden)return;
+     if(!w){list.textContent='자료를 열 수 없습니다. 다시 시도해 주세요.';return}
+     if(w.psPhoneBoardReadOnly()||w.document.body.classList.contains('ps-viewonly')){
+       goVault();return;
+     }
+     if(kind==='analysis'){
+       window.__psShowApp('analysis');
+       const frame=byId('fAnalysis');
+       for(let i=0;i<120&&team===scope()&&document.body.dataset.psApp==='analysis';i++){
+         const doc=frame.contentDocument;
+         const add=doc?.querySelector('main:not([inert]) #addTeam');
+         if(add&&typeof add.onclick==='function'){
+           if(doc.getElementById('teamForm')?.hidden)add.click();
+           doc.getElementById('teamName')?.focus();
+           return;
+         }
+         await new Promise(r=>setTimeout(r,40));
+       }
+       return;
+     }
+     const editing=w.document.querySelector('#editorModal.on,#vCreateBar.on,#nbSetup[open]')||w.__vaultEdit;
+     window.__psShowApp('design');
+     if(team!==scope()||document.body.dataset.psApp!=='design')return;
+     if(window.psOpenCreationTab?.(kind))return;
+     // On single-editor devices keep any open work intact.
+     if(editing){w.toast?.('먼저 현재 작업을 저장하고 닫아 주세요.');return}
+     w.setView('session');
+     w.psStartCreation(kind);
+   }finally{opening=false}
+ }
  const open=nav('홈','M3 11 12 3l9 8v10h-6v-7H9v7H3Z');
  open.dataset.app='home';
  const train=nav('훈련 설계','M3 4h18v16H3zM12 4v16M3 9h4v6H3m18-6h-4v6h4',()=>startChoice(true));
+ train.dataset.trainingHome='1';
  // Let the native phone bar capture its destinations before adding desktop actions.
  function syncRail(){
    if(!eligible()){
@@ -423,7 +490,7 @@
      const date=f=>Number(f.editedAt||f.savedAt)||0;
      for(const file of rows.sort((a,b)=>date(b)-date(a)).slice(0,6)){
        const row=make('button'),time=date(file);
-       row.append(make('small',({board:'작전판',train:'훈련 설계',setpiece:'세트피스',meeting:'미팅'})[file.type]||'보관함'),
+       row.append(make('small',file.book?'패턴북':({board:'작전판',train:'훈련 설계',setpiece:'세트피스',meeting:'미팅'})[file.type]||'보관함'),
          make('b',file.name),make('small',time?new Date(time).toLocaleDateString():''));
        row.onclick=async()=>{
          if(!active())return;

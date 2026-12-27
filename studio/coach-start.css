@@ -55,3 +55,29 @@ body.ps-player-idp-only #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{dis
 .pc-start-page .pc-recent button{grid-template-columns:36px minmax(0,1fr) auto;border:0;border-bottom:1px solid var(--c-line);border-radius:0;padding:10px 6px}
 .pc-start-page .pc-file-icon{width:36px;height:24px;fill:none;stroke:var(--c-muted);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .pc-start-page .pc-recent small,.pc-start-page .pc-recent b{display:block}
+
+.pc-home .pc-content:not(.pc-start-page){padding-top:clamp(20px,3.2vh,40px)}
+.pc-home .pc-choices{margin:18px 0 20px;gap:20px}
+.pc-home .pc-choices button{padding:16px 18px 18px;gap:12px}
+.pc-home .pc-choices button,.pc-tiles button{transition:background .14s,border-color .14s,box-shadow .14s}
+.pc-home .pc-create{margin-bottom:22px}
+.pc-home .pc-create-utils{display:flex;align-items:center;gap:5px}
+.pc-home .pc-create-utils button{display:flex;align-items:center;gap:6px;font-size:var(--t-4);min-height:34px}
+.pc-home .pc-create-utils button:last-child{padding-right:4px}
+.pc-home .pc-create-utils button:hover{color:var(--c-ink);background:var(--c-surface)}
+.pc-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:10px}
+.pc-home .pc-tiles button{display:flex;align-items:center;padding:16px;gap:12px;border-radius:13px;min-width:0}
+.pc-tiles span{display:grid;place-items:center;width:36px;height:36px;color:white;border-radius:10px;font-size:var(--t-6);font-weight:820}
+.pc-tiles strong{font-size:var(--t-6);font-weight:700;letter-spacing:-.025em}
+.pc-tiles button:after{content:'';margin:0 4px 0 auto;width:7px;height:7px;border:solid var(--c-muted);border-width:1.7px 1.7px 0 0;transform:rotate(45deg)}
+.pc-home :is(.pc-choices,.pc-tiles) button:hover{box-shadow:var(--sh-1);border-color:var(--c-act);color:var(--c-act)}
+.pc-home .pc-recent{margin-top:8px}
+.pc-home .pc-recent button{min-height:52px}
+@media(max-width:1140px){
+ .pc-home .pc-tiles button{padding:13px 10px;gap:8px}
+ .pc-tiles strong{font-size:var(--t-5)}
+ .pc-tiles span{width:30px;height:30px;font-size:var(--t-5)}
+ .pc-tiles{gap:8px}
+}
+@media(max-width:960px){.pc-tiles button:after{display:none}.pc-home .pc-tiles button{justify-content:center}}
+@media(max-height:760px) and (min-width:1140px){.pc-home .pc-content:not(.pc-start-page){max-width:1080px}.pc-home .pc-choices{margin:12px 0 14px}.pc-home .pc-create{margin-bottom:14px}}
