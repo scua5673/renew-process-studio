@@ -11,7 +11,7 @@ try{
  const shot=async n=>{await page.waitForTimeout(200);await page.screenshot({path:SHOTS+'/'+size+'-'+n+'.png'})};
  const photo=frame.locator('#lk-photo'),upload=photo.locator('[data-upload]'),remove=photo.locator('[data-remove-photo]');
  const press=async el=>size==='ipad'?el.tap():el.click();
- const pick=async key=>press(frame.locator('#lk-tools [data-pick="'+key+'"]'));
+ const pick=async key=>press(frame.locator('#lk-tools [data-pick="'+key+'"]'+(key==='player'?'[data-team=blue]':'')));
  const add=async x=>{
   await pick('player');
   const el=frame.locator('svg#board'),rect=await el.boundingBox();

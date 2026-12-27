@@ -767,20 +767,14 @@
       <div class="lk-pen" role="group" aria-label="펜 색과 선 스타일">
         <button type="button" data-dock="lineStyleBtn" title="선 굵기와 모양">선 설정</button>
       </div>
-      <div class="lk-tools-head"><strong>선수와 장비</strong><select aria-label="선수 팀"></select></div>
-      <p class="lk-drag-tip">운동장으로 끌어 놓거나 선택 후 운동장을 누르세요.</p><div class="lk-tools-grid" aria-label="배치 도구" role="group"></div>`;
+      <div class="lk-tools-head lk-player-head"><strong>선수와 장비</strong></div>
+      <p class="lk-drag-tip">운동장으로 끌어 놓거나 선택 후 운동장을 누르세요.</p><div class="lk-team-rows" aria-label="배치 도구" role="group"></div>`;
     bindTokenPhoto();
-    const [draw,place]=palette.querySelectorAll('.lk-tools-grid');
-    const team=palette.querySelector('select');
-    for(const el of document.querySelectorAll('#benchCat .tpill[data-cat]')){
-      const key=el.dataset.cat;
-      team.add(new Option(window.PSTeams?.name?.(key)||el.dataset.dfLabel||el.textContent,key));
-    }
-    team.hidden=!team.options.length;
-    team.onchange=()=>{
-      window.__setBenchCat(team.value);
-      window.__syncCommandStamps?.();syncPalette();
-    };
+    const draw=palette.querySelector('.lk-tools-grid');
+    const place=palette.querySelector('.lk-team-rows');
+    const training=editor.contains(palette);
+    const teamPills=()=>Array.from(document.querySelectorAll('#benchCat .tpill[data-cat]'));
+    const teamName=el=>window.PSTeams?.name?.(el.dataset.cat)||el.dataset.dfLabel||el.textContent;
     for(const button of palette.querySelectorAll('[data-dock]')){
       const dock=id(button.dataset.dock);
       if(!dock){button.remove();continue}
@@ -813,8 +807,12 @@
     // Use the existing dock's gesture handler so a tap stamps repeatedly and
     // dragging onto the pitch keeps its coordinate conversion and undo history.
     function connectPlacement(b,source,keyPress){
-      b.insertAdjacentHTML('beforeend',grip.replace('<svg ','<svg class="lk-grip" '));
-      b.title='운동장으로 끌어 놓기 · '+b.textContent;
+      if(!b.dataset.team)b.insertAdjacentHTML('beforeend',grip.replace('<svg ','<svg class="lk-grip" '));
+      b.title='운동장으로 끌어 놓기 · '+(b.getAttribute('aria-label')||b.textContent);
+      const chooseTeam=()=>{
+        // Switching teams cancels the old stamp. Keep the current one for repeat/toggle.
+        if(b.dataset.team&&window.__getBenchCat2()!==b.dataset.team)window.__setBenchCat(b.dataset.team);
+      };
       const end=()=>document.body.classList.remove('lk-placing');
       b.addEventListener('pointerdown',e=>{
         if(e.button!==0||!e.isPrimary)return;
@@ -827,21 +825,25 @@
 
       b.onpointerdown=e=>{
         if(e.button!==0||!e.isPrimary)return;
+        chooseTeam();
         const original=source();
         if(!original)return;
         original.dispatchEvent(new PointerEvent('pointerdown',{clientX:e.clientX,clientY:e.clientY,
           button:0,pointerId:e.pointerId,pointerType:e.pointerType,cancelable:true}));
       };
       b.onclick=e=>{
-        if(!e.detail||!source())keyPress();
+        if(!e.detail||!source()){chooseTeam();keyPress()}
         syncPalette();
       };
     }
     function tile(group,key,label,icon){
       const b=document.createElement('button');
       b.type='button';b.dataset.pick=key;
-      const name=document.createElement('span');name.textContent=label;
-      b.append(icon,name);group.append(b);
+      b.append(icon);
+      if(label){
+        const name=document.createElement('span');name.textContent=label;b.append(name);
+      }
+      group.append(b);
       return b;
     }
     for(const [key,label] of Object.entries({
@@ -855,23 +857,49 @@
       b.title=original.title||label;
       b.onclick=()=>{drawButton(key).click();syncPalette()};
     }
-    for(const [key,label] of Object.entries({player:'선수',GK:'골키퍼',N:'중립',T:'타깃',C:'코치'})){
-      const origin=stampButton(key);
-      if(!origin)continue;
-      const badge=document.createElement('b');badge.textContent=key;
-      const b=tile(place,key,label,badge);
-      connectPlacement(b,()=>stampButton(key),()=>{
-        stampButton(key)?.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',cancelable:true}));
-      });
+    const roles={player:'선수',GK:'골키퍼',N:'중립',T:'타깃',C:'코치'};
+    const headings=document.createElement('div');
+    headings.className='lk-role-labels';
+    headings.setAttribute('aria-hidden','true');
+    for(const label of ['',...Object.values(roles)]){
+      const span=document.createElement('span');span.textContent=label;headings.append(span);
     }
-    if(editor.contains(palette)&&id('railEquip')&&id('eqColCtl')){
-      const playerHead=team.parentElement
-      playerHead.querySelector('strong').textContent='선수'
-      const formation=document.createElement('button')
-      formation.type='button';formation.className='lk-link'
-      formation.textContent='포메이션 ›'
-      formation.onclick=()=>{showEditorTab('settings');id('cmd-board-settings-form-tab')?.click()}
-      playerHead.insertBefore(formation,team)
+    // Mirror the dock's visible teams, including extra teams added to this board.
+    // Rebuild only when the list changes so token updates never move focus.
+    place.refreshTeams=()=>{
+      const pills=teamPills();
+      const keys=pills.map(p=>p.dataset.cat).join(' ');
+      if(place.dataset.teams===keys)return;
+      place.dataset.teams=keys;
+      place.replaceChildren(headings);
+      for(const pill of pills){
+        const row=document.createElement('div'),name=document.createElement('strong');
+        row.className='lk-team-row lk-tools-grid';
+        name.textContent=teamName(pill);
+        row.setAttribute('role','group');row.setAttribute('aria-label',name.textContent);
+        row.append(name);
+        for(const [key,label] of Object.entries(roles)){
+          const b=tile(row,key,null,document.createElement('b'));
+          b.dataset.team=pill.dataset.cat;
+          b.setAttribute('aria-label',name.textContent+' '+label);
+          connectPlacement(b,()=>stampButton(key),()=>{
+            stampButton(key)?.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',cancelable:true}));
+          });
+        }
+        place.append(row);
+      }
+    };
+    place.refreshTeams();
+    if(training){
+      const playerHead=palette.querySelector('.lk-player-head');
+      playerHead.querySelector('strong').textContent='선수';
+      const formation=document.createElement('button');
+      formation.type='button';formation.className='lk-link';
+      formation.textContent='포메이션 ›';
+      formation.onclick=()=>{showEditorTab('settings');id('cmd-board-settings-form-tab')?.click()};
+      playerHead.append(formation);
+    }
+    if(training&&id('railEquip')&&id('eqColCtl')){
       const head=document.createElement('div')
       head.className='lk-tools-head lk-equipment-head'
       head.innerHTML='<strong>훈련 장비</strong><button type="button" class="lk-link" data-add-gear>＋ 내 장비</button>'
@@ -934,21 +962,27 @@
         }
       }
       gear.refreshItems()
-    }else for(const key of ['ball','cone','marker','goalH','minigoal','pole','dummy','ladder','hurdle','minihurdle']){
-      if(!EQUIP_TYPES.includes(key))continue;
-      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
-      icon.setAttribute('viewBox','-22 -22 44 44');icon.innerHTML=equipSVGInner(key);
-      icon.style.color=EQUIP_COL_DEF[key]||'currentColor';
-      const b=tile(place,key,EQUIP_LABEL[key],icon);
-      const source=()=>[...id('railEquip')?.querySelectorAll('.chip.equip')||[]]
-        .find(el=>el.title===(key==='marker'?'빨강 마커':EQUIP_LABEL[key]));
-      connectPlacement(b,source,()=>equipStampSelect(source()||b,'equip',key,key==='marker'?EQUIP_COL_DEF.marker:null));
+    }else if(!training){
+      const gear=document.createElement('div');
+      gear.className='lk-tools-grid lk-board-gear';
+      gear.setAttribute('aria-label','배치 도구');gear.setAttribute('role','group');
+      palette.append(gear);
+      for(const key of ['ball','cone','marker','goalH','minigoal','pole','dummy','ladder','hurdle','minihurdle']){
+        if(!EQUIP_TYPES.includes(key))continue;
+        const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        icon.setAttribute('viewBox','-22 -22 44 44');icon.innerHTML=equipSVGInner(key);
+        icon.style.color=EQUIP_COL_DEF[key]||'currentColor';
+        const b=tile(gear,key,EQUIP_LABEL[key],icon);
+        const source=()=>[...id('railEquip')?.querySelectorAll('.chip.equip')||[]]
+          .find(el=>el.title===(key==='marker'?'빨강 마커':EQUIP_LABEL[key]));
+        connectPlacement(b,source,()=>equipStampSelect(source()||b,'equip',key,key==='marker'?EQUIP_COL_DEF.marker:null));
+      }
     }
     palette.querySelectorAll('svg').forEach(icon=>icon.setAttribute('aria-hidden','true'));
   }
   function syncPalette(){
     if(!editor.classList.contains('lk-tool-view')&&(!boardTools.contains(palette)||boardTools.hidden))return;
-    const select=palette.querySelector('select');
+    palette.querySelector('.lk-team-rows')?.refreshTeams();
     const gear=palette.querySelector('.lk-equipment')
     if(gear){
       gear.refreshItems()
@@ -964,22 +998,28 @@
       }
     }
     const selectedTeam=window.__getBenchCat2?.();
-    if(select&&select.value!==selectedTeam)select.value=selectedTeam;
     const active=window.__psTokenStampActive?
       id('cmd-stamp-group')?.querySelector('[aria-pressed="true"][data-stamp-kind]')?.dataset.stampKind:
       window.__psEquipStampActive?equipStamp?.val:document.body.dataset.tool;
     for(const b of palette.querySelectorAll('[data-ink]'))b.setAttribute('aria-pressed',String(b.dataset.ink===state.color));
     for(const button of palette.querySelectorAll('[data-pick]')){
-      const key=button.dataset.pick,badge=button.querySelector('b');
+      const {pick:key,team}=button.dataset,badge=button.querySelector('b');
       if(badge){
         const src=stampButton(key);
         if(!src)continue;
-        badge.textContent=key==='player'?src.textContent:key;
-        badge.style.background=src.style.background;badge.style.color=src.style.color;
+        if(key==='player'||key==='GK'){
+          const gk=key==='GK',color=gk?gkColFor(team):teamHex(team);
+          badge.textContent=gk?'GK':String(window.__psNextAutoNumber(team));
+          badge.style.background=gk?gkChipBG(team):color;
+          badge.style.color=autoTxt(color);
+        }else{
+          badge.textContent=key;
+          badge.style.background=src.style.background;badge.style.color=src.style.color;
+        }
       }
       const on=button.dataset.marker ? active==='marker'&&button.dataset.marker===equipStamp?.color :
         button.dataset.equip==='img'?active==='img'&&button.querySelector('img')?.src===equipStamp?.extra?.src:key===active;
-      button.setAttribute('aria-pressed',String(on));
+      button.setAttribute('aria-pressed',String(on&&(!team||team===selectedTeam)));
     }
   }
   // Move the live controls, preserving every handler and the original dock position.
@@ -1539,7 +1579,6 @@
     }
     :is(#editorPanel,#boardTools) #lk-tools button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;height:clamp(49px,7.3vh,62px)}
     :is(#editorPanel,#boardTools) #lk-tools .lk-tools-head button{width:33px;height:28px}
-    :is(#editorPanel,#boardTools) #lk-tools .lk-tools-head select{height:28px;max-width:55%;padding:0 6px;font-size:12px}
     #lk-tools .lk-tools-grid button svg{width:24px;height:20px;display:block}
     #lk-tools .lk-tools-grid button b{
       font:750 11px/20px var(--nx-font,system-ui);border-radius:50%;width:20px;height:20px;
