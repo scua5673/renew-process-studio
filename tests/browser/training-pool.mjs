@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 export default async function check(frame,page){
   await frame.evaluate(async()=>{
-    const players=Array.from({length:24},(_,i)=>({id:'fake'+i,name:'가상'+i,num:i+1,pos:i%2?'GK':'MF',grp:i<11?'A팀':'B팀',schoolYear:i%3+1,status:i===22?'rehab':i===23?'out':'ok'}));
+    const positions=['CM','GK','LB','GK','RCB','LB','CM','RB','LCB','CF','AM'];
+    const players=Array.from({length:24},(_,i)=>({id:'fake'+i,name:'가상'+i,num:i+1,pos:i===21?'':positions[i%11],grp:i<11?'A팀':'B팀',schoolYear:i%3+1,status:i===22?'rehab':i===23?'out':'ok'}));
     localStorage.setItem('scout_tool_v1',JSON.stringify({players,meta:{level:'elem'}}));await boardStore.set('scout_tool_v1',{players,meta:{level:'elem'}});
   });
   await frame.locator('[data-tab=available]').click();
@@ -18,7 +19,7 @@ export default async function check(frame,page){
   await frame.locator('[data-tab=available]').click();
   await root.locator('[data-grids="2"]').click({timeout:2000});
   assert.equal(await frame.evaluate(()=>state.players.length),22);
-  for(const [by,n] of [['pos',2],['year',3],['club',2]]){
+  for(const [by,n] of [['pos',9],['year',3],['club',2]]){
     await root.locator('[data-by="'+by+'"]').click();
     assert.equal(await root.locator('.cards').count(),n);
     if(by==='year'){
@@ -28,6 +29,29 @@ export default async function check(frame,page){
     }
   }
   const cards=root.locator('.cards button');
+  const groups=root.locator('.pool-club');
+  const positions=groups.first().locator('.position-row');
+  assert.deepEqual(await positions.evaluateAll(rows=>rows.map(r=>r.getAttribute('aria-label'))),[
+    'A팀 · GK · 2명','A팀 · LB · 2명','A팀 · LCB · 1명','A팀 · RCB · 1명',
+    'A팀 · RB · 1명','A팀 · CM · 2명','A팀 · AM · 1명','A팀 · CF · 1명'
+  ]);
+  assert.deepEqual(await positions.first().locator('b').allTextContents(),['2','4']);
+  assert.deepEqual(await groups.last().locator('.position-row').first().locator('b').allTextContents(),['13','15']);
+  assert.equal(await groups.last().locator('.position-row').last().getAttribute('aria-label'),'B팀 · 미지정 · 1명');
+  assert.equal(await root.locator('.batch').count(),2);
+  await root.locator('input[type=search]').fill('가상12');
+  assert.equal(await groups.count(),1);
+  assert.equal(await positions.first().getAttribute('aria-label'),'B팀 · GK · 1명');
+  assert.equal(await root.locator('.list .row strong').textContent(),'B팀 · 1명');
+  await root.locator('input[type=search]').fill('');
+  await root.locator('input[type=search]').blur();
+  const panel=frame.locator('#editorPanel');
+  await positions.nth(3).evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const tabs=await frame.locator('#lk-tabs').boundingBox();
+  const header=await groups.first().locator('.row').boundingBox();
+  assert.ok(header.y>=tabs.y+tabs.height-1 && header.y<=tabs.y+tabs.height+14,'조 이름은 패널 탭 바로 아래에 유지');
+  if(process.env.PS_POOL_CLUB_SHOT)await panel.screenshot({path:process.env.PS_POOL_CLUB_SHOT,animations:'disabled'});
+  await panel.evaluate(el=>el.scrollTop=0);
   const target=frame.locator('#tokenLayer .token').first();
   const drag=async i=>{
     const a=await cards.nth(i).boundingBox(),b=await target.boundingBox();
@@ -45,11 +69,17 @@ export default async function check(frame,page){
   assert.equal(await frame.evaluate(()=>state.players.length),22);
   await drag(0);
   assert.equal(await cards.first().isDisabled(),true);
+  await root.locator('[type=checkbox]').check();
+  assert.equal(await positions.first().getAttribute('aria-label'),'A팀 · GK · 1명');
+  assert.deepEqual(await positions.first().locator('b').allTextContents(),['4']);
+  await root.locator('[type=checkbox]').uncheck();
   await drag(1);
   assert.equal(await cards.first().isDisabled(),false);
   assert.equal(await cards.nth(1).isDisabled(),true);
   await root.locator('select').selectOption('2');
   await root.locator('.batch').last().click();
+  assert.deepEqual(await frame.evaluate(()=>state.players.filter(p=>p.poolGrid===2).map(p=>p.poolId)),
+    Array.from({length:11},(_,i)=>'fake'+(i+11)));
   await root.locator('select').selectOption('1');
   await root.locator('.batch').first().click();
   assert.equal(await frame.evaluate(()=>new Set(state.players.map(p=>p.poolId).filter(Boolean)).size),22);
