@@ -18,10 +18,10 @@
     #training-pool input[type=search]{width:100%;padding:10px;box-sizing:border-box}
     #training-pool .row strong{flex:1}
     #training-pool .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
-    #training-pool .pool-club{margin-bottom:16px}
-    #training-pool .pool-club .row{position:sticky;top:44px;z-index:1;background:var(--lk-bg);padding:5px 0;margin:0 0 4px}
-    #training-pool .pool-club .cards{grid-template-columns:minmax(0,1fr)}
-    #training-pool .pool-club .cards button{scroll-margin-top:48px}
+    #training-pool .pool-group{margin-bottom:16px}
+    #training-pool .pool-group .row{position:sticky;top:44px;z-index:1;background:var(--lk-bg);padding:5px 0;margin:0 0 4px}
+    #training-pool .pool-group .cards{grid-template-columns:minmax(0,1fr)}
+    #training-pool .pool-group .cards button{scroll-margin-top:48px}
     #training-pool .position-row{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px}
     #training-pool .position-row+.position-row{border-top:1px solid var(--lk-edge);padding-top:6px}
     #training-pool .position-label{text-align:center;overflow-wrap:anywhere;padding-top:5px;font-size:12px;line-height:1.45;font-weight:750}
@@ -83,7 +83,7 @@
     b.onpointerdown=e=>drag(e,p);
     return b;
   }
-  function renderClub(cards,club,rows){
+  function renderPositions(cards,label,rows){
     // Group only the visible cards. Keep the original squad order for batch placement.
     const positions=new Map();
     for(const p of rows){
@@ -99,7 +99,7 @@
       const row=document.createElement('div');
       row.className='position-row';
       row.setAttribute('role','group');
-      row.setAttribute('aria-label',club+' · '+pos+' · '+players.length+'명');
+      row.setAttribute('aria-label',label+' · '+pos+' · '+players.length+'명');
       row.innerHTML='<div class="position-label"></div><div class="position-players"></div>';
       const count=document.createElement('span');
       count.textContent=players.length+'명';
@@ -140,7 +140,11 @@
     for(const p of all){
       if(by==='year'&&grade&&p.year!==grade)continue;
       if(only.checked&&used(p)||!(p.name+' '+p.no).toLowerCase().includes(search.value.trim().toLowerCase()))continue;
-      const label=!by?'전체':!p[by]?'미지정':by==='year'&&/^\d+$/.test(p.year)?(p.year==='0'?'신입생':p.year+'학년'):p[by];
+      let label=by?p[by]||'미지정':'전체';
+      if(by==='year'){
+        if(!p.year)label='학년 미지정';
+        else if(/^\d+$/.test(p.year))label=p.year==='0'?'신입생':p.year+'학년';
+      }
       if(!groups.has(label))groups.set(label,[]);
       groups.get(label).push(p);
     }
@@ -154,12 +158,12 @@
       const batch=row.lastChild;
       batch.disabled=!rows.some(p=>!used(p))||!slots.length;
       batch.onclick=()=>assign(rows.filter(p=>!used(p)),slots);
-      if(by==='club'){
-        const club=document.createElement('div');
-        club.className='pool-club';
-        renderClub(cards,label,rows);
-        club.append(row,cards);
-        list.append(club);
+      if(by==='club'||by==='year'){
+        const group=document.createElement('div');
+        group.className='pool-group pool-'+by;
+        renderPositions(cards,label,rows);
+        group.append(row,cards);
+        list.append(group);
       }else{
         for(const p of rows)cards.append(playerCard(p,false));
         list.append(row,cards);

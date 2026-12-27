@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 export default async function check(frame,page){
   await frame.evaluate(async()=>{
     const positions=['CM','GK','LB','GK','RCB','LB','CM','RB','LCB','CF','AM'];
-    const players=Array.from({length:24},(_,i)=>({id:'fake'+i,name:'가상'+i,num:i+1,pos:i===21?'':positions[i%11],grp:i<11?'A팀':'B팀',schoolYear:i%3+1,status:i===22?'rehab':i===23?'out':'ok'}));
+    const players=Array.from({length:24},(_,i)=>({id:'fake'+i,name:'가상'+i,num:i+1,pos:i===21?'':positions[i%11],grp:i<11?'A팀':'B팀',schoolYear:i===19?0:i===20?null:i%3+1,status:i===22?'rehab':i===23?'out':'ok'}));
     localStorage.setItem('scout_tool_v1',JSON.stringify({players,meta:{level:'elem'}}));await boardStore.set('scout_tool_v1',{players,meta:{level:'elem'}});
   });
   await frame.locator('[data-tab=available]').click();
@@ -19,13 +19,39 @@ export default async function check(frame,page){
   await frame.locator('[data-tab=available]').click();
   await root.locator('[data-grids="2"]').click({timeout:2000});
   assert.equal(await frame.evaluate(()=>state.players.length),22);
-  for(const [by,n] of [['pos',9],['year',3],['club',2]]){
+  for(const [by,n] of [['pos',9],['year',5],['club',2]]){
     await root.locator('[data-by="'+by+'"]').click();
     assert.equal(await root.locator('.cards').count(),n);
     if(by==='year'){
-      assert.equal(await root.locator('[data-grade]').count(),7);
+      const years=root.locator('.pool-year');
+      assert.equal(await root.locator('[data-grade]').count(),8);
+      assert.equal(await root.locator('.cards button').count(),22);
+      assert.equal(await years.locator('.batch').count(),5);
+      assert.equal(await years.getByRole('group',{name:'학년 미지정 · CF · 1명'}).locator('b').textContent(),'21');
+      await root.locator('[data-grade="0"]').click();
+      assert.equal(await years.locator('.position-row').getAttribute('aria-label'),'신입생 · LCB · 1명');
       await root.locator('[data-grade="1"]').click();
-      assert.equal(await root.locator('.cards button').count(),8);
+      assert.equal(await years.locator('.row strong').textContent(),'1학년 · 8명');
+      const rows=years.locator('.position-row');
+      assert.deepEqual(await rows.evaluateAll(list=>list.map(row=>row.getAttribute('aria-label'))),[
+        '1학년 · GK · 2명','1학년 · RCB · 1명','1학년 · RB · 1명',
+        '1학년 · CM · 2명','1학년 · CF · 1명','1학년 · 미지정 · 1명'
+      ]);
+      assert.deepEqual(await rows.first().locator('b').allTextContents(),['4','13']);
+      await root.locator('input[type=search]').fill('가상12');
+      assert.equal(await rows.getAttribute('aria-label'),'1학년 · GK · 1명');
+      await root.locator('input[type=search]').fill('');
+      await years.locator('.batch').click();
+      assert.deepEqual(await frame.evaluate(()=>state.players.filter(p=>p.poolId).map(p=>p.poolId)),
+        Array.from({length:8},(_,i)=>'fake'+(i*3)));
+      await root.locator('[type=checkbox]').check();
+      assert.equal(await years.count(),0);
+      await root.locator('[data-grade=""]').click();
+      assert.equal(await years.locator('.cards button').count(),14);
+      await root.locator('[type=checkbox]').uncheck();
+      await frame.locator('#undoBtn').click();
+      await years.locator('.cards button:disabled').first().waitFor({state:'hidden'});
+      assert.equal(await years.locator('.cards button:enabled').count(),22);
     }
   }
   const cards=root.locator('.cards button');
