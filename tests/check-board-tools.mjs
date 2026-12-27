@@ -9,15 +9,19 @@ try{
  await p.locator('#appSeg [data-app=board]:not([data-train])').evaluate(n=>n.click());
  await f.waitForFunction(()=>window.__boardRestoreDone);
   const tools=f.locator('#boardTools'),open=f.locator('#boardToolsToggle'),fold=tools.locator('header button[aria-controls=boardTools]');
-  const pick=key=>tools.locator('[data-pick="'+key+'"]');
+  const pick=key=>tools.locator('[data-pick="'+key+'"]'+(key==='player'?'[data-team=blue]':''));
   const data=()=>f.evaluate(()=>[state.players.length,state.equipment.length,state.drawings.length,document.body.dataset.tool]);
   const stage=f.locator('#boardStage > svg.board');
   const drag=async (key,x,y)=>{
+    await pick(key).scrollIntoViewIfNeeded();
     const a=await pick(key).boundingBox(),box=await stage.boundingBox();
     await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
     await p.mouse.move(box.x+box.width*x,box.y+box.height*y,{steps:16});await p.mouse.up();
   };
-  await tools.waitFor();assert.equal(await tools.locator('[data-pick]').count(),30);
+  await tools.waitFor();
+  assert.equal(await tools.locator('.lk-team-row [data-pick]').count(),20);
+  assert.equal(await tools.locator('.lk-board-gear [data-pick]').count(),10);
+  assert.equal(await tools.locator('[data-pick]').count(),45);
   const tabs=tools.locator('.bt-tabs button');
   assert.equal(await tabs.count(),2);
   const before=await data();

@@ -156,7 +156,7 @@ body.lk-placing #board,body.lk-drag #board{outline:2px dashed var(--nx-green);ou
 #boardTools>header button{color:var(--lk-ink);background:var(--lk-light);border:0;border-radius:8px}
 #boardToolsToggle{top:44%;right:0;flex-direction:column;padding:12px 7px;border-radius:12px 0 0 12px;min-width:42px}
 #boardTools>header button:hover,#boardToolsToggle:hover{color:var(--nx-green)}
-#boardTools .lk-tools-head select{background:var(--lk-light)}
+#boardTools #lk-tools .lk-board-gear{margin-top:10px;border-top:1px solid var(--lk-edge);padding-top:10px}
 #boardTools #lk-tools .lk-tools-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
 #boardTools #lk-tools .lk-tools-grid button{height:clamp(46px,calc((100dvh - 467px) / 6),62px)}
 #boardTools #lk-tools button svg.lk-grip{right:2px;width:7px}
@@ -272,6 +272,38 @@ html body.fmdark #editorModal #editorPanel.lk-editable:is(.lk-tool-view,.lk-sett
 }
 #editorModal #editorPanel.lk-tool-view #lk-tools .lk-tools-grid button[aria-pressed=true]{
  border-color:color-mix(in srgb,var(--lk-accent) 20%,var(--lk-bg));background:var(--lk-selected)
+}
+:is(#editorPanel,#boardTools) #lk-tools .lk-team-rows{
+ border:1px solid var(--lk-edge);border-radius:11px;overflow:hidden;
+ font:600 var(--t-2)/1.2 var(--nx-font);color:var(--lk-ink)
+}
+:is(#editorModal #editorPanel.lk-tool-view,#boardTools) #lk-tools .lk-team-rows>div{
+ display:grid;grid-template-columns:1.04fr repeat(5,minmax(0,1fr));align-items:center;
+ text-align:center;gap:2px;padding:2px 3px
+}
+:is(#editorPanel,#boardTools) #lk-tools .lk-role-labels{min-height:22px;color:var(--lk-muted);background:var(--lk-light);white-space:nowrap}
+:is(#editorPanel,#boardTools) #lk-tools .lk-team-row{border-top:1px solid var(--lk-edge)}
+:is(#editorPanel,#boardTools) #lk-tools .lk-team-row strong{font-size:var(--t-3);white-space:nowrap;letter-spacing:-.02em}
+:is(#editorModal #editorPanel.lk-tool-view,#boardTools) #lk-tools .lk-team-row button{
+ height:34px;background:transparent;border-radius:7px;touch-action:none
+}
+:is(#editorModal #editorPanel.lk-tool-view,#boardTools) #lk-tools .lk-team-row button:hover{background:var(--lk-light)}
+:is(#editorModal #editorPanel.lk-tool-view,#boardTools) #lk-tools .lk-team-row button[aria-pressed=true]{
+ border-color:var(--lk-accent);background:var(--lk-selected)
+}
+:is(#editorPanel,#boardTools) #lk-tools .lk-team-row button b{
+ width:22px;height:22px;line-height:22px;font-size:var(--t-2);font-variant-numeric:tabular-nums
+}
+@media(any-pointer:coarse){
+ :is(#editorModal #editorPanel.lk-tool-view,#boardTools) #lk-tools .lk-team-row button{height:40px}
+}
+/* Keep all four team rows in view on short laptop screens. */
+@media(max-height:710px) and (pointer:fine){
+ :is(#editorPanel,#boardTools) #lk-tools #lk-photo{padding:3px 0;margin-bottom:4px}
+ :is(#editorPanel,#boardTools) #lk-tools .lk-tools-head{margin-bottom:3px}
+ :is(#editorPanel,#boardTools) #lk-tools .lk-drag-tip{display:none}
+ :is(#editorModal #editorPanel.lk-tool-view,#boardTools) #lk-tools .lk-tools-grid:not(.lk-team-row,.lk-equipment) button{height:38px;gap:1px}
+ :is(#editorModal #editorPanel.lk-tool-view,#boardTools) #lk-tools .lk-team-row button{height:31px}
 }
 #editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment-head{margin-top:10px;border-top:1px solid var(--lk-edge);padding-top:10px}
 #editorModal #editorPanel.lk-tool-view #lk-tools .lk-equipment{grid-template-columns:repeat(4,minmax(0,1fr))}
