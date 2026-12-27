@@ -137,7 +137,13 @@
         host.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)&&e.target.closest&&e.target.closest('[data-pw-qa]'))e.preventDefault();});}
       else host.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.isComposing||e.keyCode===229)&&e.target.closest&&e.target.closest('[data-pw-sqa]'))e.preventDefault();});   /* 한글 조합을 끝내는 Enter 는 넣기가 아니다 */
       host.addEventListener('input',function(e){if(e.target.dataset.pwSearch!==undefined){states[kind].q=e.target.value;states[kind].depthLimit=6;paintContent(kind);}});
-      host.addEventListener('change',function(e){var k=e.target.dataset.pwFilter;if(k){states[kind][k]=e.target.value;states[kind].depthLimit=6;states[kind].depthStage='';paintContent(kind);}if(e.target.dataset.pwSelectall!==undefined){states[kind].selected=e.target.checked?visible(kind).map(function(r){return r.id;}):[];paintContent(kind);var all=host.querySelector('[data-pw-selectall]');if(all)all.focus({preventScroll:true});}
+      host.addEventListener('change',function(e){if(kind==='team'&&e.target.hasAttribute('data-pw-sort')){
+          states.team.listSort=e.target.value;
+          paintContent(kind);
+          host.querySelector('[data-pw-sort]')?.focus({preventScroll:true});
+          return;
+        }
+        var k=e.target.dataset.pwFilter;if(k){states[kind][k]=e.target.value;states[kind].depthLimit=6;states[kind].depthStage='';paintContent(kind);}if(e.target.dataset.pwSelectall!==undefined){states[kind].selected=e.target.checked?visible(kind).map(function(r){return r.id;}):[];paintContent(kind);var all=host.querySelector('[data-pw-selectall]');if(all)all.focus({preventScroll:true});}
         if(e.target.dataset.pwScsel!==undefined){var mv=states.scout.moveSel||[],mid=e.target.dataset.pwScsel;states.scout.moveSel=toggle(mv,mid);paintContent('scout');var again=Array.from(host.querySelectorAll('[data-pw-scsel]')).find(function(x){return x.dataset.pwScsel===mid;});if(again)again.focus({preventScroll:true});return;}
         if(e.target.dataset.pwSelect!==undefined){var id=e.target.dataset.pwSelect,prior=states[kind].selected;states[kind].selected=kind==='team'?toggle(prior,id):select(prior,id);if(kind!=='team'&&prior.length===3&&prior.indexOf(id)<0)toast('최대 3명까지 비교할 수 있어요.');paintContent(kind);var choice=Array.from(host.querySelectorAll('[data-pw-select]')).find(function(x){return x.dataset.pwSelect===id;});if(choice)choice.focus({preventScroll:true});}});
       installDrag(host,kind);
@@ -407,7 +413,10 @@
         var fresh=kind==='team'&&s.fresh||[];if(fresh.length)rows=rows.filter(function(r){return fresh.indexOf(r.id)>=0;}).sort(function(a,b){return fresh.indexOf(a.id)-fresh.indexOf(b.id);}).concat(rows.filter(function(r){return fresh.indexOf(r.id)<0;}));
         var rowEdit=kind==='team'&&!!simple.slot&&(s.scope==='cur'||s.scope==='grad')&&groupAllowed(true);
         var allOn=kind==='team'&&rows.length>0&&rows.every(function(r){return s.selected.indexOf(r.id)>=0;});
-        setHTML(content,'<div class="pw-table-wrap"><table class="pw-table"><thead><tr><th>'+(kind==='team'?'<label class="pw-select-hit"><input type="checkbox" data-pw-selectall aria-label="보이는 선수 모두 선택"'+(allOn?' checked':'')+'></label>':'<span class="pw-sr">비교 선택</span>')+'</th><th>선수</th><th>'+(kind==='team'?(yearsUsed()?'조 · 학년':'조'):'소속')+'</th><th>'+(kind==='team'?'상태':'영입 단계')+'</th><th>'+(kind==='team'?'평가':'등급 · 평가 기록')+'</th><th>'+(kind==='team'?'IDP':'관찰 메모')+'</th>'+(rowEdit?'<th aria-label="더 보기"></th>':'')+'</tr></thead><tbody>'+grouped(rows,fresh,kind,rowEdit?7:6).map(function(r){if(r.head)return r.head;var cls=[s.selected.indexOf(r.id)>=0?'is-selected':'',fresh.indexOf(r.id)>=0?'is-fresh':''].filter(Boolean).join(' ');return '<tr'+(cls?' class="'+cls+'"':'')+'><td><label class="pw-select-hit"><input type="checkbox" data-pw-select="'+esc(r.id)+'" aria-label="'+esc(r.name)+(kind==='team'?' 선택':' 비교 선택')+'"'+(s.selected.indexOf(r.id)>=0?' checked':'')+'></label></td><td>'+button(nameCell(r,kind),'data-pw-open="'+esc(r.id)+'"','pw-name')+(fresh.indexOf(r.id)>=0?'<span class="pw-fresh-tag">'+FRESH_LABEL+'</span>'+(r.p&&r.p.joinedFrom&&r.p.joinedFrom.cid?'<span class="pw-fresh-tag pw-from-scout">스카우팅에서</span>':''):'')+'</td><td>'+(kind==='team'?teamCell(r,rowEdit):esc(r.club||'—'))+'</td><td><span class="pw-status '+(r.statusKey==='injury'?'pw-bad':r.statusKey==='rehab'||r.statusKey==='go'?'pw-warn':r.statusKey==='ok'?'pw-ok':'')+'">'+esc(r.status)+'</span></td><td>'+(kind==='scout'?'<span class="pw-grade">'+esc(r.grade?'등급 '+r.grade:'등급 미정')+'</span>':'')+'<small class="'+(r.evaluated?'':'pw-muted')+'">'+score(r,kind)+'</small></td><td><small>'+esc(kind==='team'?(r.linked?'연결됨':'미연결'):(r.notes.length?r.notes.length+'개':'기록 없음'))+'</small></td>'+(rowEdit?'<td class="pw-rowmore-cell">'+button('⋯','data-pw-rowmore="'+esc(r.id)+'" aria-label="'+esc(r.name)+' 더 보기" aria-haspopup="menu"','pw-rowmore')+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div>');
+        var sortable=kind==='team'&&s.scope==='cur', order=sortable&&s.listSort;
+        var sortControl=sortable?listSortControl(order):'';
+        var displayRows=order?sortedRoster(rows,order):grouped(rows,fresh,kind,rowEdit?7:6);
+        setHTML(content,'<div class="pw-table-wrap"><table class="pw-table"><thead><tr><th>'+(kind==='team'?'<label class="pw-select-hit"><input type="checkbox" data-pw-selectall aria-label="보이는 선수 모두 선택"'+(allOn?' checked':'')+'></label>':'<span class="pw-sr">비교 선택</span>')+'</th><th'+(sortControl?' class="pw-sort-head"':'')+'>'+(sortControl||'선수')+'</th><th>'+(kind==='team'?(yearsUsed()?'조 · 학년':'조'):'소속')+'</th><th>'+(kind==='team'?'상태':'영입 단계')+'</th><th>'+(kind==='team'?'평가':'등급 · 평가 기록')+'</th><th>'+(kind==='team'?'IDP':'관찰 메모')+'</th>'+(rowEdit?'<th aria-label="더 보기"></th>':'')+'</tr></thead><tbody>'+displayRows.map(function(r){if(r.head)return r.head;var cls=[s.selected.indexOf(r.id)>=0?'is-selected':'',fresh.indexOf(r.id)>=0?'is-fresh':''].filter(Boolean).join(' ');return '<tr'+(cls?' class="'+cls+'"':'')+'><td><label class="pw-select-hit"><input type="checkbox" data-pw-select="'+esc(r.id)+'" aria-label="'+esc(r.name)+(kind==='team'?' 선택':' 비교 선택')+'"'+(s.selected.indexOf(r.id)>=0?' checked':'')+'></label></td><td>'+button(nameCell(r,kind),'data-pw-open="'+esc(r.id)+'"','pw-name')+(fresh.indexOf(r.id)>=0?'<span class="pw-fresh-tag">'+FRESH_LABEL+'</span>'+(r.p&&r.p.joinedFrom&&r.p.joinedFrom.cid?'<span class="pw-fresh-tag pw-from-scout">스카우팅에서</span>':''):'')+'</td><td>'+(kind==='team'?teamCell(r,rowEdit):esc(r.club||'—'))+'</td><td><span class="pw-status '+(r.statusKey==='injury'?'pw-bad':r.statusKey==='rehab'||r.statusKey==='go'?'pw-warn':r.statusKey==='ok'?'pw-ok':'')+'">'+esc(r.status)+'</span></td><td>'+(kind==='scout'?'<span class="pw-grade">'+esc(r.grade?'등급 '+r.grade:'등급 미정')+'</span>':'')+'<small class="'+(r.evaluated?'':'pw-muted')+'">'+score(r,kind)+'</small></td><td><small>'+esc(kind==='team'?(r.linked?'연결됨':'미연결'):(r.notes.length?r.notes.length+'개':'기록 없음'))+'</small></td>'+(rowEdit?'<td class="pw-rowmore-cell">'+button('⋯','data-pw-rowmore="'+esc(r.id)+'" aria-label="'+esc(r.name)+' 더 보기" aria-haspopup="menu"','pw-rowmore')+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div>');
       }
       var bar=host.querySelector('.pw-comparebar');bar.hidden=!s.selected.length;
       if(kind==='team')setHTML(bar,selectionBar(s));
@@ -809,6 +818,25 @@
     /* 목록에서 바로(사용자 11/21 «목록에서 프로필 조 학년 졸업 전부 수정 · 조 별로 보이게» → 목업 A안 «칸을 누르면 바로 고르기»).
        조 탭이 «전체»면 조마다 묶어 보이고(머리 줄 tr.pw-grouphead — 선수 줄이 아니다), 조 · 학년 칸은 고르개, 줄 끝 «⋯»에 프로필 수정 · 졸업 처리 · 명단에서 빼기.
        저장은 원래 길(save({skipTargets}) · graduateSelected · removeSelected) — 고르개를 연 사이 명단이 바뀌면 선수 id · 앞 값으로 다시 본다(3.339 sameNow 와 같은 생각). */
+    function listSortControl(order){
+      var choices=[['','선수 정렬 · 기본순']];
+      [['num','등번호'],['name','이름'],['group','조'],['pos','포지션'],['status','상태']].forEach(function(pair){
+        choices.push([pair[0],pair[1]+' ↑ 오름차순'],['-'+pair[0],pair[1]+' ↓ 내림차순']);
+      });
+      return '<select class="pw-list-sort" data-pw-sort aria-label="명단 정렬">'+opts(choices,order||'')+'</select>';
+    }
+    function sortedRoster(rows,order){
+      var desc=order[0]==='-', key=desc?order.slice(1):order;
+      var compare=new Intl.Collator('ko',{numeric:true}).compare;
+      function value(r){
+        var v=key==='group'&&!r.p.grp?'':r[key];
+        return v==='미지정'?'':String(v??'').trim();
+      }
+      return rows.slice().sort(function(a,b){
+        var x=value(a),y=value(b);
+        return Number(!x)-Number(!y)||(desc?-1:1)*compare(x,y)||compare(a.name,b.name);
+      });
+    }
     function grouped(rows,fresh,kind,cols){
       if(kind!=='team'||!simple.slot||states.team.scope!=='cur')return rows;
       var rest=rows.filter(function(r){return fresh.indexOf(r.id)<0;}),out=rows.filter(function(r){return fresh.indexOf(r.id)>=0;}),raw=function(r){return String(r.p&&r.p.grp||'').trim();};

@@ -447,3 +447,7 @@ body.ps-roster-locked .pw-quickadd,body.ps-roster-locked .pw-rq-edit{display:non
 #plEditCard .pl-rows>.field:has(.pl-chips){align-items:baseline}
 #plEditCard .pl-rows .pl-chips{align-items:center;gap:4px}
 @media(max-width:540px){#plEditCard .pl-rows{--pl-label-width:3.25rem}}
+
+.pw-table thead th.pw-sort-head{padding-block:0}
+.pw-sort-head .pw-list-sort{width:100%;max-width:11em;min-width:0;min-height:40px;padding:0 4px;border:1px solid var(--c-line-2);border-radius:var(--r-1);background:var(--c-surface);color:var(--c-ink);font:inherit}
+@media(max-width:600px){.pw-sort-head .pw-list-sort{max-width:8em}}
