@@ -161,6 +161,7 @@
     ['ps_anim_export_scope_v1','device','ls','pref','board.html'],
     ['ps_anim_export_height_v1','device','ls','pref','board.html'],   /* 3.316 — 영상 화질(720 · 1080 · 2160) */
     ['ps_anim_export_fps_v1','device','ls','pref','board.html'],   /* 3.316 — 초당 장면(15 · 30 · 60) */
+    ['ps_field_fps_v1','device','ls','pref','board.html'],   /* 3.559 — 3D 중계 영상의 초당 프레임 수 */
     ['ps_anim_export_cap_v1','device','ls','pref','board-tweaks.js'],   // 3.085 여러 페이지 영상 — 페이지 이름 자막 넣기 · 빼기
     ['ps_anim_speed_all_v1','device','ls','pref','board-tweaks.js'],   // 3.085 속도를 모든 장면에 같이(«전체»)
     ['ps_app_settings_tab_v1','device','ls','pref','app.html'],

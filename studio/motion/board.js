@@ -284,17 +284,32 @@ camera.setAttribute('aria-label',camera.title);
 for(const [value,label] of [['tv','중계'],['close','근접'],['wide','전술']])camera.add(new Option(label,value));
 camera.hidden=true;dock.prepend(camera);
 let visible=false,retryAt=0,field=null,fieldPending=false,failed=false;
+let continuous=true,filming=false;
+const flow=()=>!!field&&continuous;
+const timing=$('animHoldSel'),flowOption=new Option('연속','flow');
+function syncFlow(){
+  if(field&&!flowOption.parentNode)timing.prepend(flowOption);
+  if(!field)flowOption.remove();
+  syncAnimTiming();
+  timing.dispatchEvent(new Event('ps-field-timing'))
+}
+function timingChoice(value){
+  if(!field)return false;
+  continuous=value==='flow';
+  return continuous
+}
 function releaseField(){
   camera.hidden=true;
-  if(field){field.dispose();field=null}
+  if(field){field.dispose();field=null;syncFlow()}
 }
 function fallback(error){
   console.warn('3D field',error?.message||'WebGL');
   releaseField();failed=true;
   if(visible)renderTokens()
 }
-function startField(){
-  if(!visible||field||fieldPending||failed||doc.hidden||!win.__boardReady||!state.players.length||!$('boardStage').clientWidth)return;
+function startField(frames=anim.frames){
+  if(!visible||field||fieldPending||failed||doc.hidden||!win.__boardReady||!$('boardStage').clientWidth)return;
+  if(!state.players.length&&!frames?.some(f=>f.snap?.players?.length))return;
   fieldPending=true;
   loadSolver().then(()=>{
     fieldPending=false;
@@ -302,9 +317,9 @@ function startField(){
     if(!sample)return fallback();
     field=win.PSFieldRenderer(win.THREE,$('boardStage'),{
       sample,getLook,size,gk,duration,camera,fallback,preview:()=>previewTime,
-      paused:()=>!!current
+      paused:()=>!!current,continuous:flow
     });
-    camera.hidden=false
+    camera.hidden=false;syncFlow()
   }).catch(fallback)
 }
 function anchor(g,p){
@@ -323,7 +338,25 @@ function frame(a,b,u,curves){
   try{
     if(!win.__psMotion)win.__psMotion=win.PSBroadcast.motion(a,b,u,curves,{curvePt:_curvePt,mpp:mppNow(),foot:win._footOf});
     field?.frame(win.__psMotion,u,a,b,curves)
-  }catch(e){if(field)fallback(e)}
+  }catch(e){if(filming)throw e;if(field)fallback(e)}
+}
+async function beginMovie(frames,canvas,fps,holdOf){
+  if(!visible||(!field&&!frames.some(f=>f.snap?.players?.length)))return null;
+  if(!field&&!failed){startField(frames);await loadSolver()}
+  if(!field)throw Object.assign(Error('3D unavailable'),{psUserMessage:'3D 경기장을 열 수 없습니다. 3D를 다시 켜거나 평면으로 내보내 주세요.'});
+  filming=true;
+  return field.beginMovie(frames,canvas.width,canvas.height,fps,flow(),holdOf)
+}
+function finishMovie(){
+  if(!filming)return;
+  filming=false;field?.endMovie()
+}
+function videoDescription(){
+  const label=$('fieldLabels');
+  const effect=$('fieldFx').getAttribute('aria-pressed')==='true';
+  return ['3D',camera.selectedOptions[0].textContent,$('motionControls').querySelector('.fieldZoom button:nth-child(2)').textContent,
+    label.value==='off'?'선수 표시 끔':label.selectedOptions[0].textContent,effect?'효과 켬':'효과 끔',
+    flow()?'연속 재생':timing.selectedOptions[0]?.textContent].filter(Boolean).join(' · ')
 }
 function update(){
   const on=tilted()&&!doc.body.matches('.comm-viewing,.meet-mode,.match-mode');
@@ -347,6 +380,8 @@ setInterval(()=>{
   const assigned=state.players?.some(p=>engine.byId(p.motion3d?.clip));
   $('motionReplay').hidden=!assigned||tokShape!=='person'
 },1000);
-win.PSBoardMotion={open,close,pose,replay,anchor,frame,get fallback(){return visible&&failed},get live(){return !!field}};
+win.PSBoardMotion={open,close,pose,replay,anchor,frame,flow,timingChoice,beginMovie,finishMovie,videoDescription,
+  start:()=>field?.reset(),reuse:()=>field?.reuse(),get filming(){return filming},
+  get fallback(){return visible&&failed},get live(){return !!field}};
 update()
 })(window);
