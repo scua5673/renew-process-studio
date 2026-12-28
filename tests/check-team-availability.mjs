@@ -6,7 +6,7 @@ const perms=read('cs_perms_v1');
 perms.members[COACH]={role:'staff',scopes:['team','schedule']};
 row('cs_perms_v1').v=JSON.stringify(perms);
 const main='scout_tool_v1',doc=read(main);
-doc.players[0].status='injury';
+doc.players[0].status='injury';doc.players[1].status='rehab';row('sq:vp02').v=JSON.stringify(doc.players[1]);
 row(main).v=JSON.stringify(doc);row('sq:vp01').v=JSON.stringify(doc.players[0]);
 async function open(secondCoach){
   const {page}=await openApp(fx,'desktop',{browsers,secondCoach});
@@ -20,7 +20,11 @@ async function open(secondCoach){
 }
 async function change(f,status){
   await f.locator('[data-av-start]').click();
-  await f.locator('[data-av-status="vp01"]').first().selectOption(status);
+  const original=row(main).v;
+  await f.locator('[data-multi]').click();
+  for(const id of ['vp01','vp02'])await f.locator('[data-av-st="'+id+'"]').click();
+  await f.locator('[data-bulk="'+(status==='ok'?0:4)+'"]').click();
+  assert.equal(row(main).v,original);
   const before=read(main).players[0].status;
   assert.notEqual(before,status);
   await f.page().locator('[data-team-key="players"][data-tn-grp="squad"]:visible').first().click();
@@ -32,6 +36,7 @@ async function change(f,status){
   assert.match(await f.locator('#availRoot').innerText(),/팀 공유 완료/);
   assert.equal(read(main).players.find(p=>p.id==='vp01').status,status);
   assert.equal(read('sq:vp01').status,status);
+  assert.equal(read('sq:vp02').status,status);
 }
 async function check(f,status){
   await f.evaluate(()=>{setView('team');setView('avail');});
@@ -45,8 +50,9 @@ try{
   await a.waitForFunction(()=>data.players.find(p=>p.id==='vp01').status==='ok'&&document.querySelector('[data-av-st="vp01"]').classList.contains('ok'),null,{timeout:100000});
   console.log('received ok on already open availability screen');
   await change(a,'out');await check(b,'out');
+  await b.waitForFunction(()=>data.players.find(p=>p.id==='vp02').status==='out');
   await b.locator('[data-av-start]').click();
-  await b.locator('[data-av-status="vp01"]').first().selectOption('ok');
+  await b.locator('[data-av-status="vp01"][data-state="ok"]').click();
   const navigation=b.page().locator('#teamNav [data-team-key="training"]:visible').first();
   await navigation.click();
   await b.getByRole('button',{name:'저장하지 않고 나가기'}).click();
