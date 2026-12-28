@@ -36,7 +36,7 @@ test('broadcast view: players stand upright on the tilted, turned pitch',()=>{
 });
 test('board wiring: motion once per frame, cleared after; 3D «사람» only; camera button',()=>{
   assert.match(board,/try\{ window\.__psMotion=_personMotion\(a,b,u,curves\); \}catch\(_\)\{ window\.__psMotion=null; \}/);
-  assert.match(board,/renderTokens\(\);window\.__psMotion=null;/,'cleared right after the frame so later redraws stand still');
+  assert.match(board,/renderTokens\(\);\}finally\{window\.__psMotion=null;window\.__motionProgress=null;\}/,'both motion values are cleared even when a frame fails');
   // 3.083 — 연결 함수는 board.html 크기 예산 때문에 board-broadcast.js 로(같은 이름의 window 함수)
   const bsrc=fs.readFileSync(path.join(__dirname,'../studio/board-broadcast.js'),'utf8');
   assert.match(bsrc,/win\._personMotion = function \(a, b, u, curves\) \{ if \(tokShape !== 'person' \|\| !document\.body\.classList\.contains\('bc-tilt3d'\)\)/,'3D «사람» only');

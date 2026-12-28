@@ -303,6 +303,7 @@
       try {
         var v = win._bcView(), r = pose(win.__psMotion && win.__psMotion[p.id], v, p.coach ? null : ballYaw(p, v)), kit = win.__kitOf ? win.__kitOf(p) : null;
         if (kit) { r = r || {}; r.kit = kit; }   // 3.083 — 하의 · 스타킹(board-kit.js)
+        if (personLive() && !p.coach && win.PSBoardMotion) r = win.PSBoardMotion.pose(p, r);
         return r;
       } catch (_) { return null; }
     };

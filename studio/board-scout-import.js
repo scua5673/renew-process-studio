@@ -165,6 +165,23 @@
       var scout=src.doc?rows(src.doc,src.team,src.tombs,win.PSScoutStore,win.posCode).map(function(p){return Object.assign({},p,{kind:'scout',availability:'ok'});}):null;
       return {team:team,scout:scout,all:team.concat(scout||[])};
     }
+    // Measurements are a read-only projection of the verified workspace, never part of the snap.
+    win.prepareMotionProfiles=async function(){
+      if(!editable())throw Error('편집할 수 없습니다.');
+      const source=await read(win,'team'),index=new Map();
+      for(const p of source.team?.players||[]){
+        if(!p||p.grad||p.type==='target'||source.tombs[p.id]||!p.name)continue;
+        const key=JSON.stringify([String(p.name).trim(),String(p.num??'')]);
+        const list=index.get(key)||[];
+        list.push({id:String(p.id),height:p.profile?.height,weight:p.profile?.weight});
+        index.set(key,list);
+      }
+      return {check:source.check,find(token){
+        if(!token.name)return;
+        const list=index.get(JSON.stringify([String(token.name).trim(),String(token.num??'')]))||[];
+        return token.poolId!=null?list.find(r=>r.id===String(token.poolId)):list.length===1?list[0]:undefined;
+      }};
+    };
     win.trainingAvailability=async function(isTraining=true){
       if(training()!==isTraining||!editable())throw Error('편집할 수 없습니다.');
       const dest=destination(),src=await read(win,'team');
