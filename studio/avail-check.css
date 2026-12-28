@@ -53,7 +53,7 @@
 #availRoot .avm .multi svg,#availRoot .avm .minor svg{width:16px;margin-right:6px}
 #availRoot .avm .searchbtn{border:none;padding:0 5px}
 #availRoot .avm .searchbox{margin:0 14px 10px;padding:11px;border:1px solid var(--av-line);border-radius:9px}
-#availRoot .avm .grid{display:grid;grid-template-columns:minmax(170px,1.8fr) repeat(5,1fr) 100px;align-items:center;padding:0 16px}
+#availRoot .avm .grid{display:grid;gap:0;grid-template-columns:minmax(170px,1.8fr) repeat(5,1fr) 100px;align-items:center;padding:0 16px}
 #availRoot .avm .cols{font-size:var(--t-4);font-weight:650;text-align:center;background:var(--av-bg);color:var(--av-muted);min-height:39px}
 #availRoot .avm .cols div:first-child{text-align:left;padding-left:12px}
 #availRoot .avm .roster{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
