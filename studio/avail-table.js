@@ -361,12 +361,17 @@ async function avTeamCommit(){
   try{
     guard();renderAvail();
     if(!list[0].submitted){
+      if(list[0].deviceFailed&&!list.every(function(x){return avTeamMatches(data,x);})){
+        avMessage=avSaveReason({psKey:KEY,message:'저장 내용이 바뀌어 다시 확인해야 합니다'});return;
+      }
       await api.syncNow('availability-before');guard();
       var before=await api.availabilityRoster();guard();
       if(!list.every(function(x){return avTeamMatches(before,x)&&avTeamMatches(data,x);})){
-        avMessage='기록이 바뀌었습니다. 변경 취소 후 최신 기록을 확인하세요.';return;
+        avMessage=list[0].deviceFailed?avSaveReason({psKey:KEY,message:'저장 내용이 바뀌어 다시 확인해야 합니다'}):'기록이 바뀌었습니다. 변경 취소 후 최신 기록을 확인하세요.';return;
       }
-      await stSetAt(c.pid,list[0].st,c.day,c,null,null,list);guard();
+      try{await stSetAt(c.pid,list[0].st,c.day,c,null,null,list);}
+      catch(error){if(list[0].submitted)throw error;list[0].deviceFailed=true;avMessage=avSaveReason(error);return;}
+      guard();
     }
     await scoutStore.ready(true,avWholeDocKey);guard();
     var pi=itemsPI();if(pi&&pi.flush)await pi.flush(true);

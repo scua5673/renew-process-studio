@@ -43,15 +43,26 @@ async function openTeam(){
   team=await (await page.waitForSelector('#fScout')).contentFrame();
   await team.waitForFunction(()=>typeof scoutBootPending!=='undefined'&&!scoutBootPending&&typeof rosterSaveRows==='function'&&typeof rosterOutbox==='function'&&typeof stSetAt==='function');
 }
-/* 기록 창: 선수 단추 → 상태 → 메모 → «기록하기» → 닫히거나 오류 문장이 보일 때까지 */
+// Adding a change must not touch the confirmed record. Only the team button commits.
+async function commit(){
+  await team.locator('[data-av-team-save]').click();
+  await team.waitForFunction(()=>!avSaving&&!avSending);
+  const result=await team.evaluate(()=>({open:avBatch.length>0&&!avBatch[0].submitted,feedback:avMessage||avUiNotice?.text||'',note:avBatch[0]?.note,saveDisabled:document.querySelector('[data-av-team-save]')?.disabled}));
+  if(!result.open&&await team.locator('[data-av-team-save]').count()){
+    assert.match(result.feedback,/팀 공유 미확인/);
+    await team.getByRole('button',{name:'확인 닫기',exact:true}).click();
+  }
+  return result;
+}
 async function record(pid,state,note){
+  const day=await team.evaluate(()=>availDay||stYmd()),before=await recordOf(pid,day);
   await team.locator('[data-av-st="'+pid+'"]').click();
   await team.locator('.av-pick [data-k="'+state+'"]').click();
   await team.locator('.av-pick [data-av-note]').fill(note);
   await team.locator('.av-pick [data-av-save]').click();
-  await Promise.race([team.locator('.av-pick').waitFor({state:'hidden'}),team.locator('.av-pick [data-av-save-error].is-error').waitFor()]);
-  await team.waitForFunction(()=>!avSaving);
-  return team.evaluate(()=>{const pk=document.querySelector('.av-pick');return {open:!!pk&&pk.open,feedback:pk?pk.querySelector('[data-av-save-error]').textContent:'',note:pk?pk.querySelector('[data-av-note]').value:null,saveDisabled:pk?pk.querySelector('[data-av-save]').disabled:null};});
+  await team.locator('.av-pick').waitFor({state:'hidden'});
+  assert.deepEqual(await recordOf(pid,day),before);
+  return commit();
 }
 const recordOf=(pid,day)=>team.evaluate(({pid,day})=>{const d=JSON.parse(localStorage.getItem('scout_tool_v1'));return d.meta.participationDays?.[day||stYmd()]?.[pid]??null;},{pid,day});
 try{
@@ -103,13 +114,13 @@ try{
   proof.steps.push({step:'record-other',...other});save('record-other.json',other);
   assert.equal(other.open,false,'보관된 행이 다른 선수의 기록을 막지 않는다: '+other.feedback);
   const otherRec=await recordOf(OTHER);assert.equal(otherRec?.s,'rest');assert.equal(otherRec?.n,'합성 휴식 메모');
-  assert.match(await team.locator('#availRoot').innerText(),/기기에 기록했습니다/);
+  assert.match(other.feedback,/팀 공유 완료|기기에 기록됨 · 팀 공유 미확인/);
   // ① 새 판 적용을 막은 그 오류를 기록 창이 받으면 까닭 · 선수 이름 · 보관된 변경으로 가는 길이 한 문장에(autosave-status reason)
   assert.equal(barrier.reason,'선수 가상 선수 1 · 앞선 입력을 이 기기에 보관해 두었습니다. 입력은 이 창에 남아 있습니다. '+HELD_PATH+'에서 남길 쪽을 고른 뒤 다시 기록해 주세요.');
   // 보관은 그대로: 행 원문은 다른 쓰기(B) · 보관 1건 원문 그대로 · 그 행의 실패 표시 · 동기화 상태는 «저장됨»이 아니다(보관 확인 대기)
   assert.equal(await page.evaluate(async()=>(await storage.get('sq:vp01'))?.value),queued.otherRaw);
   assert.equal((await archives()).find(r=>r.key===kept[0].key).raw,kept[0].raw);
-  assert.equal(await team.evaluate(()=>teamSaves.hasFailed('sq:vp01')),true);
+  assert.equal(await page.evaluate(async()=>{try{await PSItems.flush();return '';}catch(e){return e.psStage;}}),'items_stale_review');
   assert.notEqual(await page.evaluate(()=>PSSync.state().kind),'ok');
   // 5) ② 지난 날짜 기록(행을 쓰지 않는 길)과 보관된 선수 자신의 오늘 기록 — 통짜 문서에 남고, 그 선수의 행 변경은 기기 묶음(outbox)에 남는다
   const yesterday=await team.evaluate(()=>stAddDays(stYmd(),-1));
@@ -132,14 +143,12 @@ try{
   assert.match(full.feedback,/^(기기 저장 공간이 모자라 기록을 멈췄습니다\. 입력은 이 창에 남아 있습니다\. 앱 설정|기록하지 못했습니다\. 입력은 남아 있습니다\.)/,full.feedback);
   await team.evaluate(()=>localStorage.removeItem('qa_scout_quota'));
   // 표식을 지운 뒤 다시 «기록하기»: 앞선 통짜 문서 쓰기의 기기 확인(2.744 — 같은 원문만 재검증)이 남아 있어 그 자료 이름(psKey)과 진단 보기가 보인다
-  await team.locator('.av-pick [data-av-save]').click();
-  await team.locator('.av-pick [data-av-save-error].is-error').waitFor();await team.waitForFunction(()=>!avSaving);
-  const again=await team.evaluate(()=>{const pk=document.querySelector('.av-pick');return {open:pk.open,feedback:pk.querySelector('[data-av-save-error]').textContent,note:pk.querySelector('[data-av-note]').value,saveDisabled:pk.querySelector('[data-av-save]').disabled};});
+  const again=await commit();
   proof.steps.push({step:'quota',full,again});save('quota.json',{full,again});
   assert.equal(again.open,true);assert.equal(again.note,'합성 저장 공간 메모','입력은 창에 남는다');assert.equal(again.saveDisabled,false);
   assert.match(again.feedback,/^선수단 자료 · (기기 저장 공간이 모자라 기록을 멈췄습니다\.|저장 내용이 바뀌어 다시 확인해야 합니다) 입력은 이 창에 남아 있습니다\. /,again.feedback);
   assert.ok(again.feedback.endsWith(DIAG_PATH+'에서 이유를 본 뒤 다시 기록해 주세요.'),again.feedback);
-  await team.locator('.av-pick [data-av-cancel]').first().click();
+  await team.getByRole('button',{name:'변경 취소',exact:true}).click();
   assert.equal(await recordOf(QUOTA),null,'막힌 기록은 남지 않는다');
   await page.screenshot({path:path.join(OUT,engine+'-avail-held-row.png'),animations:'disabled'});
   const pageErrors=logs.filter(x=>x.type==='pageerror');assert.deepEqual(pageErrors,[]);
