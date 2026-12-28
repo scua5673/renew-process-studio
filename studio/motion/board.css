@@ -27,3 +27,12 @@ body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{d
  #psMotionDialog header select{flex:1;min-width:86px}
 }
 @media print{#psMotionDialog,#motionDock{display:none!important}}
+#motionDock #motionCamera{margin:0;min-width:0;max-width:86px;width:auto;height:31px;color:#fff;background:#ffffff1f;border:1px solid #ffffff30;border-radius:9px;padding:0 7px;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer;color-scheme:dark}
+#motionCamera option{color:white;background:#172542}
+#psFieldPeople,#psFieldPeople canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#psFieldPeople{z-index:5;overflow:hidden;contain:strict}
+#psFieldPeople svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;transform-origin:0 0}
+#psFieldPeople .ps-field-number{position:absolute;top:0;left:0;white-space:nowrap;font:700 10px/14px system-ui,sans-serif;text-shadow:0 1px 2px #000b;color:white;background:#102033d9;box-shadow:inset 0 -2px var(--kit);padding:0 4px 1px;border-radius:4px}
+#psFieldPeople [hidden]{display:none}
+body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete] > :is(.ps-depth-face,.ps-depth-decoration){opacity:0}
+@media print{#psFieldPeople{display:none}body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete] > :is(.ps-depth-face,.ps-depth-decoration){opacity:1}}

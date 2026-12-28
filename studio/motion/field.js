@@ -1,0 +1,330 @@
+/* A single renderer per active board. Editing projects each rig at the native SVG
+   hit target. Playback puts the same rigs in a metric world with a sideline camera. */
+(function(win){
+'use strict';
+const PI=Math.PI,clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+const engine=win.PSMotionEngine;
+function transfer(p,r){
+  p.hip.position.copy(r.hip.position);
+  for(const key of ['body','hip','torso','head'])p[key].quaternion.copy(r[key].quaternion);
+  for(let i=0;i<2;i++){
+    for(const k of ['thigh','shin','foot'])p.legs[i][k].quaternion.copy(r.legs[i][k].quaternion);
+    for(const k of ['upper','fore'])p.arms[i][k].quaternion.copy(r.arms[i][k].quaternion)
+  }
+  // The animation owns the route. Only transfer vertical travel (jumps and dives).
+  p.body.position.set(0,r.body.position.y,0)
+}
+function contact(pose){
+  if(pose.dive)return [pose.dive.high?'diveHigh':'diveMid',pose.dive.t,pose.dive.dir<0];
+  for(const [key,clip] of [['kick','inside'],['recv','inner'],['head','head'],['chest','chest'],['catch','basket'],['punch','punch']]){
+    if(pose[key]!=null)return [clip,pose[key],pose.foot==='L']
+  }
+}
+function joints(row,item,mv,view,ball,dt,clock,u,api){
+  const {actor,keeper,pivot}=row,m=item.motion3d,clip=engine.byId(m?.clip);
+  const look=ball&&win.PSBroadcast.screenVec(ball.x-item.x,ball.y-item.y,view);
+  const bearing=look&&Math.hypot(look.x,look.y)>1?Math.atan2(look.y,look.x)*180/PI:row.bearing??90;
+  row.bearing=bearing;
+  const pose=win.PSBroadcast.pose(mv,view,bearing);
+  const auto=contact(pose),size=api.size(item);
+  const angle=(90-pose.yaw)*PI/180;
+  // Turn along the short arc, including at the 180 degree seam.
+  if(row.yaw==null||!mv||auto)row.yaw=angle;
+  else row.yaw+=Math.atan2(Math.sin(angle-row.yaw),Math.cos(angle-row.yaw))*(1-Math.exp(-21*dt));
+  let rig,rotation=row.yaw;
+  if(clip||auto){
+    const action=clip||engine.byId(auto[0]);
+    const t=api.preview();
+    const progress=clip?(u??(t==null?action.peak/action.duration:clamp(t/api.duration(clip,m),0,1))):
+      clamp((action.peak+(auto[1]-(auto[0]==='inside'?.55:.76))*(pose.dive?1.4:.93))/action.duration,0,1);
+    rig=api.sample(action,clip?m:{mirror:Number(auto[2])},size,progress).p;
+    if(rig.i!==3)rotation-=PI
+  }else{
+    const power=pose.amp||0;
+    rig=api.sample.stride(keeper,size,clock+row.offset,power,(mv?.run||0)*.51);
+    if(keeper&&power<.1)for(const a of rig.arms){a.upper.rotation.set(-.28,0,a.s*.49);a.fore.rotation.x=-.91}
+  }
+  transfer(actor,rig);
+  pivot.rotation.y=rotation
+}
+function center(points){
+  const s=points.reduce((a,p)=>({x:a.x+p.x,z:a.z+p.z}),{x:0,z:0});
+  return {x:s.x/points.length,z:s.z/points.length}
+}
+// A fixed elevated sideline, a damped pan and a variable lens. No edits to the pitch viewBox.
+function track(camera,previous,dt,mode,players,ball,next,aspect){
+  const close=mode==='close';
+  const focus=ball||center(players);
+  const distance=p=>Math.hypot(p.x-focus.x,p.z-focus.z);
+  const near=players.filter(p=>distance(p)<(close?8:16)).sort((a,b)=>distance(a)-distance(b)).slice(0,close?3:7);
+  const group=near.length?center(near):focus;
+  const dx=next?next.x-focus.x:0,dz=next?next.z-focus.z:0;
+  const x=focus.x+(group.x-focus.x)*.23+clamp(dx*.22,-6,6);
+  const z=focus.z+(group.z-focus.z)*.23+clamp(dz*.2,-4,4);
+  const radius=near.reduce((r,p)=>Math.max(r,distance(p)),0);
+  const width=clamp((close?12:24)+radius*.84+Math.hypot(dx,dz)*.44,close?13:24,close?29:54);
+  const f=1-Math.exp(-dt*6.8),zoom=1-Math.exp(-dt*3.7);
+  const a=previous||{x,z,width};
+  a.x+=f*(x-a.x);a.z+=f*(z-a.z);a.width+=zoom*(width-a.width);
+  // Keep the ball in the safe frame even after a scene cut or a dropped frame.
+  a.x=clamp(a.x,focus.x-a.width*.21,focus.x+a.width*.21);
+  a.z=clamp(a.z,focus.z-a.width*.12,focus.z+a.width*.12);
+  const eyeY=close?9:22,eyeZ=close?31:47;
+  camera.aspect=aspect;
+  camera.position.set(a.x*.5,eyeY,Math.max(eyeZ,a.z+19));
+  const height=Math.max(a.width/aspect,close?8.5:15);
+  const targetY=.86+Math.max(0,(focus.y||0)-1)*.34;
+  const dist=Math.hypot(camera.position.x-a.x,eyeY-targetY,camera.position.z-a.z);
+  camera.fov=2*Math.atan(height/(2*dist))*180/PI;
+  camera.lookAt(a.x,targetY,a.z);
+  camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  return a
+}
+win.PSFieldRenderer=function(T,stage,api){
+  const doc=stage.ownerDocument,layer=doc.createElement('div'),canvas=doc.createElement('canvas');
+  layer.id='psFieldPeople';layer.ariaHidden='true';layer.appendChild(canvas);
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(2,Math.max(1.35,win.devicePixelRatio)));
+  const models=win.PSFootballModels(T,renderer,true),scene=new T.Scene();
+  const ortho=new T.OrthographicCamera(0,1,1,0,.1,8000),camera=new T.PerspectiveCamera(33,1,.15,350);
+  ortho.position.z=4000;
+  const sun=new T.DirectionalLight(0xfff4e6,2.32),rim=new T.DirectionalLight(0xd9ebff,1.02);
+  sun.position.set(-7,10,5.5);rim.position.set(4,6,-7);
+  scene.add(new T.HemisphereLight(0xf0f8ff,0xe0dabd,1.85),sun,rim);
+  const stadium=models.group(scene),squad=new Map(),balls=new Map(),gear=new Map();
+  scene.add(sun.target);
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  sun.shadow.mapSize.set(1024,1024);
+  Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:95});
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00035;sun.shadow.normalBias=.012;
+  const marks=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+  layer.appendChild(marks);
+  const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
+  let sequence=null,width=0,height=0,follow=null,last=0,raf=0,stopped=false,built=false,ballMap=null;
+  let lastMode='',lastPreview=null,dragging=false;
+  const inputs=new AbortController();
+  stage.addEventListener('pointerdown',()=>{dragging=true},{capture:true,signal:inputs.signal});
+  for(const name of ['pointerup','pointercancel','blur'])win.addEventListener(name,()=>{dragging=false},{capture:true,signal:inputs.signal});
+  function drop(row){
+    models.dispose(row.actor.body);row.root.removeFromParent();row.label.remove();
+    row.shadow.geometry.dispose();row.shadow.material.dispose()
+  }
+  function player(item,id){
+    const keeper=api.gk(item),slot=keeper?3:item.team==='red'?2:1;
+    const cfg=api.getLook(item,slot),kit=win.__kitOf?.(item);
+    if(!item.motion3d){
+      const seed=Math.abs(parseInt(item.num,10)||0);
+      cfg.boot=[1,2,0,2,4,3][seed%6];cfg.hair=[0,1,1,2][seed%4];
+      cfg.skin=1
+    }
+    cfg.sock=kit?.socks;cfg.shorts=kit?.shorts;
+    const number=String(item.num??'').slice(0,3);
+    const key=JSON.stringify([cfg,slot,number]);
+    let row=squad.get(id);
+    if(row&&row.key===key)return row;
+    if(row)drop(row);
+    const actor=models.create(slot,cfg,number),root=models.group(scene),pivot=models.group(root);
+    const label=doc.createElement('span'),shadow=models.shadow(root,1.65,.96);
+    label.className='ps-field-number';
+    pivot.add(actor.body);layer.appendChild(label);
+    row={key,actor,keeper,root,pivot,label,cfg,shadow,offset:squad.size*1.37};
+    squad.set(id,row);return row
+  }
+  function position(item,pitch,m){
+    return {x:(item.x-pitch.CX)/m,z:(item.y-pitch.CY)/m}
+  }
+  function football(item,point){
+    const id=item.id??'ball';
+    if(!balls.has(id)){
+      ballMap??=models.ballTexture();
+      const obj=models.mesh(scene,new T.SphereGeometry(.11,24,16),models.mat('#fff',{map:ballMap}));
+      balls.set(id,{obj,shadow:models.shadow(scene,.54,.38)})
+    }
+    const b=balls.get(id),pos=b.obj.position;
+    const air=sequence?.air;
+    const lift=id==='ball'&&air?Math.sin(PI*air.t)*air.level*1.45:Math.max(0,(__ballAirS[id]||1)-1)*2.7;
+    point.y=.11+lift;
+    if(b.visible){
+      b.obj.rotation.z-=(point.x-pos.x)/.11;
+      b.obj.rotation.x+=(point.z-pos.z)/.11
+    }
+    pos.set(point.x,point.y,point.z);
+    b.shadow.position.set(point.x,.009,point.z);
+    b.shadow.material.opacity=.9/(1+point.y);
+    b.obj.visible=b.shadow.visible=b.visible=true
+  }
+  function removeBall(b,id){
+    for(const o of [b.obj,b.shadow]){o.removeFromParent();o.geometry.dispose();o.material.dispose()}
+    balls.delete(id)
+  }
+  // Reuse the board's equipment vertices in 3D. Only the opaque geometry is batched.
+  function equipment(pitch,m){
+    const active=new Set(),depth=win.PSBoardDepth;
+    for(const item of state.equipment){
+      const type=item.team;
+      if(!depth.equipmentTypes.includes(type))continue;
+      const col=/^#[0-9a-f]{6}$/i.test(item.color)?item.color:EQUIP_COL_DEF[type]||'#ffffff';
+      const key=type+col;
+      let row=gear.get(item.id);
+      if(!row||row.key!==key){
+        if(row)models.dispose(row.root);
+        const root=models.group(scene);
+        for(const part of depth.equipmentParts({team:type,color:col})){
+          const pts=part.vs.map(([x,y,z])=>new T.Vector3(x,z,y));
+          const color=new T.Color(part.color==='currentColor'?col:part.color);
+          const mat=models.mat(color.multiplyScalar(1+part.shade),{side:T.DoubleSide});
+          if(part.width){
+            const [a,b]=pts,r=part.width/2;
+            const rod=models.mesh(root,new T.CylinderGeometry(r,r,a.distanceTo(b),6),mat);
+            rod.position.lerpVectors(a,b,.5);
+            rod.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize())
+          }else{
+            const geo=new T.BufferGeometry().setFromPoints(pts);
+            geo.setIndex(pts.length===3?[0,1,2]:[0,1,2,0,2,3]);geo.computeVertexNormals();
+            models.mesh(root,geo,mat)
+          }
+        }
+        models.batch(root);
+        row={key,root};gear.set(item.id,row)
+      }
+      active.add(item.id);
+      const pt=position(item,pitch,m);
+      const k=({cone:.012,marker:.009,dome:.012,pole:.04,dummy:.045,flag:.04,tire:.021,ladder:.065,hurdle:.025,minihurdle:.021})[type]||(/mini/.test(type)?.048:.084);
+      row.root.scale.setScalar((item.scale||1)*k);
+      if(/^goal/.test(type))row.root.scale.x*=1.88;
+      row.root.position.set(pt.x,.012,pt.z);
+      row.root.rotation.y=-(item.rot||0)*PI/180
+    }
+    for(const [id,row] of gear)if(!active.has(id)){models.dispose(row.root);gear.delete(id)}
+  }
+  // Map annotations and custom artwork onto the same perspective plane.
+  function overlay(pitch,m){
+    if(!state.drawings.length&&!state.equipment.some(e=>e.team==='img')){marks.replaceChildren();return}
+    const proj=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    const map=new T.Matrix4().set(1/m,0,0,-pitch.CX/m,0,0,1,.018,0,1/m,0,-pitch.CY/m,0,0,0,1);
+    const pixel=new T.Matrix4().set(width/2,0,0,width/2,0,-height/2,0,height/2,0,0,1,0,0,0,0,1);
+    const matrix=pixel.multiply(proj).multiply(map).elements;
+    marks.style.transform='matrix3d('+matrix.map(n=>n/matrix[15]).join(',')+')';
+    const ids=['drawLayer'];
+    let i=0;
+    for(const g of tokenLayer.querySelectorAll('.token:not([data-athlete])')){
+      if(!state.equipment.some(e=>e.team==='img'&&String(e.id)===g.dataset.id))continue;
+      g.id='ps-field-gear-'+i++;ids.push(g.id)
+    }
+    if(marks.childElementCount===ids.length)return;
+    marks.replaceChildren(...ids.map(id=>{
+      const u=doc.createElementNS(marks.namespaceURI,'use');u.setAttribute('href','#'+id);return u
+    }))
+  }
+  function draw(now){
+    if(stopped)return;
+    raf=requestAnimationFrame(tick);
+    if(doc.hidden||!stage.clientWidth||api.paused()||win.__animExport)return;
+    const mode=animPlaying?api.camera.value:'edit',tv=mode==='tv'||mode==='close';
+    const preview=api.preview();
+    if(!animPlaying&&!dragging&&preview==null&&lastPreview==null&&mode===lastMode&&now-last<90)return;
+    const dt=clamp((now-last)/1000,.001,.2);
+    last=now;lastPreview=preview;
+    if(mode!==lastMode){follow=null;lastMode=mode}
+    const viewport=layer.getBoundingClientRect();
+    if(!viewport.width||!viewport.height)return;
+    if(width!==layer.clientWidth||height!==layer.clientHeight){
+      width=layer.clientWidth;height=layer.clientHeight;renderer.setSize(width,height,false);
+      ortho.right=width;ortho.top=height;ortho.updateProjectionMatrix()
+    }
+    const pitch=PR(),m=mppNow(),nodes=new Map(),points=[],moving=[],seen=new Set();
+    for(const g of tokenLayer.querySelectorAll('[data-athlete]')){
+      const foot=g.querySelector('.ps-foot');
+      if(foot&&g.style.display!=='none')nodes.set(g.dataset.id,{g,rect:tv?null:foot.getBoundingClientRect()})
+    }
+    const allBalls=[state.ball,...state.equipment.filter(e=>e.team==='ball')].filter(Boolean);
+    const lead=allBalls[0],focus=lead?position(lead,pitch,m):null;
+    const view=tv?{}:win._bcView();
+    const active=sequence&&sequence.players===state.players?sequence:null;
+    const time=reduced.matches?0:now/1000;
+    for(const item of state.players){
+      const id=String(item.id),node=nodes.get(id);
+      if(!node)continue;
+      const {g,rect}=node,pt=position(item,pitch,m);
+      if(!Number.isFinite(pt.x+pt.z)||(!tv&&!rect.width))continue;
+      const row=player(item,id),{root,label}=row;
+      seen.add(id);points.push(pt);
+      if(active?.moves?.[id]?.total)moving.push(pt);
+      if(tv){
+        root.position.set(pt.x,0,pt.z);root.scale.setScalar(1);root.rotation.x=0;
+        label.hidden=true
+      }else{
+        const x=(rect.left+rect.width/2-viewport.left)*width/viewport.width;
+        const y=(rect.top+rect.height/2-viewport.top)*height/viewport.height;
+        const unit=rect.width*width/viewport.width;
+        root.position.set(x,height-y,y*1.7);root.scale.setScalar(unit);
+        root.rotation.x=.32;
+        const name=g.querySelector('.ps-chip-name')?.textContent||'';
+        const text=[item.num,name].filter(v=>v!=null&&v!=='').join(' ');
+        if(label.textContent!==text)label.textContent=text;
+        label.hidden=!text;label.style.transform='translate('+x+'px,'+(y+2)+'px) translateX(-50%)';
+        label.style.opacity=g.style.opacity||'1';
+        label.style.setProperty('--kit',row.cfg.color||'#203152')
+      }
+      joints(row,item,active?.moves?.[id],view,lead,dt,time,active?.u,api);
+      const blink=+g.style.opacity;
+      root.visible=!blink||blink>.32;
+      g.toggleAttribute('data-rendered',true)
+    }
+    for(const [id,row] of squad)if(!seen.has(id)){drop(row);squad.delete(id)}
+    stadium.visible=tv;
+    const visibleBalls=new Set();
+    if(tv&&points.length){
+      if(!built){
+        built=models.stadium(stadium);stadium.rotation.y=-PI/2
+      }
+      built.pitch(pitchSpec());equipment(pitch,m);
+      for(const item of allBalls){
+        football(item,item===lead?focus:position(item,pitch,m));visibleBalls.add(item.id??'ball')
+      }
+      const next=active?.target&&position(active.target,pitch,m);
+      const action=moving.length?center(moving):null;
+      const followRun=action&&(!focus||(!active?.pass&&Math.hypot(action.x-focus.x,action.z-focus.z)>15));
+      follow=track(camera,follow,dt,mode,points,followRun?action:focus,followRun?null:next,width/height);
+      overlay(pitch,m)
+    }
+    for(const [id,b] of balls)if(!visibleBalls.has(id))removeBall(b,id);
+    const broadcast=tv&&points.length>0;
+    sun.castShadow=renderer.shadowMap.enabled=broadcast;
+    if(broadcast){
+      sun.target.position.set(follow.x,0,follow.z);sun.position.set(follow.x-18,32,follow.z+13)
+    }
+    for(const row of gear.values())row.root.visible=broadcast;
+    if(!broadcast){stadium.visible=false;marks.replaceChildren()}
+    renderer.setClearColor(0x6395b4,broadcast?1:0);
+    renderer.render(scene,broadcast?camera:ortho);
+    layer.dataset.view=broadcast?mode:'wide';
+    layer.dataset.count=String(points.length);
+    stage.classList.toggle('ps-field-ready',points.length>0)
+  }
+  function tick(now){try{draw(now)}catch(e){api.fallback(e)}}
+  function lost(){if(!stopped)api.fallback()}
+  canvas.addEventListener('webglcontextlost',lost);
+  stage.appendChild(layer);
+  raf=requestAnimationFrame(tick);
+  return {
+    frame(moves,u,a,b,curves){
+      const level=clamp(+curves?.ball?.air||0,0,3);
+      const air=level?{level,t:win.PSBroadcast.ballU(a,b,u,mppNow(),curves)}:null;
+      const pass=a.ball&&b.ball&&Math.hypot(a.ball.x-b.ball.x,a.ball.y-b.ball.y)>1;
+      sequence={players:state.players,moves,u,air,pass,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
+      if(a===b)follow=null
+    },
+    dispose(){
+      stopped=true;inputs.abort();cancelAnimationFrame(raf);
+      canvas.removeEventListener('webglcontextlost',lost);
+      stage.classList.remove('ps-field-ready');layer.remove();
+      for(const row of squad.values())drop(row);
+      balls.forEach(removeBall);ballMap?.dispose();sun.shadow.dispose();
+      for(const row of gear.values())models.dispose(row.root);
+      stadium.traverse(o=>{if(o.geometry){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
+      models.release();renderer.dispose();renderer.forceContextLoss()
+    }
+  }
+}
+})(window);
