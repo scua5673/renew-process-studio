@@ -345,7 +345,9 @@ function avTeamRefresh(){
   var owner=avOwnerContext();
   Promise.resolve(psSync().syncNow('availability-open')).then(function(){
     if(avEditCurrent({owner:owner})&&!avPickerState&&document.querySelector('#availView.on'))itemsRefresh(true);
-  }).catch(function(){});
+  }).catch(function(){
+    if(avEditCurrent({owner:owner}))avUiNotice={context:{owner:owner},text:'최신 팀 기록을 불러오지 못했습니다. 연결을 확인하세요.'};
+  });
 }
 function avTeamMatches(doc,x){
   var c=x.ctx;
@@ -375,7 +377,7 @@ async function avTeamCommit(){
     if(!list.every(function(x){return avTeamMatches(remote,x)&&avTeamMatches(local,x);}))throw Error('unconfirmed');
     avBatch=[];avMessage='';
     avUiNotice={context:c,text:'팀 공유 완료 · '+list.length+'건 · '+new Date().toLocaleTimeString('ko-KR')+' · '+(api.displayName()||'코치')};
-    try{renderTeam();renderTeamHome();}catch(_){}
+    try{renderTeam();renderTeamHome();}catch(_){avUiNotice.text+=' · 팀 화면을 다시 열어 주세요.';}
     var injury=list.find(function(x){return x.st==='injury'&&!x.ctx.slot&&x.ctx.day===stYmd()&&x.newInjury;});
     if(injury)setTimeout(function(){
       if(!avEditCurrent(c)||!document.querySelector('#availView.on')||avPickerState)return;
@@ -423,14 +425,14 @@ function avRetros(wkKey){
   var out=[];
   try{
     tmOurs().filter(function(p){ return p.manual===true||String(p.name||"").trim(); }).forEach(function(p){
-      var uid=""; try{ uid=avUidOf(p.id); }catch(_){ } if(!uid)return;
-      var d=null; try{ d=JSON.parse(localStorage.getItem(IDP_PRIV_PREFIX+uid)||"null"); }catch(_){ }
+      var uid=""; try{ uid=avUidOf(p.id); }catch(_){return;} if(!uid)return;
+      var d=null; try{ d=JSON.parse(localStorage.getItem(IDP_PRIV_PREFIX+uid)||"null"); }catch(_){return;}
       var w=(d&&d.weekly&&d.weekly[wkKey])||null; if(!w)return;
       var g=String(w.good||"").trim(), b=String(w.better||"").trim();
       if(!g&&!b)return;
       out.push({nm:String(p.name||"선수").trim(), grp:String(p.grp||""), good:g, better:b, at:+w.at||0});
     });
-  }catch(_){ }
+  }catch(_){return [];}
   return out.sort(function(a,b){ return b.at-a.at; });
 }
 function avRetroPanel(){
@@ -440,7 +442,7 @@ function avRetroPanel(){
   if(!ls.length&&!off){ var w2=avWeekMonday(1), l2=avRetros(w2);
     /* ⚠ 커서도 같이 옮긴다 — 안 옮기면 «‹ 지난주» 가 지금 보는 주를 다시 불러 제자리걸음이 된다 */
     if(l2.length){ off=1; wk=w2; ls=l2; window.__avRetroOff=1; } }
-  var total=0; try{ total=tmOurs().filter(function(p){ var u=""; try{u=avUidOf(p.id);}catch(_){ } return !!u; }).length; }catch(_){ }
+  var total=0; try{ total=tmOurs().filter(function(p){ var u=""; try{u=avUidOf(p.id);}catch(_){return false;} return !!u; }).length; }catch(_){total=ls.length;}
   if(!ls.length&&!total)return "";      /* 계정 연결이 하나도 없으면 이 자리는 없다 */
   var md=wk.slice(5).replace("-","/");
   var h='<div class="av-pn av-rt"><div class="hd">선수가 쓴 회고<small>'+ckEsc(md)+' 주 · 잘된 것 / 고칠 것</small>'
