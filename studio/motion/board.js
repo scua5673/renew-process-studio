@@ -281,7 +281,7 @@ const camera=doc.createElement('select');
 camera.id='motionCamera';
 camera.title='애니메이션 재생 시점';
 camera.setAttribute('aria-label',camera.title);
-for(const [value,label] of [['tv','중계'],['close','근접'],['wide','전술']])camera.add(new Option(label,value));
+for(const [value,label] of [['tv','중계'],['close','근접'],['low','터치라인'],['goal','골대 뒤'],['wide','전술']])camera.add(new Option(label,value));
 camera.hidden=true;dock.prepend(camera);
 let visible=false,retryAt=0,field=null,fieldPending=false,failed=false;
 let continuous=true,filming=false,matchBoard=false;
@@ -399,9 +399,9 @@ function finishMovie(){
   filming=false;field?.endMovie()
 }
 function videoDescription(){
-  const label=$('fieldLabels');
+  const label=$('fieldLabels'),target=$('fieldFollow');
   const effect=$('fieldFx').getAttribute('aria-pressed')==='true';
-  return ['3D',camera.selectedOptions[0].textContent,$('motionControls').querySelector('.fieldZoom button:nth-child(2)').textContent,
+  return ['3D',camera.selectedOptions[0].textContent,target?.value&&target.selectedOptions[0].textContent,$('motionControls').querySelector('.fieldZoom button:nth-child(2)').textContent,
     label.value==='off'?'선수 표시 끔':label.selectedOptions[0].textContent,effect?'효과 켬':'효과 끔',
     flow()?'연속 재생':timing.selectedOptions[0]?.textContent].filter(Boolean).join(' · ')
 }

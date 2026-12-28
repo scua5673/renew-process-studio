@@ -108,7 +108,7 @@ function portrait(){
  studioScene.add(p.body);p.body.position.set(.038,0,0);p.body.rotation.set(0,bustYaw,0);
  p.hip.position.set(0,.924,0);p.hip.rotation.set(0,0,0);p.torso.rotation.set(0,0,0);p.head.rotation.set(.035,.18,-.035);
  for(const a of p.arms){a.upper.rotation.set(.08,0,.155*a.s);a.fore.rotation.x=-.16}
- renderer.setClearColor(0,0);renderer.render(studioScene,studioCam);
+ renderer.setClearColor(0,0);p.flex();renderer.render(studioScene,studioCam);
  bust.width=w;bust.height=h;bctx.drawImage(pitch,0,pitch.height-h,w,h,0,0,w,h);
  scene.add(p.body);renderer.setScissorTest(false);renderer.setViewport(0,0,pitch.width,pitch.height);
  q('.p-portrait').style.setProperty('--p-glow',kitColors[look().kit]+'aa')
@@ -266,7 +266,7 @@ function compareFrame(){
   b.querySelector('small').textContent=looks[i].weight+' kg'
  });
  studioScene.add(ball);ball.position.set((17-gap)/unit,radius,.52);
- renderer.setClearColor(0,0);renderer.render(studioScene,rulerCam);
+ renderer.setClearColor(0,0);for(const p of players)p.flex();renderer.render(studioScene,rulerCam);
  scene.add(ball);for(const p of players)scene.add(p.body)
 }
 function loadInputs(){
@@ -711,7 +711,7 @@ function render(now){
  }
  if(portraitDirty){portrait();portraitDirty=false}
  if(comparing)compareFrame();
- else{sceneFrame();cameraFrame(dt);timeline();renderer.render(scene,camera)}
+ else{sceneFrame();cameraFrame(dt);timeline();for(const p of players)p.flex();renderer.render(scene,camera)}
  dirty=false
 }
 refresh();resize();new ResizeObserver(resize).observe(field);

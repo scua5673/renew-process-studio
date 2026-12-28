@@ -16,11 +16,11 @@ function transfer(p,r){
 }
 const match=win.PSMatchMotion;
 function contact(pose){
-  for(const [key,clip] of [['head','head'],['chest','chest'],['catch','basket'],['punch','punch']]){
+  for(const [key,clip] of [['head','head'],['catch','basket'],['punch','punch']]){
     if(pose[key]!=null)return [clip,pose[key],pose.foot==='L']
   }
 }
-function joints(row,item,active,view,ball,m,dt,clock,api){
+function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
   const {actor,keeper,pivot}=row,saved=item.motion3d,clip=engine.byId(saved?.clip);
   const mv=active?.moves?.[item.id],u=active?.u;
   const look=ball&&win.PSBroadcast.screenVec(ball.x-item.x,ball.y-item.y,view);
@@ -38,15 +38,19 @@ function joints(row,item,active,view,ball,m,dt,clock,api){
       clamp((action.peak+(auto[1]-.76)*.93)/action.duration,0,1);
     const rig=api.sample(action,clip?saved:{mirror:Number(auto[2])},api.size(item),progress).p;
     transfer(actor,rig);
+    row.touch=row.lastTouch=null;
+    for(const leg of actor.legs)leg.anchor=null;
     row.yaw=(90-pose.yaw)*PI/180;
     pivot.rotation.y=row.yaw-(rig.i===3?0:PI)
   }else{
     const track=active?.plan.paths.get(item.id);
     const team=active?.plan.pass?.kp.team;
-    const event=match.action(mv,pose,active?.after||0);
+    const contact=match.contactEvent(mv,pose,active?.after||0,active?.plan,item.id,u,
+      win.PSBroadcast.KICK.contact,track?.strike&&win._footOf?.(item));
+    const event=match.follow(row,active?.plan,contact,u,active?.after);
     pivot.rotation.y=match.place(row,{
-      mv,track,u,clock,dt,bearing,range,dir:dir??bearing,event,after:active?.after,
-      opponent:team!=null&&team!==item.team
+      mv,track,u,clock,dt,bearing,range,ballHeight,dir:dir??bearing,event,after:active?.after,
+      carry:active?.plan.carry===item.id,opponent:team!=null&&team!==item.team
     })
   }
 }
@@ -55,52 +59,36 @@ function center(points){
   const s=points.reduce((a,p)=>({x:a.x+p.x,z:a.z+p.z}),{x:0,z:0});
   return {x:s.x/points.length,z:s.z/points.length}
 }
-// Frame a play from a sideline tripod. Pan ahead of a pass, close in near goal,
-// and fit a small-sided drill to its own dimensions rather than a 105 m field.
-function track(camera,previous,dt,mode,players,ball,next,aspect,zoom,spec){
-  const close=mode==='close',wide=mode==='wide',focus=ball||center(players);
-  const scale=clamp((spec.blank?spec.m:spec.len)/105,.28,1);
-  const pitchWidth=spec.blank?spec.m*68/105:spec.wid;
-  const dx=next?next.x-focus.x:0,dz=next?next.z-focus.z:0;
-  const finish=clamp((Math.abs(focus.x)/scale-20)/23,0,1);
-  const near=players.filter(p=>Math.hypot(p.x-focus.x,p.z-focus.z)<16);
+function track(camera,previous,dt,mode,players,ball,next,aspect,controls,spec,tracked){
+  const focus=tracked||ball||center(players);
+  const near=players.filter(p=>Math.hypot(p.x-focus.x,p.z-focus.z)<30);
   const group=near.length?center(near):focus;
-  const small=players.length<11||spec.blank;
-  const lead=close?.12:.27;
-  let x=focus.x+clamp(dx*lead,-6*scale,6*scale)+(group.x-focus.x)*(close?.06:.14);
-  let z=focus.z+clamp(dz*lead,-4*scale,4*scale);
-  const eye=close?8.6:wide?33:17.15;
-  const eyeY=eye*Math.sqrt(scale);
-  const eyeZ=pitchWidth/2+(close?17.2:wide?35:27.2)*Math.sqrt(scale);
-  let field=close?14.2-4.3*finish:small?26-4*finish:37.5-13*finish;
-  if(!small&&!close)z=z*.63-2.6*scale;
-  if(wide){
-    const far=players.reduce((v,p)=>Math.max(v,Math.abs(p.x-focus.x)),0);
-    x=focus.x*.78;z=focus.z*.39;
-    field=small?Math.min(46,32+far*.4):42
-  }
-  const y=(close?.91:.32)+Math.max(0,(focus.y||0)-1)*clamp(.38+(zoom-1)*.21,.38,.96);
-  // Constrain the tracking error in ground metres even at 4x zoom.
-  const eyeX=clamp(focus.x*(close?.37:wide?.08:.22),-22,22);
-  const dist=Math.hypot(eyeY-y,eyeZ-focus.z,eyeX-focus.x);
-  const reference=close?46:wide?76:64;
-  const factor=clamp(reference*Math.sqrt(scale)/dist,.72,1.17);
-  const fov=clamp(field*factor*(spec.blank?.91:1),8,52);
-  const a=previous||{x,z,y,eyeX,fov};
-  const pan=1-Math.exp(-dt*6.2),lens=1-Math.exp(-dt*3.6);
-  a.x+=pan*(x-a.x);a.z+=pan*(z-a.z);a.eyeX+=pan*(eyeX-a.eyeX);
-  a.y+=pan*(y-a.y);a.fov+=lens*(fov-a.fov);
-  const safe=dist*Math.tan(a.fov*PI/360)/Math.max(1,zoom);
-  a.x=clamp(a.x,focus.x-safe*.54,focus.x+safe*.54);
-  a.z=clamp(a.z,focus.z-safe*.59,focus.z+safe*.59);
-  const fy=focus.y||.11;
-  a.y=clamp(a.y,fy-safe*.31,fy+safe*.31);
+  const {zoom,yaw,tilt}=controls;
+  const a=match.cameraFrame(previous,dt,mode,spec,focus,next,group,players.length<11||spec.blank,zoom,!!tracked);
   camera.aspect=aspect;camera.zoom=zoom;
-  camera.position.set(a.eyeX,eyeY,eyeZ);
-  // A portrait phone needs more vertical field of view than a 16:9 screen.
-  camera.fov=Math.min(99,2*Math.atan(Math.tan(a.fov*PI/360)*Math.max(1,1.55/aspect))*180/PI);
+  const fit=mode==='wide'?1.64:mode==='tv'?1.5:1.06;
+  camera.fov=Math.min(112,2*Math.atan(Math.tan(a.fov*PI/360)*Math.max(1,fit/aspect))*180/PI);
+  const eye=camera.position.set(a.eyeX,a.eyeY,a.eyeZ);
+  if(yaw||tilt){
+    const r=Math.hypot(eye.x-a.x,eye.z-a.z,eye.y-a.y);
+    const angle=Math.atan2(eye.x-a.x,eye.z-a.z)+yaw;
+    const phi=clamp(Math.acos((eye.y-a.y)/r)+tilt,.035,Math.acos(clamp((1.85-a.y)/r,0,.99)));
+    eye.set(a.x+r*Math.sin(angle)*Math.sin(phi),a.y+r*Math.cos(phi),a.z+r*Math.cos(angle)*Math.sin(phi))
+  }
   camera.lookAt(a.x,a.y,a.z);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  // Cap the lag in the lens plane (not along the pitch). This also works when
+  // the viewer orbits the play, switches to portrait, or zooms into an air ball.
+  const target=eye.clone().set(focus.x,focus.y??.88,focus.z);
+  const screen=target.clone().project(camera);
+  const excess=Math.max(Math.abs(screen.x)/.79,Math.abs(screen.y)/.71);
+  if(excess>1||screen.z>1){
+    const aim=eye.clone().set(a.x,a.y,a.z);
+    const distance=eye.distanceTo(aim);
+    target.sub(eye).normalize().multiplyScalar(distance).add(eye);
+    aim.lerp(target,screen.z>1?1:1-.96/excess);
+    camera.lookAt(aim);camera.updateMatrixWorld()
+  }
   return a
 }
 // Presentation tools live only for this view. They never write to a scene or roster.
@@ -110,18 +98,34 @@ function tools(T,stage,layer,camera,api,signal){
   panel.id='motionControls';
   panel.innerHTML='<div class="fieldZoom"><button type="button" aria-label="화면 축소">−</button><button type="button" title="배율과 화면 위치 초기화" aria-label="배율과 화면 위치 초기화">1×</button><button type="button" aria-label="화면 확대">+</button></div>'+
     '<select id="fieldLabels" aria-label="선수 표시" title="선수 표시"><option value="auto">선수 표시</option><option value="num">등번호</option><option value="name">이름·번호</option><option value="pos">포지션</option><option value="focus">강조만</option><option value="off">숨김</option></select>'+
+    '<select id="fieldFollow" aria-label="카메라 추적 대상" title="공이나 따라갈 선수를 선택하세요"><option value="">공 추적</option></select>'+
     '<button type="button" id="fieldFx" aria-pressed="true" title="보드 효과 표시">효과</button>'+
     '<button type="button" id="fieldArrow" aria-pressed="false" title="끌어서 설명 화살표 그리기"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4M8 4h12v12"/></svg>설명</button>'+
-    '<button type="button" id="fieldClear" title="임시 강조와 화살표 지우기" hidden>지우기</button>';
+    '<button type="button" id="fieldClear" title="임시 강조와 화살표 지우기" hidden>지우기</button>'+
+    '<button type="button" id="fieldOrbit" aria-pressed="false" title="화면을 끌어 카메라 회전 · 배율 버튼으로 초기화">회전</button>';
   api.camera.after(panel);
-  const [minus,reset,plus,fx,arrow,clear]=panel.querySelectorAll('button');
-  const labels=panel.querySelector('select');
+  const [minus,reset,plus,fx,arrow,clear,orbit]=panel.querySelectorAll('button');
+  const [labels,follow]=panel.querySelectorAll('select');
+  let roster=[];
+  function targets(players){
+    if(roster.length===players.length&&players.every(({id,num,team},i)=>{
+      const item=roster[i];return item.id===id&&item.num===num&&item.team===team
+    }))return;
+    const previous=follow.value;
+    roster=players.map(({id,num,team})=>({id,num,team}));
+    follow.length=1;
+    for(const [i,p] of roster.entries()){
+      const team=win.PSTeams?.name(p.team)||({home:'홈',away:'원정',neutral:'중립'})[p.team]||'선수';
+      follow.add(new Option(team+' · '+(p.num||i+1)+'번',String(p.id)))
+    }
+    if(roster.some(p=>String(p.id)===previous))follow.value=previous
+  }
   const toggle=doc.createElement('button');
   toggle.id='fieldView';toggle.type='button';toggle.textContent='경기장 보기';
   toggle.setAttribute('aria-pressed','false');panel.after(toggle);
   const pinned=new Set(),pointers=new Map(),lines=[];
   let zoom=1,drag=null,pinch=0,panX=0,panY=0,active=false,ink=null;
-  const view={labels,pinned,lines,hits:[],effects:true,inspect:false,get zoom(){return zoom}};
+  const view={labels,follow,yaw:0,tilt:0,pinned,lines,hits:[],effects:true,inspect:false,get zoom(){return zoom}};
   toggle.onclick=()=>{
     view.inspect=!view.inspect;
     toggle.textContent=view.inspect?'편집으로':'경기장 보기';
@@ -139,9 +143,19 @@ function tools(T,stage,layer,camera,api,signal){
   }
   minus.onclick=()=>change(zoom/1.25);
   plus.onclick=()=>change(zoom*1.25);
-  reset.onclick=()=>change(1);
+  const resetAngle=()=>{
+    view.yaw=view.tilt=panX=panY=0;
+    orbit.setAttribute('aria-pressed','false')
+  };
+  listen(api.camera,'change',resetAngle);
+  follow.onchange=()=>{panX=panY=0};
+  reset.onclick=()=>{resetAngle();change(1)};
+  orbit.onclick=()=>{
+    if(layer.classList.contains('field-pen'))arrow.onclick();
+    orbit.setAttribute('aria-pressed',String(orbit.getAttribute('aria-pressed')!=='true'))
+  };
   fx.onclick=()=>{view.effects=!view.effects;fx.setAttribute('aria-pressed',String(view.effects))};
-  arrow.onclick=()=>{layer.classList.toggle('field-pen');arrow.setAttribute('aria-pressed',String(layer.classList.contains('field-pen')))};
+  arrow.onclick=()=>{orbit.setAttribute('aria-pressed','false');layer.classList.toggle('field-pen');arrow.setAttribute('aria-pressed',String(layer.classList.contains('field-pen')))};
   clear.onclick=()=>{pinned.clear();lines.length=0;ink=null};
   listen(stage,'wheel',e=>{
     if(!e.target.closest('#board,#tiltSurface,#psFieldPeople,#motionControls')||api.paused())return;
@@ -170,7 +184,7 @@ function tools(T,stage,layer,camera,api,signal){
     const p=coord(e);pointers.set(e.pointerId,p);
     if(layer.hasPointerCapture(e.pointerId)===false&&e.isTrusted)layer.setPointerCapture(e.pointerId);
     if(pointers.size>1){pinch=distance();drag=ink=null;return}
-    drag={...p,panX,panY};
+    drag={...p,panX,panY,yaw:view.yaw,tilt:view.tilt,orbit:e.shiftKey||orbit.getAttribute('aria-pressed')==='true'};
     if(layer.classList.contains('field-pen')){
       const start=ground(p);
       if(start)ink={start,end:start}
@@ -186,7 +200,10 @@ function tools(T,stage,layer,camera,api,signal){
     if(ink){ink.end=ground(p)||ink.end;return}
     const dx=p.x-drag.x,dy=p.y-drag.y;
     if(Math.hypot(dx*layer.clientWidth,dy*layer.clientHeight)>5)drag.moved=true;
-    if(drag.moved){
+    if(drag.moved&&drag.orbit){
+      view.yaw=drag.yaw-dx*PI*1.55;
+      view.tilt=clamp(drag.tilt-dy*PI*.67,-PI/2,PI/2)
+    }else if(drag.moved){
       panX=clamp(drag.panX+dx,-1.25,1.25);
       panY=clamp(drag.panY+dy,-.85,.85)
     }
@@ -211,6 +228,7 @@ function tools(T,stage,layer,camera,api,signal){
   }
   for(const k of ['pointerup','pointercancel','lostpointercapture'])listen(layer,k,end);
   view.update=(on,playing)=>{
+    if(on)targets(state.players);
     if(view.inspect&&!state.players.length)toggle.onclick();
     toggle.disabled=!state.players.length;
     if(active&&!on){pointers.clear();drag=ink=null;panX=panY=0}
@@ -236,24 +254,126 @@ function tools(T,stage,layer,camera,api,signal){
   });
   return view
 }
+// A short shutter on camera pans and a depth-dependent circle of confusion.
+// This pass operates on the actual 3D scene before labels are composited. Never
+// reproject a previous image: a change of direction cannot leave ghost players.
+function longLens(T,renderer){
+ const size=new T.Vector2(),world=new T.Matrix4(),previous=new T.Matrix4(),current=new T.Matrix4();
+ let first=true;
+ const target=new T.WebGLRenderTarget(1,1,{
+   depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
+   depthBuffer:true,samples:Math.min(4,renderer.capabilities.maxSamples)
+ });
+ const screen=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);
+ const uniforms={
+   picture:{value:target.texture},depth:{value:target.depthTexture},pixels:{value:size},
+   back:{value:new T.Matrix4()},fpx:{value:800},focus:{value:40},focal:{value:1},shutter:{value:0},
+   limits:{value:new T.Vector2()}
+ };
+ const effect=new T.ShaderMaterial({
+   uniforms,depthTest:false,depthWrite:false,
+   vertexShader:`varying vec2 frame;
+     void main(){frame=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+   fragmentShader:`
+     varying vec2 frame;
+     uniform sampler2D picture,depth;
+     uniform mat4 back;
+     uniform vec2 pixels,limits;
+     uniform float focus,focal,shutter,fpx;
+     // Pair opposite depth samples to reject the pitch gradient. Only objects
+     // within 25 cm in view space can darken a crease or a contact point.
+     float horizon(vec2 uv,float z0,float span){
+       float z=texture2D(depth,uv).r;
+       float h=z0-limits.x*limits.y/(limits.y-z*(limits.y-limits.x));
+       return h*inversesqrt(span*span+h*h)*(1.-smoothstep(.13,.25,abs(h)));
+     }
+     float crease(float dis){
+       float scale=fpx/dis;
+       if(scale<26.)return 1.;
+       float ao=0.;
+       for(int i=0;i<4;i++){
+         float k=float(i),a=k*2.4+.33;
+         float r=clamp((.032+.016*k)*scale,1.,12.);
+         vec2 uv=vec2(cos(a),sin(a))*r/pixels;
+         float h=horizon(frame-uv,dis,r/scale)+horizon(frame+uv,dis,r/scale);
+         ao+=clamp(h-.12,0.,1.);
+       }
+       return 1.-.126*ao*smoothstep(26.,92.,scale);
+     }
+     void main(){
+       float z=texture2D(depth,frame).r;
+       float dist=limits.x*limits.y/(limits.y-z*(limits.y-limits.x));
+       float blur=smoothstep(.09,.62,abs(1.-focus/dist))*focal;
+       vec4 before=back*vec4(2.*frame-1.,2.*z-1.,1.);
+       vec2 delta=((.5*before.xy/before.w+.5)-frame)*pixels;
+       delta*=shutter*min(1.,7./max(length(delta),.001));
+       vec3 rgb=texture2D(picture,frame).rgb*2.;
+       if(blur+length(delta)>.23){
+         for(int i=0;i<8;i++){
+           float k=float(i),theta=k*2.39996;
+           vec2 offset=vec2(cos(theta),sin(theta))*sqrt((k+.6)/8.)*blur+(k/7.-.5)*delta;
+           rgb+=texture2D(picture,frame+offset/pixels).rgb;
+         }
+         rgb*=.1;
+       }else rgb*=.5;
+       rgb*=crease(dist);
+       float y=dot(rgb,vec3(.2126,.7152,.0722));
+       rgb=mix(vec3(y),rgb,1.087);
+       rgb=rgb*vec3(1.041,1.039,1.012)+vec3(-.006,-.004,.001);
+       vec2 edge=2.*frame-1.;
+       rgb*=1.012-.038*dot(edge,edge);
+       gl_FragColor=vec4(max(rgb,vec3(.001)),1.);
+       #include <colorspace_fragment>
+     }`
+ });
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),effect);quad.frustumCulled=false;screen.add(quad);
+ return {
+   draw(scene,camera,follow,dt){
+     renderer.getDrawingBufferSize(size);
+     target.setSize(size.x,size.y);
+     uniforms.limits.value.set(camera.near,camera.far);
+     uniforms.fpx.value=.5*size.y*camera.projectionMatrix.elements[5];
+     current.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+     world.copy(current).invert();
+     uniforms.back.value.multiplyMatrices(previous,world);
+     previous.copy(current);
+     const step=uniforms.back.value.elements;
+     uniforms.shutter.value=first||Math.abs(step[12])>6?0:clamp(.009/dt,0,.65);
+     first=false;
+     const pos=camera.position;
+     uniforms.focus.value=Math.hypot(pos.x-follow.x,pos.y-follow.y,pos.z-follow.z);
+     uniforms.focal.value=clamp(25/camera.getEffectiveFOV(),.4,2.1)*size.y/1024;
+     renderer.setRenderTarget(target);
+     try{renderer.render(scene,camera)}finally{renderer.setRenderTarget(null)}
+     renderer.render(screen,ortho)
+   },
+   cut(){first=true},
+   dispose(){target.dispose();quad.geometry.dispose();effect.dispose()}
+ }
+}
 win.PSFieldRenderer=function(T,stage,api){
   const doc=stage.ownerDocument,layer=doc.createElement('div'),canvas=doc.createElement('canvas');
   layer.id='psFieldPeople';layer.ariaHidden='true';layer.appendChild(canvas);
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(2,Math.max(1.35,win.devicePixelRatio)));
   const models=win.PSFootballModels(T,renderer,true),scene=new T.Scene();
+  let lens=null;
   const ortho=new T.OrthographicCamera(0,1,1,0,.1,8000),camera=new T.PerspectiveCamera(33,1,.15,350);
   ortho.position.z=4000;
-  const sun=new T.DirectionalLight(0xfff4ea,1.84),rim=new T.DirectionalLight(0xe7f4ff,1.19);
-  sun.position.set(3,41,23);rim.position.set(-10,19,-24);
-  scene.add(new T.HemisphereLight(0xeff6ff,0xd5c7a9,2.04),sun,rim);
-  const haze=new T.FogExp2(0xadb0c2,.0021),boot=new T.Vector3();
+  const sun=new T.DirectionalLight(0xfff2df,1.71),rim=new T.DirectionalLight(0xf6f8ff,.57);
+  sun.position.set(-8,40,-4);rim.position.set(12,9,-26);
+  scene.add(new T.HemisphereLight(0xddeeff,0xc7c19e,2.65),sun,rim);
+  const haze=new T.FogExp2(0x8e9db3,.00142),boot=new T.Vector3();
   const stadium=models.group(scene),squad=new Map(),balls=new Map(),gear=new Map();
   scene.add(sun.target);
+  const lightDir=sun.position.clone().normalize();
+  const lightRight=new T.Vector3(0,1,0).cross(lightDir).normalize();
+  const lightUp=new T.Vector3().crossVectors(lightDir,lightRight);
   renderer.shadowMap.type=T.PCFSoftShadowMap;
-  sun.shadow.mapSize.set(1024,1024);
+  const mapSize=renderer.capabilities.maxTextureSize>=2048?2048:1024;
+  sun.shadow.mapSize.set(mapSize,mapSize);
   Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:95});
-  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00035;sun.shadow.normalBias=.012;
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00012;sun.shadow.normalBias=.009;
   const marks=doc.createElementNS('http://www.w3.org/2000/svg','svg');
   marks.classList.add('field-graphics');layer.appendChild(marks);
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -287,9 +407,9 @@ win.PSFieldRenderer=function(T,stage,api){
     if(row&&row.key===key)return row;
     if(row)drop(row);
     const actor=models.create(slot,cfg,number),root=models.group(scene),pivot=models.group(root);
-    const label=doc.createElement('span'),shadow=models.shadow(root,1.85,.97);
-    const feet=actor.legs.map(()=>models.shadow(root,.65,.4));
-    shadow.position.set(-.12,.013,-.17);shadow.material.opacity=.54;
+    const label=doc.createElement('span'),shadow=models.shadow(root,1.45,.91);
+    const feet=actor.legs.map(()=>models.shadow(root,.56,.36));
+    shadow.position.set(.02,.013,.01);shadow.material.opacity=.32;
     label.className='ps-field-number';
     pivot.add(actor.body);layer.appendChild(label);
     const ring=new T.Mesh(ringGeo,new T.MeshBasicMaterial());
@@ -300,17 +420,23 @@ win.PSFieldRenderer=function(T,stage,api){
   function position(item,pitch,m){
     return {x:(item.x-pitch.CX)/m,z:(item.y-pitch.CY)/m}
   }
+  function altitude(item){
+    const id=item.id??'ball',air=sequence?.air,play=id==='ball'&&sequence;
+    return .11+(play&&(air||play.plan.h0||play.plan.height)
+      ?match.altitude(play.plan,air?.t??play.u,air?.level||0)
+      :Math.max(0,(__ballAirS[id]||1)-1)*2.7)
+  }
   function football(item,point){
     const id=item.id??'ball';
     if(!balls.has(id)){
       ballMap??=models.ballTexture();
-      const obj=models.mesh(scene,new T.SphereGeometry(.11,24,16),models.mat('#fff',{map:ballMap}));
+      const obj=models.mesh(scene,new T.SphereGeometry(.113,28,18),models.mat('#fff',{map:ballMap,emissive:0x484745}));
       balls.set(id,{obj,shadow:models.shadow(scene,.54,.38)})
     }
     const b=balls.get(id),pos=b.obj.position;
-    const air=sequence?.air;
-    const lift=id==='ball'&&air?Math.sin(PI*air.t)*air.level*1.45:Math.max(0,(__ballAirS[id]||1)-1)*2.7;
-    point.y=.11+lift;
+    const play=id==='ball'&&sequence;
+    if(play&&play.plan.carry!=null)match.carryBall(squad.get(String(play.plan.carry)),play.u,point);
+    point.y??=altitude(item);
     if(b.visible){
       b.obj.rotation.z-=(point.x-pos.x)/.11;
       b.obj.rotation.x+=(point.z-pos.z)/.11
@@ -515,7 +641,7 @@ win.PSFieldRenderer=function(T,stage,api){
     if(!animPlaying&&!tv&&!dragging&&preview==null&&lastPreview==null&&mode===lastMode&&now-last<90)return;
     const dt=record?1/movie.fps:clamp((now-last)/1000,.001,.05);
     last=now;lastPreview=preview;
-    if(mode!==lastMode){follow=null;lastMode=mode}
+    if(mode!==lastMode){follow=null;lens?.cut();lastMode=mode}
     if(!record)controls.update(tv,animPlaying);
     else controls.hits.length=0;
     const viewport=tv?null:layer.getBoundingClientRect();
@@ -534,6 +660,7 @@ win.PSFieldRenderer=function(T,stage,api){
     const view=tv?{}:win._bcView();
     if(!animPlaying&&!record)plan=sequence=renderedSegment=null;
     const active=sequence&&sequence.players===state.players?sequence:null;
+    if(focus)focus.y=altitude(lead);
     const held=!record&&win.__psAnimPause?.held();
     const time=reduced.matches?null:now/1000;
     if(active&&active.u===1&&!held)active.after=record?movie.after:active.after+dt;
@@ -562,14 +689,15 @@ win.PSFieldRenderer=function(T,stage,api){
         label.style.opacity=g.style.opacity||'1';
         label.style.setProperty('--kit',row.cfg.color||'#203152')
       }
-      if(!held||row.yaw==null)joints(row,item,active,view,lead,m,dt,time,api);
+      if(!held||row.yaw==null)joints(row,item,active,view,lead,m,dt,time,api,focus?.y);
+      row.actor.flex();
       row.shadow.rotation.z=-row.pivot.rotation.y+.5;
       row.feet.forEach((shade,i)=>{
         shade.visible=tv;
         if(!tv)return;
         row.actor.legs[i].foot.getWorldPosition(boot);
         shade.position.set(boot.x-pt.x,.014,boot.z-pt.z);
-        shade.material.opacity=clamp(.76-boot.y*1.45,0,1)
+        shade.material.opacity=clamp(.94-boot.y*2.2,0,1)
       });
       const blink=tv&&!controls.effects?1:+g.style.opacity;
       root.visible=!blink||blink>.32;
@@ -587,10 +715,20 @@ win.PSFieldRenderer=function(T,stage,api){
       for(const item of allBalls){
         football(item,item===lead?focus:position(item,pitch,m));visibleBalls.add(item.id??'ball')
       }
+      built.netImpact(active?focus:null,held?0:dt,!follow);
+      built.touchline(match,actors,focus,held?0:dt,time,!follow);
       const next=active?.target&&position(active.target,pitch,m);
       const action=moving.length?center(moving):null;
       const followRun=action&&(!focus||(!active?.pass&&Math.hypot(action.x-focus.x,action.z-focus.z)>15));
-      follow=track(camera,follow,held&&follow?0:dt,mode,points,followRun?action:focus,followRun?null:next,width/height,controls.zoom,pitchSpec());
+      const target=actors.findIndex(a=>a.id===controls.follow.value);
+      const tracked=target<0?null:{...points[target],y:actors[target].row.actor.meters*.5};
+      const key=tracked?actors[target].id:'';
+      if(follow&&follow.key!==key){follow=null;lens?.cut()}
+      const spec=pitchSpec();
+      if(follow&&follow.spec!==spec){follow=null;lens?.cut()}
+      follow=track(camera,follow,held&&follow?0:dt,mode,points,followRun?action:focus,tracked||followRun?null:next,width/height,controls,spec,tracked);
+      follow.spec=spec;follow.key=key;
+      built.view(camera.position);
       controls.pan(width,height);
       annotations(actors);
       overlay(pitch,m)
@@ -598,14 +736,34 @@ win.PSFieldRenderer=function(T,stage,api){
     for(const [id,b] of balls)if(!visibleBalls.has(id))removeBall(b,id);
     const broadcast=tv;
     scene.fog=broadcast?haze:null;
-    sun.castShadow=renderer.shadowMap.enabled=broadcast&&mode==='close';
+    // Keep the sun in the same place relative to the ground, even during a pan.
+    // Quantise in the light's tangent plane so studs and goalposts don't shimmer.
+    sun.castShadow=renderer.shadowMap.enabled=broadcast;
     if(broadcast){
-      sun.target.position.set(follow.x,0,follow.z);sun.position.set(follow.x+3,41,follow.z+23)
+      const sc=sun.shadow.camera,r=mode==='close'?17:mode==='wide'?54:32;
+      if(sc.right!==r){
+        Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:.5,far:152});
+        sc.updateProjectionMatrix()
+      }
+      const unit=2*r/mapSize;
+      const target=sun.target.position.set(follow.x,0,follow.z);
+      const dx=Math.round(target.dot(lightRight)/unit)*unit-target.dot(lightRight);
+      const dy=Math.round(target.dot(lightUp)/unit)*unit-target.dot(lightUp);
+      target.addScaledVector(lightRight,dx).addScaledVector(lightUp,dy);
+      sun.position.copy(target).addScaledVector(lightDir,76)
+    }else{
+      sun.target.position.set(0,0,0);sun.position.set(-29,36,-24)
     }
     for(const row of gear.values())row.root.visible=broadcast;
     if(!broadcast){stadium.visible=false;marks.replaceChildren();pen.replaceChildren()}
-    renderer.setClearColor(0x151823,broadcast?1:0);
-    renderer.render(scene,broadcast?camera:ortho);
+    renderer.setClearColor(0x324457,broadcast?1:0);
+    if(broadcast&&renderer.capabilities.isWebGL2&&canvas.width*canvas.height<=4200000){
+      lens??=longLens(T,renderer);
+      lens.draw(scene,camera,follow,dt)
+    }else{
+      lens?.cut();
+      renderer.render(scene,broadcast?camera:ortho)
+    }
     if(record)return movie.copy(canvas,marks,pen,actors,width,height);
     layer.dataset.view=broadcast?mode:'wide';
     layer.toggleAttribute('data-live',broadcast);
@@ -614,8 +772,11 @@ win.PSFieldRenderer=function(T,stage,api){
   }
   function tick(now){if(!stopped)try{draw(now)}catch(e){api.fallback(e)}}
   function reset(){
-    sequence=plan=renderedSegment=follow=null;
-    for(const row of squad.values())row.bearing=row.yaw=null;
+    sequence=plan=renderedSegment=follow=null;lens?.cut();
+    for(const row of squad.values()){
+      row.bearing=row.yaw=row.touch=row.lastTouch=null;
+      for(const leg of row.actor.legs)leg.anchor=null
+    }
     for(const b of balls.values()){b.visible=false;b.obj.rotation.set(0,0,0)}
   }
   function endMovie(){
@@ -714,8 +875,8 @@ win.PSFieldRenderer=function(T,stage,api){
       for(const row of squad.values())drop(row);
       balls.forEach(removeBall);ballMap?.dispose();sun.shadow.dispose();
       for(const row of gear.values())models.dispose(row.root);
-      stadium.traverse(o=>{if(o.geometry){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
-      ringGeo.dispose();models.release();renderer.dispose();renderer.forceContextLoss()
+      stadium.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
+      lens?.dispose();ringGeo.dispose();models.release();renderer.dispose();renderer.forceContextLoss()
     }
   }
 }

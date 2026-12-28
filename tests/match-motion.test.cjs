@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {plan,at,seed,action,place}=require('../studio/motion/match.js');
+const {plan,at,seed,action,place,contactEvent,altitude,carryBall,follow,cameraFrame}=require('../studio/motion/match.js');
 
 const curve=(x,y,tx,ty,bend,u)=>({
   x:x+(tx-x)*u+4*u*(1-u)*(bend?.mx||0),
@@ -63,4 +63,127 @@ test('keepers dive on the chosen side, vary height and land during hold',()=>{
   assert.equal(keeper(0,true).position.x,r.position.x);
   assert.ok(r.position.y>keeper(1,false).position.y);
   assert.ok(keeper(1,true,.5).position.y<.3)
+});
+
+test('dribbling keeps the ball near the runner, preserves endpoints and yields to explicit kicks',()=>{
+  const a={...snap(45),ball:{x:48,y:200}},b={...snap(115),ball:{x:118,y:200}};
+  const before=JSON.stringify([a,b]),p=step(a,b,null,1.5),row=rig();
+  assert.equal(p.carry,18);
+  assert.equal(contactEvent({},{kick:.5,foot:'R',yaw:90},0,p,18,.1,.11,'R'),null);
+  row.root={position:{x:0,z:0}};
+  place(row,{...pose,track:p.paths.get(18),carry:true});
+  const point={x:.1,z:.05};
+  carryBall(row,0,point);carryBall(row,1,point);assert.deepEqual(point,{x:.1,z:.05});
+  carryBall(row,.5,point);assert.ok(point.z>.42&&point.z<1&&Math.abs(point.x)<.15);
+  assert.equal(step(a,b,null,1.5,{ball:{air:.1}}).carry,null);
+  const forced=step(a,b,null,1.5,{acts:{18:'kick'}});
+  assert.equal(forced.carry,null);
+  const event=contactEvent(null,{},0,forced,18,.21,.11,'L');
+  assert.equal(event.type,'strike');assert.equal(event.side,-1);
+  assert.ok(Math.abs(event.t-.15)<.000001);
+  assert.equal(JSON.stringify([a,b]),before)
+});
+
+test('the receiver meets a cross at chest height and the ball drops on the next step',()=>{
+  const a={...snap(45),ball:{x:48,y:200}},b={...snap(115),ball:{x:118,y:200}};
+  const p=step(a,b,null,2,{ball:{air:2},acts:{18:'chest'}});
+  const next=step(b,{...snap(121),ball:{x:124,y:200}},p,.4);
+  const h=altitude(p,1,2);
+  assert.ok(h>1&&h<1.4);
+  assert.ok(Math.abs(altitude(next,0,0)-h)<1e-9);
+  assert.ok(altitude(next,.5,0)<h);
+  assert.equal(altitude(next,1,0),0);
+  assert.ok(Math.abs(altitude(p,0,2))<1e-9)
+});
+
+test('keeper lands through a scene boundary and resets on cuts',()=>{
+  const a=snap(100),b=snap(120),c=snap(128);
+  const first=step(a,b,null,.7),next=step(b,c,first,2);
+  const row=rig(),dive=action({dx:1,dy:0},{yaw:90,dive:{high:false,t:.98,reach:.7}});
+  follow(row,first,dive,.99);
+  const recover=follow(row,next,null,.1);
+  assert.equal(recover.type,'dive');
+  assert.ok(recover.t>1&&recover.t<1.3);
+  assert.equal(follow(row,step(b,c,first,2,{sceneCut:true}),null,.1),null);
+  assert.equal(follow(row,next,null,1),null)
+});
+
+test('an approaching dribbler cannot trigger the automatic keeper dive before a shot',()=>{
+  const a={...snap(45),ball:{x:48,y:200}},b={...snap(115),ball:{x:118,y:200}};
+  const dive={yaw:90,dive:{high:false,t:.47,reach:.83}},motion={dx:1,dy:0,side:1};
+  const auto=step(a,b,null,1.25);
+  assert.equal(contactEvent(motion,dive,0,auto,24,.72,.11,'R'),null);
+  const commanded=step(a,b,null,1.25,{acts:{24:'dive_r'}});
+  assert.equal(contactEvent(motion,dive,0,commanded,24,.72,.11,'R').type,'dive');
+  const shot=step(a,{...b,ball:{x:209,y:180}},null,.65,{acts:{18:'kick'}});
+  assert.equal(contactEvent(motion,dive,0,shot,24,.72,.11,'R').type,'dive')
+});
+
+test('the arriving foot and opposite arm lead together and the hips face a sprint',()=>{
+  const row=rig();row.offset=0;
+  const track={start:0,gait:{cycles:Array.from({length:49},(_,i)=>i/48),speed:Array(49).fill(6)}};
+  for(const u of [0,.5]){
+    const l=u===0?0:1,r=1-l;
+    place(row,{...pose,track,u,dt:1/60,opponent:true,bearing:1.15,dir:0});
+    assert.ok(Math.abs(row.yaw)<.12);
+    const {arms,legs}=row.actor;
+    assert.ok(arms[l].upper.rotation.x>arms[r].upper.rotation.x);
+    const reach=leg=>-Math.sin(leg.thigh.rotation.x)-Math.sin(leg.thigh.rotation.x+leg.shin.rotation.x);
+    assert.ok(reach(legs[l])>reach(legs[r]))
+  }
+});
+
+test('a supporting ankle stays on the pitch while its pelvis translates',()=>{
+  const row=rig();row.offset=0;row.root={position:{x:0,z:0}};
+  const track={start:0,gait:{cycles:Array.from({length:49},(_,i)=>i/48),speed:Array(49).fill(4)}};
+  let first;
+  for(let i=0;i<=10;i++){
+    const u=i*.02;
+    row.root.position.z=u*2.839;
+    place(row,{...pose,track,u,dt:.016,range:15});
+    const {hip,legs}=row.actor,{thigh,shin}=legs[0],q=thigh.rotation.x,k=shin.rotation.x;
+    const x=-.097+.438*(Math.cos(q)+Math.cos(q+k))*Math.sin(thigh.rotation.z);
+    const z=-.438*(Math.sin(q)+Math.sin(q+k)),ha=hip.rotation.y;
+    const px=hip.position.x+x*Math.cos(ha)+z*Math.sin(ha);
+    const pz=row.root.position.z+z*Math.cos(ha)-x*Math.sin(ha);
+    first??=[px,pz];
+    assert.ok(Math.hypot(px-first[0],pz-first[1])<.02)
+  }
+});
+
+test('broadcast pans ahead, eases at the same rate for 30 and 60 fps and holds a goal side',()=>{
+  const pitch={len:105,wid:68},a={x:-13,y:.11,z:4},b={x:19,y:.11,z:-3};
+  const run=fps=>{
+    let view=cameraFrame(null,0,'tv',pitch,a,b,a,false,1,false);
+    assert.ok(view.x>a.x&&view.x<0);
+    assert.ok(view.eyeY>18&&view.eyeY<20&&view.eyeZ>85);
+    for(let i=0;i<fps;i++)view=cameraFrame(view,1/fps,'tv',pitch,b,null,b,false,1,false);
+    return view
+  };
+  const slow=run(30),fast=run(60);
+  for(const k of ['x','y','z','eyeX','eyeZ','fov'])assert.ok(Math.abs(slow[k]-fast[k])<1e-8);
+  const left=cameraFrame(null,0,'goal',pitch,a,null,a,false,1,false);
+  assert.ok(left.eyeX< -pitch.len/2);
+  assert.equal(cameraFrame({...left},1,'goal',pitch,b,null,b,false,1,false).eyeX,left.eyeX)
+});
+
+test('all cameras centre a selected player even in a grid, near a goal and at high zoom',()=>{
+  const target=Object.freeze({x:52,y:.82,z:.2});
+  for(const spec of [{len:105,wid:68},{len:65,wid:48},{len:40,wid:20},{blank:true,m:20}]){
+    for(const mode of ['tv','close','low','goal','wide']){
+      const p={...target,x:(spec.len||spec.m)/2-.5};
+      const a=cameraFrame(null,0,mode,spec,p,null,{x:0,z:0},true,4,true);
+      assert.deepEqual([a.x,a.y,a.z],[p.x,p.y,p.z]);
+      assert.ok(a.eyeY>1.8&&a.fov>0&&a.fov<90)
+    }
+  }
+});
+
+test('a high ball lifts the gaze without moving the feet',()=>{
+  const a=rig(),b=rig();
+  place(a,{...pose,range:3,ballHeight:.11});
+  place(b,{...pose,range:3,ballHeight:4});
+  assert.ok(b.actor.head.rotation.x<a.actor.head.rotation.x-.35);
+  assert.equal(a.actor.hip.position.y,b.actor.hip.position.y);
+  assert.equal(a.actor.legs[0].foot.rotation.x,b.actor.legs[0].foot.rotation.x)
 });
