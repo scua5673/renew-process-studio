@@ -267,6 +267,8 @@
     var shorts = kh(kit.shorts) || shade(solid, .38) || '#1d2128', sock = kh(kit.socks) || solid, P = personPose(pose), A = P.amp, TAU = Math.PI * 2;
     var yaw = P.yaw * D2R, F = { x: Math.cos(yaw), d: Math.sin(yaw) }, L = { x: Math.sin(yaw), d: -Math.cos(yaw) };
     var fig = node(doc, 'g', { 'class': 'ps-person', 'data-yaw': String(Math.round(P.yaw)) });
+    if (pose && pose.figure) return pose.figure(fig, solid, shorts, sock);
+    if (pose && pose.bodyScale) fig.setAttribute('transform', 'scale(' + pose.bodyScale.join(' ') + ')');
     // Upper body: leans forward with speed; shoulders turn against the hips with the arms.
     var KK = P.kick, RR = P.recv, KS = P.foot === 'L' ? 1 : -1;   // 차는 발 쪽(1 = 선수의 왼쪽)
     // 3.075 — 헤딩(HE: 0 → 1, 공은 .85 무렵 머리에) · 다이빙(DV: t 0 → 1, dir 화면 왼쪽 -1 / 오른쪽 1)
@@ -554,7 +556,9 @@
   // 3.083 — «선수들이 몸의 방향을 전부 볼 따라가게»: 공이 움직이면 사람 모양의 몸만 다시 그린다(칩 전체는 그대로).
   function repose(token, pose) {
     var st = token && token.querySelector('.ps-person-stand'), old = st && st.querySelector('.ps-person'); if (!old) return false;
-    var P = personPose(pose); if (!P.amp && P.kick == null && Math.abs(((P.yaw - (+old.getAttribute('data-yaw') || 0)) % 360 + 540) % 360 - 180) < 3) return true;
+    var P = personPose(pose);
+    var custom = (pose && (pose.figure || pose.bodyScale)) || old.hasAttribute('data-motion') || old.hasAttribute('transform');
+    if (!custom && !P.amp && P.kick == null && Math.abs(((P.yaw - (+old.getAttribute('data-yaw') || 0)) % 360 + 540) % 360 - 180) < 3) return true;
     var o = token.querySelector('.ps-depth-original'), sh = o && o.querySelector('.tok-c');
     st.replaceChild(personFigure(token.ownerDocument, (sh && sh.getAttribute('fill')) || '#3a6df0', (sh && sh.getAttribute('stroke')) || 'rgba(0,0,0,.35)', o && o.querySelector('text'), pose), old);
     return true;

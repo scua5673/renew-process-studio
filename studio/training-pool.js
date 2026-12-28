@@ -279,6 +279,7 @@
     const changes=new Map();
     const added=[];
     function dress(t,p){
+      delete t.motionBody;
       // Board imports use name + number. Training grid identities disable the board's GK kit.
       if(boardMode)delete t.poolId;
       else t.poolId=key(p);
@@ -386,7 +387,7 @@
       for(const [i,t] of tokens.entries()){
         const a=move(t);a.id=ids.get(t.id);a.poolGrid=g+1;
         if(g&&!a.coach){
-          for(const k of ['name','img','poolId','pos','hideLabel','linkSlot','linkCode'])delete a[k];
+          for(const k of ['name','img','poolId','pos','hideLabel','linkSlot','linkCode','motionBody'])delete a[k];
           if(t.name||t.img)a.num=String(i+1);
         }
         state.players.push(a);

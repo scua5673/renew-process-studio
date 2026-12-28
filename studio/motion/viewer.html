@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>축구 동작 라이브러리 · PROCESS STUDIO</title>
+
+<link rel="stylesheet" href="viewer.css">
+<script defer src="../../vendor/three/three.min.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="viewer.js"></script>
+</head><body>
+<div id="ps-four" lang="ko">
+  <div class="p-work">
+    <div class="p-left">
+      <div class="p-field">
+        <div id="p-measure" hidden></div>
+        <canvas id="p-pitch" aria-label="필드 선수와 골키퍼 동작. 선수를 누르면 선택하고, 드래그하면 카메라가 회전합니다."></canvas>
+        <div id="p-caption" hidden></div>
+        <div id="p-comptitle" hidden>체격 비교 <span>실제 축척 · cm</span></div>
+        <div class="p-onfield">
+          <div class="p-flow"><span id="p-dot"></span><span id="p-action">패스</span><span class="p-split"></span><b id="p-from">7</b><i data-i="arrow"></i><b id="p-to">10</b></div>
+          <div class="p-fill"></div>
+          <div class="p-float p-fieldtop">
+            <button data-switch="guide" aria-label="패스 경로" title="패스 경로"><i data-i="route"></i></button>
+            <button data-switch="tags" aria-label="등번호 표시" title="등번호 표시"><i data-i="hash"></i></button>
+            <button id="p-expand" aria-label="넓게 보기" title="넓게 보기"><i data-i="expand"></i></button>
+          </div>
+        </div>
+        <div class="p-bottom">
+          <div class="p-float p-views" data-set="view" aria-label="카메라 시점">
+            <button data-v="0"><i data-i="video"></i>중계</button><button data-v="1">전술</button><button data-v="2">지면</button><button data-v="3">선수 추적</button><button data-v="4">전체 구장</button>
+          </div>
+          <div class="p-float p-zoom">
+            <button id="p-minus" aria-label="축소"><i data-i="minus"></i></button>
+            <button id="p-center" title="기본 각도" aria-label="기본 각도"><i data-i="focus"></i></button>
+            <button id="p-plus" aria-label="확대"><i data-i="plus"></i></button>
+          </div>
+        </div>
+        <div id="p-error" hidden role="alert">3D 화면을 열 수 없습니다. 그래픽 가속을 지원하는 브라우저에서 열어 주세요.</div>
+      </div>
+      <div id="p-chapters"><div><strong id="p-title"></strong><span id="p-role"></span></div><div id="p-stops"></div></div>
+      <div class="p-trans">
+        <div class="p-comparebar" hidden><div class="p-seg" data-set="angleIndex" aria-label="체격 비교 시점"><button data-v="0">정면</button><button data-v="1">측면</button><button data-v="2">뒷면</button></div><button id="p-return">훈련으로 <i data-i="arrow"></i></button></div>
+        <div class="p-items">
+          <button id="p-prev" aria-label="이전 패스" title="이전 패스"><i data-i="prev"></i></button>
+          <button id="p-play" aria-label="일시 정지"><i data-i="pause"></i></button>
+          <button id="p-next" aria-label="다음 패스" title="다음 패스"><i data-i="next"></i></button>
+        </div>
+        <div class="p-line"><input id="p-seek" type="range" min="0" max="1000" value="0" aria-label="재생 위치"><div class="p-ticks"></div></div>
+        <span class="p-time"><b id="p-now">0:00</b><span id="p-total"></span></span>
+        <button id="p-loop" data-switch="loop" aria-label="반복 재생" title="반복 재생"><i data-i="loop"></i></button>
+        <select id="p-rate" aria-label="재생 속도">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+        </select>
+      </div>
+    </div>
+    <aside class="p-side">
+      <div class="p-tabs p-seg" data-set="tab" aria-label="설정 메뉴">
+        <button data-v="1">동작</button><button data-v="0">선수 외형</button><button data-v="2">카메라</button>
+      </div>
+      <section data-pane="0" aria-label="선수 외형">
+        <div id="p-pick" class="p-pick" data-set="player" aria-label="선수 선택"></div>
+        <div class="p-portrait">
+          <span id="p-big" aria-hidden="true">07</span>
+          <canvas id="p-bust" aria-label="선택한 선수. 좌우로 드래그하면 회전합니다."></canvas>
+          <button id="p-turn" title="앞뒤 돌려보기" aria-label="앞뒤 돌려보기"><i data-i="turn"></i></button>
+        </div>
+        <div class="p-size">
+          <div id="p-origin"></div><div class="p-row"><h3 id="p-id-label">7번 신체 정보</h3><button type="button" class="p-small" id="p-compare"><i data-i="people"></i><span>나란히 비교</span></button></div>
+          <div class="p-measures">
+            <label>키<input type="number" id="p-height" inputmode="decimal" min="80" max="240" step=".1" aria-label="키 cm"><span>cm</span></label>
+            <label>몸무게<input type="number" id="p-weight" inputmode="decimal" min="10" max="220" step=".1" aria-label="몸무게 kg"><span>kg</span></label>
+          </div>
+        </div>
+        <div class="p-row"><h3>유니폼</h3><button class="p-small" id="p-apply"><i data-i="people"></i>모두 적용</button></div>
+        <div class="p-colors" data-set="kit" aria-label="유니폼 색상"></div>
+        <div class="p-row p-thin"><h3>피부톤</h3><div class="p-colors" data-set="skin" aria-label="피부톤"></div></div>
+        <h3>헤어스타일</h3>
+        <div class="p-seg" data-set="hair" aria-label="헤어스타일"><button data-v="0">짧게</button><button data-v="1">가르마</button><button data-v="2">곱슬</button></div>
+        <h3>체형</h3>
+        <div class="p-seg" data-set="build" aria-label="선수 체형"><button data-v="0">슬림</button><button data-v="1">표준</button><button data-v="2">근육형</button></div>
+        <div class="p-row p-boots"><h3>축구화</h3><div class="p-colors" data-set="boot" aria-label="축구화 색상"></div></div>
+      </section>
+      <section data-pane="1" aria-label="움직임" hidden>
+        <div id="p-library">
+          <div id="p-roles"></div>
+          <div id="p-families"></div>
+          <div class="p-row"><h3 id="p-family"></h3><span id="p-count"></span></div>
+          <div id="p-list"></div>
+          <div id="p-detail">
+            <div class="p-row" id="p-reaction-row" hidden><h3>GK 대응</h3><select aria-label="골키퍼 대응" id="p-reaction">
+              <option value="0">기본 장면</option><option value="1">가슴 캐칭</option><option value="2">낮은 다이빙</option><option value="3">중단 다이빙</option><option value="4">높은 다이빙</option><option value="5">손바닥 쳐내기</option><option value="6">손끝 넘기기</option>
+            </select></div>
+            <div class="p-row"><h3>방향</h3><div class="p-seg" data-set="mirror"><button data-v="0">기본</button><button data-v="1">좌우 반전</button></div></div>
+            <div class="p-row"><h3>재생</h3><div class="p-seg" data-set="advance"><button data-v="0">한 동작</button><button data-v="1">순서대로</button></div></div>
+            <div class="p-toolrow"><button id="p-peak">핵심 장면</button><button id="p-replay">처음부터 재생</button></div>
+            <div class="p-toolrow p-author"><button id="p-edit">동작 직접 편집</button><button id="p-new">+ 자유 제작</button></div>
+          </div>
+          <div id="p-drill" hidden>
+        <h3>패스 패턴</h3>
+        <div class="p-options" data-set="sequence" aria-label="패스 패턴">
+          <button data-v="0"><svg viewBox="0 0 92 56"><path d="M12 28 46 8 80 28 46 48Z"/></svg>순환 패스</button>
+          <button data-v="1"><svg viewBox="0 0 92 56"><path d="M12 28 80 28 46 8 46 48Z"/></svg>교차 패스</button>
+        </div>
+        <h3>패스 후 이동</h3>
+        <div class="p-seg" data-set="pace" aria-label="패스 후 이동"><button data-v="0">제자리</button><button data-v="1">걷기</button><button data-v="2">조깅</button><button data-v="3">질주</button></div>
+        <h3>볼 터치</h3>
+        <div class="p-seg" data-set="touch" aria-label="볼 터치"><button data-v="0">받고 패스</button><button data-v="1">원터치</button></div>
+        <h3>패스 종류</h3>
+        <div class="p-seg" data-set="loft" aria-label="패스 종류"><button data-v="0">땅볼</button><button data-v="1">띄우기</button></div>
+        <h3>차는 발</h3>
+        <div class="p-seg" data-set="foot" aria-label="차는 발"><button data-v="0">오른발</button><button data-v="1">왼발</button></div>
+        <div class="p-check"><span>진행 방향 반전</span><button class="p-switch" data-switch="reverse" aria-label="진행 방향 반전"></button></div>
+          </div>
+        </div>
+        <div id="p-editor" hidden>
+          <div class="p-row"><h3>동작 편집</h3><button class="p-small" id="p-done">목록으로</button></div>
+          <div id="p-targets"></div>
+          <select aria-label="관절 선택" id="p-part"></select>
+          <div id="p-axes"></div>
+          <div class="p-row"><h3>키프레임</h3><span id="p-at"></span></div>
+          <div id="p-keys"></div>
+          <div class="p-toolrow"><button id="p-keydelete">현재 점 삭제</button><button id="p-keyadd">현재 자세 기록</button></div>
+          <div id="p-hint">재생 위치를 고르고 수치를 바꾸면 그 시점에 기록됩니다.</div>
+          <div class="p-toolrow"><button id="p-import">불러오기</button><button id="p-export">파일로 저장</button></div>
+          <input id="p-load" type="file" accept=".json,application/json" hidden>
+        </div>
+      </section>
+      <section data-pane="2" aria-label="카메라" hidden>
+        <div class="p-row"><h3>시점 조절</h3><button class="p-small" id="p-reset"><i data-i="reset"></i>기본 각도</button></div>
+        <div id="p-cam-art"><svg viewBox="0 0 250 96" aria-hidden="true">
+          <path d="M26 80H226 M42 69H210" stroke="currentColor" opacity=".2" stroke-dasharray="3 4"/>
+          <path d="M165 76A62 62 0 0 0 103 14" fill="none" stroke="currentColor" stroke-dasharray="2 4" opacity=".6"/>
+          <path id="p-cone" fill="currentColor" opacity=".14"/>
+          <g id="p-cam-icon" fill="currentColor"><rect x="-8" y="-7" width="17" height="14" rx="3"/><path d="M-9 3 -16 7V-7L-9 -3Z"/></g>
+          <g stroke="currentColor" stroke-linecap="round"><path stroke-width="5" d="M103 53V66 M100 57L96 63M106 57L110 63M102 65L99 76M104 65L107 76"/><circle fill="currentColor" cx="103" cy="46" r="4"/></g>
+        </svg></div>
+        <label for="p-elev">높이 <output id="p-elev-o"></output></label><input type="range" id="p-elev" min="4" max="89" step="1">
+        <label for="p-orbit">좌우 회전 <output id="p-orbit-o"></output></label><input type="range" id="p-orbit" min="-180" max="180">
+        <label for="p-magnify">확대 <output id="p-magnify-o"></output></label><input type="range" id="p-magnify" min=".7" max="2.4" step=".01">
+        <h3>조명</h3>
+        <div class="p-seg" data-set="lighting" aria-label="조명"><button data-v="0"><i data-i="sun"></i>주간</button><button data-v="1"><i data-i="moon"></i>야간</button></div>
+        <div class="p-row p-track"><h3>추적 선수</h3><span id="p-track-note"></span></div>
+        <div class="p-seg" data-set="player" id="p-track" aria-label="추적 선수"></div>
+      </section>
+    </aside>
+  </div>
+  <div class="p-toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="p-confirm" aria-labelledby="p-question">
+    <h3 id="p-question"></h3>
+    <div class="p-toolrow">
+      <button value="cancel" id="p-cancel" autofocus>취소</button>
+      <button value="confirm" id="p-agree">확인</button>
+    </div>
+  </dialog>
+</div>
+</body></html>

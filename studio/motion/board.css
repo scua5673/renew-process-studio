@@ -1,0 +1,29 @@
+#motionDock{display:none;position:absolute;z-index:9;top:12px;right:14px;align-items:center;padding:3px;gap:3px;border-radius:12px;background:rgba(13,26,52,.91);color:white;border:1px solid #ffffff38;box-shadow:0 3px 9px #06133322}
+body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{display:flex}
+#motionDock button,#psMotionDialog header button,#psMotionDialog header select{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:0 12px;font:inherit;font-weight:650;font-size:13px;line-height:1.2;cursor:pointer;height:36px;background:var(--fill,#edf1f6);color:inherit;white-space:nowrap}
+#motionDock button{background:transparent;gap:5px;color:white;font-size:12px;font-weight:650;padding:0 9px;height:31px}
+#motionDock button:hover,#motionDock #motionReplay{background:#ffffff20}
+#psMotionDialog{box-sizing:border-box;margin:auto;border:0;padding:0;width:min(1460px,97vw);height:min(960px,96dvh);max-width:100vw;max-height:100dvh;border-radius:20px;overflow:hidden;box-shadow:0 14px 96px #0004;background:var(--surface,#fff);color:var(--ink,#14213d)}
+#psMotionDialog[open]{display:flex;flex-direction:column}
+#psMotionDialog::backdrop{background:rgba(9,17,35,.56)}
+#psMotionDialog header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-shrink:0;padding:11px 16px;border-bottom:1px solid var(--line,#e1e5eb)}
+#psMotionDialog header .motion-title{font-size:16px;font-weight:800;letter-spacing:-.5px;margin-right:8px}
+#psMotionDialog header select{max-width:min(280px,44vw);text-overflow:ellipsis;font-size:13px}
+#psMotionDialog .motion-current{font-size:12px;font-weight:550;color:var(--muted,#67738a);margin-right:auto}
+#psMotionDialog header button{font-size:13px;font-weight:680}
+#psMotionDialog header [data-commit]{background:#142446;color:white}
+#psMotionDialog header button:disabled{opacity:.45}
+#psMotionDialog header button[data-close]{font:400 24px/1 system-ui;width:36px;padding:0}
+#psMotionDialog .motion-host{min-height:0;flex:1}
+#psMotionDialog iframe{display:block;width:100%;height:100%;border:none}
+#psMotionDialog [role=status]{padding:20px;text-align:center;font-size:13px}
+#psMotionDialog [hidden],#motionDock [hidden]{display:none!important}
+@media (max-width:785px){
+ #psMotionDialog{border-radius:0;width:100vw;height:100dvh}
+ #psMotionDialog header{padding:7px 8px;gap:6px}
+ #psMotionDialog .motion-title,#psMotionDialog .motion-current{display:none}
+ #psMotionDialog header [data-commit]{margin-left:auto}
+ #psMotionDialog header button,#psMotionDialog header select{font-size:12px;padding:0 8px;height:40px}
+ #psMotionDialog header select{flex:1;min-width:86px}
+}
+@media print{#psMotionDialog,#motionDock{display:none!important}}
