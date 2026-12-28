@@ -176,8 +176,23 @@
     function paintSpeed() { var b = speedBtn(); if (!b) return; b.setAttribute('aria-pressed', speedAll ? 'true' : 'false'); b.title = speedAll ? '속도를 모든 장면에 같이 적용(켜짐) — 누르면 고른 장면만' : '속도를 고른 장면에만 적용(꺼짐) — 누르면 모든 장면에 같이'; }
     function hookSpeed() {
       var s = doc.getElementById('animSpeedSel'); if (!s || s.__psAll) return !!s; s.__psAll = true;
+      s.add(new Option('경기 속도로 맞추기', 'match'));
       // 보드의 onchange(고른 장면에 적용) 다음에 돈다 — 켜져 있으면 모든 장면에
       s.addEventListener('change', function () {
+        if (s.value === 'match') {
+          var board = A(), current = board && board.frames[act()];
+          if (!current) { s.value = '1'; return; }
+          if (typeof animPlaying !== 'undefined' && animPlaying) stopAnim();
+          pushUndo();
+          (speedAll ? board.frames : [current]).forEach(function (f) {
+            f.matchPace = true;
+            f.moveSpeed = 1;
+          });
+          renderAnimFrames();
+          boardSaveLive();
+          toast((speedAll ? '모든 장면을' : '선택한 장면을') + ' 경기 속도로 맞췄습니다');
+          return;
+        }
         if (!speedAll) return; var a = A(), v = +s.value; if (!a || !a.frames || a.frames.length < 2 || !(v > 0)) return;
         a.frames.forEach(function (f) { if (f) f.moveSpeed = v; });
         try { if (typeof win.boardSaveLive === 'function') win.boardSaveLive(); } catch (_) {}
