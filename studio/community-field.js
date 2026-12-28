@@ -76,7 +76,13 @@
     const info = join([o.age,players(o.meta),number && number+'개 훈련',
       minutes > 0 && Number.isFinite(minutes) && minutes+'분',o.info]);
     if (info) copy.appendChild(make('div','field-facts',info));
-    if(o.courseKey)copy.appendChild(make('div','ct-meta',join([o.courseLabel||o.context,minutes>0?minutes+'분':number&&number+'단계'])));
+    if(o.courseKey){
+      const attendance=players(o.meta);
+      const detail=join([attendance&&((o.link?'도식 ':'')+attendance),number>1&&number+'단계',minutes>0&&((o.link?'예시 ':'')+minutes+'분')]);
+      const context=o.courseLabel||o.context;
+      copy.appendChild(make('div','ct-meta',join([context,detail])));
+      action.setAttribute('aria-label',join([o.title,detail,label]));
+    }
     if (o.summary) copy.appendChild(make('div','field-summary',o.summary));
     if (trs.length) {
       const picker = make('div','field-pick');

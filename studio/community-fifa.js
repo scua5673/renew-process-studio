@@ -268,7 +268,14 @@
     return it;
   }
   /* 뷰어 · 담기가 쓰는 글. 서버 글이 아니다(id 가 fifa- 로 시작) — 조회 · 담김 숫자 · 신고가 없다 */
-  function post(e,it){ var a=animOf(e); return {id:'fifa-'+a.id,fifa:true,title:e.ko,owner_name:'FIFA Training Centre 참고',cat:'',age:'',players:'',summary:'',thumb:'',item:it,src:e.url}; }
+  // 2026-12-29 · Highest part heading actually seen on these Training Centre
+  // pages. A part can be a reflection, so this is not a missing-drill count.
+  var observedParts={"132":5,"133":7,"134":4,"135":4,"136":4,"139":5,"140":4,"141":4,"142":5,"187":4,"008":4,"009":4,"011":4,"018":4,"019":4,"002":4,"020":5,"021":4,"024":4,"028":4,"029":4,"030":4,"033":4,"035":4,"039":4};
+  function longerSource(an){
+    var last=observedParts[an.id];
+    return last>an.trainings.length?last:0;
+  }
+  function post(e,it){ var a=animOf(e); return {id:'fifa-'+a.id,fifa:true,sourcePart:longerSource(a),title:e.ko,owner_name:'FIFA Training Centre 참고',cat:'',age:'',players:'',summary:'',thumb:'',item:it,src:e.url}; }
   function get(fetcher,u){ return fetcher(u,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'}).then(function(r){ if(!r.ok)throw new Error('http '+r.status); return r.text(); })
     .then(function(t){ if(t.length>PACK_MAX)throw new Error('big'); return JSON.parse(t); }); }
   function loadIndex(fetcher){ return get(fetcher,PACK_DIR+'index.json').then(function(j){ if(!setIndex(j))throw new Error('shape'); return ANIM_N; }); }
@@ -285,7 +292,7 @@
   function animCard(doc,e,an,onOpen,o){
     var query=o.q||'',field=o.field;
     return field.card(doc,{
-      className:'fi-card fi-anim',courseKey:'fifa-'+an.id,title:e.ko,context:field.join([e.sec,e.sec!==e.label&&e.label]),
+      className:'fi-card fi-anim',courseKey:'fifa-'+an.id,title:e.ko,courseLabel:longerSource(an)?'원문 일부':e.label,context:field.join([e.sec,e.sec!==e.label&&e.label]),
       trainings:an.trainings,meta:o.meta(e),image:function(i){return thumbUrl(an,i+1);},
       selected:query?Math.max(0,an.trainings.findIndex(function(t){return field.match(query,[t.name]);})):0,
       author:e.by||'FIFA Training Centre',actionClass:'fi-play',

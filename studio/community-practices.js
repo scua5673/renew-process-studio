@@ -317,7 +317,7 @@
     const {doc,tx}=o;
     const phase=(meta.subs||[]).map(k=>tx.SUBMAP[k].name)[0];
     const entry=field.card(doc,{
-      className:'idea-practice',title:r.title,context:field.join([r.kind,phase].filter(Boolean).flatMap(v=>v.split(' · ')).filter((v,i,a)=>a.indexOf(v)===i)),
+      className:'idea-practice',courseKey:r.id,courseLabel:r.kind,title:r.title,context:field.join([r.kind,phase].filter(Boolean).flatMap(v=>v.split(' · ')).filter((v,i,a)=>a.indexOf(v)===i)),
       author:'프로세스',meta,age:r.ages.join(' · '),minutes:r.minutes,info:r.space,
       summary:r.purpose,alt:r.setup,action:'애니메이션 보기',
       image:()=>thumbnail(r),

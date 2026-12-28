@@ -62,10 +62,20 @@
       drawControls();
       var baseRows=choose(rows,{purpose:purpose,kind:kind});o.drawTax(baseRows.map(function(p){return tax(p,o.TX);}));
       if(!ready&&!loading&&!err)fetchRows();
-      if(!ready){count.textContent='';var empty=el('div','pt-empty');empty.appendChild(el('p','',err||'프로세스 트레이닝을 불러오는 중…'));if(err)empty.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(empty);return;}
+      if(!ready){count.textContent='';var empty=el('div','pt-empty');empty.setAttribute('role','status');empty.appendChild(el('p','',err||'프로세스 트레이닝을 불러오는 중…'));if(err)empty.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(empty);return;}
       var matches=choose(rows,{purpose:purpose,kind:kind,q:q,ok:function(p){return o.TX.ok(tax(p,o.TX));}}),catalogView=!purpose&&!kind&&!String(q||'').trim();
       count.textContent=(catalogView?'주제 '+C.purposes.filter(function(b){return matches.some(function(p){return INDEX[p.id].purpose===b.id;});}).length+'개 · ':'')+total(matches)+'개 훈련 · '+matches.length+'개 묶음';
       if(err){var note=el('div','pt-note',err+' 마지막으로 받은 목록을 보여 드립니다.');note.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(note);}
+      if(!rows.length){
+        var none=el('div','pt-empty');
+        none.setAttribute('role','status');
+        none.appendChild(el('p','','지금 볼 수 있는 목적별 훈련이 없어요.'));
+        if(clubs)none.appendChild(button('구단별 훈련 보기',function(){
+          clubView=true;doc.getElementById('commSearch').value='';o.entrySearch('');changed();
+        }));
+        none.appendChild(button('다시 확인',function(){ready=false;changed();},'ps-btn-text'));
+        shelf.appendChild(none);return;
+      }
       if(!matches.length){shelf.appendChild(el('div','pt-empty','선택한 조건에 맞는 훈련이 없어요. 목적·국면·검색어를 바꿔 보세요.'));return;}
       o.course.ordered(doc,matches,function(p){return p.title;}).forEach(function(p){
         var m=INDEX[p.id],meta=tax(p,o.TX),purpose=PURPOSES[m.purpose];

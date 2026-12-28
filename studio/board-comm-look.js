@@ -253,11 +253,19 @@
     });
     range.max=String(Math.floor(totalMs));
     function readTime(ms){var seconds=Math.floor(ms/1000);return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");}
+    var shown=-1;
     var progress=function(){
       var state0=animPlaying?animPauseState:animPaused,seg=state0&&timeline[state0.s];
       var at=seg?seg.start+(state0.phase==="move"?seg.hold:0)+state0.elapsed:0;
       range.value=String(Math.min(totalMs,at));
       clock.textContent=readTime(+range.value)+" / "+readTime(totalMs);
+      // The reader owns the captions. A replaced iframe cannot update its successor.
+      var index=seg?state0.s:0;
+      if(index!==shown){
+        shown=index;
+        var frame=window.frameElement;
+        if(frame)frame.dispatchEvent(new CustomEvent("studio-scene",{detail:index}));
+      }
     }
     range.oninput=function(){
       var at=Number(range.value),wasPlaying=animPlaying,i=0;
