@@ -56,10 +56,12 @@ async function commit(){
 }
 async function record(pid,state,note){
   const day=await team.evaluate(()=>availDay||stYmd()),before=await recordOf(pid,day);
+  await team.locator('[data-av-start]').click();
   await team.locator('[data-av-st="'+pid+'"]').click();
   await team.locator('.av-pick [data-k="'+state+'"]').click();
   await team.locator('.av-pick [data-av-note]').fill(note);
-  await team.locator('.av-pick [data-av-save]').click();
+  assert.equal(await team.locator('.av-pick [data-av-save]').count(),0);
+  await team.locator('.av-pick [data-av-cancel]').last().click();
   await team.locator('.av-pick').waitFor({state:'hidden'});
   assert.deepEqual(await recordOf(pid,day),before);
   return commit();
@@ -148,7 +150,7 @@ try{
   assert.equal(again.open,true);assert.equal(again.note,'합성 저장 공간 메모','입력은 창에 남는다');assert.equal(again.saveDisabled,false);
   assert.match(again.feedback,/^선수단 자료 · (기기 저장 공간이 모자라 기록을 멈췄습니다\.|저장 내용이 바뀌어 다시 확인해야 합니다) 입력은 이 창에 남아 있습니다\. /,again.feedback);
   assert.ok(again.feedback.endsWith(DIAG_PATH+'에서 이유를 본 뒤 다시 기록해 주세요.'),again.feedback);
-  await team.getByRole('button',{name:'변경 취소',exact:true}).click();
+  await team.getByRole('button',{name:'취소',exact:true}).click();
   assert.equal(await recordOf(QUOTA),null,'막힌 기록은 남지 않는다');
   await page.screenshot({path:path.join(OUT,engine+'-avail-held-row.png'),animations:'disabled'});
   const pageErrors=logs.filter(x=>x.type==='pageerror');assert.deepEqual(pageErrors,[]);
