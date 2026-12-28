@@ -35,7 +35,7 @@ test('3.029 mood is a device option with night (today\'s look) as the default, a
   assert.match(board,/<div class="menurow ps-tilt-row" id="tiltBrandRow"><span class="menulbl">팀 브랜딩<\/span>/);
   assert.match(board,/document\.querySelectorAll\("#tiltMoodSeg button\[data-mood\]"\)\.forEach\(function\(b\)\{ var on=b\.getAttribute\("data-mood"\)===o\.mood;/);
   assert.match(board,/closest\("#tiltCamSeg button\[data-cam\],#tiltDecoSeg button\[data-deco\],#tiltMoodSeg button\[data-mood\],#tiltBrandSeg button\[data-brand\]"\)/);
-  assert.match(board,/\["view","3D 경기장",\["tiltCamSeg","tiltDecoSeg","tiltAdInput","tiltBrandSeg"\],"ps-tilt-row"\]/,'settings sections (3.036: 3D rows under «내 화면», analysis under «선수 표시»)');
+  assert.match(board,/\["view","3D 경기장",\["motionOpen","tiltCamSeg","tiltDecoSeg","tiltAdInput","tiltBrandSeg"\],"ps-tilt-row"\]/,'settings sections (3.036: 3D rows under «내 화면», analysis under «선수 표시»)');
   assert.match(board,/\["look","분석",\["analysisSeg"\]\]/);
 });
 

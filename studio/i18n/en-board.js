@@ -687,7 +687,6 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "3D 선수": "3D player",
   "선수 동작 · 94": "Player motions · 94",
   "선수 동작": "Player motions",
-  "3D 동작": "3D motions",
   "3D 선수 동작": "3D player motions",
   "선수 초기화": "Reset player",
   "장면에 적용": "Apply to scene",
