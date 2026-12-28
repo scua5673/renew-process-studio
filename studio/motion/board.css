@@ -39,8 +39,11 @@ body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{d
 #motionDock .fieldZoom button{font:500 18px system-ui;width:31px;padding:0;touch-action:manipulation}
 #motionDock .fieldZoom button:nth-child(2){width:46px;font:650 12px system-ui;font-variant-numeric:tabular-nums}
 #motionDock .fieldZoom button:disabled{opacity:.38}
-#motionDock #fieldLabels{height:31px;width:auto;max-width:96px;background:#ffffff12;color:white;border:1px solid #ffffff30;border-radius:9px;font:650 12px system-ui;padding:0 4px;color-scheme:dark}
-#fieldLabels option{background:#172542;color:#fff}
+#motionDock :is(#fieldLabels,#fieldFollow){height:31px;width:auto;max-width:96px;background:#ffffff12;color:white;border:1px solid #ffffff30;border-radius:9px;font:650 12px system-ui;padding:0 4px;color-scheme:dark}
+#motionDock #fieldFollow{width:91px;min-width:0}
+#motionDock #motionCamera{max-width:98px}
+#motionDock #fieldOrbit{padding:0 8px}
+:is(#fieldLabels,#fieldFollow) option{background:#172542;color:#fff}
 #motionDock button[aria-pressed=true]{color:#142644;background:#f0f5ff}
 #motionDock #fieldArrow[aria-pressed=true]{background:#ffdf64}
 #motionDock.field-tv :is(#motionLaunch,#motionReplay),#motionControls:not(.is-live)>:not(.fieldZoom){display:none}
@@ -59,7 +62,7 @@ body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{d
 #motionDock #fieldView{background:#ffffff1f;white-space:nowrap}
 #motionDock #fieldView[aria-pressed=true]{background:#b2f3da;color:#152c2f}
 @media (pointer:coarse){
- #motionDock #motionCamera,#motionDock #fieldLabels,#motionDock button{min-height:38px}
+ #motionDock #motionCamera,#motionDock :is(#fieldLabels,#fieldFollow),#motionDock button{min-height:38px}
  #motionDock .fieldZoom button{min-width:36px}
 }
 @media (max-width:570px){

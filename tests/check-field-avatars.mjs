@@ -51,6 +51,7 @@ try{
           const renderer=args[1],draw=renderer.render.bind(renderer);
           renderer.render=(scene,cam)=>{
             if(cam.isPerspectiveCamera){
+              window.renderCamera=cam;
               pan.push([cam.position.x,cam.fov,cam.zoom,cam.view?.enabled]);
               const seats=scene.getObjectByName('grandstand');
               const ads=scene.getObjectByName('sideline-ads');
@@ -83,8 +84,20 @@ try{
         await f.evaluate(d=>{window.__tilt3d.deco=d},d);
         await f.waitForFunction(d=>window.venue===d,d)
       }
-      await f.locator('#motionCamera').selectOption('wide');
-      await f.locator('#psFieldPeople[data-live][data-view=wide]').waitFor();
+      const follow=f.locator('#fieldFollow');
+      assert.equal(await follow.locator('option').count(),total+1);
+      const id=String(before[2][0]);
+      await follow.selectOption(id);
+      for(const mode of ['goal','low','wide']){
+        await f.locator('#motionCamera').selectOption(mode);
+        await f.locator('#psFieldPeople[data-live][data-view='+mode+']').waitFor();
+        assert.ok(await f.evaluate(()=>{
+          const p=state.players[1],m=mppNow(),{CX,CY}=PR();
+          const pt=new THREE.Vector3((p.x-CX)/m,.985,(p.y-CY)/m).project(renderCamera);
+          return Math.abs(pt.x)<.01&&Math.abs(pt.y)<.01&&pt.z<1
+        }),'camera follows the selected player in '+mode)
+      }
+      await follow.selectOption('');
       await f.locator('#motionCamera').selectOption('tv');
       assert.equal(await f.evaluate(()=>animPlaying),false);
       if(training)await press(inspect);
@@ -138,6 +151,12 @@ try{
         await page.mouse.move(r.x+r.width*.42,r.y+r.height*.63);await page.mouse.down();
         await page.mouse.move(r.x+r.width*.63,r.y+r.height*.51,{steps:6});await page.mouse.up()
       };
+      const start=await f.evaluate(()=>renderCamera.position.toArray());
+      await press(f.locator('#fieldOrbit'));
+      await drag();
+      await f.waitForFunction(start=>renderCamera.position.distanceTo(new THREE.Vector3(...start))>2,start);
+      await press(zoom.nth(1));
+      await f.waitForFunction(start=>renderCamera.position.distanceTo(new THREE.Vector3(...start))<.01,start);
       await drag();await f.waitForFunction(()=>pan.at(-1)[3]);await press(zoom.nth(1));
       await f.locator('#fieldLabels').selectOption('name');
       const playerLabel=screen.locator('.ps-field-number:visible').filter({hasText:'가상 A'});
@@ -150,10 +169,21 @@ try{
       await drawings.waitFor({state:'attached'});
       await screen.locator('[data-source=visionLayer]').waitFor({state:'attached'});
       assert.ok(await f.evaluate(()=>{
-        const line=document.querySelector('[data-source=drawLayer]').getBoundingClientRect();
+        const line=document.querySelector('[data-source=drawLayer] path').getBoundingClientRect();
         const tag=[...document.querySelectorAll('.ps-field-number')].find(n=>n.textContent.includes('가상 A')).getBoundingClientRect();
-        return Math.abs(line.left-tag.left-tag.width/2)<45&&line.bottom>tag.bottom
-      }),'arrow starts near the selected player');
+        // The freestanding arrow stays on the turf. Its passer keeps running
+        // until pause, so a fixed distance between the two varies with the lens.
+        const rect=document.getElementById('psFieldPeople').getBoundingClientRect();
+        const m=mppNow(),{CX,CY}=PR();
+        function project(p,height){
+          const q=new THREE.Vector3((p.x-CX)/m,height,(p.y-CY)/m).project(renderCamera);
+          return [rect.left+(q.x+1)*rect.width/2,rect.top+(1-q.y)*rect.height/2]
+        }
+        const [x,y]=project(state.drawings[0].pts[0],.018);
+        const [px]=project(state.players[1],1.97);
+        return Math.abs(line.left-x)<2&&Math.abs(line.bottom-y)<2&&
+          Math.abs(tag.left+tag.width/2-px)<2&&line.bottom>tag.bottom
+      }),'arrow stays on its ground point and label follows the runner');
       await press(f.locator('#fieldFx'));await drawings.waitFor({state:'detached'});
       await press(f.locator('#fieldFx'));await press(f.locator('#fieldArrow'));
       await drag();await screen.locator('.field-sketch path').waitFor();
