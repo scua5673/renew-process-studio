@@ -449,12 +449,17 @@ async function run(role,sizeName){
       if(!ok){/* 폰: 오늘 화면의 «상태 수정 →» */await goTeam('today');ok=await jsClick(f,'[data-ck="status"],[data-ck="avail"]');}
       if(!ok)throw new Error('availability not reachable');
       await settle(1500);await audit('availability');
+      if(await f.locator('[data-av-start]').count())await f.locator('[data-av-start]').click();
       const st=f.locator('#avDailyCard [data-av-st]:not([disabled]):visible').first();
       if(!await st.isVisible().catch(()=>false)){const d=f.locator('[data-av-date]:visible').last();if(await d.isVisible().catch(()=>false)){await d.click();await settle(700);}}
       const pid=await st.getAttribute('data-av-st',{timeout:5000});
       await st.click();await f.locator('.av-pick').waitFor({timeout:5000});await auditText('availability picker');await auditLayout('availability picker');
       await f.locator('.av-pick [data-k="rest"]').click();await f.locator('.av-pick [data-av-note]').fill('직접 써 보기 휴식').catch(()=>{});
-      await f.locator('.av-pick [data-av-save]').click();await f.locator('.av-pick').waitFor({state:'hidden',timeout:6000});await settle(900);
+      if(await f.locator('[data-av-team-save]').count()){
+        await f.locator('.av-pick [data-av-cancel]').last().click();
+        await f.locator('[data-av-team-save]').click();
+      }else await f.locator('.av-pick [data-av-save]').click();
+      await f.locator('.av-pick').waitFor({state:'hidden',timeout:6000});await settle(900);
       made.avail={pid};await audit('availability after mark');
       for(const m of ['players','days']){if(await jsClick(f,'[data-av-mode="'+m+'"]')){await settle(700);await audit('availability mode '+m);}}
       return {pid};
