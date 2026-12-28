@@ -1,0 +1,30 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const src=fs.readFileSync(path.join(__dirname,'..','studio','board-broadcast.js'),'utf8');
+
+test('3D movie and live kick hold the same frames, flat and SVG-only exports keep their own timing',()=>{
+  const classes=new Set(['bc-tilt3d']);
+  const document={body:{classList:{contains:c=>classes.has(c)}},readyState:'loading',addEventListener(){},getElementById(){return null}};
+  const motion={live:true,filming:false};
+  const window={document,PSBoardMotion:motion,setTimeout(){}};
+  vm.runInNewContext(src,{window,document,tokShape:'chip',mppNow:()=>10});
+  const a={ball:{x:3,y:2},players:[{id:7,x:0,y:0}]};
+  const b={ball:{x:123,y:2},players:[{id:7,x:11,y:0}]};
+  const at=t=>window._kU(a,b,t,{ball:{air:2}});
+  const moments=[0,.043,.11,.12,.54,.95,1];
+  const preview=moments.map(at);
+  assert.equal(preview[1],0);
+  assert.equal(preview[2],0);
+  assert.ok(preview[3]>0);
+  window.__animExport=true;
+  motion.filming=true;
+  assert.deepEqual(moments.map(at),preview);
+  motion.filming=false;
+  assert.deepEqual(moments.map(at),moments);
+  motion.filming=true;
+  classes.clear();
+  assert.deepEqual(moments.map(at),moments);
+});
