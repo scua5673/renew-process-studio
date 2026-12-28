@@ -37,11 +37,24 @@ export async function teamCheck({makeContext,browser,base,ready,fixture,flush,WI
   const original=await summary(),initial=server;
   async function choose(frame,pid,status){
     if(await frame.locator('[data-av-start]').count())await frame.locator('[data-av-start]').click();
-    await frame.locator('[data-av-status="'+pid+'"]').first().selectOption(status);
+    await frame.locator('[data-av-status="'+pid+'"][data-state="'+status+'"]').click();
   }
   assert.equal(await a.locator('[data-av-st="p2"]').first().isDisabled(),true);
+  await b.locator('[data-av-start]').click();
+  await b.locator('[data-multi]').click();
+  for(const id of ['p2','p3'])await b.locator('[data-av-st="'+id+'"]').click();
+  await b.locator('[data-bulk="0"]').click();
+  assert.equal(await b.locator('[data-av-preview] b').innerText(),'5');
+  assert.equal(await status(b,'p2'),'injury');
+  await b.locator('[data-av-pending]').click();
+  assert.equal(await b.locator('.sheet .review').count(),2);
+  await b.locator('.sheet [data-undo]').first().click();
+  assert.equal(await b.evaluate(()=>avTeamCount()),1);
+  await b.locator('[data-filter]').last().click();
+  assert.equal(await b.locator('.roster .row').count(),1);
+  await b.locator('[data-cancel]').click();
   await choose(a,'p2','ok');
-  assert.equal(await summary(),original);
+  assert.equal(await raw(a),initial);
   assert.equal(await status(a,'p2'),'injury');
   assert.equal(await a.locator('[data-av-pending]').count(),1);
   await a.locator('[data-av-st="p2"]').first().click();
@@ -53,13 +66,13 @@ export async function teamCheck({makeContext,browser,base,ready,fixture,flush,WI
   await choose(a,'p2','ok');await choose(a,'p3','ok');
   await a.evaluate(()=>setView('team'));
   await a.getByRole('button',{name:'계속 수정'}).click();
-  assert.equal(await a.locator('[data-av-status="p2"]').first().inputValue(),'ok');
+  assert.equal(await a.locator('[data-av-status="p2"][data-state="ok"]').getAttribute('aria-pressed'),'true');
   assert.equal(await a.evaluate(()=>avTeamCount()),2);
   assert.equal(await a.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true);
-  assert.equal(await summary(),original);assert.equal(server,initial);
+  assert.equal(await raw(a),initial);assert.equal(server,initial);
   assert.equal(await raw(a),server);assert.equal(await status(b,'p2'),'injury');
   await a.evaluate(()=>setView('team'));
-  await a.getByRole('button',{name:'저장 후 나가기'}).click();
+  await a.getByRole('button',{name:'완료 후 나가기'}).click();
   await a.waitForFunction(()=>document.querySelector('#teamView.on'));
   await a.evaluate(()=>setView('avail'));
   assert.notEqual(await summary(),original);

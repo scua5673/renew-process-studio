@@ -2113,7 +2113,7 @@ html.ps-page-scout .match-grid{gap:var(--g-gap)!important}
 </style>
 <script src="player-criteria.js"></script>
 <link rel="stylesheet" href="coach-layout.css"><script src="session-players.js"></script><script src="coach-sessions.js"></script><script src="coach-layout.js"></script>
-</head>
+<link rel="stylesheet" href="avail-check.css"><script src="avail-check.js"></script></head>
 <body>
 <script>
 /* ==== PWA 안전 다이얼로그: 네이티브 confirm()/prompt() 대체 (설치형 PWA에서 차단됨) ==== */
@@ -16433,6 +16433,7 @@ try{ var _ckMq=window.matchMedia&&matchMedia("(max-width:600px)"),_ckMqOn=functi
   if(_ckMq){ if(_ckMq.addEventListener)_ckMq.addEventListener("change",_ckMqOn); else if(_ckMq.addListener)_ckMq.addListener(_ckMqOn); } }catch(_){}
 function renderAvail(){
   var root=$('availRoot');if(!root)return;
+  if(typeof avCheckRender==='function'&&avCheckRender(root))return;
   if(['grp','pos','name'].indexOf(availView)<0)availView='grp';
   if(avPickerState&&(!avEditCurrent(avPickerState.ctx)||!avCanEdit()))avClosePicker();
   if(avUiNotice&&(!avUiNotice.context||typeof avEditCurrent!=='function'||!avEditCurrent(avUiNotice.context)))avUiNotice=null;

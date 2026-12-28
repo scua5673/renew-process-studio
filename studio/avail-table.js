@@ -349,7 +349,7 @@ function avTeamLeave(next){
     close();if(!avEditCurrent(owner))return;
     avEditReset();renderAvail();next();
   });
-  action(submitted?'공유 확인 후 나가기':'저장 후 나가기',async function(){
+  action(submitted?'공유 확인 후 나가기':'완료 후 나가기',async function(){
     close();if(!avEditCurrent(owner))return;
     avClosePicker();await avTeamCommit();
     if(!avBatch.length&&!avEditing&&avEditCurrent(owner))next();
@@ -394,40 +394,17 @@ function avTeamControls(root){
   if(avEditing&&!avEditCurrent(avEditing))avEditReset();
   if(!avCanEdit())return;
   avWatchLeave();
-  var roster=new Map(tmOurs().map(function(p){return [p.id,p];}));
-  var editing=!!avEditing,locked=avSending||!!(avBatch.length&&avBatch[0].submitted);
-  root.querySelectorAll('[data-st-ret]').forEach(function(b){b.disabled=!editing||locked;});
-  root.querySelectorAll('[data-av-st]').forEach(function(b){
-    b.disabled=!editing||locked;
-    if(!editing){
+  root.querySelectorAll('[data-av-st],[data-st-ret],.av-memo-edit').forEach(function(b){
+    b.disabled=true;
+    if(b.hasAttribute('data-av-st')){
       b.textContent=b.textContent.replace(/\s*⌄\s*$/,'');
-      b.setAttribute('aria-label',b.getAttribute('aria-label').replace('기록 수정','기록 조회'));return;
+      b.setAttribute('aria-label',b.getAttribute('aria-label').replace('기록 수정','기록 조회'));
     }
-    var pid=b.dataset.avSt,day=b.dataset.avEditDay,slot=b.dataset.avSlot||'';
-    var p=roster.get(pid);if(!p)return;
-    var current=avResolve(p,day,slot),draft=avTeamDraft(pid,day,slot);
-    var select=document.createElement('select');
-    select.setAttribute('data-av-status',pid);select.setAttribute('aria-label',p.name+' '+day+' '+slot+' 가용 상태');
-    select.style.cssText='display:block;min-height:34px;max-width:100%;margin:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--txt);font:inherit;padding:3px';
-    if(!current.s)select.add(new Option('미기록',''));
-    AV_ST_ORDER.forEach(function(k){select.add(new Option(AV_ST_LB[k],k));});
-    select.value=draft?draft.st:current.s||'';select.disabled=locked;
-    if(draft)select.style.border='2px solid var(--blue,#14213d)';
-    select.onchange=function(){
-      if(!avEditing||!avEditCurrent(avEditing)||avSending)return;
-      var ctx=draft?draft.ctx:avEditContext(pid,day,slot);ctx.plan=day>stYmd();
-      if(!select.value||(draft&&select.value===current.s&&draft.note===(current.note||'')&&!slot&&!ST_SPAN[current.s])){avBatch=avBatch.filter(function(x){return x!==draft;});avMessage='';}
-      else avTeamStage({ctx:ctx,st:select.value,note:draft?draft.note:slot&&current.source!=='session'?'':current.note||'',
-        until:ST_SPAN[select.value]?(draft?draft.until:p.statusUntil):undefined,newInjury:!ST_SPAN[plStatusOf(p)]});
-      renderAvail();
-    };
-    b.before(select);b.className='ps-btn-text';b.textContent='메모·상세';b.setAttribute('aria-label',p.name+' 메모·상세');
-    b.style.cssText='font-size:12px;padding:4px 0;background:none;border:0;color:var(--dim);cursor:pointer';
   });
-  if(!editing){
+  if(!avEditing){
     var start=document.createElement('button');start.type='button';start.className='btn primary';
     start.textContent='가용인원 체크';start.setAttribute('data-av-start','');
-    start.onclick=function(){if(!avCanEdit())return;avEditing={owner:avOwnerContext()};avUiNotice=null;renderAvail();};
+    start.onclick=function(){if(!avCanEdit())return;avCheckStart();};
     root.querySelector('.av-head').appendChild(start);
   }
 }
@@ -449,7 +426,10 @@ function avTeamStage(x){
   if(avSending||!avEditCurrent(x.ctx)||avBatch.some(function(y){return y.submitted||!avEditCurrent(y.ctx);}))throw Error('pending');
   var old=avTeamDraft(x.ctx.pid,x.ctx.day,x.ctx.slot);
   if(old){x.ctx=old.ctx;avBatch.splice(avBatch.indexOf(old),1);}
-  avBatch.push(x);avMessage='';avUiNotice=null;
+  if(avEditing&&avEditing.original)x.before=avEditing.original.get(x.ctx.pid);
+  var original=x.before;
+  if(!original||x.st!==original.s||x.note!==original.note||String(x.until||'')!==String(original.until||'')||original.inherited)avBatch.push(x);
+  avMessage='';avUiNotice=null;
 }
 function avTeamRefresh(){
   if(!avTeamEnabled()||avSending||!avCanEdit())return;
@@ -508,37 +488,7 @@ async function avTeamCommit(){
     else renderAvail();
   }
 }
-function avTeamBar(root){
-  avTeamControls(root);
-  if(!avEditing)return;
-  var bar=document.createElement('div'),sent=avBatch.length&&avBatch[0].submitted;
-  bar.style.cssText='position:sticky;bottom:0;z-index:12;background:var(--ps-navy,#14213d);color:white;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:12px;box-shadow:0 3px 16px #14213d33';
-  var label=document.createElement('span');label.setAttribute('role','status');label.style.flex='1 1 150px';
-  label.textContent=avMessage||(avBatch.length?'미저장 '+avTeamCount()+'명 · 완료 시 팀에 공유됩니다':'선수 상태를 선택한 뒤 완료를 눌러 주세요.');
-  if(!sent&&!avSending){
-    var pending=document.createElement('div');
-    pending.style.cssText='font-size:13px;max-height:72px;overflow:auto;overflow-wrap:anywhere';
-    pending.setAttribute('data-av-pending','');
-    avBatch.forEach(function(x){
-      var p=data.players.find(function(p){return p.id===x.ctx.pid;});
-      var line=document.createElement('div');
-      line.textContent=x.ctx.day.slice(5)+' '+(x.ctx.slot||'하루')+' · '+(p?p.name:'명단 변경')+' → '+AV_ST_LB[x.st];
-      pending.appendChild(line);
-    });
-    label.appendChild(pending);
-  }
-  bar.appendChild(label);
-  function button(title,fn){
-    var b=document.createElement('button');b.type='button';b.disabled=avSending;b.textContent=title;b.onclick=fn;
-    b.style.cssText='background:white;color:#14213d;border:none;padding:11px;border-radius:8px;font-weight:700';bar.appendChild(b);return b;
-  }
-  var cancel=button(sent?'확인 닫기':'취소',function(){avEditReset();renderAvail();});
-  cancel.style.background='transparent';cancel.style.color='white';
-  var done=button(sent?'공유 재확인':'완료',function(){if(avBatch.length)return avTeamCommit();avEditReset();renderAvail();});
-  done.setAttribute('data-av-team-save','');
-  done.style.minWidth='72px';
-  root.appendChild(bar);
-}
+function avTeamBar(root){avTeamControls(root);}
 
 function avRetros(wkKey){
   var out=[];
