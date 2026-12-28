@@ -86,6 +86,7 @@ async function metric(frame,pid,name){const row=frame.locator('[data-av-player-t
 let browser;const results=[];
 try{
   browser=await pw[engine].launch({headless:true,...(engine==='chromium'?{executablePath:process.env.PS_CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:{})});
+  await (await import('./availability-team.mjs')).teamCheck({makeContext,browser,base,ready,fixture,choose,flush,WID,TODAY});
   for(const width of [1280,393]){
     const context=await makeContext(browser,width),page=await context.newPage(),errors=[];page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base+'/fixture-attendance.html');let frame=await ready(page);

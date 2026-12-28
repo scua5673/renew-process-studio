@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+export async function teamCheck({makeContext,browser,base,ready,fixture,choose,flush,WID,TODAY}){
+  let server,offline=false;
+  async function coach(uid,width,wid=WID){
+    const ctx=await makeContext(browser,width,uid,wid),page=await ctx.newPage();
+    page.setDefaultTimeout(30000);
+    await page.exposeFunction('exchange',async(reason,raw)=>{
+      assert.equal(wid,WID);
+      if(reason==='availability-save'&&!offline)server=raw;
+      return server;
+    });
+    await page.goto(base+'/fixture-attendance.html');
+    const f=await ready(page);
+    await f.evaluate(async({fixture,uid,wid})=>{
+      await PSStorage.sharedReady();data=fixture;scoutStore.set(KEY,data);await scoutStore.ready();
+      await scPrepare();load();await scoutStore.ready(true);setView('avail');
+      Object.assign(parent.PSSync,{displayName:()=>uid,isTeamWorkspace:()=>true,
+        availabilityRoster:async()=>JSON.parse(await exchange('read')),
+        syncNow:async reason=>{
+          const raw=await exchange(reason,localStorage.getItem(KEY));
+          if(reason==='availability-before'||reason==='availability-open'){
+            scoutStore.set(KEY,JSON.parse(raw));await scoutStore.ready();
+            dispatchEvent(new StorageEvent('storage',{key:KEY}));
+          }
+        }});
+    },{fixture,uid,wid});
+    return f;
+  }
+  const a=await coach('A',1280),b=await coach('B',393),other=await coach('C',1280,'other');
+  const raw=f=>f.evaluate(()=>localStorage.getItem(KEY));
+  server=await raw(a);
+  const status=(f,id)=>f.evaluate(id=>data.players.find(x=>x.id===id).status,id);
+  const save=async f=>{await f.locator('[data-av-team-save]').click();await f.waitForFunction(()=>!avSending);};
+  const pull=f=>f.evaluate(()=>psSync().syncNow('availability-open'));
+  const summary=()=>a.locator('.av-gsum').first().innerText();
+  const original=await summary(),initial=server;
+  await choose(a,'p2','ok');
+  assert.equal(await summary(),original);
+  assert.equal(await a.locator('[data-av-st="p2"]').first().evaluate(el=>el.classList.contains('injury')),true);
+  assert.equal(await a.locator('[data-av-pending]').count(),1);
+  await a.locator('[data-av-st="p2"]').first().click();
+  assert.equal(await a.locator('.av-pick [data-k="ok"]').getAttribute('aria-pressed'),'true');
+  await a.locator('.av-pick [data-av-cancel]').first().click();
+  await a.getByRole('button',{name:'변경 취소',exact:true}).click();
+  assert.equal(await raw(a),initial);assert.equal(server,initial);
+  assert.equal(await a.locator('[data-av-pending]').count(),0);
+  await choose(a,'p2','ok');await choose(a,'p3','ok');
+  await a.evaluate(()=>{setView('team');setView('avail');});
+  assert.equal(await summary(),original);assert.equal(server,initial);
+  assert.equal(await raw(a),server);assert.equal(await status(b,'p2'),'injury');
+  await save(a);
+  assert.notEqual(await summary(),original);
+  assert.match(await a.locator('#availRoot').innerText(),/팀 공유 완료/);
+  await b.evaluate(()=>{setView('team');setView('avail');});
+  await b.waitForFunction(()=>data.players.find(x=>x.id==='p2').status==='ok');
+  assert.equal(await b.locator('[data-av-st="p2"]').first().evaluate(el=>el.classList.contains('ok')),true);
+  assert.equal(await status(b,'p2'),'ok');assert.equal(await status(b,'p3'),'ok');
+  assert.equal(await status(other,'p2'),'injury');
+  assert.equal(JSON.parse(server).meta.participationDays[TODAY].p2.changes[0].by,'A');
+  await choose(a,'p2','rehab');await choose(b,'p2','out');await save(b);await save(a);
+  assert.match(await a.locator('#availRoot').innerText(),/기록이 바뀌었습니다/);
+  assert.equal(JSON.parse(server).players.find(x=>x.id==='p2').status,'out');
+  await choose(b,'p3','out');offline=true;await save(b);
+  assert.match(await b.locator('#availRoot').innerText(),/공유 미확인/);
+  offline=false;await save(b);
+  assert.match(await b.locator('#availRoot').innerText(),/팀 공유 완료/);
+  await pull(a);assert.equal(await status(a,'p3'),'out');
+  for(const f of [a,b,other])await f.page().context().close();
+  console.log('PASS synthetic team sharing, conflict, isolation, retry');
+}

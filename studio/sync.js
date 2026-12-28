@@ -11016,7 +11016,7 @@ async function reelsAdmin(){
     return !!(row&&row.is_admin===true&&row.uid===id&&(getSess()||{}).uid===id&&dataUnlocked());
   }catch(_){return false;}
 }
-window.PSSync={reelsAdmin:reelsAdmin,signIn:signIn,signOut:signOut,syncNow:syncNow,session:getSess,dataUnlocked:dataUnlocked,keys:KEYS,state:syncState,   /* 2.625 상태 한 줄 */
+window.PSSync={reelsAdmin:reelsAdmin,availabilityRoster:ids=>PSSyncConfirmation.availabilityRoster(ids,{syncObservationContext,syncObservationCurrent,isTeamWs,ensureToken,syncFetch,BASE,hj,itemsActive,ITEMP}),isTeamWorkspace:isTeamWs,signIn:signIn,signOut:signOut,syncNow:syncNow,session:getSess,dataUnlocked:dataUnlocked,keys:KEYS,state:syncState,   /* 2.625 상태 한 줄 */
   sourceSuspension:workspaceSourceSuspension,
   confirmedValue:syncConfirmedValue,
   reportSharedView:reportSharedView,

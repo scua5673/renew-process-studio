@@ -105,5 +105,36 @@ function syncConfirmedValue(k,raw){
     return {begin:syncValueBegin,observe:syncValueObserve,observeAccepted:syncValueObserveAccepted,ack:syncValueAck,
       finish:syncValueFinish,edited:syncValueEdited,confirmedValue:syncConfirmedValue};
   }
-  return {create:create};
+async function availabilityRoster(changedIds,{syncObservationContext,syncObservationCurrent,isTeamWs,ensureToken,syncFetch,BASE,hj,itemsActive,ITEMP}){
+  var c=syncObservationContext();
+  if(!c||!isTeamWs())throw Error('team unavailable');
+  var at=await ensureToken();
+  if(!at||!syncObservationCurrent(c))throw Error('team changed');
+  var r=await syncFetch('availability_check',BASE+'/rest/v1/ps_kv?workspace_id=eq.'+encodeURIComponent(c.wid)+'&k=eq.scout_tool_v1&select=workspace_id,v',{headers:hj(at),cache:'no-store'});
+  if(!r.ok)throw Error('roster unavailable');
+  var rows=await r.json();
+  if(!syncObservationCurrent(c)||rows.length!==1||rows[0].workspace_id!==c.wid)throw Error('team changed');
+  var doc=JSON.parse(rows[0].v);
+  // Today's status also lives in per-player rows. A stale row can win on another device.
+  if(changedIds&&changedIds.length&&itemsActive()){
+    var ids=Array.from(new Set(changedIds));
+    while(ids.length){
+      var batch=ids.splice(0,20);
+      if(!batch.every(function(id){return typeof id==='string'&&/^[a-zA-Z0-9_.:-]+$/.test(id);}))throw Error('invalid player');
+      var filter=batch.map(function(id){return encodeURIComponent(ITEMP+id);}).join(',');
+      var res=await syncFetch('availability_rows',BASE+'/rest/v1/ps_kv?workspace_id=eq.'+encodeURIComponent(c.wid)+'&k=in.('+filter+')&select=workspace_id,k,v',{headers:hj(at),cache:'no-store'});
+      if(!res.ok)throw Error('player unavailable');
+      var players=await res.json();
+      if(!syncObservationCurrent(c))throw Error('team changed');
+      batch.forEach(function(id){
+        var row=players.find(function(x){return x.workspace_id===c.wid&&x.k===ITEMP+id;});
+        var actual=row&&JSON.parse(row.v),expected=doc.players.find(function(x){return x.id===id;});
+        if(!expected||!actual||actual.id!==id||actual.status!==expected.status||
+           String(actual.statusUntil||'')!==String(expected.statusUntil||''))throw Error('player not confirmed');
+      });
+    }
+  }
+  return doc;
+}
+  return {create:create,availabilityRoster:availabilityRoster};
 });
