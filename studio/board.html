@@ -9329,7 +9329,7 @@ function ensureAnimMode(seed){
   if(bar&&!bar.classList.contains("on"))bar.classList.add("on");
   if(hint)hint.style.display="none";
   if(seed&&anim.frames.length===0){
-    anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:true});animActive=0;
+    anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:defaultMatchPace()});animActive=0;
     return true;
   }
   return false;
@@ -9374,6 +9374,7 @@ function resetLaterAnimTokens(){
 }
 
 function animMoveSpeed(f){var v=+(f&&f.moveSpeed);return v>0?v:1;}
+function defaultMatchPace(){return window.PSBoardMotion?.editor?.()||undefined}
 function retime(frames=anim.frames){window.PSBoardMotion?.retime?.(frames);}
 function syncAnimTiming(){try{
   window.PSBoardMotion?.timingOptions?.(anim.frames);
@@ -16766,7 +16767,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     if(bar.classList.contains("on")){try{autoSaveAnimFrame();}catch(_){}}
     const on=bar.classList.toggle("on");
     $("hint").style.display=on?"none":"";
-    if(on&&anim.frames.length===0){anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:true});animActive=0;}
+    if(on&&anim.frames.length===0){anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:defaultMatchPace()});animActive=0;}
     /* ══ 2.561 · 바를 다시 열면 **활성 장면을 판에 올린다** ═══════════════════════════
        2.560 이 남겨 둔 같은 가족의 문제: 바를 닫고 판을 그린 뒤 다시 열면 띠(장면 그림)와
        판이 어긋난 채로 서고, 그 뒤 첫 편집이 **어긋난 판 전체**를 그 장면에 찍었다.
@@ -16785,8 +16786,8 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
   $("animAdd").onclick=()=>{if(animPlaying)stopAnim();try{autoSaveAnimFrame();}catch(_){}   /* 2.969 — 지금 장면부터 확정(훈련 편집기에선 그린 것이 새 장면으로만 넘어가고 지금 장면에선 빠졌다) */
     ensureAnimMode(true);const at=(animActive>=0&&animActive<anim.frames.length)?animActive+1:anim.frames.length;
     pushUndo();   /* 2.682 — 장면 추가도 ⌘Z */
-    var _prevF=anim.frames[at-1],_nf={snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:true,moveSpeed:animMoveSpeed(_prevF)};
-    if(at===anim.frames.length&&_prevF?.dur===1)_prevF.matchPace=true;
+    var _prevF=anim.frames[at-1],_nf={snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:defaultMatchPace(),moveSpeed:animMoveSpeed(_prevF)};
+    if(_nf.matchPace&&at===anim.frames.length&&_prevF?.dur===1)_prevF.matchPace=true;
     /* 2.682 — 강조(hl)·깜빡임은 다음 장면에 이어받는다(사용자 "강조를 켜면 다음 장면에 유지되다가 끄면 꺼지게") */
     if(_prevF){ try{ if(_prevF.hl&&_prevF.hl.length)_nf.hl=_prevF.hl.slice(); if(_prevF.blink)_nf.blink=JSON.parse(JSON.stringify(_prevF.blink)); }catch(_){} }
     anim.frames.splice(at,0,_nf);animActive=at;

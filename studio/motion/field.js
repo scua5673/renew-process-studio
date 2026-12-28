@@ -644,7 +644,8 @@ win.PSFieldRenderer=function(T,stage,api){
       return {idx:to.capNo??j,cap:to.cap,title:to.title,titleColor:to.titleColor,
         set(){
           const start=!i||f.cut;
-          if(!elapsed&&start&&(!moving||continuous)){
+          movie.continuous=Array.isArray(continuous)?continuous[i]:continuous;
+          if(!elapsed&&start&&(!moving||movie.continuous)){
             reset();trailReset();loadSnap(f.snap)
           }
           movie.after=moving?0:elapsed;

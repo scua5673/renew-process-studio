@@ -3,6 +3,22 @@ const assert=require('node:assert/strict');
 const pace=require('../studio/motion/pace.js');
 const stream=require('../studio/motion/stream.js');
 const broadcast=require('../studio/board-broadcast.js');
+test('an export reads continuous or paused playback from each selected page',()=>{
+  const a={matchPace:true,dur:1},b={...a,cut:true,pauseBetween:true};
+  const pages=[a,a,b,a,{cut:true,dur:1},{dur:1}];
+  const flat=pace.pageFlow(pages,false),field=pace.pageFlow(pages,true);
+  assert.deepEqual(flat,[true,true,false,false,false,false]);
+  assert.deepEqual(field,[true,true,false,false,true,true]);
+  for(const [flow,seconds] of [[flat,8],[field,7]]){
+    const movie=stream.timeline(pages,30,flow,()=>1);
+    assert.equal(movie.length,seconds*30);
+    assert.equal(movie[0].moving,true);
+    assert.equal(movie[60].moving,false);
+    assert.equal(movie[90].moving,true);
+    assert.equal(movie[150].moving,flow[4]);
+    assert.ok(movie.every(f=>!f.moving||f.i%2===0))
+  }
+});
 const env={units:10,cx:555,cy:370,broadcast,specs:{
   fifa:{len:105,goal:7.32},grid20:{blank:true,m:20},futsal:{len:40,goal:3}
 }};

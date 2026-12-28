@@ -181,7 +181,7 @@
       s.addEventListener('change', function () {
         if (s.value === 'match') {
           var board = A(), current = board && board.frames[act()];
-          if (!current) { s.value = '1'; return; }
+          if (!current || !win.PSBoardMotion?.editor?.()) { s.value = '1'; return; }
           if (typeof animPlaying !== 'undefined' && animPlaying) stopAnim();
           pushUndo();
           (speedAll ? board.frames : [current]).forEach(function (f) {

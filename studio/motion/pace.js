@@ -74,5 +74,19 @@ function sync(frames,env){
     if(dur!==f.dur)f.dur=dur;
   }
 }
-return {seconds,sync};
+function automatic(frames){
+  return !!frames?.[0]?.matchPace&&frames.every((f,i)=>i===frames.length-1||f?.matchPace);
+}
+// In a multi-page film a paused page must not change its neighbours' tempo.
+function pageFlow(frames,legacy){
+  const flags=new Array(frames.length);
+  for(let i=0,j;i<frames.length;i=j){
+    j=i+1;
+    while(j<frames.length&&!frames[j].cut)j++;
+    const flow=automatic(frames.slice(i,j))?!frames[i].pauseBetween:legacy;
+    flags.fill(flow,i,j);
+  }
+  return flags;
+}
+return {seconds,sync,automatic,pageFlow};
 });

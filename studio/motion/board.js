@@ -285,14 +285,15 @@ for(const [value,label] of [['tv','중계'],['close','근접'],['wide','전술']
 camera.hidden=true;dock.prepend(camera);
 let visible=false,retryAt=0,field=null,fieldPending=false,failed=false;
 let continuous=true,filming=false,matchBoard=false;
-const editor=()=>!doc.body.matches('.meet-mode,.match-mode,.comm-viewing');
+// Pattern books hold each stage's opening caption before moving.
+const editor=()=>!win.__vaultBook&&!doc.body.matches('.book-mode,.meet-mode,.match-mode,.comm-viewing');
 function retime(frames){
   if(editor()&&frames?.length>1)win.PSMatchPace?.sync(frames,{
     specs:PITCH_SPECS,units:MPP,cx:CX,cy:CY,broadcast:win.PSBroadcast
   });
 }
 // In mixed or older 2D sequences, keep the original pauses until the coach opts in.
-const automatic=frames=>!!frames?.[0]?.matchPace&&frames.every((f,i)=>i===frames.length-1||f?.matchPace);
+const automatic=frames=>win.PSMatchPace?.automatic(frames);
 const flow=()=>matchBoard?anim.frames[0]?.pauseBetween!==true:!!field&&continuous;
 const timing=$('animHoldSel'),flowOption=new Option('연속','flow');
 function timingOptions(frames){
@@ -301,6 +302,8 @@ function timingOptions(frames){
   if(available&&!flowOption.parentNode)timing.prepend(flowOption);
   if(!available&&flowOption.parentNode)flowOption.remove();
   const speed=$('animSpeedSel');
+  const matchOption=speed?.querySelector('option[value="match"]');
+  if(matchOption)matchOption.hidden=matchOption.disabled=!editor();
   if(speed)speed.title=matchBoard?'1× 경기 속도 · 선수와 공의 이동 거리에 따라 자동 조절':'선택한 장면에서 다음 장면까지 움직이는 속도';
 }
 function syncFlow(){
@@ -366,8 +369,10 @@ function frame(a,b,u,curves){
 // Flat MP4 shares the 3D frame clock, including page cuts and the final hold.
 const flatFlow=frames=>editor()&&automatic(frames)&&!frames[0].pauseBetween;
 function flatMovie(frames,fps,holdOf,vbOf,capNo,opts){
-  if(opts.capN||!flatFlow(frames))return null;
-  return win.PSMatchStream.timeline(frames,fps,true,holdOf).map(({i,moving,u,elapsed})=>{
+  if(opts.capN||!editor())return null;
+  const modes=win.PSMatchPace?.pageFlow(frames,false);
+  if(!modes?.some(Boolean))return null;
+  return win.PSMatchStream.timeline(frames,fps,modes,holdOf).map(({i,moving,u,elapsed})=>{
     const j=moving?i+1:i,f=frames[i],to=frames[j];
     return {idx:capNo(j),cap:to.cap,vb:vbOf(j),cover:to.cover,title:to.title,titleColor:to.titleColor,set(){
       win.__animSeg=moving?i:Math.max(0,i-1);
@@ -386,7 +391,8 @@ async function beginMovie(frames,canvas,fps,holdOf){
   if(!field&&!failed){startField(frames);await loadSolver()}
   if(!field)throw Object.assign(Error('3D unavailable'),{psUserMessage:'3D 경기장을 열 수 없습니다. 3D를 다시 켜거나 평면으로 내보내 주세요.'});
   filming=true;
-  return field.beginMovie(frames,canvas.width,canvas.height,fps,flow(),holdOf)
+  const modes=editor()&&frames[0]?.pg!=null?win.PSMatchPace?.pageFlow(frames,continuous):null;
+  return field.beginMovie(frames,canvas.width,canvas.height,fps,modes??flow(),holdOf)
 }
 function finishMovie(){
   if(!filming)return;
@@ -421,7 +427,7 @@ setInterval(()=>{
   const assigned=state.players?.some(p=>engine.byId(p.motion3d?.clip));
   $('motionReplay').hidden=!assigned||tokShape!=='person'
 },1000);
-win.PSBoardMotion={open,close,pose,replay,anchor,frame,flow,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
+win.PSBoardMotion={open,close,pose,replay,anchor,frame,flow,editor,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
   start:()=>field?.reset(),reuse:()=>field?.reuse(),get filming(){return filming},
   get fallback(){return visible&&failed},get live(){return !!field}};
 update()
