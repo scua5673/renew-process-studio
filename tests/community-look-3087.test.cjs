@@ -26,8 +26,8 @@ test('기기 — 폰은 3D · «사람»이 없고, 터치 기기는 3D 를 남�
   assert.deepEqual(CL.device(win('desktop',{psBoardDevice:()=>'phone'})),{phone:true,touch:true},'좁은 판(보드가 폰이라고 본다)은 폰처럼');
   const tilt={__setTilt(){},PSBoardDepth:{}};
   assert.equal(CL.can3d(PHONE,tilt),false);assert.equal(CL.can3d(DESK,tilt),true);assert.equal(CL.can3d(DESK,{}),false,'3D 를 그릴 수 없는 판');
-  assert.deepEqual(CL.shapesFor(DESK),['circle','shirt','person','shaper']);
-  assert.deepEqual(CL.shapesFor(PHONE),['circle','shirt','shaper'],'폰은 평면뿐 — 사람은 유니폼과 같은 그림');
+  assert.deepEqual(CL.shapesFor(DESK),['circle','shirt','person','shaper','open']);
+  assert.deepEqual(CL.shapesFor(PHONE),['circle','shirt','shaper','open'],'폰은 평면뿐 — 사람은 유니폼과 같은 그림');
   assert.equal(CL.shown('person',PHONE),'shirt');assert.equal(CL.shown('person',DESK),'person');assert.equal(CL.shown('',DESK),'');
 });
 

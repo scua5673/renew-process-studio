@@ -71,5 +71,5 @@ body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{d
  #motionControls{display:contents}
  #motionDock button{padding:0 6px}
 }
-body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete] > :is(.ps-depth-face,.ps-depth-decoration){opacity:0}
+body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete]:not([data-edit-disc]) > :is(.ps-depth-face,.ps-depth-decoration){opacity:0}
 @media print{#psFieldPeople{display:none}body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete] > :is(.ps-depth-face,.ps-depth-decoration){opacity:1}}

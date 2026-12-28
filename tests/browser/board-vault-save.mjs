@@ -29,6 +29,11 @@ try{
   if(size==='desktop')assert.equal(await f.evaluate(()=>getComputedStyle(document.getElementById('vaultSave')).display),'none','«보관함 저장»은 «저장»에 합쳤다');
   // 1) 처음 저장 — 확인창, 덮어쓰기 없음, 보드 문맥 설명
   await put([7]);
+  await f.evaluate(()=>{
+    setTokShape('open');
+    Object.assign(state.players[0],{dir:315,dirFix:1,dirMark:true,scale:1.2});
+    renderTokens()
+  });
   const s1=await openSheet();
   assert.equal(s1.over,null,'처음에는 덮어쓸 항목이 없다');
   assert.equal(s1.ok,'보관함에 저장');
@@ -72,6 +77,13 @@ try{
     await f.waitForFunction(()=>window.__psPages.pageInfo().count===2&&state.players.length===0,null,{timeout:5000});
     await f.click('#boardManualSave');await f.waitForSelector('#psSaveOv',{timeout:5000});
     await f.click('#pssCancel'); }
+  const restored=await f.evaluate(async()=>{
+    const a=(await boardStore.get('cs_drill_lib_v1')).find(d=>d.name==='가상 전술 A');
+    setTokShape('circle');loadSnap(a.snap);renderTokens();
+    const p=state.players[0];
+    return [tokShape,p.dir,p.scale,!!document.querySelector('.ps-dirmark'),boardImageXML().xml.includes('ps-open-arc')];
+  });
+  assert.deepEqual(restored,['open',315,1.2,true,true],'보관함에서 C자·크기·방향과 별도 표식 복원');
   const errs=logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text));
   assert.deepEqual(errs,[],'페이지 오류 없음');
   console.log(JSON.stringify({engine,size,passed:true,library:await lib()}));

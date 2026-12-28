@@ -750,8 +750,13 @@ win.PSFieldRenderer=function(T,stage,api){
         shade.material.opacity=clamp(.94-boot.y*2.2,0,1)
       });
       const blink=tv&&!controls.effects?1:+g.style.opacity;
-      root.visible=!blink||blink>.32;
-      g.toggleAttribute('data-rendered',true)
+      // The editable open disc carries the heading. Retain the normal
+      // human rig for the stadium camera and the corresponding movie.
+      const disc=!tv&&g.hasAttribute('data-open-disc');
+      g.toggleAttribute('data-edit-disc',disc);
+      if(disc)label.hidden=true;
+      root.visible=!disc&&(!blink||blink>.32);
+      g.toggleAttribute('data-rendered',!disc)
     }
     for(const [id,row] of squad)if(!seen.has(id)){drop(row);squad.delete(id)}
     stadium.visible=tv;

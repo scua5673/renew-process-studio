@@ -125,7 +125,7 @@
     try { var sc = typeof state !== 'undefined' && state ? (isGk(p) ? state.gkStrokeC : state.teamStrokeC) : null, sv = sc && sc[team]; o.autoStroke = !sv || sv === 'auto'; } catch (_) {}   /* global state */
     return o;
   }
-  function shaperLook() { try { return typeof tokShape !== 'undefined' && tokShape === 'shaper'; } catch (_) { return false; } }   /* global tokShape */
+  function shaperLook() { try { return typeof tokShape !== 'undefined' && (tokShape === 'shaper' || tokShape === 'open'); } catch (_) { return false; } }   /* global tokShape */
   // 그려진 토큰(g)에 유니폼을 얹는다. 이미 있으면 그대로.
   function decorate(win, g, p) {
     if (!g || !p || p.coach || p.img || p.shaper || g.querySelector('.ps-jersey')) return false;

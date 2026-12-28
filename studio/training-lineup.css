@@ -249,6 +249,10 @@ body.fmdark #boardTools{--lk-accent:#A9BCE6}
   background:var(--c-act);color:white;border-radius:50%;text-align:center
 }
 :is(#boardTools,#editorPanel.lk-editable) #shapeSeg [data-s=shirt]:before{border-radius:0;clip-path:polygon(30% 0,50% 12%,70% 0,100% 18%,90% 45%,82% 40%,82% 100%,18% 100%,18% 40%,10% 45%,0 18%)}
+:is(#boardTools,#editorPanel.lk-editable) #shapeSeg [data-s=open]:before{
+  background:radial-gradient(circle,var(--c-act) 49%,transparent 51%),conic-gradient(from 45deg,var(--c-act) 90deg,white 90deg);
+  box-shadow:0 0 0 1px var(--c-sub,var(--c-act));
+}
 :is(#boardTools,#editorPanel.lk-editable) #shapeSeg [data-s=shaper]:before{border-radius:5px}
 :is(#boardTools,#editorPanel.lk-editable) #shapeSeg [data-s=person]:before{content:"♟"}
 :is(#boardTools,#editorPanel.lk-editable){--bt-deep:color-mix(in srgb,var(--c-ok) 60%,var(--c-act))}

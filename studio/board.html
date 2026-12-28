@@ -3461,6 +3461,7 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
             <div class="seg" id="shapeSeg">
               <button data-s="shirt">유니폼</button>
               <button data-s="circle">원형</button>
+              <button data-s="open" title="흰 테두리의 열린 쪽이 선수의 앞입니다. 회전 또는 볼 보기로 조절합니다.">C자</button>
               <button data-s="shaper">쉐이퍼</button>
               <button data-s="person" title="3D 에서 유니폼을 입고 서 있는 선수(평면은 유니폼)">사람</button>
             </div>
@@ -5081,7 +5082,7 @@ function _lookDefSnap(){ var raw=null; try{ raw=localStorage.getItem("cs_board_d
 function _lookCode(k){ switch(k){ case "tokShape":return "circle"; case "label":return "num"; case "lines":return true; case "gridType":return "grid15";
   case "tokenScale":return defaultTokenScale(); case "chip3d":return false; case "grassM":return 0; case "trainGridM":return "def"; case "ballStyle":return "1970"; case "grassTone":return "0|0"; case "namePos":return "below"; case "nameSize":return "m"; case "nameStyle":return "auto"; case "realScale":return false; } var x=(window.__psLookExt||{})[k]; return x?x.def:null; }
 function _lookOk(k,v){ if(v===undefined||v===null)return false;
-  switch(k){ case "tokShape":return v==="shirt"||v==="circle"||v==="shaper"||v==="person";
+  switch(k){ case "tokShape":return v==="shirt"||v==="circle"||v==="shaper"||v==="person"||v==="open";
     case "label":case "gridType":case "trainGridM":return typeof v==="string";
     case "lines":case "chip3d":case "realScale":return typeof v==="boolean";
     case "tokenScale":return +v>0; case "grassM":return typeof v==="number"&&isFinite(v)&&v>=0;
@@ -5157,7 +5158,7 @@ let tokShape=(function(){try{return lookDefault("tokShape");}catch(_){return "ci
 try{window.__trainGridM=lookDefault("trainGridM");}catch(_){window.__trainGridM="def";}
 try{window.__grassTone=lookDefault("grassTone");}catch(_){window.__grassTone="0|0";}   /* 2.978 */
 try{window.__realScale=(lookDefault("realScale")===true);}catch(_){window.__realScale=false;}
-function setTokShape(v){if(v!=="shirt"&&v!=="circle"&&v!=="shaper"&&v!=="person")return;_lookFreeze();tokShape=v;try{boardSaveLive();}catch(_){}}   /* 2.929 — 기기에 안 쓴다(이 보드에만) */
+function setTokShape(v){if(!_lookOk("tokShape",v))return;_lookFreeze();tokShape=v;try{boardSaveLive();}catch(_){}}   /* 2.929 — 기기에 안 쓴다(이 보드에만) */
 const EQUIP_TYPES=["cone","marker","goalH","minigoal","ball","dummy","pole","ladder","hurdle","minihurdle"];   /* 2.672 — 허들(사용자). 아이콘·이름은 이미 있었고 줄에만 없었다 */
 const EQUIP_COL_DEF={cone:"#ff6a00",marker:"#e23b3b",pole:"#d4a017",ladder:"#d4a017",dummy:"#d4a017",flag:"#d4a017",hurdle:"#e23b3b",minihurdle:"#d4a017",dome:"#21a3c9",tire:"#30343c"};
 var BALL_SVG_INNER={"1970": "<defs><radialGradient id=\"b70spc\" cx=\"32%\" cy=\"25%\" r=\"46%\"><stop offset=\"0%\" stop-color=\"#fff\" stop-opacity=\"0.5\"></stop><stop offset=\"60%\" stop-color=\"#fff\" stop-opacity=\"0.07\"></stop><stop offset=\"100%\" stop-color=\"#fff\" stop-opacity=\"0\"></stop></radialGradient><radialGradient id=\"b70vg\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"68%\" stop-color=\"#000\" stop-opacity=\"0\"></stop><stop offset=\"100%\" stop-color=\"#000\" stop-opacity=\"0.40\"></stop></radialGradient><clipPath id=\"b70cl\"><circle cx=\"120\" cy=\"120\" r=\"113\"></circle></clipPath></defs><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"#cfd3da\"></circle><g clip-path=\"url(#b70cl)\"><polygon points=\"8.55,101.54 14.38,127.72 22.09,170.40 21.01,170.59 12.64,128.03\" fill=\"#2b2d33\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"21.01,170.59 22.09,170.40 51.99,196.70 80.82,223.20 79.74,223.39 49.84,197.09\" fill=\"#a1a3a8\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"80.22,16.61 81.30,16.42 47.12,42.60 24.91,58.98 45.37,42.91\" fill=\"#3f434b\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"120.84,223.20 159.78,223.39 158.70,223.58 118.68,223.58 79.74,223.39 80.82,223.20\" fill=\"#a1a3a8\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"159.18,16.80 160.26,16.61 121.32,16.42 81.30,16.42 80.22,16.61 119.16,16.80\" fill=\"#ebeced\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"194.63,197.09 215.09,181.02 192.88,197.40 158.70,223.58 159.78,223.39\" fill=\"#1c1e22\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"190.16,42.91 160.26,16.61 159.18,16.80 188.01,43.30 217.91,69.60 218.99,69.41\" fill=\"#b4b6ba\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"218.99,69.41 217.91,69.60 225.62,112.28 231.45,138.46 227.36,111.97\" fill=\"#1c1e22\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"49.47,69.41 45.37,42.91 24.91,58.98 8.55,101.54 12.64,128.03 33.10,111.97\" fill=\"#ffffff\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"231.45,138.46 225.62,112.28 203.41,128.65 187.05,171.21 192.88,197.40 215.09,181.02\" fill=\"#a1a3a8\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"70.30,181.02 49.84,197.09 79.74,223.39 118.68,223.58 112.85,197.40\" fill=\"#1c1e22\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"159.18,16.80 119.16,16.80 123.26,43.30 165.81,59.67 188.01,43.30\" fill=\"#3d4149\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"33.10,111.97 12.64,128.03 21.01,170.59 49.84,197.09 70.30,181.02 61.93,138.46\" fill=\"#e0e1e2\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"119.16,16.80 80.22,16.61 45.37,42.91 49.47,69.41 88.41,69.60 123.26,43.30\" fill=\"#ffffff\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"158.70,223.58 192.88,197.40 187.05,171.21 147.03,171.21 112.85,197.40 118.68,223.58\" fill=\"#a1a3a8\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"217.91,69.60 188.01,43.30 165.81,59.67 173.51,102.35 203.41,128.65 225.62,112.28\" fill=\"#c1c3c6\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"88.41,69.60 49.47,69.41 33.10,111.97 61.93,138.46 96.11,112.28\" fill=\"#40444c\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"203.41,128.65 173.51,102.35 138.66,128.65 147.03,171.21 187.05,171.21\" fill=\"#272a2f\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"138.66,128.65 96.11,112.28 61.93,138.46 70.30,181.02 112.85,197.40 147.03,171.21\" fill=\"#dcdddf\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><polygon points=\"165.81,59.67 123.26,43.30 88.41,69.60 96.11,112.28 138.66,128.65 173.51,102.35\" fill=\"#ffffff\" stroke=\"#15171c\" stroke-width=\"1\" stroke-linejoin=\"round\"></polygon><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"url(#b70vg)\"></circle><ellipse cx=\"90\" cy=\"78\" rx=\"58\" ry=\"46\" fill=\"url(#b70spc)\"></ellipse></g><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"none\" stroke=\"rgba(0,0,0,0.28)\" stroke-width=\"2\"></circle>", "1998": "<defs><radialGradient id=\"b98spc\" cx=\"32%\" cy=\"25%\" r=\"46%\"><stop offset=\"0%\" stop-color=\"#fff\" stop-opacity=\"0.55\"/><stop offset=\"60%\" stop-color=\"#fff\" stop-opacity=\"0.07\"/><stop offset=\"100%\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"b98vg\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"68%\" stop-color=\"#000\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#000\" stop-opacity=\"0.40\"/></radialGradient><clipPath id=\"b98cl\"><circle cx=\"120\" cy=\"120\" r=\"113\"/></clipPath></defs><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"#eef0f4\"/><g clip-path=\"url(#b98cl)\"><circle cx=\"120.0\" cy=\"120.0\" r=\"30\" fill=\"none\" stroke=\"#1e3a8c\" stroke-width=\"5\"/><circle cx=\"120.0\" cy=\"64.0\" r=\"30\" fill=\"none\" stroke=\"#1e3a8c\" stroke-width=\"5\"/><circle cx=\"168.5\" cy=\"92.0\" r=\"30\" fill=\"none\" stroke=\"#1e3a8c\" stroke-width=\"5\"/><circle cx=\"168.5\" cy=\"148.0\" r=\"30\" fill=\"none\" stroke=\"#1e3a8c\" stroke-width=\"5\"/><circle cx=\"120.0\" cy=\"176.0\" r=\"30\" fill=\"none\" stroke=\"#1e3a8c\" stroke-width=\"5\"/><circle cx=\"71.5\" cy=\"148.0\" r=\"30\" fill=\"none\" stroke=\"#1e3a8c\" stroke-width=\"5\"/><circle cx=\"71.5\" cy=\"92.0\" r=\"30\" fill=\"none\" stroke=\"#1e3a8c\" stroke-width=\"5\"/><path d=\"M 99.3 112.5 A 22 22 0 0 1 140.7 112.5\" fill=\"none\" stroke=\"#cf1130\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M 99.3 56.5 A 22 22 0 0 1 140.7 56.5\" fill=\"none\" stroke=\"#cf1130\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M 147.8 140.5 A 22 22 0 0 1 189.2 140.5\" fill=\"none\" stroke=\"#cf1130\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M 50.8 140.5 A 22 22 0 0 1 92.2 140.5\" fill=\"none\" stroke=\"#cf1130\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"url(#b98vg)\" clip-path=\"url(#b98cl)\"/><ellipse cx=\"90\" cy=\"78\" rx=\"58\" ry=\"46\" fill=\"url(#b98spc)\" clip-path=\"url(#b98cl)\"/></g><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"none\" stroke=\"rgba(0,0,0,0.28)\" stroke-width=\"2\"/>", "2014": "<defs><radialGradient id=\"b14spc\" cx=\"32%\" cy=\"25%\" r=\"46%\"><stop offset=\"0%\" stop-color=\"#fff\" stop-opacity=\"0.55\"/><stop offset=\"60%\" stop-color=\"#fff\" stop-opacity=\"0.07\"/><stop offset=\"100%\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"b14vg\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"68%\" stop-color=\"#000\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#000\" stop-opacity=\"0.40\"/></radialGradient><clipPath id=\"b14cl\"><circle cx=\"120\" cy=\"120\" r=\"113\"/></clipPath></defs><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"#eef0f2\"/><g clip-path=\"url(#b14cl)\"><path d=\"M 120 120 Q 144.0 74.0 120.0 28.0 Q 96.0 74.0 120 120 Z\" fill=\"#f0c419\"/><path d=\"M 120 120 Q 171.2 128.6 207.5 91.6 Q 156.3 83.0 120 120 Z\" fill=\"#1f9d57\"/><path d=\"M 120 120 Q 127.6 171.3 174.1 194.4 Q 166.5 143.1 120 120 Z\" fill=\"#1f74c0\"/><path d=\"M 120 120 Q 73.5 143.1 65.9 194.4 Q 112.4 171.3 120 120 Z\" fill=\"#c0392b\"/><path d=\"M 120 120 Q 83.7 83.0 32.5 91.6 Q 68.8 128.6 120 120 Z\" fill=\"#f0c419\"/><circle cx=\"60\" cy=\"80\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"170\" cy=\"65\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"190\" cy=\"150\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"80\" cy=\"175\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"140\" cy=\"190\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"50\" cy=\"135\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"165\" cy=\"180\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"100\" cy=\"55\" r=\"2.6\" fill=\"#aeb3bb\"/><circle cx=\"120\" cy=\"120\" r=\"22\" fill=\"#15171c\"/><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"url(#b14vg)\" clip-path=\"url(#b14cl)\"/><ellipse cx=\"90\" cy=\"78\" rx=\"58\" ry=\"46\" fill=\"url(#b14spc)\" clip-path=\"url(#b14cl)\"/></g><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"none\" stroke=\"rgba(0,0,0,0.28)\" stroke-width=\"2\"/>", "2022": "<defs><radialGradient id=\"b22spc\" cx=\"32%\" cy=\"25%\" r=\"46%\"><stop offset=\"0%\" stop-color=\"#fff\" stop-opacity=\"0.55\"/><stop offset=\"60%\" stop-color=\"#fff\" stop-opacity=\"0.07\"/><stop offset=\"100%\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient><radialGradient id=\"b22vg\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"68%\" stop-color=\"#000\" stop-opacity=\"0\"/><stop offset=\"100%\" stop-color=\"#000\" stop-opacity=\"0.40\"/></radialGradient><clipPath id=\"b22cl\"><circle cx=\"120\" cy=\"120\" r=\"113\"/></clipPath></defs><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"#dfe2e7\"/><g clip-path=\"url(#b22cl)\"><path d=\"M 120 120 L 81.4 13.8 A 113 113 0 0 1 158.6 13.8 Z\" fill=\"#16a39a\"/><path d=\"M 120 120 L 158.6 13.8 A 113 113 0 0 1 229.6 92.7 Z\" fill=\"#c84a6e\"/><path d=\"M 120 120 L 26.3 183.2 A 113 113 0 0 1 26.3 56.8 Z\" fill=\"#5e3aa8\"/><path d=\"M 120 120 L 11.4 88.9 A 113 113 0 0 1 81.4 13.8 Z\" fill=\"#d99a2b\"/><line x1=\"120\" y1=\"120\" x2=\"120.0\" y2=\"7.0\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"192.6\" y2=\"33.4\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"231.3\" y2=\"100.4\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"217.9\" y2=\"176.5\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"158.6\" y2=\"226.2\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"81.4\" y2=\"226.2\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"22.1\" y2=\"176.5\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"8.7\" y2=\"100.4\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><line x1=\"120\" y1=\"120\" x2=\"47.4\" y2=\"33.4\" stroke=\"#aeb3bb\" stroke-width=\"2\" opacity=\"0.7\"/><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"url(#b22vg)\" clip-path=\"url(#b22cl)\"/><ellipse cx=\"90\" cy=\"78\" rx=\"58\" ry=\"46\" fill=\"url(#b22spc)\" clip-path=\"url(#b22cl)\"/></g><circle cx=\"120\" cy=\"120\" r=\"113\" fill=\"none\" stroke=\"rgba(0,0,0,0.28)\" stroke-width=\"2\"/>",
@@ -5354,7 +5355,8 @@ function makeToken(p,kind){
       g.appendChild(el("path",{d:SHIRT_D,fill:fillC,stroke:strokeC,"stroke-width":2.2,"stroke-linejoin":"round","class":"tok-c"}));
       g.appendChild(el("path",{d:SHIRT_ACC,fill:"none",stroke:"rgba(0,0,0,.22)","stroke-width":1.5,"stroke-linecap":"round"}));
     }else{
-      g.appendChild(el("circle",{r:21,fill:fillC,stroke:strokeC,"stroke-width":2.6,"class":"tok-c"}));
+      if(tokShape==="open"&&!p.coach&&!p.shaper)PSMotionMarks.openDisc(g,col,_dirOf(p)-_chipUpright()-(p.rot||0));
+      else g.appendChild(el("circle",{r:21,fill:fillC,stroke:strokeC,"stroke-width":2.6,"class":"tok-c"}));
     }
     const _numLab=(p.num==null?"":String(p.num));
     const _customLab=!!(_numLab&&(p.numLabelOverride||/[^0-9]/.test(_numLab)));
@@ -6046,9 +6048,9 @@ function _ensureDir(p){ if(typeof p.dir!=="number")p.dir=isRightTeam(p.team)?180
    ⚠ 볼을 보는 방향은 **그릴 때 계산만** 하고 p.dir 에 적지 않는다 — 적으면 열기만 해도 «변경 있음»이 뜨고, 옛 판이 그 값을 손으로 돌린 것으로 읽는다.
    (tests/shaper-ball-2986 이 이 구간을 잘라 쓴다) */
 var _dirLast={};   /* 볼이 발밑에 겹쳤을 때 쓸 직전 방향(저장 안 함) */
-function _shaperOn(p){ return !!(p&&!p.coach&&(p.shaper||tokShape==="shaper")); }
+function _shaperOn(p){ return !!(p&&!p.coach&&(p.shaper||tokShape==="shaper"||tokShape==="open"&&!p.img)); }
 function _dirDef(p){ return isRightTeam(p.team)?180:0; }
-function _dirWantsBall(p){ if(!_shaperOn(p)||p.lookAt||p.dirFix)return false; return !!p.dirBall||typeof p.dir!=="number"||p.dir===_dirDef(p); }
+function _dirWantsBall(p){ if(!_shaperOn(p)||p.lookAt||p.dirFix)return false; return !!p.dirBall||typeof p.dir!=="number"||(tokShape!=="open"||p.shaper)&&p.dir===_dirDef(p); }
 /* 볼 — 판의 공, 없으면 가장 가까운 장비 공 */
 function _ballFor(p){ if(state.ball&&typeof state.ball.x==="number")return state.ball; var best=null,bd=Infinity;
   (state.equipment||[]).forEach(function(q){ if(!q||q.team!=="ball")return; var d=(q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y); if(d<bd){ bd=d; best=q; } }); return best; }
@@ -6057,7 +6059,7 @@ function _dirOf(p){ var fb=(typeof p.dir==="number")?p.dir:_dirDef(p); if(!_dirW
   if(dx*dx+dy*dy<near*near)return (typeof _dirLast[p.id]==="number")?_dirLast[p.id]:fb;   /* 볼이 토큰에 겹쳤다 — 방금 보던 쪽 그대로 */
   var d=((Math.atan2(dy,dx)*180/Math.PI)%360+360)%360; _dirLast[p.id]=d; return d; }
 function _dirFixNow(p,deg){ p.dir=((Math.round(deg)%360)+360)%360; p.dirFix=1; delete p.dirBall; }
-function _dirLive(){ try{ return tokShape==="shaper"||(state.players||[]).some(function(p){ return p&&(p.shaper||p.lookAt); }); }catch(_){ return false; } }
+function _dirLive(){ try{ return tokShape==="open"||tokShape==="shaper"||(state.players||[]).some(function(p){ return p&&(p.shaper||p.lookAt); }); }catch(_){ return false; } }
 /* ══ 2.986 · 쉐이퍼는 볼을 본다 — 순수 구간 끝 ══ */
 /* 선택 패널 «볼 보기» — 켜면 볼을 보고, 끄면 지금 방향으로 고정. 이 장면의 토큰만(방향은 장면마다 다르다) */
 function toggleBallLook(){ var ps=(selectedPlayers(false)||[]).filter(_shaperOn); if(!ps.length)return; var on=!ps.every(_dirWantsBall); pushUndo();
@@ -6271,7 +6273,7 @@ function positionSelCtl(){
   let gap=12;
   // 시야·쉐이퍼 회전 링(토큰 밖 +18, 노브 히트 17)이 활성이면 링을 피해 더 멀리 — 노브를 돌릴 공간 확보
   try{
-    if(sel&&sel.type==="player"&&sel.ref&&!sel.ref.coach&&(sel.ref.vis||sel.ref.shaper||tokShape==="shaper")){
+    if(sel&&sel.type==="player"&&sel.ref&&!sel.ref.coach&&(sel.ref.vis||_shaperOn(sel.ref))){
       var _m=drawLayer&&drawLayer.getScreenCTM&&drawLayer.getScreenCTM();
       var _sc=_m?Math.abs(_m.a||1):1;
       gap=12+Math.round(38*_sc);
@@ -6359,7 +6361,7 @@ var _rotDrag=null;
    ⚠ 2.986 — 이름을 _rotHandleTarget 으로 갈랐다. 2.982 가 같은 이름(_rotTarget — 운동장 방향의 목표)의 함수를 아래에 하나 더 선언해
      나중 것이 이 함수를 덮었고(함수 선언은 끌어올려진다), 그때부터 핸들이 조용히 사라져 있었다(쉐이퍼·시야·장비 모두). */
 function _rotHandleTarget(){
-  if(sel&&sel.type==="player"&&sel.ref&&!sel.ref.coach&&(sel.ref.vis||sel.ref.shaper||tokShape==="shaper"))return {p:sel.ref,k:"dir"};
+  if(sel&&sel.type==="player"&&sel.ref&&!sel.ref.coach&&(sel.ref.vis||_shaperOn(sel.ref)))return {p:sel.ref,k:"dir"};
   if(sel&&sel.type==="equip"&&sel.ref)return {p:sel.ref,k:"rot"};
   return null;
 }
@@ -6375,7 +6377,7 @@ function _renderRotHandle(){
   var old=world.querySelector("#rotHandle"); if(old)old.remove();
   var _t=_rotHandleTarget(); if(!_t)return;
   var p=_t.p;
-  if(_t.k==="dir"){try{_ensureDir(p);}catch(_){}}
+  if(_t.k==="dir"&&tokShape!=="open"){try{_ensureDir(p);}catch(_){}}
   var s=(typeof _tokScaleOf==="function")?_tokScaleOf(p):1;
   var R=26*s+18, deg=(_t.k==="dir")?_dirOf(p):(p[_t.k]||0), rad=deg*Math.PI/180;   /* 2.986 — 볼을 보는 쉐이퍼는 지금 보는 쪽에 핸들 */
   var hx=p.x+R*Math.cos(rad), hy=p.y+R*Math.sin(rad);
@@ -6462,11 +6464,10 @@ function _setSelRings(){ try{
   if(sel&&sel.ref&&(sel.type==="player"||sel.type==="equip"||sel.type==="ball")) ring(sel.ref,"#ffd60a",28,3,"6 5");
   if(typeof multiSel!=="undefined"&&multiSel.length){ multiSel.forEach(function(o){ ring(o,"#2fa8ff",27,3.5,null); }); }
 }catch(_){} try{_setRoleRings();}catch(_){} try{_setChip3d();}catch(_){} try{_syncRingBtn();}catch(_){}}
-/* 3.009 — 3D 칩에 넘기는 것: 토큰 배율·운동장 길이(최소 크기), 선수 모양, 쉐이퍼의 방향.
-   방향은 칩 좌표의 각도다 — 칩은 토큰 회전(p.rot)을 되돌리고 세로 보기의 바로 세우기(_upright)만 남으므로 world 각도에서 그만큼 뺀다. */
+/* 칩은 p.rot을 되돌리므로 world 방향에서 세로 보정만 뺀다. */
 function _chipUpright(){ return (state.orientation==="v")?(state.spFlip?-90:90):0; }
 /* ref는 기본 토큰 배율이다. 운동장 대비 기본 크기에 보드와 선수별 배율을 적용한다. */
-function _chipOpts(p){ var sh=_shaperOn(p),u=_tokScaleOf(p),nu=_realTokS(p)?_normTokS(p):u;
+function _chipOpts(p){ var sh=_shaperOn(p)&&(tokShape!=="open"||p.shaper),u=_tokScaleOf(p),nu=_realTokS(p)?_normTokS(p):u;
   return {unit:u,ref:nu/((p.scale||1)*(state.tokenScale||1))*defaultTokenScale(),pitch:PR().PW,shape:sh?"shaper":((tokShape==="person"&&!p.shaper)?"person":((tokShape==="shirt"&&!p.coach&&!p.shaper)?"shirt":"circle")),real:!!_realTokS(p),nameUnit:nu,pose:_personPose(p),stand:_personStand(),zoom:(window.__tvZoom?window.__tvZoom():1),dir:sh?(_dirOf(p)-_chipUpright()):0,
     nameK:_nameK(),nameStyle:window.__nameStyle==="pill"?"pill":"text",mood:(window.__tilt3d&&window.__tilt3d.mood)||"night"}; }   /* 3.010 — 이름표 크기·모양(3D 의 «기본»은 글자만 — 중계 화면처럼) · 3.029 분위기(그림자 방향) */
 /* 쉐이퍼는 공을 바라보므로 공만 움직여도 방향이 바뀐다 — 시야·쉐이퍼를 다시 그릴 때마다 3D 칩의 부리도 돌린다(칩은 다시 만들지 않는다) */
@@ -9419,7 +9420,9 @@ function renderInterp(a,b,u,curves){
   const bp={};(b.players||[]).forEach(o=>bp[o.id]=o);
   const be={};(b.equipment||[]).forEach(o=>be[o.id]=o);
   state.players=(a.players||[]).map(p=>{const q=bp[p.id]||p;const c=curves&&curves[p.id];const pt=_curvePt(p.x,p.y,q.x,q.y,c,u);
-    return Object.assign({},u>=1?q:p,{x:pt.x,y:pt.y,scale:lerp(p.scale||1,q.scale||1,u)});});
+    const o=Object.assign({},u>=1?q:p,{x:pt.x,y:pt.y,scale:lerp(p.scale||1,q.scale||1,u)});
+    if(tokShape==="open")PSMotionMarks.faceBetween(o,p,q,u);
+    return o;});
   (b.players||[]).forEach(q=>{if(!(a.players||[]).some(p=>p.id===q.id))state.players.push(Object.assign({},q));});
   state.equipment=(a.equipment||[]).map(p=>{const q=be[p.id]||p;const c=curves&&curves[p.id];const pt=_curvePt(p.x,p.y,q.x,q.y,c,u);
     if(p.team==="ball"){try{ballRollTrack(p.id,pt.x,pt.y);}catch(_){} if(c&&c.air&&u<1)__ballAirS[p.id]=_airS(c.air);}   /* 2.271 — 장비 공도 굴림 · 2.272 공중볼 */
@@ -16520,7 +16523,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
       sync();toast(bt.dataset.ds==="1"?"끌기 자석 켬":"끌기 자석 끔");});
     sync();})();
   (function(){const sg=$("shapeSeg");if(!sg)return;
-    const sync=()=>{[...sg.children].forEach(x=>x.classList.toggle("on",x.dataset.s===tokShape));};
+    const sync=()=>{for(const x of sg.children)x.setAttribute("aria-pressed",x.classList.toggle("on",x.dataset.s===tokShape));};
     window.__syncShapeSeg=sync;   /* 2.929 — 보드를 바꾸면 그 보드의 모양으로 */
     sg.addEventListener("click",e=>{const bt=e.target.closest("button");if(!bt)return;
       setTokShape(bt.dataset.s);sync();renderTokens();});

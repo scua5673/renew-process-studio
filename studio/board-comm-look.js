@@ -16,8 +16,8 @@
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
   var KEY = 'ps_comm_look_v1';
-  var SHAPES = ['circle', 'shirt', 'person', 'shaper'];
-  var NAME = { circle: '원형', shirt: '유니폼', person: '사람', shaper: '쉐이퍼' };
+  var SHAPES = ['circle', 'shirt', 'person', 'shaper', 'open'];
+  var NAME = { circle: '원형', shirt: '유니폼', person: '사람', shaper: '쉐이퍼', open:'C자' };
   var LABELS = ['pos', 'num', 'name'], LNAME = { pos: '포지션', num: '등번호', name: '이름' };
 
   // ── 기기에 남긴 보기 ── { shape: '' | 원형 … , tilt: '' | '3d' | 'flat', label: '' | 'pos' | 'num' | 'name' } — '' 는 «올린 그대로» · «정하지 않음»
@@ -95,6 +95,7 @@
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>',
     flat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M12 5.5v13" stroke-width="1.6"/></svg>',
     tilt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5h11l3.5 12H3z"/><path d="M12 6.5v12" stroke-width="1.6"/></svg>',
+    open: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M18 18 A8.5 8.5 0 1 1 18 6" fill="none" stroke="white" stroke-width="2"/></svg>',
     circle: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg>',
     shirt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 3.8 6.2l1.9 4 2.3-1.1V20.5h8V9.1l2.3 1.1 1.9-4-4.7-2.7c-.6 1.6-1.9 2.6-3.5 2.6s-2.9-1-3.5-2.6z" fill="currentColor"/></svg>',
     person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.4" r="2.6" fill="currentColor"/><path d="M8.7 8.2h6.6c.9 0 1.7.8 1.7 1.7v4.8h-2.1V21h-2.1v-5.6h-1.6V21H9.1v-6.3H7V9.9c0-.9.8-1.7 1.7-1.7z" fill="currentColor"/></svg>',

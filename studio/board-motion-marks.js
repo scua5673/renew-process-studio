@@ -88,6 +88,47 @@
     return last;
   }
 
+  // The gap, centred on the player's +X axis, represents facing. Never
+  // rotate the name, the shirt number or the local selection hit area.
+  function openDisc(g, color, deg) {
+    function append(tag, attrs) {
+      var n = g.ownerDocument.createElementNS(NS, tag);
+      for (var k in attrs) n.setAttribute(k, attrs[k]);
+      g.appendChild(n);
+    }
+    g.setAttribute('data-open-disc', '1');
+    append('circle', {r:21, fill:color, stroke:'rgba(9,24,42,.42)', 'stroke-width':1, class:'tok-c'});
+    // Thin dark keyline under the arc keeps it readable on white training boards.
+    var arc = {d:'M13 15.2 A20 20 0 1 1 13 -15.2', 'pointer-events':'none', fill:'none',
+      transform:'rotate('+deg+')', class:'ps-open-arc', 'stroke-linecap':'round'};
+    append('path', Object.assign({},arc,{stroke:'rgba(9,24,42,.58)','stroke-width':7}));
+    append('path', Object.assign({},arc,{stroke:'#fff','stroke-width':4.7}));
+  }
+  function faceBetween(o,p,q,u) {
+    if (!(u>0 && u<1) || p.coach || p.img || p.shaper ||
+        p.lookAt || p.dirBall || !Number.isFinite(p.dir) || !Number.isFinite(q.dir) ||
+        q.lookAt || q.dirBall) return;
+    var d=(q.dir-p.dir)%360;
+    if(d>180)d-=360;
+    if(d< -180)d+=360;
+    o.dir=((p.dir+d*u)%360+360)%360;
+  }
+  function turnDiscs(win,s,world) {
+    if(typeof tokShape==='undefined'||tokShape!=='open')return;
+    var items=new Map(s.players.map(function(p){return [String(p.id),p]}));
+    var up=win._chipUpright();
+    world.querySelectorAll('[data-open-disc]').forEach(function(g){
+      var p=items.get(g.getAttribute('data-id'));
+      if(!p)return;
+      var angle=win._dirOf(p)-up;
+      g.querySelectorAll('.ps-open-arc').forEach(function(path){
+        var local=path.closest('.ps-depth-face')?angle:angle-(p.rot||0);
+        var turn='rotate('+f1(local)+')';
+        if(path.getAttribute('transform')!==turn)path.setAttribute('transform',turn);
+      })
+    });
+  }
+
   function install(win) {
     if (!win || win.__psMotionMarks) return false;
     var doc = win.document, body = doc.body;
@@ -108,6 +149,7 @@
       var r = draw.apply(this, arguments);
       try {
         var s = S(), world = doc.getElementById('world'), all = shaperAll(); if (!s || !world) return r;
+        turnDiscs(win,s,world);
         var list = (s.players || []).filter(function (p) { return marked(p, all); }); if (!list.length) return r;
         var L = world.querySelector('#visionLayer');
         if (!L) { L = doc.createElementNS(NS, 'g'); L.setAttribute('id', 'visionLayer'); var tl = doc.getElementById('tokenLayer'); if (tl && tl.parentNode === world) world.insertBefore(L, tl); else world.appendChild(L); }
@@ -284,6 +326,6 @@
     return true;
   }
 
-  return {taper: taper, head: head, markGeom: markGeom, markPath: markPath, marked: marked, step: step, flagCarry: flagCarry, install: install, MAX_PTS: MAX_PTS,
+  return {openDisc:openDisc,faceBetween:faceBetween,taper: taper, head: head, markGeom: markGeom, markPath: markPath, marked: marked, step: step, flagCarry: flagCarry, install: install, MAX_PTS: MAX_PTS,
     fieldOf: fieldOf, trailOf: trailOf, lookOf: lookOf, setTrail: setTrail, setLook: setLook, installTab: installTab};
 });
