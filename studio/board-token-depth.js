@@ -18,11 +18,9 @@
   // Small SVG meshes: ground coordinates plus real per-vertex height. They are
   // built once per render/rotation; dragging only changes the parent transform.
   var equipmentTypes = ['cone','marker','dome','goal','goalH','goalV','minigoal','minigoalV','dummy','pole','ladder','hurdle','minihurdle','flag','tire'];
-  function equipmentMesh(doc, item) {
+  function equipmentParts(item) {
     var type=item.team, angle=Number(item.rot)||0, vertical=/goalV$/.test(type), pieces=[];
-    var mesh=node(doc,'g',{'class':'ps-equipment-mesh','data-equipment':type});
     function vertex(x,y,z){return vertical?[-y,x,z]:[x,y,z];}
-    function projected(v){var d=elevation(angle,v[2]);return [v[0]+d.x,v[1]+d.y];}
     function depth(v){var a=angle*Math.PI/180;return v[0]*Math.sin(a)+v[1]*Math.cos(a)+v[2]*.65;}
     function add(points, color, shade, width, opacity){
       var vs=points.map(function(p){return vertex(p[0],p[1],p[2]);});
@@ -81,6 +79,12 @@
       box(-9,-2,13,18,4,18);box(-4,-2,31,8,4,8);
       for(var x=-6;x<=6;x+=4)tube([x,-2.2,16],[x,-2.2,28],.7,'#303845',.4);
     }
+    return pieces;
+  }
+  function equipmentMesh(doc,item) {
+    var type=item.team,angle=Number(item.rot)||0,pieces=equipmentParts(item);
+    var mesh=node(doc,'g',{'class':'ps-equipment-mesh','data-equipment':type});
+    function projected(v){var d=elevation(angle,v[2]);return [v[0]+d.x,v[1]+d.y];}
     mesh.appendChild(node(doc,'ellipse',{cx:3,cy:5,rx:/goal/.test(type)?25:16,ry:/goal/.test(type)?16:10,fill:'#000',opacity:'.2','pointer-events':'none'}));
     pieces.sort(function(a,b){return a.order-b.order;}).forEach(function(p){
       var coords=p.vs.map(function(v){return projected(v).join(',');}).join(' ');
@@ -520,6 +524,7 @@
     if (!token || token.hasAttribute('data-depth')) return;
     if(kind==='equip'&&equipmentTypes.indexOf(item.team)>=0){applyEquipment(token,item);return;}
     var doc = token.ownerDocument, player = kind === 'player', ball = kind === 'ball' || item.team === 'ball';
+    if (player && opts && typeof window !== 'undefined' && window.PSBoardMotion?.fallback) opts.shape='person';
     if (player && !item.img && token.querySelector('.tok-c')) { applyChip(token, item, opts); return; }
     var height = player ? 13 : ball ? 9 : 7;
     var delta = elevation(item.rot, height), shape = player && token.querySelector('.tok-c');
@@ -574,5 +579,5 @@
       side.setAttribute('transform', 'translate(' + offset.x + ',' + offset.y + ')');
     });
   }
-  return { equipmentTypes: equipmentTypes.slice(), update: update, apply: apply, nameY: nameY, flatten: flatten, flattenAll: flattenAll, elevation: elevation, chipSize: chipSize, turnChip: turnChip, repose: repose, PERSON_M: PERSON_M, PERSON_H: PERSON_H, personPose: personPose };
+  return { equipmentParts: equipmentParts, equipmentTypes: equipmentTypes.slice(), update: update, apply: apply, nameY: nameY, flatten: flatten, flattenAll: flattenAll, elevation: elevation, chipSize: chipSize, turnChip: turnChip, repose: repose, PERSON_M: PERSON_M, PERSON_H: PERSON_H, personPose: personPose };
 });

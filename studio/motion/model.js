@@ -59,7 +59,7 @@ function neutral(p){
 function sampler(T,catalog){
   const players=[0,1,2,3].map(i=>rig(T,i)),state={},tracks=new Map(),ball=new T.Group();
   const core=catalog.create(T,{players,ball,tracks,state,neutral});
-  return (clip,m,size,progress)=>{
+  function sample(clip,m,size,progress){
     const index=Number.isInteger(m.slot)&&m.slot>=0&&m.slot<=3?m.slot:clip.owner;
     Object.assign(state,options(m),{player:index});
     tracks.clear();if(m.tracks)tracks.set(clip.id,keys(m.tracks)||{});
@@ -71,6 +71,15 @@ function sampler(T,catalog){
     core.step(clip,progress);
     return {p:players[index],core,ball}
   }
+  // Locomotion uses the same foot IK as the editor, with travel supplied by the board.
+  const origin=new T.Vector3();
+  sample.stride=(keeper,size,time,power,travel)=>{
+    const i=keeper?3:0,p=players[i];
+    p.meters=size.height/100;p.width=size.width;
+    p.body.scale.set(p.width,p.meters/1.8,p.width);
+    return core.place(i,origin,0,time,power,travel,keeper?.35*(1-power):0)
+  };
+  return sample
 }
 function draw(sample,fig,opts){
   const {p,core}=sample,{kit,shorts,sock,yaw,skin,hair,boots}=opts;
