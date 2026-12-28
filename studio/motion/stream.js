@@ -28,21 +28,22 @@ function clock(start){
 function timeline(frames,fps,continuous,holdOf){
   const list=[];
   let seconds=0;
-  function span(i,d,moving){
+  function span(i,d,moving,flow){
     const first=list.length;
     seconds+=d;
     const end=Math.max(first+1,Math.round(seconds*fps));
     for(let k=first;k<end;k++){
       const t=(k-first)/(end-first);
-      list.push({i,moving,u:moving?(continuous?t:ease(t)):1,elapsed:(k-first)/fps})
+      list.push({i,moving,u:moving?(flow?t:ease(t)):1,elapsed:(k-first)/fps})
     }
   }
   for(let i=0;i<frames.length;i++){
     // A scripted sceneCut still spends its duration showing the next shot,
     // just as renderInterp does. Only a new page omits that interval.
     const next=i+1<frames.length&&!frames[i+1].cut;
-    if(!continuous||!next)span(i,holdOf(i),false);
-    if(next)span(i,duration(frames[i]),true)
+    const flow=Array.isArray(continuous)?continuous[i]:continuous;
+    if(!flow||!next)span(i,holdOf(i),false,flow);
+    if(next)span(i,duration(frames[i]),true,flow)
   }
   return list
 }

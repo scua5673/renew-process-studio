@@ -48,10 +48,19 @@ try{
       desc:(document.getElementById("evDesc")||{}).textContent||"",listHidden:!pl||pl.hidden,head:(document.getElementById("evPickN")||{}).textContent||"",
       rows:pl?[...pl.querySelectorAll("label")].map(l=>({t:l.textContent,on:l.querySelector("input").checked,dis:l.querySelector("input").disabled})):[],
       go:document.getElementById("evGo").textContent,goDis:document.getElementById("evGo").disabled}; });
-  const fps=15,perOf=p=>{ const h=p.hold>0?p.hold:.6, n=p.frames.length; let t=0;   /* 엔진과 같은 셈: 장면마다 머묾 + 장면 사이 이동, 마지막 장면은 1초 이상 */
-    p.frames.forEach((f,k)=>{ const own=f.hold>0?f.hold:h; t+=Math.max(1,Math.round((k===n-1?Math.max(1,own):own)*fps));
-      if(k<n-1)t+=Math.max(2,Math.round((Math.max(.3,f.dur||1)/((+f.moveSpeed>0)?+f.moveSpeed:1))*fps))+1; }); return t; };
-  const perA=perOf(pagesInfo[0]),perC=perOf(pagesInfo[2]);
+  // 새 장면은 연속 재생한다. 35m와 20m 질주 뒤에는 같은 위치의 장면 1초,
+  // 마지막 장면 1초만 있다. 앞 페이지 끝부터 누적해서 반올림한다.
+  const fps=15;
+  const expectedSeconds=(p,metres)=>{
+    assert.equal(p.frames.length,3);
+    assert.ok(p.frames.every(f=>f.matchPace===true));
+    assert.ok(!p.frames[0].pauseBetween);
+    const sprint=Math.round(metres/7.2*1000)/1000;
+    assert.deepEqual(p.frames.slice(0,2).map(f=>f.dur),[sprint,1]);
+    return sprint+1+Math.max(1,p.frames.at(-1).hold||p.hold||.6);
+  };
+  const aSeconds=expectedSeconds(pagesInfo[0],35),cSeconds=expectedSeconds(pagesInfo[2],20);
+  const perA=Math.round(aSeconds*fps),total=Math.round((aSeconds+cSeconds)*fps),perC=Math.round(cSeconds*fps);
   const canVideo=await bf.evaluate(()=>typeof MediaRecorder!=="undefined"||(typeof VideoEncoder==="function"&&!(/^Apple/.test(navigator.vendor||"")&&!/Mac|iPhone|iPad|iPod/.test(navigator.platform||""))));
   const make=async()=>{ await bf.evaluate(()=>{const pick=t=>[...document.querySelectorAll("#evSheet .ev-b")].find(b=>b.textContent===t).click();pick("720p");pick("15fps");});
     await bf.evaluate(()=>{window.__ev.vbs=[];});
@@ -89,9 +98,7 @@ try{
     assert.equal(ev.pick,1);assert.equal(ev.write,1);assert.equal(ev.anchor,0);
     assert.match(ev.name,/ - 모든 페이지\.(mp4|webm)$/,ev.name);
     assert.ok(ev.size>2000,"a real file "+ev.size);
-    // 프레임 수 = 페이지마다 «처음 머묾 + 이동 + 마지막 머묾(1초 이상)» 의 합 — 페이지 사이 이동 장면은 없다
-    const st0=Math.max(2,Math.round(Math.max(.3,pagesInfo[0].frames[1].dur||1)*fps));
-    assert.equal(ev.vbs.length,perA+perC,"frames "+ev.vbs.length+" expected "+(perA+perC)+" (a moving page join would add "+(st0+1)+")");
+    assert.equal(ev.vbs.length,total,"continuous playback holds each page end once, with no movement between pages");
     const vA=ev.vbs[0], vC=ev.vbs[ev.vbs.length-1];
     assert.notEqual(vA,vC,"each page is framed on its own (full vs half pitch)");
     assert.ok(ev.vbs.slice(0,perA).every(v=>v===vA)&&ev.vbs.slice(perA).every(v=>v===vC),"page 1 frames use page 1 view, page 3 frames page 3 view");

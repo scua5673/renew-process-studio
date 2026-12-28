@@ -138,7 +138,7 @@
     tokShape='circle';state.tokenScale=.84;state.label='num';window.__nameSize='m';
     tokenIDs=state.players.map(p=>p.id);
     assign(state.players);
-    const frames=[{snap:captureSnap(),dur:1}];
+    const frames=[{snap:captureSnap(),dur:1,matchPace:true}];
     for(const cue of d.motion){
       const snap=copy(frames.at(-1).snap);
       for(const [k,pt] of Object.entries(cue.moves||{})){
@@ -150,7 +150,7 @@
         if(keys[i+1])Object.assign(ball,ballAt(snap.players,keys[i+1]));
       });
       snap.drawings=snap.drawings.slice(0,zones.length);
-      frames.push({snap,dur:1});
+      frames.push({snap,dur:1,matchPace:true});
     }
     window.__animRestore(frames,0);
     Object.assign(editorDraft,{name:d.title,overview:d.purpose,setup:d.space+' · '+d.setup,coaching:d.task||d.question,method:d.method,tags:d.tags||[],rpe:d.rpe||5});

@@ -16,6 +16,16 @@ test('scene speed on any scene changes the signature',()=>{
   const b2=fr();b2[2].moveSpeed=1.5;assert.notEqual(sigOf(b2,0,0.6),base,'다른 장면 속도');
   const all=fr();all.forEach(f=>f.moveSpeed=2);assert.notEqual(sigOf(all,1,0.6),base,'모든 장면 속도');
 });
+test('automatic pace and continuous playback are edits even when the duration and hold stay the same',()=>{
+  for(const active of [0,2]){
+    const f=fr(),base=sigOf(f,active,.6);
+    f[0].matchPace=true;
+    const running=sigOf(f,active,.6);
+    assert.notEqual(running,base);
+    f[0].pauseBetween=true;
+    assert.notEqual(sigOf(f,active,.6),running);
+  }
+});
 test('hold time changes the signature, nothing else does',()=>{
   assert.notEqual(sigOf(fr(),0,0.1),sigOf(fr(),0,0.6),'유지 시간');
   assert.equal(sigOf(fr(),0,0.6),sigOf(fr(),0,0.6),'같은 판이면 같은 지문');

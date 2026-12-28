@@ -3333,6 +3333,7 @@ window.__psCssCheck=function(el){try{var sh=el.sheet;if(!sh||!sh.cssRules||!sh.c
 <script src="motion/models.js" defer></script>
 <script src="motion/match.js" defer></script>
 <script src="motion/venue.js" defer></script>
+<script src="motion/pace.js" defer></script>
 <script src="motion/stream.js" defer></script>
 <script src="motion/field.js" defer></script>
 <script src="motion/board.js" defer></script>
@@ -4234,11 +4235,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.560"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.561"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.560"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.561"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -9328,7 +9329,7 @@ function ensureAnimMode(seed){
   if(bar&&!bar.classList.contains("on"))bar.classList.add("on");
   if(hint)hint.style.display="none";
   if(seed&&anim.frames.length===0){
-    anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1});animActive=0;
+    anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:defaultMatchPace()});animActive=0;
     return true;
   }
   return false;
@@ -9373,7 +9374,10 @@ function resetLaterAnimTokens(){
 }
 
 function animMoveSpeed(f){var v=+(f&&f.moveSpeed);return v>0?v:1;}
+function defaultMatchPace(){return window.PSBoardMotion?.editor?.()||undefined}
+function retime(frames=anim.frames){window.PSBoardMotion?.retime?.(frames);}
 function syncAnimTiming(){try{
+  window.PSBoardMotion?.timingOptions?.(anim.frames);
   var sp=document.getElementById("animSpeedSel"),hd=document.getElementById("animHoldSel"),f=(animActive>=0&&anim.frames[animActive])?anim.frames[animActive]:null;
   if(sp){sp.disabled=!f;sp.value=String(animMoveSpeed(f));}
   if(hd)hd.value=window.PSBoardMotion?.flow?.()?"flow":String(animHold||.6);
@@ -9706,7 +9710,7 @@ function playAnim(){
   if(animPlaying){stopAnim();return;}
   try{autoSaveAnimFrame();}catch(_){}   /* 2.975 — 방금 그리거나 지운 것을 먼저 장면에 */
   if(anim.frames.length<2){toast("장면을 2개 이상 만들어주세요");return;}
-  var resume=animPaused;animPaused=null;
+  retime();var resume=animPaused;animPaused=null;
   animRestore=resume&&resume.restore?resume.restore:captureSnap();animPlaying=true;updatePlayUI();clearOnion();_mpClear();try{trailReset();window.__animSeg=0;}catch(_){}
   /* 아이콘 이동 속도와 장면 유지 시간을 분리한다.
      moveSpeed는 출발 장면별, animHold는 전체 공통이라 재생 리듬이 일정하다. */
@@ -9744,10 +9748,7 @@ function playAnim(){
             const idx=phase==="move"?s+1:s;_animCapShow(anim.frames[idx]?.cap,idx);
             if(lastHi!==_s0){lastHi=_s0;highlightFrame(_s0);} }
           else{ animPlaying=false;animRaf=null;animRangeEnd=-1;_animCapShow(null);try{trailReset();}catch(_){}   /* 2.980 */
-            /* ══ 2.525 · 재생은 **미리보기**다(사용자 "애니메이션 만들고 나면 마지막 장면이 1번 장면으로 나온다") ══
-               끝났다고 마지막 장면을 보드에 눌러 담으면, 그 화면이 곧 **보드의 현재 장면**이 되고
-               자동 저장(boardSaveLive·autoSaveAnimFrame)까지 타서 원래 1번 장면 내용이 사라졌다.
-               정지 단추(stopAnim)와 똑같이 **재생 전 화면으로 되돌린다** — 장면 목록은 그대로다. */
+            /* 2.525 — 재생은 미리보기다. 마지막 장면이 원본에 자동 저장되지 않게 재생 전 상태를 복원한다. */
             if(animRestore){ try{loadSnap(animRestore);}catch(_){} animRestore=null; }animPaused=null;animPauseState=null;
             try{renderTokens();}catch(_){}try{renderDrawings();}catch(_){}try{updateDelUI();}catch(_){}
             renderAnimFrames();updatePlayUI();try{renderOnion();}catch(_){}return; }
@@ -9899,10 +9900,8 @@ window.__animFrames=function(strict){ try{
     var __inAnim=!!(__ab&&(typeof _animLive==="function"?_animLive():__ab.classList.contains("on")))&&!document.body.classList.contains("meet-mode");   /* 2.975 */
     if(__inAnim&&!animPlaying&&!window.__animExport&&animActive>=0&&animActive<anim.frames.length){ try{anim.frames[animActive].snap=captureSnap();}catch(error){if(strict)throw error;} }   /* 2.752 — 내보내기 중 제외 */
     if(!animPlaying&&!window.__animExport){ try{lookStampScenes();}catch(_){} }   /* 2.929 — 저장되는 장면들도 같은 보드 설정 */
-    var arr=JSON.parse(JSON.stringify(anim.frames));
-    /* 2.559 — 저장본엔 장면 0 의 썸네일만 남긴다. 나머지는 파생물이라 불러올 때 보이는 칸부터
-       __snapToThumb 로 다시 만든다(__afWindow). 장면 100개 카드가 7.4MB→0.4MB — 보관함 전체를
-       한 번에 올리는 libGet 과 400ms 라이브 저장이 그만큼 가벼워진다(둘 다 이 함수를 쓴다). */
+    retime();var arr=JSON.parse(JSON.stringify(anim.frames));
+    /* 2.559 — 첫 썸네일만 저장하고 나머지는 __snapToThumb으로 다시 만든다. */
     for(var _k=1;_k<arr.length;_k++){ if(arr[_k])delete arr[_k].thumb; }
     if(arr[0]){ arr[0].__t=anim.title||""; arr[0].__tc=anim.titleColor||"#e23b3b"; arr[0].__hold=animHold||.6; }   /* 전체 공통 메타를 프레임0에 실어 저장 */
     return arr;
@@ -9932,7 +9931,7 @@ window.__animRestore=function(frames,activeIdx){ try{
   return true;
 }catch(_){return false;} };
 window.__animRestoreMeta=function(a){animHold=+a.hold||.6;anim.title=a.title||"";anim.titleColor=a.titleColor||"#e23b3b";syncAnimTiming();};
-window.__animGet=function(strict){ try{ if(!(typeof animPlaying!=="undefined"&&animPlaying)&&!window.__animExport){ try{lookStampScenes();}catch(_){} } return {frames:JSON.parse(JSON.stringify(anim.frames||[])),active:animActive,hold:animHold,title:anim.title||"",titleColor:anim.titleColor||"#e23b3b"}; }catch(error){if(strict)throw error;return null;} };   /* 2.682 — 페이지별 장면 저장용 */
+window.__animGet=function(strict){ try{retime(); if(!(typeof animPlaying!=="undefined"&&animPlaying)&&!window.__animExport){ try{lookStampScenes();}catch(_){} } return {frames:JSON.parse(JSON.stringify(anim.frames||[])),active:animActive,hold:animHold,title:anim.title||"",titleColor:anim.titleColor||"#e23b3b"}; }catch(error){if(strict)throw error;return null;} };   /* 2.682 — 페이지별 장면 저장용 */
 window.__animLoad=function(frames){ try{
   if(!Array.isArray(frames)||frames.length<2)return false;
   anim.frames=JSON.parse(JSON.stringify(frames)); animActive=0;
@@ -10055,6 +10054,7 @@ try{ var __afOnScroll=function(e){ if(!e.target||e.target.id!=="animFrames")retu
      document.addEventListener("scroll",__afOnScroll,true); document.addEventListener("scrollend",function(e){ if(e.target&&e.target.id==="animFrames")try{__afWindow();}catch(_){ } },true); }catch(_){ }
 function renderAnimFrames(){const box=$("animFrames");if(!box)return;
   if(_afDragging){_afDirty=true;return;}
+  window.PSBoardMotion?.retime?.(anim.frames);
   _afDirty=false;
   closeAnimFrameMenu();
   /* 2.559 — 다시 그릴 때 스크롤 자리를 지킨다. autoSaveAnimFrame 이 판을 건드릴 때마다(400ms) 이 함수를
@@ -10556,7 +10556,7 @@ function _t3On(){ try{ return document.body.classList.contains('bc-tilt3d')&&!!w
 async function _exportVideoRun(opts){
   if(!psVaultRequireLogin())return;
   opts=opts||{};
-  const FR=opts.frames||anim.frames;   /* 2.976 — «모든 페이지»는 페이지들의 장면을 이어 붙인 사본을 넘긴다(지금 페이지의 anim.frames 는 그대로) */
+  const FR=opts.frames||anim.frames;retime(FR);   /* 2.976 — «모든 페이지»는 페이지들의 장면을 이어 붙인 사본을 넘긴다(지금 페이지의 anim.frames 는 그대로) */
   if(FR.length<2){toast("장면을 2개 이상 만들어주세요");return;}
   if(typeof MediaRecorder==="undefined"&&typeof VideoEncoder!=="function"){toast("이 브라우저는 영상 저장을 지원하지 않습니다");return;}
   stopAnim();const restore=captureSnap();
@@ -10673,11 +10673,11 @@ async function _exportVideoRun(opts){
   /* WebGL은 경기장 프레임을 직접 만들고 나머지는 SVG 합성 경로를 따른다. */
   const film=_t3x&&!opts.capN?await window.PSBoardMotion?.beginMovie?.(FR,canvas,fps,_holdOf):null;
   if(film)_t3x.film=film;
-  const plan=film?film.steps:[];
+  const plan=film?film.steps:window.PSBoardMotion?.flatMovie?.(FR,fps,_holdOf,_vbOf,_capNo,opts)||[];
   function planHold(i,sec){ const f=FR[i]; const n=Math.max(1,Math.round(sec*fps)), vb=_vbOf(i);
     const ld=!!(opts.pageMode&&(i===0||f.cut));   /* 2.976 — 페이지의 첫 장면: 그 페이지의 운동장·규격·색·보드 설정을 먼저 올린다(renderInterp 는 선수·그림만 옮긴다) */
     for(let k=0;k<n;k++){ plan.push({set:(function(k2,ld2){ return function(){ window.__animSeg=Math.max(0,i-1); if(k2===0&&(i===0||f.cut)){ try{trailReset();}catch(_){} }   /* 2.980 — 페이지가 바뀌면 잔상도 새로 */ if(ld2){ try{loadSnap(f.snap);}catch(_){} } renderInterp(f.snap,f.snap,0); try{_applyBlink(f.blink,k2*1000/fps);}catch(_){} try{_applyHl(f.hl);}catch(_){} }; })(k,ld&&k===0), cap:f.cap, idx:_capNo(i), vb:vb, cover:f.cover, title:f.title, titleColor:f.titleColor}); } }
-  if(!film){
+  if(!plan.length){
     planHold(0, _holdOf(0));
     for(let s=0;s<N-1;s++){
       const a=FR[s].snap,b=FR[s+1].snap,cv=FR[s].curves,nf=FR[s+1];
@@ -11020,6 +11020,7 @@ async function exportGif(){
 /* 2.935 — 장면 목록 → GIF 바이트. 작전판 «GIF 내보내기»와 미팅 PPT(장면이 있는 슬라이드는 움직이는 그림)가 같이 쓴다.
    판(보드)을 장면마다 바꿔 가며 그리므로 부르는 쪽이 _animExportGuard 안에서 부르고 화면을 되돌린다. */
 async function _gifEncode(frames,o){
+  retime(frames);const flow=window.PSBoardMotion?.flatFlow?.(frames);
   o=o||{};const hold=Math.max(.1,+o.hold||.6),lastHold=Math.max(hold,+o.lastHold||0),fps=+o.fps||25,frameCs=Math.max(2,Math.round(100/fps)),N=frames.length,title=o.title||"",titleColor=o.titleColor||"#e23b3b",maxFrames=+o.maxFrames||260,W0=+o.width||640;
   let uvb=null;   /* 영상과 동일: 전 장면 경계 합집합으로 캔버스 고정 */
   for(const f of frames){try{loadSnap(f.snap);const o2=boardImageXML();
@@ -11033,7 +11034,7 @@ async function _gifEncode(frames,o){
   let total=0;
   for(let s=0;s<N-1;s++){const dur=(Math.max(.3,frames[s].dur||1)/animMoveSpeed(frames[s]));total+=Math.max(2,Math.round(dur*fps));}
   if(total>maxFrames)return {tooLong:true};
-  const _all=total+N; let _made=0;   /* 2.972 — 진행(o.onProgress) — 장면마다 머무는 한 장 + 이동 장들 */
+  const _all=total+(flow?1:N); let _made=0;   /* 2.972 — 진행(o.onProgress) — 장면마다 머무는 한 장 + 이동 장들 */
   const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext("2d",{willReadFrequently:true});
   const out=[];function b(v){out.push(v&255);}function le16(v){out.push(v&255,(v>>8)&255);}
@@ -11056,8 +11057,8 @@ async function _gifEncode(frames,o){
     const a=frames[s].snap,bb=frames[s+1].snap,cv=frames[s].curves;
     const dur=(Math.max(.3,frames[s].dur||1)/animMoveSpeed(frames[s])),steps=Math.max(2,Math.round(dur*fps));
     window.__animSeg=s;   /* 2.980 */
-    renderInterp(a,bb,0,cv);await addFrame(Math.max(2,Math.round(hold*100)),frames[s].cap,s);
-    for(let i=1;i<=steps;i++){renderInterp(a,bb,easeInOut(i/steps),cv);try{_applyBlink(frames[s+1]&&frames[s+1].blink,i*1000/fps);}catch(_){}try{_applyHl(frames[s+1]&&frames[s+1].hl);}catch(_){}await addFrame(frameCs,frames[s+1].cap,s+1);}
+    renderInterp(a,bb,0,cv);await addFrame(flow?frameCs:Math.max(2,Math.round(hold*100)),frames[s].cap,s);
+    for(let i=1;i<=(flow?steps-1:steps);i++){renderInterp(a,bb,flow?i/steps:easeInOut(i/steps),cv);try{_applyBlink(frames[s+1]&&frames[s+1].blink,i*1000/fps);}catch(_){}try{_applyHl(frames[s+1]&&frames[s+1].hl);}catch(_){}await addFrame(frameCs,frames[s+1].cap,s+1);}
   }
   renderInterp(frames[N-1].snap,frames[N-1].snap,0);
   await addFrame(Math.max(2,Math.round(lastHold*100)),frames[N-1].cap,N-1);
@@ -16766,7 +16767,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     if(bar.classList.contains("on")){try{autoSaveAnimFrame();}catch(_){}}
     const on=bar.classList.toggle("on");
     $("hint").style.display=on?"none":"";
-    if(on&&anim.frames.length===0){anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1});animActive=0;}
+    if(on&&anim.frames.length===0){anim.frames.push({snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:defaultMatchPace()});animActive=0;}
     /* ══ 2.561 · 바를 다시 열면 **활성 장면을 판에 올린다** ═══════════════════════════
        2.560 이 남겨 둔 같은 가족의 문제: 바를 닫고 판을 그린 뒤 다시 열면 띠(장면 그림)와
        판이 어긋난 채로 서고, 그 뒤 첫 편집이 **어긋난 판 전체**를 그 장면에 찍었다.
@@ -16785,7 +16786,8 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
   $("animAdd").onclick=()=>{if(animPlaying)stopAnim();try{autoSaveAnimFrame();}catch(_){}   /* 2.969 — 지금 장면부터 확정(훈련 편집기에선 그린 것이 새 장면으로만 넘어가고 지금 장면에선 빠졌다) */
     ensureAnimMode(true);const at=(animActive>=0&&animActive<anim.frames.length)?animActive+1:anim.frames.length;
     pushUndo();   /* 2.682 — 장면 추가도 ⌘Z */
-    var _prevF=anim.frames[at-1],_nf={snap:captureSnap(),thumb:boardThumbSVG(),dur:1,moveSpeed:animMoveSpeed(_prevF)};
+    var _prevF=anim.frames[at-1],_nf={snap:captureSnap(),thumb:boardThumbSVG(),dur:1,matchPace:defaultMatchPace(),moveSpeed:animMoveSpeed(_prevF)};
+    if(_nf.matchPace&&at===anim.frames.length&&_prevF?.dur===1)_prevF.matchPace=true;
     /* 2.682 — 강조(hl)·깜빡임은 다음 장면에 이어받는다(사용자 "강조를 켜면 다음 장면에 유지되다가 끄면 꺼지게") */
     if(_prevF){ try{ if(_prevF.hl&&_prevF.hl.length)_nf.hl=_prevF.hl.slice(); if(_prevF.blink)_nf.blink=JSON.parse(JSON.stringify(_prevF.blink)); }catch(_){} }
     anim.frames.splice(at,0,_nf);animActive=at;
@@ -16795,7 +16797,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
   $("animOnionBtn").onclick=()=>{animOnion=!animOnion;$("animOnionBtn").classList.toggle("on",animOnion);$("animOnionBtn").setAttribute("aria-pressed",animOnion?"true":"false");renderOnion();};
   $("animLoopBtn").onclick=()=>{var next=!animLoop;if(next&&anim.frames.length<2){toast("장면을 2개 이상 만들어주세요");return;}
     animLoop=next;syncLoopUI();if(animLoop&&!animPlaying){toast("반복 재생 시작");playAnim();}else if(!animLoop)toast("반복 재생 꺼짐");};
-  $("animSpeedSel").value="1";$("animSpeedSel").onchange=e=>{if(animActive>=0&&anim.frames[animActive]){anim.frames[animActive].moveSpeed=+e.target.value;try{boardSaveLive();}catch(_){}}};
+  $("animSpeedSel").value="1";$("animSpeedSel").onchange=e=>{if(+e.target.value>0&&animActive>=0&&anim.frames[animActive]){anim.frames[animActive].moveSpeed=+e.target.value;try{boardSaveLive();}catch(_){}}};
   $("animHoldSel").value="0.6";$("animHoldSel").onchange=e=>{if(window.PSBoardMotion?.timingChoice(e.target.value))return;animHold=+e.target.value||.6;try{boardSaveLive();}catch(_){}};
   $("animExport").onclick=()=>exportVideoSheet();
   try{$("animGif").onclick=()=>exportGif();}catch(_){}
@@ -18404,7 +18406,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   }
   /* 2.975 — «저장»(나가지 않고) 뒤에 늦게 도는 기록·키 떼기가 «변경 있음»을 다시 켜, 나갈 때 «버리고 나갈까요?»가 뜨던 것.
      저장한 그 모습(판·장면)을 지문으로 들고 있다가, 정말 달라졌을 때만 «변경 있음». 처음 달라지면 지문은 버린다(그 뒤는 예전처럼). */
-  window.__vaultEditSig=function(){ try{ var fr=(anim&&anim.frames||[]).map(function(f,i){ if(i===animActive)return "A"+(f&&f.moveSpeed||"");   /* 지금 장면은 판(captureSnap)이 말한다 — 장면 확정 시점에 따라 달라지지 않게 */ var q=(f&&f.snap)||{}; return JSON.stringify([q.players,q.equipment,q.drawings,q.ball,f&&f.dur,f&&f.hold,f&&f.cap,f&&f.moveSpeed]); }).join("|"); return JSON.stringify(captureSnap())+"#"+fr+"#"+animActive+"#"+animHold+(window.__bkSig?("#"+window.__bkSig()):""); }catch(_){ return null; } };   /* 2.985 — 패턴북 글자도 지문에 */
+  window.__vaultEditSig=function(){ try{ var fr=(anim&&anim.frames||[]).map(function(f,i){ if(i===animActive)return "A"+JSON.stringify([f?.moveSpeed,f?.matchPace,f?.pauseBetween]);   /* 지금 장면은 판(captureSnap)이 말한다 — 장면 확정 시점에 따라 달라지지 않게 */ var q=(f&&f.snap)||{}; return JSON.stringify([q.players,q.equipment,q.drawings,q.ball,f&&f.dur,f&&f.hold,f&&f.cap,f&&f.moveSpeed,f?.matchPace,f?.pauseBetween]); }).join("|"); return JSON.stringify(captureSnap())+"#"+fr+"#"+animActive+"#"+animHold+(window.__bkSig?("#"+window.__bkSig()):""); }catch(_){ return null; } };   /* 2.985 — 패턴북 글자도 지문에 */
   window.__vaultAutoSaveSchedule=function(){
     if(window.__vaultHydrating)return;
     if(!window.__vaultEdit||window.__vaultReadOnly||!window.__curVaultId||window.__vaultPending)return;
