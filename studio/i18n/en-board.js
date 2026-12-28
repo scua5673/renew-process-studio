@@ -687,6 +687,8 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
   "3D 선수": "3D player",
   "선수 동작 · 94": "Player motions · 94",
   "애니메이션 재생 시점": "Playback camera",
+  "경기장 보기": "Stadium view",
+  "편집으로": "Back to editing",
   "배율과 화면 위치 초기화": "Reset zoom and position",
   "보드 효과 표시": "Show board effects",
   "끌어서 설명 화살표 그리기": "Drag to draw an arrow",

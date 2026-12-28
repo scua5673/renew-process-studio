@@ -1,7 +1,7 @@
 /* PROCESS STUDIO 서비스워커 — HTML 은 캐시 우선, 판(CACHE)이 바뀌어야 사용자가 새 판을 받는다(docs/OPERATIONS.md).
    CACHE 의 판 번호는 studio/app.html 의 window.PS_BUILD 와 같아야 한다(tests/syntax). 판마다 바뀐 점은 studio/release-notes.js 와
    커밋 기록에 적는다 — 3.038 까지 이 파일 머리에 쌓이던 1,600줄의 변경 기록은 걷었다(피드백 TD-7). */
-const CACHE = 'process-3.557';
+const CACHE = 'process-3.558';
 
 // 하나라도 빠지면 앱의 기본 실행이 깨질 수 있는 파일.
 const CORE = [
@@ -62,6 +62,7 @@ const OPTIONAL = [
   '/studio/', '/studio/index.html',
   '/studio/board.html', '/studio/board-player-eye.js', '/studio/player-eye.css',
   '/studio/motion/models.js','/studio/motion/field.js',
+  '/studio/motion/match.js','/studio/motion/venue.js',
   '/studio/motion/board.css','/studio/motion/board.js','/studio/motion/model.js','/studio/motion/engine.js',
   '/studio/motion/viewer.html','/studio/motion/viewer.js','/studio/motion/viewer.css','/vendor/three/three.min.js',
   '/studio/gamemodel.html', '/studio/scout.html', '/studio/terms.html', '/studio/idp.html', '/studio/note.html', '/studio/scouting.html', '/studio/community.html', '/studio/analysis.html', /* «학습» 끄기(learning-off.js) 동안 미리 받지 않는다 — 켜면 '/studio/learning.html' 을 다시 넣는다 */ '/studio/playbook.html',

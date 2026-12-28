@@ -50,7 +50,12 @@ try{
           lib.create=(...a)=>{const p=create(...a);rigs.push(p);return p};
           const renderer=args[1],draw=renderer.render.bind(renderer);
           renderer.render=(scene,cam)=>{
-            if(cam.isPerspectiveCamera)pan.push([cam.position.x,cam.fov,cam.zoom,cam.view?.enabled]);
+            if(cam.isPerspectiveCamera){
+              pan.push([cam.position.x,cam.fov,cam.zoom,cam.view?.enabled]);
+              const seats=scene.getObjectByName('grandstand');
+              const ads=scene.getObjectByName('sideline-ads');
+              window.venue=seats?.visible&&seats.parent.visible?'full':ads?.visible&&ads.parent.visible?'simple':'grass'
+            }
             return draw(scene,cam)
           };
           return lib
@@ -69,6 +74,25 @@ try{
       assert.equal(await f.evaluate(()=>rigs.some(r=>r.i===3)&&rigs.some(r=>Math.abs(r.meters-1.97)<.001)),true);
       if(!training)await press(f.locator('#cmd-board-settings-close'));
       await page.screenshot({path:SHOTS+'/'+mode+'.png'});
+      // A single scene opens the same pitch without running the timeline.
+      const inspect=f.locator('#fieldView');
+      await press(inspect);
+      await f.locator('#psFieldPeople[data-live][data-view=tv]').waitFor();
+      const decor=await f.evaluate(()=>window.__tilt3d.deco);
+      for(const d of ['full','simple','grass',decor]){
+        await f.evaluate(d=>{window.__tilt3d.deco=d},d);
+        await f.waitForFunction(d=>window.venue===d,d)
+      }
+      await f.locator('#motionCamera').selectOption('wide');
+      await f.locator('#psFieldPeople[data-live][data-view=wide]').waitFor();
+      await f.locator('#motionCamera').selectOption('tv');
+      assert.equal(await f.evaluate(()=>animPlaying),false);
+      if(training)await press(inspect);
+      else await page.keyboard.press('Escape');
+      await f.locator('#psFieldPeople:not([data-live])').waitFor();
+      await f.evaluate(()=>{pan.length=0});
+      assert.deepEqual(await snapshot(),before);
+      console.log(engine,mode,'stadium preview, full/simple/grass, tactical view and return to editing passed');
       const player=f.locator('#board [data-rendered]').nth(2);
       const hit=await player.locator('.ps-foot').boundingBox();
       if(!touch){
