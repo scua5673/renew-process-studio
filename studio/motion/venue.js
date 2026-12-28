@@ -26,7 +26,7 @@ function makeCrowd(){
    for(let x=0;x<4096;x+=10){
     if((x+2*j)%512<39){rec(x,y,13,10,'#625b61');continue}
     const u=x+1+rnd()*6,v=y+rnd()*6;
-    const tones=['#2d2330','#302836','#e9e2d8','#b32230','#972332','#352331','#29394e','#33384a','#646075','#101421'];
+    const tones=['#444458','#81adce','#eee6e0','#a43238','#d1dfe4','#5e7178','#abcbe4','#859caf','#b5b1b6','#28303d'];
     const tone=rnd()<.26?['#eeeeea','#576c6b','#d9dce7','#4d575c'][Math.floor(rnd()*4)]:tones[Math.floor(tones.length*rnd())];
     g.fillStyle=tone;g.beginPath();g.ellipse(u,v+7,5.6,8,rnd()*.34-.17,0,2*PI);g.fill();
     rec(u-5,v+2,10,2,'#f1e0bc26');
@@ -52,7 +52,7 @@ function makeCrowd(){
  rec(0,956,4096,68,'#29212b');
  for(let j=0;j<16;j++)rec(j*256,945,8,40,'#b6bec5');
 });
- crowd.color.set('#e0e5e9');
+ crowd.color.set('#fffaf6');
  return crowd
 }
 
@@ -112,7 +112,7 @@ function frontRows(host,span){
    group.count=0;host.add(group);return group
  });
  const matrix=new T.Matrix4(),color=new T.Color(),scale=new T.Vector3();
- const shirts=['#202638','#cabec4','#ebdfce','#292e40','#465568','#e9e9e9','#dce6ed','#181927','#a4323e','#20202c','#41323c'];
+ const shirts=['#578fae','#cbbec4','#ebe2dc','#364760','#6f95bc','#f8f6f4','#dce6ed','#284367','#bd4247','#7097a6','#d3ecf9'];
  const steps=lib.group(host),concrete=lib.mat('#34323b'),metal=lib.mat('#72778a');
  for(let r=0;r<rows;r++){
    const base=2.43+.37*r,depth=-1.78-r*.61;
@@ -124,7 +124,7 @@ function frontRows(host,span){
      const group=batches[rnd()>.91?3:rnd()>.81?2:rnd()>.75?1:0],n=group.count++;
      matrix.makeRotationY(.62*(rnd()-.5));matrix.scale(scale.set(.84+rnd()*.24,.86+rnd()*.23,1));matrix.setPosition(x,y,z);
      group.setMatrixAt(n,matrix);
-     group.setColorAt(n,color.set(shirts[Math.floor(rnd()*shirts.length)]).multiplyScalar(.39+.54*rnd()))
+     group.setColorAt(n,color.set(shirts[Math.floor(rnd()*shirts.length)]).multiplyScalar(.58+.55*rnd()))
    }
  }
  for(const y of [1.31,1.54])lib.mesh(steps,new T.BoxGeometry(span,.026,.035),metal,0,y,-.87);
@@ -310,7 +310,7 @@ function update(spec,deco,text,color){
  crew.visible=seats.visible;
  if(sideline.visible&&crew.visible&&!crewReady){broadcastCrew();crewReady=true}
  const x=spec.len/105,z=spec.wid/68;
- pitch.boundary.set(x,z,sideline.visible?1:0);
+ pitch.boundary.set(x,z,sideline.visible?(seats.visible?2:1):0);
  ends.scale.set(x,1,z);sideline.scale.set(x,1,z);
  color=/^#[0-9a-f]{6}$/i.test(color)?color:'#068bc3';
  if(lastText!==text||lastColor!==color){

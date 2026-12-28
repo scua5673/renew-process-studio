@@ -46,7 +46,8 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes){
   for(const p of a.players){
     const q=end.get(p.id)||p,prior=joined&&prev.paths.get(p.id);
     const start=prior?(prior.start+(prior.gait?.cycles[N]||0)):0;
-    const walks=a!==b&&hypot(q.x-p.x,q.y-p.y)>=.4*units;
+    const distance=hypot(q.x-p.x,q.y-p.y)/units;
+    const walks=a!==b&&distance>=(routes?.has(p.id)?.045:.4);
     const path=routes?.get(p.id);
     const track=walks?gait(p,q,curves?.[p.id],duration,units,curve,path):null;
     paths.set(p.id,{start,gait:track,path})
@@ -76,6 +77,13 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes){
     const dx=b.ball.x-a.ball.x,dz=b.ball.y-a.ball.y;
     track.strike={angle:atan2(dx,dz),foot:sender.foot,fromBall,short:hypot(dx,dz)<4*units};
   }
+  // Bind only reachable ground receptions. A coach's destination stays fixed.
+  if(b.ball&&!(curves?.ball?.air>0)&&carry==null)for(const p of b.players){
+    const track=paths.get(p.id);
+    if(!track||p.coach||!(p.id===pass?.receiver||acts[p.id]==='recv'))continue;
+    const x=(b.ball.x-p.x)/units,z=(b.ball.y-p.y)/units;
+    if(hypot(x,z)<.88)track.trap={x,z}
+  }
   let height=0;
   if(b.ball)for(const p of b.players){
     const move=acts[p.id]||(p.id===pass?.receiver&&pass.air?'headin':null);
@@ -100,8 +108,10 @@ function carryBall(row,u,point){
   const {x,z}=row.root.position,{phase,speed,dir}=row.touch;
   // The instep nudges the ball between strides, then catches up to it.
   const beat=(phase+.06)*2,t=beat%1;
-  const side=-.154*cos(beat*PI),forward=.445+(.054+speed*.055)*4*t*(1-t)*(1.15-.3*t);
-  const w=ease(u/.2)*ease((1-u)/.2)*ease((2.2-hypot(point.x-x,point.z-z))/.72);
+  // Touch alternating boots. A smooth envelope prevents a velocity kink when
+  // the toe comes through, also on slow close control.
+  const side=-.136*cos(beat*PI),forward=.471+(.024+.038*speed)*sin(PI*t)**2;
+  const w=ease(u/.28)*ease((1-u)/.28)*ease((1.55-hypot(point.x-x,point.z-z))/.58);
   point.x=mix(point.x,x+sin(dir)*forward+cos(dir)*side,w);
   point.z=mix(point.z,z+cos(dir)*forward-sin(dir)*side,w)
 }
@@ -162,7 +172,10 @@ function contactEvent(mv,pose,after,plan,id,u,contact,foot){
     return {type:'strike',angle:strike.angle+offset*turn*(1-ease(at/.25)),t:at,side,target,short:strike.short}
   }
   if(event?.type==='strike'&&strike)return null;
-  if(event?.type==='cushion')event.t=(u-1)*plan.duration+after;
+  if(event?.type==='cushion'){
+    event.t=(u-1)*plan.duration+after;
+    event.target=plan.paths.get(id)?.trap
+  }
   return event
 }
 // Finish an action across adjoining keyframes, never across edits or cuts.
@@ -180,27 +193,42 @@ function follow(row,plan,event,u,after=0){
 }
 // Keep an ankle still in pitch coordinates from touchdown through toe-off.
 // Cancel the lock on cuts, airborne poses, jumps, and unreachable steps.
-function planted(row,leg,step,stance,x,z){
+function planted(row,leg,step,stance,x,z,lift,speed,dt){
   const pos=row.root?.position;
-  if(!pos||!stance){leg.anchor=null;return [x,z]}
+  if(!pos||!dt){leg.anchor=leg.trace=null;return [x,z]}
   const {hip,width}=row.actor,ha=hip.rotation.y,a=row.yaw+ha;
   const hx=hip.position.x*width,ox=pos.x+hx*cos(row.yaw),oz=pos.z-hx*sin(row.yaw);
   const c=cos(a),s=sin(a),dx=width*(x+.097*leg.s),dz=width*z;
-  const last=leg.anchor;
-  if(!last||last.step!==step){
-    leg.anchor={step,x:ox+dx*c+dz*s,z:oz-dx*s+dz*c};
-    return [x,z]
+  const last=leg.anchor,prev=leg.trace;
+  let wx=ox+dx*c+dz*s,wz=oz-dx*s+dz*c;
+  if(!stance)leg.anchor=null;
+  else if(last?.step===step){
+    const relX=last.x-ox,relZ=last.z-oz;
+    const ax=(relX*c-relZ*s)/width-.097*leg.s,az=(relX*s+relZ*c)/width;
+    const blend=ease((.52-hypot(ax,az))/.13)*ease((.47-hypot(ax-x,az-z))/.16);
+    wx=mix(wx,last.x,blend);wz=mix(wz,last.z,blend)
   }
-  const relX=last.x-ox,relZ=last.z-oz;
-  const ax=(relX*c-relZ*s)/width-.097*leg.s,az=(relX*s+relZ*c)/width;
-  const blend=ease((.48-hypot(ax,az))/.1)*ease((.36-hypot(ax-x,az-z))/.12);
-  return [mix(x,ax,blend),mix(z,az,blend)]
+  // Unweight the planted foot progressively. Keep the solver within reach,
+  // releasing immediately on a cut or when the kicking leg takes over.
+  if(prev){
+    const distance=hypot(wx-prev.x,wz-prev.z);
+    const cap=(.64+.38*speed+13*ease(lift/.125))*dt;
+    if(distance>cap&&distance<.74){
+      const t=(1-cap/distance)*ease((.63-hypot(prev.x-ox,prev.z-oz))/.18);
+      wx=mix(wx,prev.x,t);wz=mix(wz,prev.z,t)
+    }
+  }
+  leg.trace={x:wx,z:wz};
+  if(stance&&last?.step!==step)leg.anchor={step,x:wx,z:wz};
+  return [((wx-ox)*c-(wz-oz)*s)/width-.097*leg.s,((wx-ox)*s+(wz-oz)*c)/width]
 }
 function place(row,params){
   const {actor:p,keeper,offset}=row;
   const {mv,track,u,clock,dt,bearing,range,opponent,event}=params;
   const gait=track?.gait;
-  const speed=gait?at(gait.speed,u)*(1-ease((params.after||0)/.22)):(params.pace||0);
+  const targetSpeed=gait?at(gait.speed,u)*(1-ease((params.after||0)/.22)):(params.pace||0);
+  // Damp pose amplitude, never the authored distance or stride integral.
+  const speed=row.pace=mix(row.pace??targetSpeed,targetSpeed,1-Math.exp(-dt*23));
   const phase=offset+((track?.start||0)+(gait?at(gait.cycles,u):0))*1.8/p.meters;
   const dir=mv?.total?params.dir:bearing;
   const guard=opponent&&!keeper?ease((11-range)/8)*(1-ease((speed-2)/2.35)):0;
@@ -231,7 +259,9 @@ function place(row,params){
   }
   if(save)facing=save.angle;
   const origin=row.yaw??facing;
-  const velocity=clamp(wrap(facing-origin)*8,-4.6,4.6);
+  const requested=clamp(wrap(facing-origin)*8,-4.6,4.6);
+  const velocity=mix(row.turnRate??requested,requested,1-Math.exp(-dt*19));
+  row.turnRate=velocity;
   let yaw=origin+velocity*dt;
   if(save)yaw=turnTo(yaw,facing,ease(save.t*2));
   else if(event)yaw=turnTo(yaw,facing,(1-Math.exp(-dt*11))*pulse(event.t,.165));
@@ -250,7 +280,7 @@ function place(row,params){
   const surging=gait?clamp((at(gait.speed,u+.08)-at(gait.speed,u-.08))*.105,-.09,.16):0;
   const brake=clamp(-surging*11);
   const cut=clamp(turn*.14,-.37,.37)*moving*(.4+.6*pace)*(1-impact);
-  const stride=stepLength(speed,p.meters*100),stance=clamp(.72/stride,.185,.52);
+  const stride=stepLength(speed,p.meters*100),stance=clamp(.67/stride,.151,.52);
   const rock=cos(TAU*(phase-stance*.48));
   const shoulders=cos(TAU*(phase+.052-stance*.15));
   const energy=moving*(.42+.58*effort)*(1-.68*impact)*(1-takeoff);
@@ -295,7 +325,8 @@ function place(row,params){
   for(const leg of p.legs){
     const {s,thigh,shin,foot}=leg;
     const f=(phase+(s>0 ? .5 : 0))%1,r=clamp((f-stance)/(1-stance));
-    const strideHalf=stance*stride*.5/p.width;
+    // Match the available leg reach before solving the planted ankle.
+    const strideHalf=Math.min(stance*stride*.5/p.width,Math.sqrt(Math.max(.032,.872**2-(hipY-.088)**2)));
     const forward=(f<stance?1-2*f/stance:2*ease(r)-1)*strideHalf*moving;
     let z=forward*walk;
     const shuffle=abs(across);
@@ -323,7 +354,7 @@ function place(row,params){
           const a=yaw+p.hip.rotation.y,dx=event.target.x/p.width,dz=event.target.z/p.width;
           const acrossHip=dx*cos(a)-dz*sin(a)-p.hip.position.x*cos(p.hip.rotation.y);
           const alongHip=dx*sin(a)+dz*cos(a)-p.hip.position.x*sin(p.hip.rotation.y);
-          const k=pulse(event.t,.071)*ease((.97-hypot(dx,dz))/.22);
+          const k=pulse(event.t,.084)*ease((.97-hypot(dx,dz))/.22);
           const xAim=clamp(acrossHip-side*.112,-.38,.38);
           // Keep room for the instep, shoe and the 11 cm ball radius.
           const zAim=clamp(alongHip-.244,-.33,.45);
@@ -333,7 +364,7 @@ function place(row,params){
       }
       else{z=mix(z,clamp(-event.t*speed,-.34,.29),support);lift*=1-support;lateral=mix(lateral,.095*s,support)}
     }
-    [lateral,z]=planted(row,leg,Math.floor(phase+(s>0 ? .5 : 0)),f<stance&&moving>.75&&kick<.02&&!save,lateral,z);
+    [lateral,z]=planted(row,leg,Math.floor(phase+(s>0 ? .5 : 0)),f<stance&&moving>.75&&kick<.02&&!save,lateral,z,lift,speed,save||kick>.02?0:dt);
     // Keep the toe box and heel from passing through the grass during roll-off.
     lift=Math.max(lift,Math.max(roll*.18,-roll*.057)-.009);
     const spread=Math.atan2(lateral,hipY-.088-lift);
@@ -355,7 +386,7 @@ function cameraFrame(previous,dt,mode,spec,focus,next,group,small,zoom,tracked){
   const wide=mode==='wide',low=mode==='low',goal=mode==='goal',close=mode==='close';
   const direct=low||goal||close||tracked;
   const side=previous?.side??(focus.x<0?-1:1);
-  const lead=direct?0:clamp(1/zoom)*.28;
+  const lead=direct?0:clamp(1/zoom)*.23;
   const dx=next?next.x-focus.x:0,dz=next?next.z-focus.z:0;
   const weight=direct?0:small?.17:.37;
   let x=mix(focus.x,group.x,weight)+clamp(dx*lead,-7*scale,7*scale);
@@ -382,7 +413,11 @@ function cameraFrame(previous,dt,mode,spec,focus,next,group,small,zoom,tracked){
   }else{
     // Keep the lines between units and some open grass visible on both flanks.
     if(!small&&!tracked)z*=.39;
-    span=(small?10.3:13.65)*height+clamp(hypot(dx,dz)*.047,0,2.3)+clamp(focus.z*.084,-1,2.8)
+    // Keep the goal and the next supporting line together, without zooming
+    // in and out on each change of possession.
+    const atBox=ease((abs(x)/scale-21)/17);
+    if(!small&&!tracked){x=mix(x,Math.sign(x)*39*scale,.23*atBox);z*=.72}
+    span=(small?10.3:12.85-.95*atBox)*height+clamp(hypot(dx,dz)*.022,0,1.3)+clamp(focus.z*.041,-.65,1.2)
   }
   const lock=clamp((zoom-1)*.94);
   if(!wide&&!tracked){
@@ -392,6 +427,18 @@ function cameraFrame(previous,dt,mode,spec,focus,next,group,small,zoom,tracked){
   const distance=hypot(eyeX-x,eyeY-y,eyeZ-z);
   const fov=clamp(360/PI*atan2(span,distance),5,74);
   const a=previous||{x,y,z,eyeX,eyeY,eyeZ,fov,side};
+  // Analytic critically damped pan: velocity persists across passes, but a
+  // camera cut starts from a fresh rig. Same result at 30/60 Hz for a fixed aim.
+  if(mode==='tv'&&!tracked){
+    function glide(k,to,rate){
+      const v='v'+k,d=a[k]-to,start=a[v]||0,h=start+rate*d,t=Math.exp(-rate*dt);
+      a[k]=to+(d+h*dt)*t;
+      a[v]=(start-rate*h*dt)*t
+    }
+    glide('x',x,7.9);glide('z',z,6.7);glide('y',y,6.4);
+    glide('eyeX',eyeX,4);glide('eyeZ',eyeZ,4);glide('fov',fov,3.7);
+    return a
+  }
   const pan=1-Math.exp(-dt*(direct?9:3.55)),lens=1-Math.exp(-dt*2.55);
   a.x=mix(a.x,x,pan);a.z=mix(a.z,z,pan);a.y=mix(a.y,y,pan);
   a.eyeX=mix(a.eyeX,eyeX,pan);a.eyeZ=mix(a.eyeZ,eyeZ,pan);a.fov=mix(a.fov,fov,lens);
