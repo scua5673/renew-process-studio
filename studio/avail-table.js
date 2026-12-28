@@ -320,3 +320,141 @@ function avBindPlan(root){
     }
   };
 }
+
+var avBatch=[],avSending=false,avMessage='';
+function avTeamEnabled(){
+  var api=psSync();return !!(api&&api.isTeamWorkspace&&api.isTeamWorkspace());
+}
+function avTeamCell(doc,c){
+  var days=doc.meta&&doc.meta.participationDays;
+  var key=c.plan?PSParticipation.planKey(c.day,c.slot):c.day+(c.slot?'@'+c.slot:'');
+  return days&&days[key]&&days[key][c.pid];
+}
+function avTeamDraft(pid,day,slot){
+  if(!avBatch.length)return;
+  return avBatch.find(function(x){return !x.submitted&&x.ctx.pid===pid&&x.ctx.day===day&&x.ctx.slot===(slot||'')&&avEditCurrent(x.ctx);});
+}
+function avTeamStage(x){
+  if(avSending||!avEditCurrent(x.ctx)||avBatch.some(function(y){return y.submitted||!avEditCurrent(y.ctx);}))throw Error('pending');
+  var old=avTeamDraft(x.ctx.pid,x.ctx.day,x.ctx.slot);
+  if(old)avBatch.splice(avBatch.indexOf(old),1);
+  avBatch.push(x);avMessage='';avUiNotice=null;
+}
+function avTeamRefresh(){
+  if(!avTeamEnabled()||avSending||!avCanEdit())return;
+  var owner=avOwnerContext();
+  Promise.resolve(psSync().syncNow('availability-open')).then(function(){
+    if(avEditCurrent({owner:owner})&&!avPickerState&&document.querySelector('#availView.on'))itemsRefresh(true);
+  }).catch(function(){});
+}
+function avTeamMatches(doc,x){
+  var c=x.ctx;
+  return !!doc&&avCellSignature(doc,c.pid,c.day,c.slot)===c.cell;
+}
+async function avTeamCommit(){
+  if(avSending||!avBatch.length)return;
+  var list=avBatch.slice(),c=list[0].ctx,api=psSync();
+  function guard(){if(!avEditCurrent(c)||!avTeamEnabled())throw Error('owner');}
+  avSending=true;avMessage='팀 기록 확인 중…';
+  try{
+    guard();renderAvail();
+    if(!list[0].submitted){
+      await api.syncNow('availability-before');guard();
+      var before=await api.availabilityRoster();guard();
+      if(!list.every(function(x){return avTeamMatches(before,x)&&avTeamMatches(data,x);})){
+        avMessage='기록이 바뀌었습니다. 변경 취소 후 최신 기록을 확인하세요.';return;
+      }
+      await stSetAt(c.pid,list[0].st,c.day,c,null,null,list);guard();
+    }
+    await scoutStore.ready(true,avWholeDocKey);guard();
+    var pi=itemsPI();if(pi&&pi.flush)await pi.flush(true);
+    guard();await api.syncNow('availability-save');guard();
+    var ids=list.filter(function(x){return x.checkPlayer;}).map(function(x){return x.ctx.pid;});
+    var remote=await api.availabilityRoster(ids);guard();
+    var local=JSON.parse(localStorage.getItem(KEY));
+    if(!list.every(function(x){return avTeamMatches(remote,x)&&avTeamMatches(local,x);}))throw Error('unconfirmed');
+    avBatch=[];avMessage='';
+    avUiNotice={context:c,text:'팀 공유 완료 · '+list.length+'건 · '+new Date().toLocaleTimeString('ko-KR')+' · '+(api.displayName()||'코치')};
+    try{renderTeam();renderTeamHome();}catch(_){}
+    var injury=list.find(function(x){return x.st==='injury'&&!x.ctx.slot&&x.ctx.day===stYmd()&&x.newInjury;});
+    if(injury)setTimeout(function(){
+      if(!avEditCurrent(c)||!document.querySelector('#availView.on')||avPickerState)return;
+      var player=data.players.find(function(p){return p.id===injury.ctx.pid;});
+      if(player&&player.status==='injury')stInjurySheet(player,{ret:false});
+    },0);
+  }catch(_){
+    avMessage=list[0].submitted?'기기에 기록됨 · 팀 공유 미확인. 다시 확인하세요.':'팀 저장 실패 · 연결과 최신 기록을 확인하세요.';
+  }finally{
+    avSending=false;
+    if(!avEditCurrent(c)){avBatch=[];avMessage='';}
+    else renderAvail();
+  }
+}
+function avTeamBar(root){
+  if(!avBatch.length)return;
+  if(!avEditCurrent(avBatch[0].ctx)){avBatch=[];avMessage='';return;}
+  var bar=document.createElement('div'),sent=avBatch[0].submitted;
+  bar.style.cssText='position:sticky;bottom:0;z-index:12;background:var(--ps-navy,#14213d);color:white;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:12px;box-shadow:0 3px 16px #14213d33';
+  var label=document.createElement('span');label.setAttribute('role','status');label.style.flex='1 1 150px';
+  label.textContent=avMessage||'미저장 '+avBatch.length+'건 · 팀에 저장해야 반영됩니다';
+  if(!sent&&!avSending){
+    var pending=document.createElement('div');
+    pending.style.cssText='font-size:13px;max-height:72px;overflow:auto;overflow-wrap:anywhere';
+    pending.setAttribute('data-av-pending','');
+    avBatch.forEach(function(x){
+      var p=data.players.find(function(p){return p.id===x.ctx.pid;});
+      var line=document.createElement('div');
+      line.textContent=x.ctx.day.slice(5)+' '+(x.ctx.slot||'하루')+' · '+(p?p.name:'명단 변경')+' → '+AV_ST_LB[x.st];
+      pending.appendChild(line);
+    });
+    label.appendChild(pending);
+  }
+  bar.appendChild(label);
+  function button(title,fn){
+    var b=document.createElement('button');b.type='button';b.disabled=avSending;b.textContent=title;b.onclick=fn;
+    b.style.cssText='background:white;color:#14213d;border:none;padding:11px;border-radius:8px;font-weight:700';bar.appendChild(b);return b;
+  }
+  button(sent?'확인 닫기':'변경 취소',function(){avBatch=[];avMessage='';renderAvail();avTeamRefresh();});
+  button(sent?'공유 재확인':'팀에 저장',avTeamCommit).setAttribute('data-av-team-save','');
+  root.appendChild(bar);
+}
+
+function avRetros(wkKey){
+  var out=[];
+  try{
+    tmOurs().filter(function(p){ return p.manual===true||String(p.name||"").trim(); }).forEach(function(p){
+      var uid=""; try{ uid=avUidOf(p.id); }catch(_){ } if(!uid)return;
+      var d=null; try{ d=JSON.parse(localStorage.getItem(IDP_PRIV_PREFIX+uid)||"null"); }catch(_){ }
+      var w=(d&&d.weekly&&d.weekly[wkKey])||null; if(!w)return;
+      var g=String(w.good||"").trim(), b=String(w.better||"").trim();
+      if(!g&&!b)return;
+      out.push({nm:String(p.name||"선수").trim(), grp:String(p.grp||""), good:g, better:b, at:+w.at||0});
+    });
+  }catch(_){ }
+  return out.sort(function(a,b){ return b.at-a.at; });
+}
+function avRetroPanel(){
+  var off=+(window.__avRetroOff||0), wk=avWeekMonday(off), ls=avRetros(wk);
+  /* 이번 주에 아직 아무도 안 썼으면 지난주를 먼저 보여준다 — 일요일에 쓰는 것이라
+     월·화에는 이번 주가 늘 비어 있다(빈 화면을 «없다»로 읽게 두지 않는다). */
+  if(!ls.length&&!off){ var w2=avWeekMonday(1), l2=avRetros(w2);
+    /* ⚠ 커서도 같이 옮긴다 — 안 옮기면 «‹ 지난주» 가 지금 보는 주를 다시 불러 제자리걸음이 된다 */
+    if(l2.length){ off=1; wk=w2; ls=l2; window.__avRetroOff=1; } }
+  var total=0; try{ total=tmOurs().filter(function(p){ var u=""; try{u=avUidOf(p.id);}catch(_){ } return !!u; }).length; }catch(_){ }
+  if(!ls.length&&!total)return "";      /* 계정 연결이 하나도 없으면 이 자리는 없다 */
+  var md=wk.slice(5).replace("-","/");
+  var h='<div class="av-pn av-rt"><div class="hd">선수가 쓴 회고<small>'+ckEsc(md)+' 주 · 잘된 것 / 고칠 것</small>'
+    +'<span class="av-rt-nav"><button type="button" data-av-rt="'+(off+1)+'">‹ 지난주</button>'
+    +(off>0?'<button type="button" data-av-rt="'+(off-1)+'">다음주 ›</button>':'')+'</span></div>';
+  if(!ls.length){
+    h+='<div class="av-empty">이 주에 쓴 선수가 없어요 — 회고는 선수 앱 «목표»에서 일요일에 씁니다.</div>';
+  }else{
+    h+='<div class="av-rt-n">'+ls.length+'명이 썼어요</div>';
+    h+=ls.map(function(x){
+      return '<div class="av-rt-r"><div class="nm">'+esc(x.nm)+(x.grp?'<small>'+esc(tmGrpLabel(x.grp))+'</small>':'')+'</div>'
+        +(x.good?'<div class="g"><i>잘된 것</i><p>'+esc(x.good)+'</p></div>':'')
+        +(x.better?'<div class="b"><i>고칠 것</i><p>'+esc(x.better)+'</p></div>':'')+'</div>';
+    }).join("");
+  }
+  return h+'</div>';
+}
