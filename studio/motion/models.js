@@ -226,25 +226,29 @@ function plane(host,geo,m,x,y,z){
  obj.rotation.x=-PI/2;return obj
 }
 // Closely mown turf. Keep the grain continuous between strips.
-function turfTexture(){
+function turfTexture(match){
  const c=canvas(1024),g=c.getContext('2d'),d=g.createImageData(1024,1024),p=d.data;
  for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
    const i=(y*1024+x)*4;
-   const tone=rand() * .4+.76+(x<512?.055:-.055)+.018*sin(x*.13+sin(y*.03))+.022*sin(y*.032)*cos(x*.024);
-   p[i]=57*tone+rand()*11;p[i+1]=133*tone;p[i+2]=68*tone+rand()*7;p[i+3]=255
+   const band=match?(y<512?.05:-.05):(x<512?.055:-.055);
+   const tone=rand() * .4+.76+band+.018*sin(x*.13+sin(y*.03))+.022*sin(y*.032)*cos(x*.024);
+   p[i]=(match?98:57)*tone+rand()*(match?8:11);p[i+1]=(match?137:133)*tone;
+   p[i+2]=(match?30:68)*tone+rand()*(match?6:7);p[i+3]=255
  }
  g.putImageData(d,0,0);
  for(const tone of ['#c9f28b48','#1c502158','#faf29b22','#082f242b']){
   g.fillStyle=tone;
   for(let i=0;i<32000;i++){const x=rand()*1024,y=rand()*1024;g.fillRect(x,y,rand()*1.5+.3,rand()*4)}
  }
- const map=texture(c,true);map.repeat.set(13,13);map.offset.x=.25;return map
+ const map=texture(c,true);map.repeat.set(13,13);map.offset.x=.25;
+ if(match){map.repeat.set(11,11);map.offset.y=.019}
+ return map
 }
-function stadium(scene){
-const fieldMat=mat('#ffffff',{map:turfTexture(),roughness:1});
+function stadium(scene,match=false){
+const fieldMat=mat(match?'#eef0ef':'#ffffff',{map:turfTexture(match),roughness:1});
 const lawn=mesh(scene,new T.PlaneGeometry(143,143),fieldMat,0,0,0,false);
 lawn.rotation.x=-PI/2;lawn.receiveShadow=true;
-const stands=mesh(scene,new T.CylinderGeometry(82,67,21,180,1,true),unlit('#ffffff',{map:stadiumTexture(),side:T.BackSide}),0,10.4,0,false);
+const stands=match?group(scene):mesh(scene,new T.CylinderGeometry(82,67,21,180,1,true),unlit('#ffffff',{map:stadiumTexture(),side:T.BackSide}),0,10.4,0,false);
 const markings=group(scene);
 let previous;
 function pitch(spec){
@@ -264,7 +268,7 @@ function stripe(x,z,w,h){
  const line=plane(scene,new T.PlaneGeometry(w,h),chalk,x,.004,z);line.receiveShadow=true
 }
 // One world unit = one metre. Pitch displacements use the centre spot as origin.
-const pitchSize={length:spec?.len||105,width:spec?.wid||68,centre:spec?.cc||9.15,goal:spec?.goal||7.32,bar:2.44};
+const pitchSize={length:spec?.len||105,width:spec?.wid||68,centre:spec?.cc||9.15,goal:spec?.goal||7.32,bar:spec?.futsal?2:spec?.len===65?2.15:2.44};
 const halfLength=pitchSize.length/2,halfWidth=pitchSize.width/2;
 stripe(0,0,pitchSize.width,.105);
 const arc=plane(scene,new T.RingGeometry(pitchSize.centre-.105,pitchSize.centre,200),chalk,0,.0045,0);arc.receiveShadow=true;
@@ -288,7 +292,7 @@ for(const s of [-1,1]){
  if(!spec?.futsal)plane(scene,new T.RingGeometry(pitchSize.centre-.105,pitchSize.centre,64,1,s*PI/2-spread,2*spread),chalk,0,.0045,mark);
  for(const j of [-1,1])plane(scene,new T.RingGeometry((spec?.corner||1)-.105,spec?.corner||1,32,1,Math.atan2(s,-j)-PI/4,PI/2),chalk,j*halfWidth,.005,s*halfLength);
  const posts=group(scene,0,0,s*halfLength);posts.rotation.y=s===1?0:PI;
- posts.scale.set(pitchSize.goal/7.32,spec?.futsal?2/2.44:1,(spec?.goalD||2)/2);
+ posts.scale.set(pitchSize.goal/7.32,pitchSize.bar/2.44,(spec?.goalD||2)/2);
  const metal=mat('#edf1f5');
  const rod=(a,b,r,material=metal)=>{
   const obj=mesh(posts,new T.CylinderGeometry(r,r,b.distanceTo(a),12),material);

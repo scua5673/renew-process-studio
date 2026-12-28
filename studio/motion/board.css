@@ -48,14 +48,16 @@ body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{d
 #motionControls{flex-wrap:wrap;justify-content:flex-end}
 #motionDock :is(button,select):focus-visible{outline:2px solid #ffdf64;outline-offset:-2px}
 #boardStage.field-zoomed :is(#board,#tiltSurface,#tiltGoals){scale:var(--field-zoom,1)}
-#psFieldPeople:is([data-view=tv],[data-view=close]){pointer-events:auto;touch-action:none;cursor:grab}
-#psFieldPeople:is([data-view=tv],[data-view=close]):active{cursor:grabbing}
+#psFieldPeople[data-live]{pointer-events:auto;touch-action:none;cursor:grab}
+#psFieldPeople[data-live]:active{cursor:grabbing}
 #psFieldPeople.field-pen[data-view]{cursor:crosshair}
 #psFieldPeople>svg{pointer-events:none}
 #psFieldPeople svg.field-graphics{width:100%;height:100%;pointer-events:none}
 #psFieldPeople>svg.field-sketch{width:100%;height:100%;fill:#ffde46;stroke:#44350a;stroke-width:1.3;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #0004)}
-#psFieldPeople:is([data-view=tv],[data-view=close]) .ps-field-number{font:700 11px/16px system-ui,sans-serif;max-width:124px;overflow:hidden;text-overflow:ellipsis;padding:1px 6px 2px;border-radius:6px;background:#0a1931df;box-shadow:inset 0 -3px var(--kit),0 1px 3px #0004;pointer-events:none}
-#psFieldPeople:is([data-view=tv],[data-view=close]) .marked{background:#ffdf62;color:#192037;text-shadow:none}
+#psFieldPeople[data-live] .ps-field-number{font:700 11px/16px system-ui,sans-serif;max-width:124px;overflow:hidden;text-overflow:ellipsis;padding:1px 6px 2px;border-radius:6px;background:#0a1931df;box-shadow:inset 0 -3px var(--kit),0 1px 3px #0004;pointer-events:none}
+#psFieldPeople[data-live] .marked{background:#ffdf62;color:#192037;text-shadow:none}
+#motionDock #fieldView{background:#ffffff1f;white-space:nowrap}
+#motionDock #fieldView[aria-pressed=true]{background:#b2f3da;color:#152c2f}
 @media (pointer:coarse){
  #motionDock #motionCamera,#motionDock #fieldLabels,#motionDock button{min-height:38px}
  #motionDock .fieldZoom button{min-width:36px}

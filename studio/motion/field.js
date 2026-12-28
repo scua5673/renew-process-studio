@@ -14,71 +14,91 @@ function transfer(p,r){
   // The animation owns the route. Only transfer vertical travel (jumps and dives).
   p.body.position.set(0,r.body.position.y,0)
 }
+const match=win.PSMatchMotion;
 function contact(pose){
-  if(pose.dive)return [pose.dive.high?'diveHigh':'diveMid',pose.dive.t,pose.dive.dir<0];
-  for(const [key,clip] of [['kick','inside'],['recv','inner'],['head','head'],['chest','chest'],['catch','basket'],['punch','punch']]){
+  for(const [key,clip] of [['head','head'],['chest','chest'],['catch','basket'],['punch','punch']]){
     if(pose[key]!=null)return [clip,pose[key],pose.foot==='L']
   }
 }
-function joints(row,item,mv,view,ball,dt,clock,u,api){
-  const {actor,keeper,pivot}=row,m=item.motion3d,clip=engine.byId(m?.clip);
+function joints(row,item,active,view,ball,m,dt,clock,api){
+  const {actor,keeper,pivot}=row,saved=item.motion3d,clip=engine.byId(saved?.clip);
+  const mv=active?.moves?.[item.id],u=active?.u;
   const look=ball&&win.PSBroadcast.screenVec(ball.x-item.x,ball.y-item.y,view);
-  const bearing=look&&Math.hypot(look.x,look.y)>1?Math.atan2(look.y,look.x)*180/PI:row.bearing??90;
+  const range=look?Math.hypot(look.x,look.y)/m:Infinity;
+  const velocity=mv&&win.PSBroadcast.screenVec(mv.vx,mv.vy,view);
+  const dir=velocity&&Math.hypot(velocity.x,velocity.y)>.001?Math.atan2(velocity.x,velocity.y):null;
+  // Don't spin through 180 degrees when the ball rolls under the player's feet.
+  const bearing=range>.72&&look?Math.atan2(look.x,look.y):dir??row.bearing??0;
   row.bearing=bearing;
-  const pose=win.PSBroadcast.pose(mv,view,bearing);
-  const auto=contact(pose),size=api.size(item);
-  const angle=(90-pose.yaw)*PI/180;
-  // Turn along the short arc, including at the 180 degree seam.
-  if(row.yaw==null||!mv||auto)row.yaw=angle;
-  else row.yaw+=Math.atan2(Math.sin(angle-row.yaw),Math.cos(angle-row.yaw))*(1-Math.exp(-21*dt));
-  let rig,rotation=row.yaw;
+  const pose=win.PSBroadcast.pose(mv,view,90-bearing*180/PI);
+  const auto=contact(pose);
   if(clip||auto){
-    const action=clip||engine.byId(auto[0]);
-    const t=api.preview();
-    const progress=clip?(u??(t==null?action.peak/action.duration:clamp(t/api.duration(clip,m),0,1))):
-      clamp((action.peak+(auto[1]-(auto[0]==='inside'?.55:.76))*(pose.dive?1.4:.93))/action.duration,0,1);
-    rig=api.sample(action,clip?m:{mirror:Number(auto[2])},size,progress).p;
-    if(rig.i!==3)rotation-=PI
+    const action=clip||engine.byId(auto[0]),t=api.preview();
+    const progress=clip?(u??(t==null?action.peak/action.duration:clamp(t/api.duration(clip,saved),0,1))):
+      clamp((action.peak+(auto[1]-.76)*.93)/action.duration,0,1);
+    const rig=api.sample(action,clip?saved:{mirror:Number(auto[2])},api.size(item),progress).p;
+    transfer(actor,rig);
+    row.yaw=(90-pose.yaw)*PI/180;
+    pivot.rotation.y=row.yaw-(rig.i===3?0:PI)
   }else{
-    const power=pose.amp||0;
-    rig=api.sample.stride(keeper,size,clock+row.offset,power,(mv?.run||0)*.51);
-    if(keeper&&power<.1)for(const a of rig.arms){a.upper.rotation.set(-.28,0,a.s*.49);a.fore.rotation.x=-.91}
+    const track=active?.plan.paths.get(item.id);
+    const team=active?.plan.pass?.kp.team;
+    const event=match.action(mv,pose,active?.after||0);
+    pivot.rotation.y=match.place(row,{
+      mv,track,u,clock,dt,bearing,range,dir:dir??bearing,event,
+      opponent:team!=null&&team!==item.team
+    })
   }
-  transfer(actor,rig);
-  pivot.rotation.y=rotation
 }
 function center(points){
   const s=points.reduce((a,p)=>({x:a.x+p.x,z:a.z+p.z}),{x:0,z:0});
   return {x:s.x/points.length,z:s.z/points.length}
 }
-// A fixed elevated sideline, a damped pan and a variable lens. No edits to the pitch viewBox.
-function track(camera,previous,dt,mode,players,ball,next,aspect,zoom){
-  const close=mode==='close';
-  const focus=ball||center(players);
-  const distance=p=>Math.hypot(p.x-focus.x,p.z-focus.z);
-  const near=players.filter(p=>distance(p)<(close?8:16)).sort((a,b)=>distance(a)-distance(b)).slice(0,close?3:7);
-  const group=near.length?center(near):focus;
+// Frame a play from a sideline tripod. Pan ahead of a pass, close in near goal,
+// and fit a small-sided drill to its own dimensions rather than a 105 m field.
+function track(camera,previous,dt,mode,players,ball,next,aspect,zoom,spec){
+  const close=mode==='close',wide=mode==='wide',focus=ball||center(players);
+  const scale=clamp((spec.blank?spec.m:spec.len)/105,.28,1);
+  const pitchWidth=spec.blank?spec.m*68/105:spec.wid;
   const dx=next?next.x-focus.x:0,dz=next?next.z-focus.z:0;
-  const x=focus.x+(group.x-focus.x)*.23+clamp(dx*.22,-6,6);
-  const z=focus.z+(group.z-focus.z)*.23+clamp(dz*.2,-4,4);
-  const radius=near.reduce((r,p)=>Math.max(r,distance(p)),0);
-  const width=clamp((close?12:24)+radius*.84+Math.hypot(dx,dz)*.44,close?13:24,close?29:54);
-  const f=1-Math.exp(-dt*6.8),lens=1-Math.exp(-dt*3.7);
-  const a=previous||{x,z,width};
-  a.x+=f*(x-a.x);a.z+=f*(z-a.z);a.width+=lens*(width-a.width);
-  // Keep the ball in the safe frame even after a scene cut or a dropped frame.
-  const safe=a.width/Math.max(1,zoom);
-  a.x=clamp(a.x,focus.x-safe*.21,focus.x+safe*.21);
-  a.z=clamp(a.z,focus.z-safe*.12,focus.z+safe*.12);
-  const eyeY=close?9:22,eyeZ=close?31:47;
-  camera.aspect=aspect;
-  camera.zoom=zoom;
-  camera.position.set(a.x*.5,eyeY,Math.max(eyeZ,a.z+19));
-  const height=Math.max(a.width/aspect,close?8.5:15);
-  const targetY=.86+Math.max(0,(focus.y||0)-1)*clamp(.34+(zoom-1)*.19,.34,.92);
-  const dist=Math.hypot(camera.position.x-a.x,eyeY-targetY,camera.position.z-a.z);
-  camera.fov=2*Math.atan(height/(2*dist))*180/PI;
-  camera.lookAt(a.x,targetY,a.z);
+  const finish=clamp((Math.abs(focus.x)/scale-20)/23,0,1);
+  const near=players.filter(p=>Math.hypot(p.x-focus.x,p.z-focus.z)<16);
+  const group=near.length?center(near):focus;
+  const small=players.length<11||spec.blank;
+  const lead=close?.12:.27;
+  let x=focus.x+clamp(dx*lead,-6*scale,6*scale)+(group.x-focus.x)*(close?.06:.14);
+  let z=focus.z+clamp(dz*lead,-4*scale,4*scale);
+  const eye=close?8.6:wide?33:17.15;
+  const eyeY=eye*Math.sqrt(scale);
+  const eyeZ=pitchWidth/2+(close?17.2:wide?35:27.2)*Math.sqrt(scale);
+  let field=close?14.2-4.3*finish:small?26-4*finish:37.5-13*finish;
+  if(!small&&!close)z=z*.63-2.6*scale;
+  if(wide){
+    const far=players.reduce((v,p)=>Math.max(v,Math.abs(p.x-focus.x)),0);
+    x=focus.x*.78;z=focus.z*.39;
+    field=small?Math.min(46,32+far*.4):42
+  }
+  const y=(close?.91:.32)+Math.max(0,(focus.y||0)-1)*clamp(.38+(zoom-1)*.21,.38,.96);
+  // Constrain the tracking error in ground metres even at 4x zoom.
+  const eyeX=clamp(focus.x*(close?.37:wide?.08:.22),-22,22);
+  const dist=Math.hypot(eyeY-y,eyeZ-focus.z,eyeX-focus.x);
+  const reference=close?46:wide?76:64;
+  const factor=clamp(reference*Math.sqrt(scale)/dist,.72,1.17);
+  const fov=clamp(field*factor*(spec.blank?.91:1),8,52);
+  const a=previous||{x,z,y,eyeX,fov};
+  const pan=1-Math.exp(-dt*6.2),lens=1-Math.exp(-dt*3.6);
+  a.x+=pan*(x-a.x);a.z+=pan*(z-a.z);a.eyeX+=pan*(eyeX-a.eyeX);
+  a.y+=pan*(y-a.y);a.fov+=lens*(fov-a.fov);
+  const safe=dist*Math.tan(a.fov*PI/360)/Math.max(1,zoom);
+  a.x=clamp(a.x,focus.x-safe*.54,focus.x+safe*.54);
+  a.z=clamp(a.z,focus.z-safe*.59,focus.z+safe*.59);
+  const fy=focus.y||.11;
+  a.y=clamp(a.y,fy-safe*.31,fy+safe*.31);
+  camera.aspect=aspect;camera.zoom=zoom;
+  camera.position.set(a.eyeX,eyeY,eyeZ);
+  // A portrait phone needs more vertical field of view than a 16:9 screen.
+  camera.fov=Math.min(99,2*Math.atan(Math.tan(a.fov*PI/360)*Math.max(1,1.55/aspect))*180/PI);
+  camera.lookAt(a.x,a.y,a.z);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   return a
 }
@@ -95,10 +115,19 @@ function tools(T,stage,layer,camera,api,signal){
   api.camera.after(panel);
   const [minus,reset,plus,fx,arrow,clear]=panel.querySelectorAll('button');
   const labels=panel.querySelector('select');
+  const toggle=doc.createElement('button');
+  toggle.id='fieldView';toggle.type='button';toggle.textContent='경기장 보기';
+  toggle.setAttribute('aria-pressed','false');panel.after(toggle);
   const pinned=new Set(),pointers=new Map(),lines=[];
   let zoom=1,drag=null,pinch=0,panX=0,panY=0,active=false,ink=null;
-  const view={labels,pinned,lines,hits:[],effects:true,get zoom(){return zoom}};
+  const view={labels,pinned,lines,hits:[],effects:true,inspect:false,get zoom(){return zoom}};
+  toggle.onclick=()=>{
+    view.inspect=!view.inspect;
+    toggle.textContent=view.inspect?'편집으로':'경기장 보기';
+    toggle.setAttribute('aria-pressed',String(view.inspect))
+  };
   const listen=(o,k,fn)=>o.addEventListener(k,fn,{signal,passive:false});
+  listen(win,'keydown',e=>{if(e.key==='Escape'&&view.inspect)toggle.click()});
   function change(value){
     zoom=clamp(value,.5,4);
     if(Math.abs(zoom-1)<.002)zoom=1;
@@ -181,8 +210,12 @@ function tools(T,stage,layer,camera,api,signal){
   }
   for(const k of ['pointerup','pointercancel','lostpointercapture'])listen(layer,k,end);
   view.update=(on,playing)=>{
+    if(view.inspect&&!state.players.length)toggle.onclick();
+    toggle.disabled=!state.players.length;
     if(active&&!on){pointers.clear();drag=ink=null;panX=panY=0}
-    if(!playing&&(pinned.size||lines.length))clear.onclick();
+    if(!playing&&!on&&(pinned.size||lines.length))clear.onclick();
+    if(playing&&view.inspect)toggle.onclick();
+    toggle.hidden=playing;
     if(!on&&layer.classList.contains('field-pen'))arrow.onclick();
     active=on;
     view.hits.length=0;
@@ -197,7 +230,7 @@ function tools(T,stage,layer,camera,api,signal){
   };
   view.arrows=()=>ink?lines.concat(ink):lines;
   signal.addEventListener('abort',()=>{
-    panel.remove();dock.classList.remove('field-tv');stage.classList.remove('field-zoomed');
+    panel.remove();toggle.remove();dock.classList.remove('field-tv');stage.classList.remove('field-zoomed');
     stage.style.removeProperty('--field-zoom')
   });
   return view
@@ -210,9 +243,10 @@ win.PSFieldRenderer=function(T,stage,api){
   const models=win.PSFootballModels(T,renderer,true),scene=new T.Scene();
   const ortho=new T.OrthographicCamera(0,1,1,0,.1,8000),camera=new T.PerspectiveCamera(33,1,.15,350);
   ortho.position.z=4000;
-  const sun=new T.DirectionalLight(0xfff4e6,2.32),rim=new T.DirectionalLight(0xd9ebff,1.02);
-  sun.position.set(-7,10,5.5);rim.position.set(4,6,-7);
-  scene.add(new T.HemisphereLight(0xf0f8ff,0xe0dabd,1.85),sun,rim);
+  const sun=new T.DirectionalLight(0xfff4ea,1.84),rim=new T.DirectionalLight(0xe7f4ff,1.19);
+  sun.position.set(3,41,23);rim.position.set(-10,19,-24);
+  scene.add(new T.HemisphereLight(0xeff6ff,0xd5c7a9,2.04),sun,rim);
+  const haze=new T.FogExp2(0xadb0c2,.0021),boot=new T.Vector3();
   const stadium=models.group(scene),squad=new Map(),balls=new Map(),gear=new Map();
   scene.add(sun.target);
   renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -222,7 +256,7 @@ win.PSFieldRenderer=function(T,stage,api){
   const marks=doc.createElementNS('http://www.w3.org/2000/svg','svg');
   marks.classList.add('field-graphics');layer.appendChild(marks);
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
-  let sequence=null,width=0,height=0,follow=null,last=0,raf=0,stopped=false,built=false,ballMap=null;
+  let sequence=null,plan=null,width=0,height=0,follow=null,last=0,raf=0,stopped=false,built=null,ballMap=null;
   let lastMode='',lastPreview=null,dragging=false;
   const inputs=new AbortController();
   const controls=tools(T,stage,layer,camera,api,inputs.signal);
@@ -234,7 +268,7 @@ win.PSFieldRenderer=function(T,stage,api){
   function drop(row){
     models.dispose(row.actor.body);row.root.removeFromParent();row.label.remove();
     row.ring.material.dispose();
-    row.shadow.geometry.dispose();row.shadow.material.dispose()
+    for(const o of [row.shadow,...row.feet]){o.geometry.dispose();o.material.dispose()}
   }
   function player(item,id){
     const keeper=api.gk(item),slot=keeper?3:item.team==='red'?2:1;
@@ -251,12 +285,14 @@ win.PSFieldRenderer=function(T,stage,api){
     if(row&&row.key===key)return row;
     if(row)drop(row);
     const actor=models.create(slot,cfg,number),root=models.group(scene),pivot=models.group(root);
-    const label=doc.createElement('span'),shadow=models.shadow(root,1.65,.96);
+    const label=doc.createElement('span'),shadow=models.shadow(root,1.85,.97);
+    const feet=actor.legs.map(()=>models.shadow(root,.65,.4));
+    shadow.position.set(-.12,.013,-.17);shadow.material.opacity=.54;
     label.className='ps-field-number';
     pivot.add(actor.body);layer.appendChild(label);
     const ring=new T.Mesh(ringGeo,new T.MeshBasicMaterial());
     ring.rotation.x=-PI/2;ring.position.y=.025;root.add(ring);
-    row={key,actor,keeper,root,pivot,label,cfg,shadow,ring,offset:squad.size*1.37};
+    row={key,actor,keeper,root,pivot,label,cfg,shadow,feet,ring,offset:match.seed(id)};
     squad.set(id,row);return row
   }
   function position(item,pitch,m){
@@ -469,9 +505,9 @@ win.PSFieldRenderer=function(T,stage,api){
     if(stopped)return;
     raf=requestAnimationFrame(tick);
     if(doc.hidden||!stage.clientWidth||api.paused()||win.__animExport)return;
-    const mode=animPlaying?api.camera.value:'edit',tv=mode==='tv'||mode==='close';
+    const mode=(animPlaying||controls.inspect)&&state.players.length?api.camera.value:'edit',tv=mode!=='edit';
     const preview=api.preview();
-    if(!animPlaying&&!dragging&&preview==null&&lastPreview==null&&mode===lastMode&&now-last<90)return;
+    if(!animPlaying&&!tv&&!dragging&&preview==null&&lastPreview==null&&mode===lastMode&&now-last<90)return;
     const dt=clamp((now-last)/1000,.001,.2);
     last=now;lastPreview=preview;
     if(mode!==lastMode){follow=null;lastMode=mode}
@@ -490,9 +526,11 @@ win.PSFieldRenderer=function(T,stage,api){
     const allBalls=[state.ball,...state.equipment.filter(e=>e.team==='ball')].filter(Boolean);
     const lead=allBalls[0],focus=lead?position(lead,pitch,m):null;
     const view=tv?{}:win._bcView();
+    if(!animPlaying)plan=sequence=null;
     const active=sequence&&sequence.players===state.players?sequence:null;
     const held=win.__psAnimPause?.held();
-    const time=reduced.matches?0:now/1000;
+    const time=reduced.matches?null:now/1000;
+    if(active&&active.u===1&&!held)active.after+=dt;
     for(const item of state.players){
       const id=String(item.id),node=nodes.get(id);
       if(!node)continue;
@@ -518,7 +556,15 @@ win.PSFieldRenderer=function(T,stage,api){
         label.style.opacity=g.style.opacity||'1';
         label.style.setProperty('--kit',row.cfg.color||'#203152')
       }
-      if(!held||row.yaw==null)joints(row,item,active?.moves?.[id],view,lead,dt,time,active?.u,api);
+      if(!held||row.yaw==null)joints(row,item,active,view,lead,m,dt,time,api);
+      row.shadow.rotation.z=-row.pivot.rotation.y+.5;
+      row.feet.forEach((shade,i)=>{
+        shade.visible=tv;
+        if(!tv)return;
+        row.actor.legs[i].foot.getWorldPosition(boot);
+        shade.position.set(boot.x-pt.x,.014,boot.z-pt.z);
+        shade.material.opacity=clamp(.76-boot.y*1.45,0,1)
+      });
       const blink=tv&&!controls.effects?1:+g.style.opacity;
       root.visible=!blink||blink>.32;
       g.toggleAttribute('data-rendered',true)
@@ -527,32 +573,35 @@ win.PSFieldRenderer=function(T,stage,api){
     stadium.visible=tv;
     const visibleBalls=new Set();
     if(tv&&points.length){
-      if(!built){
-        built=models.stadium(stadium);stadium.rotation.y=-PI/2
-      }
-      built.pitch(pitchSpec());equipment(pitch,m);
+      if(!built)built=win.PSMatchVenue(T,models,stadium,doc);
+      const opt=win.__tilt3d||{};
+      const message=String(opt.ad||'').trim()||(opt.brand?win.__tiltTeamName?.():'')||'';
+      built.update(pitchSpec(),win.__tiltDecoNow(),message,opt.brand?state.teamColors?.blue:null);
+      equipment(pitch,m);
       for(const item of allBalls){
         football(item,item===lead?focus:position(item,pitch,m));visibleBalls.add(item.id??'ball')
       }
       const next=active?.target&&position(active.target,pitch,m);
       const action=moving.length?center(moving):null;
       const followRun=action&&(!focus||(!active?.pass&&Math.hypot(action.x-focus.x,action.z-focus.z)>15));
-      follow=track(camera,follow,held&&follow?0:dt,mode,points,followRun?action:focus,followRun?null:next,width/height,controls.zoom);
+      follow=track(camera,follow,held&&follow?0:dt,mode,points,followRun?action:focus,followRun?null:next,width/height,controls.zoom,pitchSpec());
       controls.pan(width,height);
       annotations(actors);
       overlay(pitch,m)
     }
     for(const [id,b] of balls)if(!visibleBalls.has(id))removeBall(b,id);
     const broadcast=tv&&points.length>0;
-    sun.castShadow=renderer.shadowMap.enabled=broadcast;
+    scene.fog=broadcast?haze:null;
+    sun.castShadow=renderer.shadowMap.enabled=broadcast&&mode==='close';
     if(broadcast){
-      sun.target.position.set(follow.x,0,follow.z);sun.position.set(follow.x-18,32,follow.z+13)
+      sun.target.position.set(follow.x,0,follow.z);sun.position.set(follow.x+3,41,follow.z+23)
     }
     for(const row of gear.values())row.root.visible=broadcast;
     if(!broadcast){stadium.visible=false;marks.replaceChildren();pen.replaceChildren()}
-    renderer.setClearColor(0x6395b4,broadcast?1:0);
+    renderer.setClearColor(0x151823,broadcast?1:0);
     renderer.render(scene,broadcast?camera:ortho);
     layer.dataset.view=broadcast?mode:'wide';
+    layer.toggleAttribute('data-live',broadcast);
     layer.dataset.count=String(points.length);
     stage.classList.toggle('ps-field-ready',points.length>0)
   }
@@ -566,7 +615,16 @@ win.PSFieldRenderer=function(T,stage,api){
       const level=clamp(+curves?.ball?.air||0,0,3);
       const air=level?{level,t:win.PSBroadcast.ballU(a,b,u,mppNow(),curves)}:null;
       const pass=a.ball&&b.ball&&Math.hypot(a.ball.x-b.ball.x,a.ball.y-b.ball.y)>1;
-      sequence={players:state.players,moves,u,air,pass,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
+      const units=mppNow();
+      if(!plan||plan.a!==a||plan.b!==b||plan.curves!==curves){
+        const segment=anim.frames?.[win.__animSeg];
+        const duration=segment?.snap===a?Math.max(.3,Number(segment.dur)||1):1;
+        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves))
+      }
+      // The original renderer discards contact data on the last frame. Retain
+      // the receiving foot and landing during the coach's hold, not in storage.
+      if(u===1&&a!==b&&!moves)moves=win.PSBroadcast.motion(a,b,.99999,curves,{curvePt:_curvePt,mpp:units,foot:win._footOf});
+      sequence={players:state.players,moves,u,air,pass,plan,after:0,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
       if(a===b)follow=null
     },
     dispose(){
