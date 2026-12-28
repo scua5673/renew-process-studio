@@ -27,3 +27,44 @@ body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{d
  #psMotionDialog header select{flex:1;min-width:86px}
 }
 @media print{#psMotionDialog,#motionDock{display:none!important}}
+#motionDock #motionCamera{margin:0;min-width:0;max-width:86px;width:auto;height:31px;color:#fff;background:#ffffff1f;border:1px solid #ffffff30;border-radius:9px;padding:0 7px;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer;color-scheme:dark}
+#motionCamera option{color:white;background:#172542}
+#psFieldPeople,#psFieldPeople canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#psFieldPeople{z-index:5;overflow:hidden;contain:strict}
+#psFieldPeople svg{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;transform-origin:0 0}
+#psFieldPeople .ps-field-number{position:absolute;top:0;left:0;white-space:nowrap;font:700 10px/14px system-ui,sans-serif;text-shadow:0 1px 2px #000b;color:white;background:#102033d9;box-shadow:inset 0 -2px var(--kit);padding:0 4px 1px;border-radius:4px}
+#psFieldPeople [hidden]{display:none}
+#motionControls,.fieldZoom{display:flex;align-items:center;gap:3px}
+#motionDock .fieldZoom{background:#ffffff14;border-radius:9px;gap:0}
+#motionDock .fieldZoom button{font:500 18px system-ui;width:31px;padding:0;touch-action:manipulation}
+#motionDock .fieldZoom button:nth-child(2){width:46px;font:650 12px system-ui;font-variant-numeric:tabular-nums}
+#motionDock .fieldZoom button:disabled{opacity:.38}
+#motionDock #fieldLabels{height:31px;width:auto;max-width:96px;background:#ffffff12;color:white;border:1px solid #ffffff30;border-radius:9px;font:650 12px system-ui;padding:0 4px;color-scheme:dark}
+#fieldLabels option{background:#172542;color:#fff}
+#motionDock button[aria-pressed=true]{color:#142644;background:#f0f5ff}
+#motionDock #fieldArrow[aria-pressed=true]{background:#ffdf64}
+#motionDock.field-tv :is(#motionLaunch,#motionReplay),#motionControls:not(.is-live)>:not(.fieldZoom){display:none}
+#motionDock{max-width:calc(100% - 20px);flex-wrap:wrap;justify-content:flex-end;right:10px}
+#motionControls{flex-wrap:wrap;justify-content:flex-end}
+#motionDock :is(button,select):focus-visible{outline:2px solid #ffdf64;outline-offset:-2px}
+#boardStage.field-zoomed :is(#board,#tiltSurface,#tiltGoals){scale:var(--field-zoom,1)}
+#psFieldPeople:is([data-view=tv],[data-view=close]){pointer-events:auto;touch-action:none;cursor:grab}
+#psFieldPeople:is([data-view=tv],[data-view=close]):active{cursor:grabbing}
+#psFieldPeople.field-pen[data-view]{cursor:crosshair}
+#psFieldPeople>svg{pointer-events:none}
+#psFieldPeople svg.field-graphics{width:100%;height:100%;pointer-events:none}
+#psFieldPeople>svg.field-sketch{width:100%;height:100%;fill:#ffde46;stroke:#44350a;stroke-width:1.3;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #0004)}
+#psFieldPeople:is([data-view=tv],[data-view=close]) .ps-field-number{font:700 11px/16px system-ui,sans-serif;max-width:124px;overflow:hidden;text-overflow:ellipsis;padding:1px 6px 2px;border-radius:6px;background:#0a1931df;box-shadow:inset 0 -3px var(--kit),0 1px 3px #0004;pointer-events:none}
+#psFieldPeople:is([data-view=tv],[data-view=close]) .marked{background:#ffdf62;color:#192037;text-shadow:none}
+@media (pointer:coarse){
+ #motionDock #motionCamera,#motionDock #fieldLabels,#motionDock button{min-height:38px}
+ #motionDock .fieldZoom button{min-width:36px}
+}
+@media (max-width:570px){
+ #motionDock{top:5px;right:5px;max-width:calc(100% - 10px)}
+ #motionDock.field-tv{justify-content:center}
+ #motionControls{display:contents}
+ #motionDock button{padding:0 6px}
+}
+body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete] > :is(.ps-depth-face,.ps-depth-decoration){opacity:0}
+@media print{#psFieldPeople{display:none}body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete] > :is(.ps-depth-face,.ps-depth-decoration){opacity:1}}

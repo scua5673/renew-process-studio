@@ -762,7 +762,7 @@ function applyEdits(){
    if(drill()){frame();target(v3(),6.26,4)}
    else routines[active.kind](msTime()-active.peak);
  }
- return {step,part,home,camInfo,palm,boot,interpolateKeys};
+ return {step,place,part,home,camInfo,palm,boot,interpolateKeys};
 }
 const api={create,byId,groups,clips,blank};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;

@@ -288,7 +288,7 @@
     // 3.071 · 3.072 — 3D «사람»: 뛰는 자세 · 중계 시점에 바로 서기. 재생 · GIF · MP4 가 모두 renderInterp 를 지난다
     win._personMotion = function (a, b, u, curves) { if (tokShape !== 'person' || !document.body.classList.contains('bc-tilt3d')) return null; return motion(a, b, u, curves, { curvePt: _curvePt, mpp: mppNow() || 10, foot: win._footOf }); };
     win._footOf = function (p) { try { if (p.foot) return p.foot; var q = p.sqId && (squad.players || []).find(function (x) { return x.id === p.sqId; }); return (q && q.foot) || ''; } catch (_) { return ''; } };   // 3.074 주발
-    win._kU = function (a, b, u, c) { try { return (tokShape === 'person' && document.body.classList.contains('bc-tilt3d')) ? ballU(a, b, u, mppNow(), c) : u; } catch (_) { return u; } };   // 3.074 차는 순간 공이 출발
+    win._kU = function (a, b, u, c) { try { return ((tokShape === 'person' || (win.PSBoardMotion?.live && !win.__animExport)) && document.body.classList.contains('bc-tilt3d')) ? ballU(a, b, u, mppNow(), c) : u; } catch (_) { return u; } };   // 3.074 차는 순간 공이 출발
     win._personStand = function () { try { return stand(!!(win.__tvOn && win.__tvOn())); } catch (_) { return null; } };
     // 3.083 — 서 있을 때도 뛸 때도 몸은 공을 본다(쉐이퍼처럼). 공이 몸에 붙어 있으면 방금 보던 쪽 그대로.
     var lastYaw = {};

@@ -43,6 +43,7 @@ function refreshFigures(){
 }
 function invalidate(){
   epoch++;cache=null;pending=null;
+  releaseField();
   if(current)close();
   cancelAnimationFrame(animation);previewTime=null;
   if(tilted())refreshFigures()
@@ -266,7 +267,7 @@ const dock=doc.createElement('div');dock.id='motionDock';
 dock.innerHTML='<button id="motionLaunch"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><circle cx="15" cy="4" r="2"/><path d="M4 10 9 7l4 1-3 6 4 2-1 5M10 14l-4 5H2M13 8l3 4h5"/><circle cx="20" cy="19" r="2.5"/></svg>선수 동작</button><button id="motionReplay" hidden aria-label="3D 동작 재생">▶</button>';
 $('boardStage').appendChild(dock);
 dock.addEventListener('pointerdown',e=>e.stopPropagation());
-dock.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('#motionReplay'))replay();else open()});
+dock.addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('#motionReplay'))replay();else if(e.target.closest('#motionLaunch'))open()});
 $('motionOpen').addEventListener('click',e=>{e.stopPropagation();open()});
 win.addEventListener('keydown',e=>{if(current){if(e.key==='Escape')close();e.stopImmediatePropagation()}},true);
 win.addEventListener('pagehide',invalidate);
@@ -276,26 +277,76 @@ win.addEventListener('storage',e=>{
 win.addEventListener('message',e=>{
   if(e.source===win.parent&&e.origin===location.origin&&e.data?.type==='ps-auth-state'&&e.data.unlocked===false)invalidate()
 });
-let visible=false,retryAt=0;
+const camera=doc.createElement('select');
+camera.id='motionCamera';
+camera.title='애니메이션 재생 시점';
+camera.setAttribute('aria-label',camera.title);
+for(const [value,label] of [['tv','중계'],['close','근접'],['wide','전술']])camera.add(new Option(label,value));
+camera.hidden=true;dock.prepend(camera);
+let visible=false,retryAt=0,field=null,fieldPending=false,failed=false;
+function releaseField(){
+  camera.hidden=true;
+  if(field){field.dispose();field=null}
+}
+function fallback(error){
+  console.warn('3D field',error?.message||'WebGL');
+  releaseField();failed=true;
+  if(visible)renderTokens()
+}
+function startField(){
+  if(!visible||field||fieldPending||failed||doc.hidden||!win.__boardReady||!state.players.length||!$('boardStage').clientWidth)return;
+  fieldPending=true;
+  loadSolver().then(()=>{
+    fieldPending=false;
+    if(!visible||failed||field)return;
+    if(!sample)return fallback();
+    field=win.PSFieldRenderer(win.THREE,$('boardStage'),{
+      sample,getLook,size,gk,duration,camera,fallback,preview:()=>previewTime,
+      paused:()=>!!current
+    });
+    camera.hidden=false
+  }).catch(fallback)
+}
+function anchor(g,p){
+  if(failed||(!visible&&doc.body.matches('.comm-viewing,.meet-mode,.match-mode')))return;
+  // A transparent metre at the feet tracks SVG drag, pitch orientation and CSS perspective.
+  const r=.5*mppNow()/Math.max(.01,_tokScaleOf(p));
+  const factor=_realScaleOn()?1:Math.max(1,Math.min(2.4,1.72*(state.tokenScale||1)*(p.scale||1)/defaultTokenScale()));
+  g.setAttribute('data-athlete','');
+  g.appendChild(el('circle',{r:r*factor,fill:'transparent','pointer-events':'none',class:'ps-foot'}));
+  const unit=r*factor;
+  g.appendChild(el('rect',{x:-unit,y:-4.8*unit,width:2*unit,height:5.3*unit,rx:unit,fill:'transparent',transform:'rotate('+(-p.rot||0)+')',class:'ps-rig-hit'}));
+  if(!field&&!fieldPending)queueMicrotask(startField)
+}
+function frame(a,b,u,curves){
+  if(!visible||(!field&&!failed))return;
+  try{
+    if(!win.__psMotion)win.__psMotion=win.PSBroadcast.motion(a,b,u,curves,{curvePt:_curvePt,mpp:mppNow(),foot:win._footOf});
+    field?.frame(win.__psMotion,u,a,b,curves)
+  }catch(e){if(field)fallback(e)}
+}
 function update(){
   const on=tilted()&&!doc.body.matches('.comm-viewing,.meet-mode,.match-mode');
   if(visible===on)return;
   visible=on;
   if(!on){invalidate();return}
   retryAt=Date.now()+2500;
-  prepare();refreshFigures()
+  prepare();refreshFigures();startField();
+  if(!doc.querySelector('#board [data-athlete]')&&win.__boardReady&&state.players.length)renderTokens()
 }
 new MutationObserver(update).observe(doc.body,{attributes:true,attributeFilter:['class']});
 win.addEventListener('ps-perms-changed',invalidate);
 setInterval(()=>{
-  if(!visible||doc.hidden||current||animPlaying)return;
+  if(!visible||doc.hidden||current)return;
   if(cache){try{cache.check()}catch{invalidate()}}
+  startField();
+  if(animPlaying)return;
   if(!cache&&!pending&&Date.now()>=retryAt&&editable()&&state.players.some(p=>p.name)){
     retryAt=Date.now()+15000;prepare()
   }
   const assigned=state.players?.some(p=>engine.byId(p.motion3d?.clip));
   $('motionReplay').hidden=!assigned||tokShape!=='person'
 },1000);
-win.PSBoardMotion={open,close,pose,replay};
+win.PSBoardMotion={open,close,pose,replay,anchor,frame,get fallback(){return visible&&failed},get live(){return !!field}};
 update()
 })(window);
