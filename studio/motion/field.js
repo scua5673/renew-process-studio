@@ -52,7 +52,7 @@ function center(points){
   return {x:s.x/points.length,z:s.z/points.length}
 }
 // A fixed elevated sideline, a damped pan and a variable lens. No edits to the pitch viewBox.
-function track(camera,previous,dt,mode,players,ball,next,aspect){
+function track(camera,previous,dt,mode,players,ball,next,aspect,zoom){
   const close=mode==='close';
   const focus=ball||center(players);
   const distance=p=>Math.hypot(p.x-focus.x,p.z-focus.z);
@@ -63,22 +63,144 @@ function track(camera,previous,dt,mode,players,ball,next,aspect){
   const z=focus.z+(group.z-focus.z)*.23+clamp(dz*.2,-4,4);
   const radius=near.reduce((r,p)=>Math.max(r,distance(p)),0);
   const width=clamp((close?12:24)+radius*.84+Math.hypot(dx,dz)*.44,close?13:24,close?29:54);
-  const f=1-Math.exp(-dt*6.8),zoom=1-Math.exp(-dt*3.7);
+  const f=1-Math.exp(-dt*6.8),lens=1-Math.exp(-dt*3.7);
   const a=previous||{x,z,width};
-  a.x+=f*(x-a.x);a.z+=f*(z-a.z);a.width+=zoom*(width-a.width);
+  a.x+=f*(x-a.x);a.z+=f*(z-a.z);a.width+=lens*(width-a.width);
   // Keep the ball in the safe frame even after a scene cut or a dropped frame.
-  a.x=clamp(a.x,focus.x-a.width*.21,focus.x+a.width*.21);
-  a.z=clamp(a.z,focus.z-a.width*.12,focus.z+a.width*.12);
+  const safe=a.width/Math.max(1,zoom);
+  a.x=clamp(a.x,focus.x-safe*.21,focus.x+safe*.21);
+  a.z=clamp(a.z,focus.z-safe*.12,focus.z+safe*.12);
   const eyeY=close?9:22,eyeZ=close?31:47;
   camera.aspect=aspect;
+  camera.zoom=zoom;
   camera.position.set(a.x*.5,eyeY,Math.max(eyeZ,a.z+19));
   const height=Math.max(a.width/aspect,close?8.5:15);
-  const targetY=.86+Math.max(0,(focus.y||0)-1)*.34;
+  const targetY=.86+Math.max(0,(focus.y||0)-1)*clamp(.34+(zoom-1)*.19,.34,.92);
   const dist=Math.hypot(camera.position.x-a.x,eyeY-targetY,camera.position.z-a.z);
   camera.fov=2*Math.atan(height/(2*dist))*180/PI;
   camera.lookAt(a.x,targetY,a.z);
   camera.updateProjectionMatrix();camera.updateMatrixWorld();
   return a
+}
+// Presentation tools live only for this view. They never write to a scene or roster.
+function tools(T,stage,layer,camera,api,signal){
+  const doc=stage.ownerDocument,dock=api.camera.parentNode;
+  const panel=doc.createElement('div');
+  panel.id='motionControls';
+  panel.innerHTML='<div class="fieldZoom"><button type="button" aria-label="화면 축소">−</button><button type="button" title="배율과 화면 위치 초기화" aria-label="배율과 화면 위치 초기화">1×</button><button type="button" aria-label="화면 확대">+</button></div>'+
+    '<select id="fieldLabels" aria-label="선수 표시" title="선수 표시"><option value="auto">선수 표시</option><option value="num">등번호</option><option value="name">이름·번호</option><option value="pos">포지션</option><option value="focus">강조만</option><option value="off">숨김</option></select>'+
+    '<button type="button" id="fieldFx" aria-pressed="true" title="보드 효과 표시">효과</button>'+
+    '<button type="button" id="fieldArrow" aria-pressed="false" title="끌어서 설명 화살표 그리기"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4M8 4h12v12"/></svg>설명</button>'+
+    '<button type="button" id="fieldClear" title="임시 강조와 화살표 지우기" hidden>지우기</button>';
+  api.camera.after(panel);
+  const [minus,reset,plus,fx,arrow,clear]=panel.querySelectorAll('button');
+  const labels=panel.querySelector('select');
+  const pinned=new Set(),pointers=new Map(),lines=[];
+  let zoom=1,drag=null,pinch=0,panX=0,panY=0,active=false,ink=null;
+  const view={labels,pinned,lines,hits:[],effects:true,get zoom(){return zoom}};
+  const listen=(o,k,fn)=>o.addEventListener(k,fn,{signal,passive:false});
+  function change(value){
+    zoom=clamp(value,.5,4);
+    if(Math.abs(zoom-1)<.002)zoom=1;
+    reset.textContent=Number(zoom.toFixed(2))+'×';
+    minus.disabled=zoom<=.5;plus.disabled=zoom>=4;
+    if(zoom<=1)panX=panY=0;
+    stage.style.setProperty('--field-zoom',String(zoom))
+  }
+  minus.onclick=()=>change(zoom/1.25);
+  plus.onclick=()=>change(zoom*1.25);
+  reset.onclick=()=>change(1);
+  fx.onclick=()=>{view.effects=!view.effects;fx.setAttribute('aria-pressed',String(view.effects))};
+  arrow.onclick=()=>{layer.classList.toggle('field-pen');arrow.setAttribute('aria-pressed',String(layer.classList.contains('field-pen')))};
+  clear.onclick=()=>{pinned.clear();lines.length=0;ink=null};
+  listen(stage,'wheel',e=>{
+    if(!e.target.closest('#board,#tiltSurface,#psFieldPeople,#motionControls')||api.paused())return;
+    if(!active&&!e.ctrlKey&&sel&&(sel.type==='equip'||sel.ref?.vis||sel.ref?.shaper))return;
+    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);
+    e.preventDefault();e.stopPropagation();
+    change(zoom*Math.exp(-clamp(dy*(e.ctrlKey?.009:.0024),-.45,.45)))
+  });
+  function coord(e){
+    const r=layer.getBoundingClientRect();
+    return {x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}
+  }
+  function distance(){
+    const [a,b]=pointers.values();
+    return Math.hypot((a.x-b.x)*layer.clientWidth,(a.y-b.y)*layer.clientHeight)
+  }
+  const ray=new T.Raycaster(),grass=new T.Plane(new T.Vector3(0,1,0),0);
+  function ground(p){
+    ray.setFromCamera({x:p.x*2-1,y:1-2*p.y},camera);
+    const v=ray.ray.intersectPlane(grass,new T.Vector3());
+    return v&&Math.abs(v.x)<150&&Math.abs(v.z)<100?v:null
+  }
+  listen(layer,'pointerdown',e=>{
+    if(!active||e.button!==0)return;
+    e.preventDefault();e.stopPropagation();
+    const p=coord(e);pointers.set(e.pointerId,p);
+    if(layer.hasPointerCapture(e.pointerId)===false&&e.isTrusted)layer.setPointerCapture(e.pointerId);
+    if(pointers.size>1){pinch=distance();drag=ink=null;return}
+    drag={...p,panX,panY};
+    if(layer.classList.contains('field-pen')){
+      const start=ground(p);
+      if(start)ink={start,end:start}
+    }
+  });
+  listen(layer,'pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    const p=coord(e);pointers.set(e.pointerId,p);
+    if(pointers.size>=2){
+      const d=distance();if(pinch>4&&d>4)change(zoom*d/pinch);pinch=d;return
+    }
+    if(!drag)return;
+    if(ink){ink.end=ground(p)||ink.end;return}
+    const dx=p.x-drag.x,dy=p.y-drag.y;
+    if(Math.hypot(dx*layer.clientWidth,dy*layer.clientHeight)>5)drag.moved=true;
+    if(drag.moved){
+      panX=clamp(drag.panX+dx,-1.25,1.25);
+      panY=clamp(drag.panY+dy,-.85,.85)
+    }
+  });
+  function end(e){
+    if(!pointers.delete(e.pointerId))return;
+    if(e.type==='pointerup'&&drag&&active){
+      if(ink){
+        ink.end=ground(coord(e))||ink.end;
+        if(ink.start.distanceTo(ink.end)>.25){lines.push(ink);if(lines.length>48)lines.shift()}
+      }else if(!drag.moved){
+        const p=coord(e),x=p.x*layer.clientWidth,y=p.y*layer.clientHeight;
+        let hit,best=Infinity;
+        for(const h of view.hits){
+          const d=Math.hypot(x-h.x,clamp(y-h.top,0,h.bottom-h.top)+h.top-y);
+          if(d<h.radius&&d<best){best=d;hit=h}
+        }
+        if(hit){if(pinned.has(hit.id))pinned.delete(hit.id);else pinned.add(hit.id)}
+      }
+    }
+    pinch=0;drag=ink=null
+  }
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])listen(layer,k,end);
+  view.update=(on,playing)=>{
+    if(active&&!on){pointers.clear();drag=ink=null;panX=panY=0}
+    if(!playing&&(pinned.size||lines.length))clear.onclick();
+    if(!on&&layer.classList.contains('field-pen'))arrow.onclick();
+    active=on;
+    view.hits.length=0;
+    panel.classList.toggle('is-live',on);
+    dock.classList.toggle('field-tv',on);
+    clear.hidden=!(pinned.size||lines.length);
+    stage.classList.toggle('field-zoomed',!on&&zoom!==1)
+  };
+  view.pan=(w,h)=>{
+    if(panX||panY)camera.setViewOffset(w,h,-panX*w,-panY*h,w,h);
+    else if(camera.view?.enabled)camera.clearViewOffset()
+  };
+  view.arrows=()=>ink?lines.concat(ink):lines;
+  signal.addEventListener('abort',()=>{
+    panel.remove();dock.classList.remove('field-tv');stage.classList.remove('field-zoomed');
+    stage.style.removeProperty('--field-zoom')
+  });
+  return view
 }
 win.PSFieldRenderer=function(T,stage,api){
   const doc=stage.ownerDocument,layer=doc.createElement('div'),canvas=doc.createElement('canvas');
@@ -98,15 +220,20 @@ win.PSFieldRenderer=function(T,stage,api){
   Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:95});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00035;sun.shadow.normalBias=.012;
   const marks=doc.createElementNS('http://www.w3.org/2000/svg','svg');
-  layer.appendChild(marks);
+  marks.classList.add('field-graphics');layer.appendChild(marks);
   const reduced=win.matchMedia('(prefers-reduced-motion: reduce)');
   let sequence=null,width=0,height=0,follow=null,last=0,raf=0,stopped=false,built=false,ballMap=null;
   let lastMode='',lastPreview=null,dragging=false;
   const inputs=new AbortController();
+  const controls=tools(T,stage,layer,camera,api,inputs.signal);
+  const pen=doc.createElementNS(marks.namespaceURI,'svg');
+  pen.classList.add('field-sketch');layer.appendChild(pen);
+  const ringGeo=new T.RingGeometry(.68,.79,48);
   stage.addEventListener('pointerdown',()=>{dragging=true},{capture:true,signal:inputs.signal});
   for(const name of ['pointerup','pointercancel','blur'])win.addEventListener(name,()=>{dragging=false},{capture:true,signal:inputs.signal});
   function drop(row){
     models.dispose(row.actor.body);row.root.removeFromParent();row.label.remove();
+    row.ring.material.dispose();
     row.shadow.geometry.dispose();row.shadow.material.dispose()
   }
   function player(item,id){
@@ -127,7 +254,9 @@ win.PSFieldRenderer=function(T,stage,api){
     const label=doc.createElement('span'),shadow=models.shadow(root,1.65,.96);
     label.className='ps-field-number';
     pivot.add(actor.body);layer.appendChild(label);
-    row={key,actor,keeper,root,pivot,label,cfg,shadow,offset:squad.size*1.37};
+    const ring=new T.Mesh(ringGeo,new T.MeshBasicMaterial());
+    ring.rotation.x=-PI/2;ring.position.y=.025;root.add(ring);
+    row={key,actor,keeper,root,pivot,label,cfg,shadow,ring,offset:squad.size*1.37};
     squad.set(id,row);return row
   }
   function position(item,pitch,m){
@@ -197,24 +326,144 @@ win.PSFieldRenderer=function(T,stage,api){
     }
     for(const [id,row] of gear)if(!active.has(id)){models.dispose(row.root);gear.delete(id)}
   }
-  // Map annotations and custom artwork onto the same perspective plane.
-  function overlay(pitch,m){
-    if(!state.drawings.length&&!state.equipment.some(e=>e.team==='img')){marks.replaceChildren();return}
-    const proj=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    const map=new T.Matrix4().set(1/m,0,0,-pitch.CX/m,0,0,1,.018,0,1/m,0,-pitch.CY/m,0,0,0,1);
-    const pixel=new T.Matrix4().set(width/2,0,0,width/2,0,-height/2,0,height/2,0,0,1,0,0,0,0,1);
-    const matrix=pixel.multiply(proj).multiply(map).elements;
-    marks.style.transform='matrix3d('+matrix.map(n=>n/matrix[15]).join(',')+')';
-    const ids=['drawLayer'];
-    let i=0;
-    for(const g of tokenLayer.querySelectorAll('.token:not([data-athlete])')){
-      if(!state.equipment.some(e=>e.team==='img'&&String(e.id)===g.dataset.id))continue;
-      g.id='ps-field-gear-'+i++;ids.push(g.id)
+  // Project turf geometry directly. Some touch browsers flatten CSS 3D transforms
+  // on SVG <use>, leaving the drawing behind when the camera zooms.
+  const paths=new Map();
+  function geometry(node){
+    const tag=node.localName;
+    if(tag==='rect'){
+      const x=+node.getAttribute('x'),y=+node.getAttribute('y');
+      const w=+node.getAttribute('width'),h=+node.getAttribute('height');
+      return [[x,y],[x+w,y],[x+w,y+h],[x,y+h],null]
     }
-    if(marks.childElementCount===ids.length)return;
-    marks.replaceChildren(...ids.map(id=>{
-      const u=doc.createElementNS(marks.namespaceURI,'use');u.setAttribute('href','#'+id);return u
-    }))
+    if(tag==='line')return [1,2].map(i=>[+node.getAttribute('x'+i),+node.getAttribute('y'+i)]);
+    const d=node.getAttribute('d');
+    if(d&&paths.has(d))return paths.get(d);
+    const points=[];
+    if(d&&!/[^MLZ0-9e.,+\s-]/.test(d)){
+      let x;
+      for(const s of d.match(/M|Z|[+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?/g)||[]){
+        if(s==='M'||s==='Z'){points.push(s==='M'?false:null);x=undefined}
+        else if(x===undefined)x=+s;
+        else{points.push([x,+s]);x=undefined}
+      }
+    }else{
+      const len=node.getTotalLength(),n=clamp(Math.ceil(len/4),24,180);
+      for(let i=0;i<=n;i++){
+        const p=node.getPointAtLength(i*len/n);
+        points.push([p.x,p.y])
+      }
+      if(tag==='polygon'||tag==='ellipse'||tag==='circle'||/[zZ]\s*$/.test(d||''))points.push(null)
+    }
+    if(d){
+      if(paths.size>=128)paths.delete(paths.keys().next().value);
+      paths.set(d,points)
+    }
+    return points
+  }
+  function overlay(pitch,m){
+    const ids=controls.effects?['analysisLayer','visionLayer','drawLayer','trailLayer','measureLayer','textFrontLayer']:[];
+    const out=doc.createDocumentFragment(),ns=marks.namespaceURI;
+    const v=new T.Vector3();
+    function pixel(t,x,y){
+      v.set((x*t.a+y*t.c+t.e-pitch.CX)/m,.018,(x*t.b+y*t.d+t.f-pitch.CY)/m).project(camera);
+      return [(v.x+1)*width*.5,(1-v.y)*height*.5]
+    }
+    function paint(node,t){
+      if(!node||node.style.display==='none'||node.getAttribute('opacity')==='0')return;
+      const tf=node.transform?.baseVal;
+      for(let i=0;i<tf?.numberOfItems;i++)t=t.multiply(tf.getItem(i).matrix);
+      if(node.localName==='g'){
+        const group=node.cloneNode(false);group.removeAttribute('transform');group.removeAttribute('id');
+        for(const child of node.children){
+          const item=paint(child,t);if(item)group.appendChild(item)
+        }
+        return group
+      }
+      if(node.localName==='text'||node.localName==='image'){
+        const copy=node.cloneNode(true),box=node.getBBox();
+        const x=box.x+box.width/2,y=box.y+box.height/2,[px,py]=pixel(t,x,y);
+        const k=clamp(Math.abs(pixel(t,x+1,y)[0]-px),.8,2.4);
+        copy.removeAttribute('id');
+        copy.setAttribute('transform','translate('+px+' '+py+') scale('+k+') translate('+(-x)+' '+(-y)+')');
+        return copy
+      }
+      if(typeof node.getPointAtLength!=='function')return;
+      const path=doc.createElementNS(ns,'path');
+      for(const attr of ['fill','fill-opacity','fill-rule','opacity','stroke','stroke-width','stroke-opacity','stroke-dasharray','stroke-linecap','stroke-linejoin','marker-end']){
+        if(node.hasAttribute(attr))path.setAttribute(attr,node.getAttribute(attr))
+      }
+      let d='',op='M';
+      for(const a of geometry(node)){
+        if(!a){if(a===null)d+='Z';op='M';continue}
+        const [x,y]=pixel(t,a[0],a[1]);
+        d+=op+x.toFixed(1)+' '+y.toFixed(1);op='L'
+      }
+      const fill=path.getAttribute('fill');
+      if(fill?.startsWith('url(#psVis')){
+        const gradient=doc.getElementById(fill.slice(5,-1)),stop=gradient?.querySelector('stop');
+        path.setAttribute('fill',stop?.getAttribute('stop-color')||'#b6e3ff');
+        path.setAttribute('fill-opacity','.21')
+      }
+      path.setAttribute('d',d);return path
+    }
+    for(const id of ids){
+      const source=doc.getElementById(id);if(!source?.childElementCount)continue;
+      const group=paint(source,new DOMMatrix());
+      if(group){group.dataset.source=id;out.appendChild(group)}
+    }
+    if(state.equipment.some(e=>e.team==='img')){
+      for(const g of tokenLayer.querySelectorAll('.token:not([data-athlete])')){
+        if(!state.equipment.some(e=>e.team==='img'&&String(e.id)===g.dataset.id))continue;
+        const item=paint(g,new DOMMatrix());if(item)out.appendChild(item)
+      }
+    }
+    marks.replaceChildren(out)
+  }
+  // Billboards stay horizontal while field graphics and temporary arrows follow the turf.
+  function project(v){
+    const p=v.clone().project(camera);
+    return {x:(p.x+1)*width/2,y:(1-p.y)*height/2,z:p.z}
+  }
+  function annotations(rows){
+    const lines=controls.arrows();
+    while(pen.childElementCount>lines.length)pen.lastChild.remove();
+    lines.forEach(({start,end},i)=>{
+      const a=project(start),b=project(end),path=pen.children[i]||pen.appendChild(doc.createElementNS(pen.namespaceURI,'path'));
+      const len=Math.hypot(b.x-a.x,b.y-a.y);
+      path.style.display=len<6||a.z>1||b.z>1?'none':'';
+      const tip=Math.min(15,len*.36),w=tip*.52;
+      path.setAttribute('transform','translate('+a.x+' '+a.y+') rotate('+Math.atan2(b.y-a.y,b.x-a.x)*180/PI+')');
+      path.setAttribute('d','M0 -2 H'+(len-tip)+' V'+(-w)+' L'+len+' 0 L'+(len-tip)+' '+w+' V2 H0Z')
+    });
+    const occupied=[],choice=controls.labels.value;
+    for(const {row,item,g,id} of rows){
+      const {label,root,ring,cfg}=row;
+      const foot=project(root.position),head=project(new T.Vector3(root.position.x,(cfg.height||178)/100,root.position.z));
+      const onScreen=foot.z<1&&foot.x>=0&&foot.x<=width&&foot.y>=0&&head.y<=height;
+      const user=controls.pinned.has(id),hl=user||controls.effects&&g.classList.contains('tok-hl');
+      const role=controls.effects&&ROLE_RING[item.ring];
+      ring.visible=!!(hl||role);
+      if(ring.visible)ring.material.color.set(role?.c||'#ffdc55');
+      if(!onScreen){label.hidden=true;continue}
+      const body=Math.max(0,foot.y-head.y);
+      controls.hits.push({id,x:foot.x,top:head.y-4,bottom:foot.y,radius:Math.max(15,body*.24)});
+      const name=choice==='name'?item.name:choice==='pos'?item.pos:choice==='num'?'':g.querySelector('.ps-chip-name')?.textContent;
+      const text=[item.num,name].filter(v=>v!=null&&v!=='').join(' ')||item.pos||(row.keeper?'GK':'');
+      label.hidden=!text||choice==='off'||(choice==='focus'&&!hl&&!role);
+      if(label.hidden)continue;
+      if(label.textContent!==text)label.textContent=text;
+      label.dataset.pid=id;
+      label.classList.toggle('marked',!!hl);
+      label.style.setProperty('--kit',role?.c||cfg.color||'#203152');
+      label.style.opacity=controls.effects?g.style.opacity||'1':'1';
+      const r=Math.min(62,9+Array.from(text).reduce((w,c)=>w+(c.charCodeAt(0)>255?5.7:3.5),0));
+      const x=clamp(head.x,r,width-r);
+      let y=Math.max(3,head.y-26);
+      for(let i=0;i<4&&occupied.some(q=>Math.abs(q.x-x)<q.r+r+2&&Math.abs(q.y-y)<20);i++)y=y>22?y-21:foot.y+4;
+      occupied.push({x,y,r});label.style.transform='translate('+x+'px,'+y+'px) translateX(-50%)';
+      controls.hits.push({id,x,top:y,bottom:y+18,radius:r})
+    }
   }
   function draw(now){
     if(stopped)return;
@@ -226,13 +475,14 @@ win.PSFieldRenderer=function(T,stage,api){
     const dt=clamp((now-last)/1000,.001,.2);
     last=now;lastPreview=preview;
     if(mode!==lastMode){follow=null;lastMode=mode}
+    controls.update(tv,animPlaying);
     const viewport=layer.getBoundingClientRect();
     if(!viewport.width||!viewport.height)return;
     if(width!==layer.clientWidth||height!==layer.clientHeight){
       width=layer.clientWidth;height=layer.clientHeight;renderer.setSize(width,height,false);
       ortho.right=width;ortho.top=height;ortho.updateProjectionMatrix()
     }
-    const pitch=PR(),m=mppNow(),nodes=new Map(),points=[],moving=[],seen=new Set();
+    const pitch=PR(),m=mppNow(),nodes=new Map(),points=[],moving=[],seen=new Set(),actors=[];
     for(const g of tokenLayer.querySelectorAll('[data-athlete]')){
       const foot=g.querySelector('.ps-foot');
       if(foot&&g.style.display!=='none')nodes.set(g.dataset.id,{g,rect:tv?null:foot.getBoundingClientRect()})
@@ -241,6 +491,7 @@ win.PSFieldRenderer=function(T,stage,api){
     const lead=allBalls[0],focus=lead?position(lead,pitch,m):null;
     const view=tv?{}:win._bcView();
     const active=sequence&&sequence.players===state.players?sequence:null;
+    const held=win.__psAnimPause?.held();
     const time=reduced.matches?0:now/1000;
     for(const item of state.players){
       const id=String(item.id),node=nodes.get(id);
@@ -252,8 +503,9 @@ win.PSFieldRenderer=function(T,stage,api){
       if(active?.moves?.[id]?.total)moving.push(pt);
       if(tv){
         root.position.set(pt.x,0,pt.z);root.scale.setScalar(1);root.rotation.x=0;
-        label.hidden=true
+        actors.push({row,item,g,id})
       }else{
+        row.ring.visible=false;label.classList.remove('marked');
         const x=(rect.left+rect.width/2-viewport.left)*width/viewport.width;
         const y=(rect.top+rect.height/2-viewport.top)*height/viewport.height;
         const unit=rect.width*width/viewport.width;
@@ -266,8 +518,8 @@ win.PSFieldRenderer=function(T,stage,api){
         label.style.opacity=g.style.opacity||'1';
         label.style.setProperty('--kit',row.cfg.color||'#203152')
       }
-      joints(row,item,active?.moves?.[id],view,lead,dt,time,active?.u,api);
-      const blink=+g.style.opacity;
+      if(!held||row.yaw==null)joints(row,item,active?.moves?.[id],view,lead,dt,time,active?.u,api);
+      const blink=tv&&!controls.effects?1:+g.style.opacity;
       root.visible=!blink||blink>.32;
       g.toggleAttribute('data-rendered',true)
     }
@@ -285,7 +537,9 @@ win.PSFieldRenderer=function(T,stage,api){
       const next=active?.target&&position(active.target,pitch,m);
       const action=moving.length?center(moving):null;
       const followRun=action&&(!focus||(!active?.pass&&Math.hypot(action.x-focus.x,action.z-focus.z)>15));
-      follow=track(camera,follow,dt,mode,points,followRun?action:focus,followRun?null:next,width/height);
+      follow=track(camera,follow,held&&follow?0:dt,mode,points,followRun?action:focus,followRun?null:next,width/height,controls.zoom);
+      controls.pan(width,height);
+      annotations(actors);
       overlay(pitch,m)
     }
     for(const [id,b] of balls)if(!visibleBalls.has(id))removeBall(b,id);
@@ -295,7 +549,7 @@ win.PSFieldRenderer=function(T,stage,api){
       sun.target.position.set(follow.x,0,follow.z);sun.position.set(follow.x-18,32,follow.z+13)
     }
     for(const row of gear.values())row.root.visible=broadcast;
-    if(!broadcast){stadium.visible=false;marks.replaceChildren()}
+    if(!broadcast){stadium.visible=false;marks.replaceChildren();pen.replaceChildren()}
     renderer.setClearColor(0x6395b4,broadcast?1:0);
     renderer.render(scene,broadcast?camera:ortho);
     layer.dataset.view=broadcast?mode:'wide';
@@ -323,7 +577,7 @@ win.PSFieldRenderer=function(T,stage,api){
       balls.forEach(removeBall);ballMap?.dispose();sun.shadow.dispose();
       for(const row of gear.values())models.dispose(row.root);
       stadium.traverse(o=>{if(o.geometry){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}});
-      models.release();renderer.dispose();renderer.forceContextLoss()
+      ringGeo.dispose();models.release();renderer.dispose();renderer.forceContextLoss()
     }
   }
 }

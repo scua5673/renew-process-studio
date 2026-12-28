@@ -34,7 +34,9 @@ try{
         const [g,a,b,c]=state.players;
         const {CX:x,CY:y}=PR();
         Object.assign(g,{pos:'GK',num:1,x:x+71,y:y-19});
-        Object.assign(a,{x:x-55,y:y+9,motionBody:{height:197,weight:94}});
+        Object.assign(a,{x:x-55,y:y+9,motionBody:{height:197,weight:94},ring:'target',name:'가상 A',vis:true,dir:0,trail:2});
+        state.drawings=[{id:uid++,type:'pass',color:'#ffe844',width:4,pts:[{x:x-50,y:y+4},{x:x+1,y:y-30}]},
+          {id:uid++,type:'rect',color:'#36e9ff',width:3,pts:[{x:x-17,y:y+10},{x:x+34,y:y+48}]}];
         Object.assign(b,{x:x+24,y:y-22});
         Object.assign(c,{x:x+45,y:y+18});
         state.ball={id:'ball',team:'ball',x:a.x+4,y:a.y};
@@ -48,7 +50,7 @@ try{
           lib.create=(...a)=>{const p=create(...a);rigs.push(p);return p};
           const renderer=args[1],draw=renderer.render.bind(renderer);
           renderer.render=(scene,cam)=>{
-            if(cam.isPerspectiveCamera)pan.push([cam.position.x,cam.fov]);
+            if(cam.isPerspectiveCamera)pan.push([cam.position.x,cam.fov,cam.zoom,cam.view?.enabled]);
             return draw(scene,cam)
           };
           return lib
@@ -80,9 +82,11 @@ try{
         end.players[1].x+=85;end.players[1].y-=32;
         end.players[2].x+=30;end.players[2].y+=49;
         end.ball.x+=113;end.ball.y-=31;
-        anim.frames=[{snap,dur:8,curves:{ball:{air:1}}},{snap:end,dur:2}];animActive=0;
-        animHold=.3;renderAnimFrames();playAnim()
+        anim.frames=[{snap,dur:12,curves:{ball:{air:1}}},{snap:end,dur:2,hl:[end.players[0].id]}];animActive=0;
+        animHold=.3;renderAnimFrames()
       });
+      if(!training)assert.notEqual(await f.evaluate(()=>psFlushPendingReady()),false);
+      await press(f.locator('#animPlay'));
       const cam=f.locator('#motionCamera');
       await f.locator('#psFieldPeople[data-view=tv]').waitFor();
       const running=()=>f.evaluate(()=>rigs.map(p=>p.legs[0].thigh.rotation.x));
@@ -90,12 +94,65 @@ try{
       await f.waitForFunction(start=>rigs.some((p,i)=>Math.abs(p.legs[0].thigh.rotation.x-start[i])>.08),pose);
       await f.waitForFunction(()=>pan.some(p=>Math.abs(p[0]-pan[0][0])>.15));
       await page.screenshot({path:SHOTS+'/'+mode+'-tv.png'});
+      await press(f.locator('#animPlay'));
+      await f.waitForFunction(()=>window.__psAnimPause?.held());
+      const screen=f.locator('#psFieldPeople'),zoom=f.locator('#motionControls .fieldZoom button');
+      await press(zoom.last());
+      await f.waitForFunction(()=>pan.at(-1)[2]===1.25);
+      await screen.dispatchEvent('wheel',{deltaY:-100,cancelable:true});
+      await f.waitForFunction(()=>pan.at(-1)[2]>1.4);
+      await press(zoom.first());await press(zoom.nth(1));
+      await f.waitForFunction(()=>pan.at(-1)[2]===1);
+      await screen.evaluate(l=>{
+        function p(t,n,x){l.dispatchEvent(new PointerEvent('pointer'+t,{pointerId:n,pointerType:'touch',clientX:x,clientY:260,bubbles:true}))}
+        p('down',11,300);p('down',12,400);p('move',12,500);p('up',11,300);p('up',12,500)
+      });
+      await f.waitForFunction(()=>Math.abs(pan.at(-1)[2]-2)<.001);
+      await press(zoom.nth(1));
+      const drag=async()=>{
+        const r=await screen.boundingBox();
+        await page.mouse.move(r.x+r.width*.42,r.y+r.height*.63);await page.mouse.down();
+        await page.mouse.move(r.x+r.width*.63,r.y+r.height*.51,{steps:6});await page.mouse.up()
+      };
+      await drag();await f.waitForFunction(()=>pan.at(-1)[3]);await press(zoom.nth(1));
+      await f.locator('#fieldLabels').selectOption('name');
+      const playerLabel=screen.locator('.ps-field-number:visible').filter({hasText:'가상 A'});
+      await playerLabel.waitFor();
+      const box=await playerLabel.boundingBox();
+      if(touch)await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+      else await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+      await f.waitForFunction(()=>[...document.querySelectorAll('.ps-field-number.marked')].some(n=>n.textContent.includes('가상 A')));
+      const drawings=screen.locator('[data-source=drawLayer]');
+      await drawings.waitFor({state:'attached'});
+      await screen.locator('[data-source=visionLayer]').waitFor({state:'attached'});
+      assert.ok(await f.evaluate(()=>{
+        const line=document.querySelector('[data-source=drawLayer]').getBoundingClientRect();
+        const tag=[...document.querySelectorAll('.ps-field-number')].find(n=>n.textContent.includes('가상 A')).getBoundingClientRect();
+        return Math.abs(line.left-tag.left-tag.width/2)<45&&line.bottom>tag.bottom
+      }),'arrow starts near the selected player');
+      await press(f.locator('#fieldFx'));await drawings.waitFor({state:'detached'});
+      await press(f.locator('#fieldFx'));await press(f.locator('#fieldArrow'));
+      await drag();await screen.locator('.field-sketch path').waitFor();
+      assert.ok(await f.evaluate(()=>window.__psAnimPause.held()&&state.drawings.length===2));
+      await page.screenshot({path:SHOTS+'/'+mode+'-explain.png'});
+      await f.locator('#fieldLabels').selectOption('focus');
+      await f.waitForFunction(()=>document.querySelectorAll('.ps-field-number:not([hidden])').length===2);
+      await press(f.locator('#fieldClear'));await screen.locator('.field-sketch path').waitFor({state:'detached'});
+      await f.locator('#fieldLabels').selectOption('auto');
+      await press(f.locator('#animPlay'));
+      await f.waitForFunction(()=>animPlaying&&!window.__psAnimPause.held());
+      console.log(engine,mode,'pause, zoom buttons, wheel, pinch, pan, labels, highlights, tactics, temporary arrows and resume passed');
       await cam.selectOption('close');await f.locator('#psFieldPeople[data-view=close]').waitFor();
       assert.ok(await f.evaluate(()=>pan.at(-1)[1]<pan[0][1]));
       await page.screenshot({path:SHOTS+'/'+mode+'-close.png'});
       await cam.selectOption('wide');await f.locator('#psFieldPeople[data-view=wide]').waitFor();
       await f.evaluate(()=>stopAnim());
       assert.deepEqual(await snapshot(),staged);
+      assert.equal(await f.evaluate(()=>state.drawings.length),2);
+      if(!training){
+        assert.notEqual(await f.evaluate(()=>psFlushPendingReady()),false);
+        assert.equal(await f.locator('#psSaveFailed').count(),0)
+      }
       if(training){
         await cam.selectOption('tv');
         await f.evaluate(()=>{
