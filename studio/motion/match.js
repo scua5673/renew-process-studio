@@ -19,35 +19,36 @@ function seed(id){
 }
 // Sample the board's actual path including its bend. Accumulate cycles instead of
 // dividing total distance by the current stride, which slips when speed changes.
-function gait(a,b,bend,duration,units,curve){
+function gait(a,b,bend,duration,units,curve,path){
   const cycles=[0],speed=[0];
   let x=a.x,y=a.y;
   for(let i=1;i<=N;i++){
-    const u=i/N,p=curve(a.x,a.y,b.x,b.y,bend,u);
+    const u=i/N,p=path?path(u):curve(a.x,a.y,b.x,b.y,bend,u);
     const ds=hypot(p.x-x,p.y-y)/units;
     // The board uses quadratic ease-in/out for displacement. The speed control
     // retimes the whole motion without changing the contact foot.
-    const mid=(i-.5)/N,rate=2*Math.sqrt(2*Math.min(mid,1-mid));
+    const mid=(i-.5)/N,rate=path?1:2*Math.sqrt(2*Math.min(mid,1-mid));
     speed[i]=clamp(ds*N*rate/duration,0,9);
     cycles[i]=cycles[i-1]+ds/stepLength(speed[i],180);
     x=p.x;y=p.y
   }
-  speed[N]=0;
+  if(path)speed[0]=speed[1];else speed[N]=0;
   return {cycles,speed}
 }
 function at(values,u){
   const t=clamp(u)*N,i=Math.min(N-1,Math.floor(t));
   return mix(values[i],values[i+1],t-i)
 }
-function plan(prev,a,b,curves,duration,units,curve,pass){
+function plan(prev,a,b,curves,duration,units,curve,pass,routes){
   const end=new Map(b.players.map(p=>[p.id,p])),paths=new Map();
   const joined=prev&&prev.b===a&&a!==b;
   for(const p of a.players){
     const q=end.get(p.id)||p,prior=joined&&prev.paths.get(p.id);
     const start=prior?(prior.start+(prior.gait?.cycles[N]||0)):0;
     const walks=a!==b&&hypot(q.x-p.x,q.y-p.y)>=.4*units;
-    const track=walks?gait(p,q,curves?.[p.id],duration,units,curve):null;
-    paths.set(p.id,{start,gait:track})
+    const path=routes?.get(p.id);
+    const track=walks?gait(p,q,curves?.[p.id],duration,units,curve,path):null;
+    paths.set(p.id,{start,gait:track,path})
   }
   return {a,b,paths,duration,pass,curves}
 }
@@ -81,7 +82,7 @@ function place(row,params){
   const {actor:p,keeper,offset}=row;
   const {mv,track,u,clock,dt,bearing,range,opponent,event}=params;
   const gait=track?.gait;
-  const speed=gait?at(gait.speed,u):0;
+  const speed=gait?at(gait.speed,u)*(1-ease((params.after||0)/.22)):0;
   const phase=offset+((track?.start||0)+(gait?at(gait.cycles,u):0))*1.8/p.meters;
   const dir=mv?.total?params.dir:bearing;
   const effort=ease(speed/7),moving=ease(speed/1.25);

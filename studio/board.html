@@ -3333,6 +3333,7 @@ window.__psCssCheck=function(el){try{var sh=el.sheet;if(!sh||!sh.cssRules||!sh.c
 <script src="motion/models.js" defer></script>
 <script src="motion/match.js" defer></script>
 <script src="motion/venue.js" defer></script>
+<script src="motion/stream.js" defer></script>
 <script src="motion/field.js" defer></script>
 <script src="motion/board.js" defer></script>
 <script src="textbook-pack.js" defer></script>
@@ -4233,11 +4234,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.558"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.559"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.558"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.559"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -5393,7 +5394,7 @@ function makeToken(p,kind){
     g.appendChild(lg);
   }
   if(document.body.classList.contains("bc-tilt3d")&&(!window.__animExport||window.__animExport3d)&&window.PSBoardDepth)PSBoardDepth.apply(g,p,kind,kind==="player"?_chipOpts(p):null);   /* 3.009 — 3D 칩: 선수 모양(유니폼·원형·쉐이퍼) 그대로, 운동장 대비 최소 크기 · 3.039 3D 영상에도 */
-  if(kind==="player"&&g.hasAttribute("data-depth")&&!window.__animExport)window.PSBoardMotion?.anchor(g,p);
+  if(kind==="player"&&g.hasAttribute("data-depth")&&(!window.__animExport||window.PSBoardMotion?.filming))window.PSBoardMotion?.anchor(g,p);
   enableDrag(g,p,removable,kind);return g;
 }
 function playerTeamCol(p){   // p.color 없을 때의 유효 팀색 — 렌더 로직과 동일 규칙(현재색 하이라이트용)
@@ -9375,7 +9376,7 @@ function animMoveSpeed(f){var v=+(f&&f.moveSpeed);return v>0?v:1;}
 function syncAnimTiming(){try{
   var sp=document.getElementById("animSpeedSel"),hd=document.getElementById("animHoldSel"),f=(animActive>=0&&anim.frames[animActive])?anim.frames[animActive]:null;
   if(sp){sp.disabled=!f;sp.value=String(animMoveSpeed(f));}
-  if(hd)hd.value=String(animHold||.6);
+  if(hd)hd.value=window.PSBoardMotion?.flow?.()?"flow":String(animHold||.6);
 }catch(_){}}
 const lerp=(a,b,u)=>a+(b-a)*u;
 const easeInOut=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -9428,9 +9429,13 @@ function renderInterp(a,b,u,curves){
   state.orientation=a.orientation||"h";state.area=a.area||"full";state.pitchView=normPitchView(a.pitchView||((state.area||"full")==="half"?"half":"full"));state.pvSide=(a.pvSide==="opp")?"opp":"own";state.tokenScale=((typeof _tokMig==="function")?_tokMig(a.tokenScale,a):a.tokenScale)||1;
   try{ var _cwo2=window.__commWantOrient; if(_cwo2&&document.body.classList.contains("comm-viewing")){ state.orientation=_cwo2; state.spFlip=false; } }catch(_){}   /* 3.067 — 재생 중에도 뷰어의 판 방향(loadSnap 과 같은 규칙) */
   try{ window.__psMotion=_personMotion(a,b,u,curves); }catch(_){ window.__psMotion=null; }
-  if(window.PSBoardMotion&&!window.__animExport)window.PSBoardMotion.frame(a,b,u,curves);
+  if(window.PSBoardMotion&&(!window.__animExport||window.PSBoardMotion.filming))window.PSBoardMotion.frame(a,b,u,curves);
   window.__motionProgress=u;
-  try{sel=null;applyView();renderTokens();}finally{window.__psMotion=null;window.__motionProgress=null;}
+  try{
+    sel=null;
+    const reuse=window.PSBoardMotion?.reuse?.();
+    if(!reuse)applyView();
+    if(!reuse)renderTokens();}finally{window.__psMotion=null;window.__motionProgress=null;}
   renderDrawings();try{trailTick();}catch(_){}
   try{if(typeof window.__syncUniformDock==="function")window.__syncUniformDock();}catch(_){}
 }
@@ -9708,9 +9713,15 @@ function playAnim(){
   let s=(resume&&resume.s>=0&&resume.s<anim.frames.length?resume.s:((animActive>=0&&animActive<anim.frames.length-1)?animActive:0)),
       t0=performance.now()-((resume&&resume.elapsed)||0),lastHi=-1,phase=(resume&&resume.phase)||"hold";   /* 2.682 — 선택한 장면부터 재생(사용자) */
   const holdMs=()=>Math.max(.1,animHold||.6)*1000;
+  const smooth=()=>!!window.PSBoardMotion?.flow?.();
+  const clock=window.PSBoardMotion?.live&&window.PSMatchStream.clock(t0+(resume?.elapsed||0));
+  if(!resume)window.PSBoardMotion?.start?.();
+  if(!resume&&smooth()&&s<_animLastIdx())phase="move";
+  window.__animSeg=s;
   if(phase==="move"&&s<anim.frames.length-1){
     const a=anim.frames[s].snap,b=anim.frames[s+1].snap,dur=Math.max(.3,(anim.frames[s].dur||1))*1000/animMoveSpeed(anim.frames[s]);
-    renderInterp(a,b,easeInOut(Math.max(0,Math.min(1,(performance.now()-t0)/dur))),anim.frames[s].curves);
+    const first=resume?Math.max(0,Math.min(1,(performance.now()-t0)/dur)):0;
+    renderInterp(a,b,smooth()?first:easeInOut(first),anim.frames[s].curves);
     _animCapShow(anim.frames[s+1]&&anim.frames[s+1].cap,s+1);highlightFrame(s);lastHi=s;
   }else{
     if(s>=anim.frames.length-1)phase="hold";
@@ -9718,13 +9729,19 @@ function playAnim(){
     _animCapShow(anim.frames[s]&&anim.frames[s].cap,s);highlightFrame(s);lastHi=s;
   }
   const step=now=>{if(!animPlaying)return;
+    if(clock)now=clock(now,performance.now());
+    if(phase==="move"&&smooth()&&s+1<_animLastIdx()){
+      const ms=1000*window.PSMatchStream.duration(anim.frames[s]);
+      if(now-t0>=ms){s++;t0+=ms;_animCapShow(anim.frames[s+1]?.cap,s+1);}
+    }
     animPauseState={s:s,phase:phase,elapsed:Math.max(0,now-t0),restore:animRestore};
     if(phase==="hold"){
       if(now-t0>=holdMs()){
         if(s>=_animLastIdx()){                      /* 마지막 장면 홀드 종료(2.985 — 구간 재생이면 구간의 끝) */
           if(animLoop){ var _s0=(animRangeEnd>=0&&animRangeFrom<anim.frames.length)?animRangeFrom:0; s=_s0;t0=now;phase="hold";
+            if(smooth()&&s<_animLastIdx()){phase="move";window.PSBoardMotion.start();window.__animSeg=s;}
             renderInterp(anim.frames[_s0].snap,anim.frames[_s0].snap,0);
-            _animCapShow(anim.frames[_s0]&&anim.frames[_s0].cap,_s0);
+            const idx=phase==="move"?s+1:s;_animCapShow(anim.frames[idx]?.cap,idx);
             if(lastHi!==_s0){lastHi=_s0;highlightFrame(_s0);} }
           else{ animPlaying=false;animRaf=null;animRangeEnd=-1;_animCapShow(null);try{trailReset();}catch(_){}   /* 2.980 */
             /* ══ 2.525 · 재생은 **미리보기**다(사용자 "애니메이션 만들고 나면 마지막 장면이 1번 장면으로 나온다") ══
@@ -9743,7 +9760,7 @@ function playAnim(){
     const a=anim.frames[s].snap,b=anim.frames[s+1].snap;
     const dur=Math.max(.3,(anim.frames[s].dur||1))*1000/animMoveSpeed(anim.frames[s]);
     let u=(now-t0)/dur;if(u>1)u=1;
-    window.__animSeg=s;renderInterp(a,b,easeInOut(u),anim.frames[s].curves);try{_applyBlink(anim.frames[s+1]&&anim.frames[s+1].blink,now-t0);}catch(_){}try{_applyHl(anim.frames[s+1]&&anim.frames[s+1].hl);}catch(_){}var __hi=Math.min(anim.frames.length-1,Math.round(s+u));if(__hi!==lastHi){lastHi=__hi;highlightFrame(__hi);}
+    window.__animSeg=s;renderInterp(a,b,smooth()?u:easeInOut(u),anim.frames[s].curves);try{_applyBlink(anim.frames[s+1]&&anim.frames[s+1].blink,now-t0);}catch(_){}try{_applyHl(anim.frames[s+1]&&anim.frames[s+1].hl);}catch(_){}var __hi=Math.min(anim.frames.length-1,Math.round(s+u));if(__hi!==lastHi){lastHi=__hi;highlightFrame(__hi);}
     if(u>=1){s++;t0=now;phase="hold";}
     animRaf=requestAnimationFrame(step);};
   animRaf=requestAnimationFrame(step);}
@@ -10350,7 +10367,7 @@ async function _animExportGuard(run){
   var restore=null; try{ stopAnim(); lookStampScenes(); restore=captureSnap(); }catch(_){}   /* 2.929 — 장면마다 설정이 달라 섞여 나가지 않게 */
   window.__animExport=1; try{trailReset();window.__animSeg=0;}catch(_){}   /* 2.980 — 영상·GIF 에도 잔상 */
   try{ return await run(); }
-  finally{ window.__animExport=0; try{trailReset();}catch(_){} window.__psExportFit=0; window.__psExport169=0;   /* 2.988 · 3.254 */ try{ if(restore)loadSnap(restore); }catch(_){} try{renderOnion();updateMotionPaths();}catch(_){} try{renderAnimFrames();}catch(_){} try{boardSaveLive();}catch(_){} }
+  finally{ window.__animExport=0; try{trailReset();}catch(_){} window.__psExportFit=0; window.__psExport169=0; try{window.PSBoardMotion?.finishMovie?.();}catch(_){}   /* 2.988 · 3.254 */ try{ if(restore)loadSnap(restore); }catch(_){} try{renderOnion();updateMotionPaths();}catch(_){} try{renderAnimFrames();}catch(_){} try{boardSaveLive();}catch(_){} }
 }
 async function exportVideo(opts){ opts=opts||{};
   if(window.__animExport||PEP.busy()){ try{toast("영상을 만드는 중입니다 — 끝난 뒤 다시 눌러 주세요");}catch(_){} return; }   /* 2.974 — 두 번 돌지 않게 */
@@ -10465,13 +10482,8 @@ function _mp4Mux(samples,avcC,w,h,fps){
   const mdatH=new Uint8Array(8); mdatH.set(u32(total+8),0); mdatH.set(str("mdat"),4);
   return new Blob([ftyp,mv,mdatH].concat(samples.map(sm=>sm.data)),{type:"video/mp4"}); }
 window.__mp4Mux=_mp4Mux;
-/* ══ 3.039 · 3D 영상 — 3D 보기에서 만든 MP4 는 화면처럼 기울인 경기장으로(사용자 «3d모드에서 mp4 내보내기 했을 때 3d모드로») ══
-   화면의 3D 는 CSS(판 SVG 에 --tilt-tf = translateY · scale(k, sy·k) · rotateX(ax), 무대에 perspective)라 SVG 를 그림으로 바꾸면 평면이 된다.
-   그래서 한 장마다 ① 경기장 그림(#tiltSurface 의 그림 한 장)과 판 그림(3D 칩 그대로 · 바탕 투명)을 평면 캔버스에 겹치고
-   ② 같은 카메라 식으로 줄마다 옮겨 그린다 — rotateX 는 가로줄을 가로줄로 보내므로 줄 하나는 drawImage 한 번(가로 배율·자리만 다르다).
-   ③ 서 있는 골대 · 코너 깃발은 같은 식으로 높이까지 넣어 선으로 그리고 (3.346 — 분위기 빛은 걷었다).
-   카메라 각도·세로 보정·여백·분위기는 화면 설정 그대로(__tiltCamNow · __tiltPadsNow). 원근 세기는 화면 비율(무대 760px 에 1150px)을 영상 크기에 맞춘다.
-   GIF · PNG · 평면 보기의 MP4 는 그대로(평면). (tests/export-3d-3039 가 이 구간을 잘라 쓴다) */
+/* 3.039 · 3D 영상 — 사람 모드를 쓰지 않는 보드와 미팅의 기울인 SVG를 캔버스에 투영한다.
+   3D 경기장 재생과 MP4는 motion/field.js의 같은 WebGL 카메라를 쓴다. */
 /* 순수 구간 시작 */
 function _t3Project(cam,x,y,z){ const px=cam.Wo/2+(x-cam.cx)*cam.sg, u=cam.Ho/2+(y-cam.cy)*cam.sg-cam.oy, zz=(z||0)*cam.sg;
   const yr=u*cam.c-zz*cam.s, zr=u*cam.s+zz*cam.c, d=cam.P-zr; if(!(d>1))return null; const f=cam.P/d;
@@ -10483,8 +10495,7 @@ function _t3Unrow(cam,Y){ const D=Y-cam.poy, A=cam.oy+cam.ty-cam.poy, den=cam.sy
   return {y:cam.cy+(cam.oy+u-cam.Ho/2)/cam.sg,f:cam.P/d}; }
 function _t3RowX(cam,f,x){ const px=cam.Wo/2+(x-cam.cx)*cam.sg; return cam.pox+(cam.ox+cam.k*(px-cam.ox)-cam.pox)*f; }
 function _t3Unx(cam,f,X){ const px=cam.ox+((X-cam.pox)/f+cam.pox-cam.ox)/cam.k; return cam.cx+(px-cam.Wo/2)/cam.sg; }
-/* 카메라 맞춤 — 화면의 __tiltFit 과 같은 일: box(판 좌표 [x0,y0,x1,y1] — 운동장 또는 훈련 구역)를 기울여 비춘 모습이
-   [top, bottom] 띠 안에 여백(pads = [위, 아래, 옆] 비율)을 두고 가운데 오도록 배율 k · 이동 ty 를 찾는다 */
+/* 카메라 맞춤 — 화면의 __tiltFit 과 같은 일 */
 function _t3Camera(Wo,Ho,box,o){ o=o||{};
   const a=(isFinite(+o.ax)&&+o.ax>0?+o.ax:24)*Math.PI/180, pads=o.pads||[.15,.11,.05], top=+o.top||0, bot=(o.bottom!=null)?+o.bottom:Ho;
   const bw=Math.max(1,box[2]-box[0]), bh=Math.max(1,box[3]-box[1]);
@@ -10552,16 +10563,17 @@ async function _exportVideoRun(opts){
   if(window.PSMeetCover&&FR.some(f=>f.cover))await PSMeetCover.ready(FR.map(f=>f.cover));
   // 캔버스 크기는 영상 내내 고정이어야 하므로, 전 장면의 콘텐츠 경계 합집합으로 viewBox를 한 번 확정
   let uvb=null;
-  /* 2.976 — 모든 페이지: 페이지마다 운동장·방향·범위·개수가 다르다 → 화면(viewBox)은 페이지마다 따로 맞춘다.
-     16:9 틀(_export169)은 그 페이지의 판이 올라와 있을 때 재야 하므로 페이지의 마지막 장면을 읽은 그 자리에서 잰다. */
+  /* 페이지마다 경기장 범위를 따로 계산한다. */
   const _segVB={};
   const _vbUnion=(u,v)=>{ if(!u)return v.slice(); const x1=Math.max(u[0]+u[2],v[0]+v[2]),y1=Math.max(u[1]+u[3],v[1]+v[3]); u[0]=Math.min(u[0],v[0]);u[1]=Math.min(u[1],v[1]);u[2]=x1-u[0];u[3]=y1-u[1]; return u; };
-  for(let fi=0;fi<FR.length;fi++){const f=FR[fi];try{loadSnap(f.snap);const o=boardImageXML();
+  const fieldMovie=window.__animExport3d&&!opts.capN&&window.PSBoardMotion?.live;
+  if(fieldMovie)uvb=[0,0,W,H];
+  else for(let fi=0;fi<FR.length;fi++){const f=FR[fi];try{loadSnap(f.snap);const o=boardImageXML();
     uvb=_vbUnion(uvb,o.vb);
     if(opts.pageMode){ const g=f.pg|0; _segVB[g]=_segVB[g]||{raw:null}; _segVB[g].raw=_vbUnion(_segVB[g].raw,o.vb);
       const nx=FR[fi+1]; if(!nx||(nx.pg|0)!==g){ try{ _segVB[g].v169=_export169(_segVB[g].raw.slice()); }catch(_){} try{ if(window.__psReelVB)_segVB[g].rb=__psReelVB(_segVB[g].raw.slice()); }catch(_){} } }   /* 3.254 — 릴스도 페이지마다 운동장 기준(rb) */
   }catch(_){}}
-  renderInterp(FR[0].snap,FR[0].snap,0);
+  if(!fieldMovie)renderInterp(FR[0].snap,FR[0].snap,0);
   /* 2.988 — «화면: 훈련 구역». 내용 상자로 화면을 다시 잡는다(페이지마다 제 구역). 워터마크는 좁아진 화면에 맞춰 작아진다(__psExportFit) */
   let _fit=null;
   if(opts.fit&&!opts.capN){ _fit=_exportFitPlan(FR,!!opts.pageMode);
@@ -10576,9 +10588,7 @@ async function _exportVideoRun(opts){
     const Wr=opts.height||1080; canvas.width=Wr; canvas.height=Math.round(Wr*16/9/2)*2;
     const topH=Math.round(canvas.height*0.135), botH=Math.round(canvas.height*0.12);
     const availH=canvas.height-topH-botH;
-    /* 2.719 — 좌우(위아래) 검정 여백 대신 잔디로 채운다(코치 피드백 "영상 좌우 여백 없이 잔디로"): 보드를 검정 위에 얹지 않고
-       viewBox 를 캔버스 9:16 비율로 대칭 확장해 SVG 잔디면(운동장 밖 1600 단위까지 이어진다)이 화면 전체를 채운다.
-       운동장 크기는 예전 폭 맞춤과 같거나(가로 운동장) 더 크다(세로 하프 — 예전엔 가용 높이에 눌려 작아졌다). 제목띠·자막은 잔디 위에 그려진다. */
+    /* 릴스의 빈 가장자리까지 잔디로 채운다. */
     const _toAr=v=>{ const ar=canvas.width/canvas.height; let vx=v[0],vy=v[1],vw=v[2],vh=v[3];
       if(vw/vh<ar){ const nw=vh*ar; vx-=(nw-vw)/2; vw=nw; } else { const nh=vw/ar; vy-=(nh-vh)/2; vh=nh; }
       return [vx,vy,vw,vh]; };
@@ -10595,12 +10605,11 @@ async function _exportVideoRun(opts){
     canvas.width=Math.round(w*S/2)*2;canvas.height=Math.round(h*S/2)*2;   /* 2.970 — 영상 가로·세로는 짝수(H.264 4:2:0 — 홀수면 QuickTime 등에서 안 열린다. 세로형 720p 가 479×720 이었다) */
   }
   const ctx=canvas.getContext("2d");
-  /* 3.039 — 3D 보기: 한 장마다 평면 그림(경기장 + 판)을 만들어 화면 카메라로 기울여 그린다(위 «3D 영상» 설명). 카메라는 맞춤 상자마다 한 번 잰다 */
+  /* 3.039 — 3D 보기 */
   const _t3x=window.__animExport3d?{cam:(window.__tiltCamNow&&window.__tiltCamNow())||{ax:24,sy:1.08,mood:"night"},cams:{},base:document.createElement("canvas"),baseKey:"",
     flat:document.createElement("canvas"),st:{src:"",img:null,id:0},stN:0,lw:Math.max(1.5,canvas.height/380),
     top:(dest&&opts.reel)?dest.topH:0,bottom:(dest&&opts.reel)?canvas.height-dest.botH:canvas.height}:null;
-  /* 2.703 — 프레임을 우리가 직접 밀어 넣는다(captureStream(0) + requestFrame). 자동 캡처(FPS)는 «캔버스가 바뀐 순간»을 잡는데
-     그 순간이 SVG 디코드 시간만큼 들쭉날쭉해 영상이 끊겨 보였다(사용자 "끊기는 느낌"). 지원 안 되는 브라우저는 예전 방식 */
+  /* 2.703 — 프레임을 우리가 직접 밀어 넣는다 */
   const _br=PSBoardLook.bitrate(canvas.height,FPS);   /* 3.316 — 4K 36Mbps · 60fps 1.5배 */
   const _wcCfg=await _wcPickConfig(canvas.width,canvas.height,FPS,_br);   /* 2.975 — 되면 WebCodecs(시각표 정확), 아니면 예전 녹화 */
   let _canReq=false,stream=null,_vtrack=null,rec=null,stopped=null,mime="video/mp4",ext="mp4";const chunks=[];
@@ -10661,24 +10670,27 @@ async function _exportVideoRun(opts){
     ctx.fillText(t,W/2,y+bh/2+1); ctx.textAlign='left';
     ctx.restore();
   }
-  /* 2.703 — 부드러운 영상: ① 프레임 목록을 먼저 만들고 ② 다음 프레임의 SVG 디코드를 지금 프레임의 대기 시간과 겹쳐 돌리며(파이프라인)
-     ③ 각 프레임을 «시작 시각 + k/fps» 정확한 슬롯에 그린다. 예전엔 디코드(20~60ms) 뒤에 또 1/fps 를 쉬어 실제 30fps 가 아니라 12~15fps 였다. */
-  const plan=[];   /* {set:fn, cap, idx} */
+  /* WebGL은 경기장 프레임을 직접 만들고 나머지는 SVG 합성 경로를 따른다. */
+  const film=_t3x&&!opts.capN?await window.PSBoardMotion?.beginMovie?.(FR,canvas,fps,_holdOf):null;
+  if(film)_t3x.film=film;
+  const plan=film?film.steps:[];
   function planHold(i,sec){ const f=FR[i]; const n=Math.max(1,Math.round(sec*fps)), vb=_vbOf(i);
     const ld=!!(opts.pageMode&&(i===0||f.cut));   /* 2.976 — 페이지의 첫 장면: 그 페이지의 운동장·규격·색·보드 설정을 먼저 올린다(renderInterp 는 선수·그림만 옮긴다) */
     for(let k=0;k<n;k++){ plan.push({set:(function(k2,ld2){ return function(){ window.__animSeg=Math.max(0,i-1); if(k2===0&&(i===0||f.cut)){ try{trailReset();}catch(_){} }   /* 2.980 — 페이지가 바뀌면 잔상도 새로 */ if(ld2){ try{loadSnap(f.snap);}catch(_){} } renderInterp(f.snap,f.snap,0); try{_applyBlink(f.blink,k2*1000/fps);}catch(_){} try{_applyHl(f.hl);}catch(_){} }; })(k,ld&&k===0), cap:f.cap, idx:_capNo(i), vb:vb, cover:f.cover, title:f.title, titleColor:f.titleColor}); } }
-  planHold(0, _holdOf(0));
-  for(let s=0;s<N-1;s++){
-    const a=FR[s].snap,b=FR[s+1].snap,cv=FR[s].curves,nf=FR[s+1];
-    if(!(nf&&nf.cut)){   /* 2.976 — 다른 페이지로는 움직여 넘기지 않고 끊어 넘긴다(페이지마다 다른 보드 — 같은 번호 선수가 엉뚱하게 날아가지 않게) */
-    const dur=(Math.max(.3,FR[s].dur||1)/animMoveSpeed(FR[s])),steps=Math.max(2,Math.round(dur*fps)), vb=_vbOf(s+1);
-    for(let i=0;i<=steps;i++){ plan.push({set:(function(i2){ return function(){ window.__animSeg=s; renderInterp(a,b,easeInOut(i2/steps),cv); try{_applyBlink(nf&&nf.blink,i2*1000/fps);}catch(_){} try{_applyHl(nf&&nf.hl);}catch(_){} }; })(i), cap:nf.cap, idx:_capNo(s+1), vb:vb, title:nf.title, titleColor:nf.titleColor}); }
+  if(!film){
+    planHold(0, _holdOf(0));
+    for(let s=0;s<N-1;s++){
+      const a=FR[s].snap,b=FR[s+1].snap,cv=FR[s].curves,nf=FR[s+1];
+      if(!(nf&&nf.cut)){   /* 2.976 — 다른 페이지로는 움직여 넘기지 않고 끊어 넘긴다(페이지마다 다른 보드 — 같은 번호 선수가 엉뚱하게 날아가지 않게) */
+      const dur=(Math.max(.3,FR[s].dur||1)/animMoveSpeed(FR[s])),steps=Math.max(2,Math.round(dur*fps)), vb=_vbOf(s+1);
+      for(let i=0;i<=steps;i++){ plan.push({set:(function(i2){ return function(){ window.__animSeg=s; renderInterp(a,b,easeInOut(i2/steps),cv); try{_applyBlink(nf&&nf.blink,i2*1000/fps);}catch(_){} try{_applyHl(nf&&nf.hl);}catch(_){} }; })(i), cap:nf.cap, idx:_capNo(s+1), vb:vb, title:nf.title, titleColor:nf.titleColor}); }
+      }
+      planHold(s+1, _holdOf(s+1));
     }
-    planHold(s+1, _holdOf(s+1));
   }
   /* 3.039 — 카메라가 맞출 상자: 훈련 구역이면 그 화면, 아니면 지금 페이지의 운동장(화면 __tiltFit 과 같다 — 둘레 여백에 경기장이 보인다) */
   function _t3Box(k){ const v=plan[k].vb||uvb; if(!_fit){ const pb=_exportPitchBox(); if(pb)return pb; } return v?[v[0],v[1],v[0]+v[2],v[1]+v[3]]:[0,0,W,H]; }
-  function _t3Produce(k){ try{ plan[k].set(); }catch(_){}
+  function _t3Produce(k){ if(_t3x.film)return _t3x.film.draw(k); try{ plan[k].set(); }catch(_){}
     const T=_t3x, box=_t3Box(k);let pads=_fit?[.05,.05,.035]:((window.__tiltPadsNow&&window.__tiltPadsNow())||[.15,.11,.05]);
     if(!opts.reel&&FR.some(f=>f.cap))pads=[pads[0],Math.max(.11,pads[1]),pads[2]];
     const ck=box.map(Math.round).join(",")+"|"+pads.join(",");
@@ -10699,7 +10711,8 @@ async function _exportVideoRun(opts){
     return Promise.all([ld("data:image/svg+xml;charset=utf-8,"+encodeURIComponent(xml)),stP]).then(r=>({img:r[0],cam:cam,src:src,RW:RW,RH:RH,geo:geo,stSrc:stSrc,stVb:sv})); }
   function _t3Paint(fr,meta){ const T=_t3x,Wc=canvas.width,Hc=canvas.height;
     ctx.fillStyle=_T3_STAGE[T.cam.mood]||_T3_STAGE.night; ctx.fillRect(0,0,Wc,Hc);
-    if(fr&&fr.img){ const RW=fr.RW,RH=fr.RH,src=fr.src;
+    if(T.film)ctx.drawImage(fr,0,0,Wc,Hc);
+    else if(fr&&fr.img){ const RW=fr.RW,RH=fr.RH,src=fr.src;
       if(T.flat.width!==RW||T.flat.height!==RH){ T.flat.width=RW; T.flat.height=RH; }
       const fx=T.flat.getContext("2d"); fx.clearRect(0,0,RW,RH);
       if(fr.stVb&&T.st.img&&T.st.src===fr.stSrc){ const bk=T.st.id+"|"+src.join(",")+"|"+RW+"x"+RH;
@@ -10789,6 +10802,11 @@ function exportVideoSheet(mode){
   try{ var _hq=+localStorage.getItem("ps_anim_export_height_v1"); if(_hq===720||_hq===1080||_hq===2160)opt.height=_hq; var _fq=+localStorage.getItem("ps_anim_export_fps_v1"); if(_fq===15||_fq===30||_fq===60)opt.fps=_fq; }catch(e){ opt.height=1080; opt.fps=30; window.__psExportPrefErr=e; }   /* 3.316 — 고른 화질 · 초당 장면을 기억(못 읽으면 기본값) */
   var _no4k=PSBoardLook.blocked4k(); if(_no4k&&opt.height===2160)opt.height=1080;
   if(!meeting){ try{ opt.fit=localStorage.getItem("ps_anim_export_fit_v1")==="1"?1:0; }catch(_){} }   /* 2.988 — 화면: 운동장 전체 | 훈련 구역(고른 쪽을 이 기기에 기억) */
+  const fieldMode=!meeting&&window.PSBoardMotion?.live;
+  if(fieldMode){
+    opt.fit=0;opt.fps=60;
+    try{const fps=+localStorage.getItem("ps_field_fps_v1");if([15,30,60].includes(fps))opt.fps=fps;}catch(_){}
+  }
   if(showScope){ var _sc=""; try{_sc=localStorage.getItem("ps_anim_export_scope_v1")||"";}catch(_){} opt.scope=(!curOK||_sc==="all")?1:0; }
   var ov=document.createElement("div"); ov.id="evSheet";
   ov.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(10,14,22,.5);display:flex;align-items:center;justify-content:center;font-family:inherit;";
@@ -10804,7 +10822,7 @@ function exportVideoSheet(mode){
     +(showScope?'<div id="evPages" style="margin:-4px 0 14px;border:1px solid var(--line,#E3E6EA);border-radius:12px;overflow:hidden"></div>':'')
     +(showScope?'<div id="evFileMode">'+seg("파일",[["한 파일로 합치기",0],["각각 저장",1]],"separate")+'</div>':'')
     +(meeting?seg("한 장",[["2초",2],["3초",3],["5초",5]],"hold"):seg("형식",[["가로 16:9",0],["릴스 9:16",1]],"reel"))
-    +(meeting?'':seg("화면",[["운동장 전체",0],["훈련 구역",1]],"fit"))
+    +(fieldMode?'':(meeting?'':seg("화면",[["운동장 전체",0],["훈련 구역",1]],"fit")))
     +seg("화질",[["720p",720],["1080p",1080],["4K",2160]],"height")   /* 3.316 — 4K · 60fps(board-pitch-look.js) */
     +seg("초당 장면",[["15fps",15],["30fps",30],["60fps",60]],"fps")
     +'<div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="evCancel" style="flex:1 1 auto;padding:10px;border:1px solid var(--line,#E3E6EA);border-radius:10px;background:var(--panel2,#F1F2F4);color:var(--txt,#14161A);font-family:inherit;font-weight:600;font-size:13px;cursor:pointer">취소</button>'
@@ -10833,8 +10851,8 @@ function exportVideoSheet(mode){
     var d=ov.querySelector("#evDesc"), pl=ov.querySelector("#evPages"), all=showScope&&opt.scope===1, n=pickedPages().length;
     if(d)d.textContent=(meeting?('슬라이드 '+anim.slides.length+'장을 차례로 — 장면이 있는 슬라이드는 움직이고, 제목은 아래 자막으로 들어갑니다. ')
       :(all?(opt.separate?'선택한 '+_pw+'마다 영상을 만듭니다. 완성된 파일을 각각 내려받으세요. ':window.__vaultBook?'고른 시퀀스를 순서대로 한 파일에 담습니다 — 아래 자막에 시퀀스와 단계 이름이 들어갑니다. ':'고른 페이지를 페이지 순서대로 한 파일에 담습니다 — 페이지가 바뀔 땐 바로 넘어가고, 장면 자막이 없으면 페이지 이름이 아래 자막으로 들어갑니다. '):''))
-      +((meeting&&window.PSMeetCover&&PSMeetCover.videoLabel(anim.slides))||((!meeting&&opt.fit)?(opt.reel?'MP4(릴스 9:16 · 훈련 구역을 가운데 크게)로 저장합니다. ':'MP4(훈련 구역에 맞춘 화면)로 저장합니다 — 선수·장비·그림이 있는 곳만 크게 담고, 화면비는 구역 모양에 가까운 것(16:9 · 4:3 · 1:1)을 고릅니다. '):((!meeting&&opt.reel)?'MP4(릴스 9:16 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다. ':'MP4(16:9 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다 — 운동장 둘레 밖에 둔 것까지 담으려면 «훈련 구역»을 고르세요. ')))
-      +(_t3On()?'지금 보는 3D 경기장(카메라 · 분위기)으로 만듭니다 — 평면 영상은 보드 설정에서 3D 를 끄고 만드세요. ':'')   /* 3.039 */
+      +(fieldMode?'':(meeting&&window.PSMeetCover&&PSMeetCover.videoLabel(anim.slides))||((!meeting&&opt.fit)?(opt.reel?'MP4(릴스 9:16 · 훈련 구역을 가운데 크게)로 저장합니다. ':'MP4(훈련 구역에 맞춘 화면)로 저장합니다 — 선수·장비·그림이 있는 곳만 크게 담고, 화면비는 구역 모양에 가까운 것(16:9 · 4:3 · 1:1)을 고릅니다. '):((!meeting&&opt.reel)?'MP4(릴스 9:16 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다. ':'MP4(16:9 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다 — 운동장 둘레 밖에 둔 것까지 담으려면 «훈련 구역»을 고르세요. ')))
+      +(fieldMode?window.PSBoardMotion.videoDescription()+'. 이 설정으로 MP4를 만듭니다. ':_t3On()?'지금 보는 3D 경기장(카메라 · 분위기)으로 만듭니다 — 평면 영상은 보드 설정에서 3D 를 끄고 만드세요. ':'')   /* 3.039 */
       +'브라우저가 MP4 를 못 만들면 WebM 으로 저장됩니다.';
     if(pl){ ov.querySelector("#evFileMode").hidden=!all; pl.hidden=!all; var hn=pl.querySelector("#evPickN"), ha=pl.querySelector("#evPickAll"); if(hn)hn.textContent="내보낼 "+_pw+" "+n+" / "+PG.on.length; if(ha)ha.textContent=(n===PG.on.length)?"모두 빼기":"모두 고르기"; }
     var go=ov.querySelector("#evGo"); if(go&&!go.__busy){ var none=all&&!n; go.disabled=none; go.style.opacity=none?".5":""; go.textContent=none?(_pw+"를 골라 주세요"):(all?(opt.separate?"영상 "+n+"개 만들기":"영상 만들기 · "+_pw+" "+n+"개"):"영상 만들기"); }
@@ -10859,8 +10877,11 @@ function exportVideoSheet(mode){
     if(_all&&!_sel.length){ _go.__busy=0; paintScope(); return; }
     var _base=meeting?"미팅_슬라이드":(_all?_animPagesBase(_sel.length===PG.on.length?null:_sel.map(function(p){return p.name;})):null);   /* 다 고르면 «작전판 - 모든 페이지», 몇 개면 «작전판 - 빌드업·코너킥» */
     if(showScope){ try{ localStorage.setItem("ps_anim_export_scope_v1",_all?"all":"page"); }catch(_){} }
-    if(!meeting){ try{ localStorage.setItem("ps_anim_export_fit_v1",opt.fit?"1":"0"); }catch(_){} }   /* 2.988 */
-    try{ localStorage.setItem("ps_anim_export_height_v1",String(opt.height)); localStorage.setItem("ps_anim_export_fps_v1",String(opt.fps)); }catch(e){ window.__psExportPrefErr=e; }
+    if(!meeting&&!fieldMode){ try{ localStorage.setItem("ps_anim_export_fit_v1",opt.fit?"1":"0"); }catch(_){} }   /* 2.988 */
+    try{
+      if(fieldMode){localStorage.setItem("ps_field_fps_v1",String(opt.fps));localStorage.setItem("ps_anim_export_height_v1",String(opt.height));}
+      else{localStorage.setItem("ps_anim_export_height_v1",String(opt.height)); localStorage.setItem("ps_anim_export_fps_v1",String(opt.fps));}
+    }catch(e){ window.__psExportPrefErr=e; }
     var _t=_all&&opt.separate?null:await _animPickSaveTarget(_animExportName(_ext,_base),_ext); if(_t===false){ _go.__busy=0; _go.disabled=false; _go.style.opacity=""; return; }
     if(_all&&opt.separate){
       close();
@@ -16775,7 +16796,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
   $("animLoopBtn").onclick=()=>{var next=!animLoop;if(next&&anim.frames.length<2){toast("장면을 2개 이상 만들어주세요");return;}
     animLoop=next;syncLoopUI();if(animLoop&&!animPlaying){toast("반복 재생 시작");playAnim();}else if(!animLoop)toast("반복 재생 꺼짐");};
   $("animSpeedSel").value="1";$("animSpeedSel").onchange=e=>{if(animActive>=0&&anim.frames[animActive]){anim.frames[animActive].moveSpeed=+e.target.value;try{boardSaveLive();}catch(_){}}};
-  $("animHoldSel").value="0.6";$("animHoldSel").onchange=e=>{animHold=+e.target.value||.6;try{boardSaveLive();}catch(_){}};
+  $("animHoldSel").value="0.6";$("animHoldSel").onchange=e=>{if(window.PSBoardMotion?.timingChoice(e.target.value))return;animHold=+e.target.value||.6;try{boardSaveLive();}catch(_){}};
   $("animExport").onclick=()=>exportVideoSheet();
   try{$("animGif").onclick=()=>exportGif();}catch(_){}
   $("animClose").onclick=()=>{try{autoSaveAnimFrame();}catch(_){}   /* 2.560 — 닫기 전에 확정(위 참고) */

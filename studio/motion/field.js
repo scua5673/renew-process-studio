@@ -45,12 +45,13 @@ function joints(row,item,active,view,ball,m,dt,clock,api){
     const team=active?.plan.pass?.kp.team;
     const event=match.action(mv,pose,active?.after||0);
     pivot.rotation.y=match.place(row,{
-      mv,track,u,clock,dt,bearing,range,dir:dir??bearing,event,
+      mv,track,u,clock,dt,bearing,range,dir:dir??bearing,event,after:active?.after,
       opponent:team!=null&&team!==item.team
     })
   }
 }
 function center(points){
+  if(!points.length)return {x:0,z:0};
   const s=points.reduce((a,p)=>({x:a.x+p.x,z:a.z+p.z}),{x:0,z:0});
   return {x:s.x/points.length,z:s.z/points.length}
 }
@@ -260,6 +261,7 @@ win.PSFieldRenderer=function(T,stage,api){
   let lastMode='',lastPreview=null,dragging=false;
   const inputs=new AbortController();
   const controls=tools(T,stage,layer,camera,api,inputs.signal);
+  let movie=null,renderedSegment=null;
   const pen=doc.createElementNS(marks.namespaceURI,'svg');
   pen.classList.add('field-sketch');layer.appendChild(pen);
   const ringGeo=new T.RingGeometry(.68,.79,48);
@@ -497,24 +499,28 @@ win.PSFieldRenderer=function(T,stage,api){
       const x=clamp(head.x,r,width-r);
       let y=Math.max(3,head.y-26);
       for(let i=0;i<4&&occupied.some(q=>Math.abs(q.x-x)<q.r+r+2&&Math.abs(q.y-y)<20);i++)y=y>22?y-21:foot.y+4;
+      if(movie)row.badge={x,y,hl,color:role?.c||cfg.color||'#203152'};
       occupied.push({x,y,r});label.style.transform='translate('+x+'px,'+y+'px) translateX(-50%)';
       controls.hits.push({id,x,top:y,bottom:y+18,radius:r})
     }
   }
-  function draw(now){
-    if(stopped)return;
-    raf=requestAnimationFrame(tick);
-    if(doc.hidden||!stage.clientWidth||api.paused()||win.__animExport)return;
-    const mode=(animPlaying||controls.inspect)&&state.players.length?api.camera.value:'edit',tv=mode!=='edit';
+  function draw(now,record=false){
+    if(!record){
+      raf=requestAnimationFrame(tick);
+      if(doc.hidden||!stage.clientWidth||api.paused()||win.__animExport||movie)return;
+    }
+    const tv=record||animPlaying||(controls.inspect&&state.players.length>0);
+    const mode=record?movie.mode:tv?api.camera.value:'edit';
     const preview=api.preview();
     if(!animPlaying&&!tv&&!dragging&&preview==null&&lastPreview==null&&mode===lastMode&&now-last<90)return;
-    const dt=clamp((now-last)/1000,.001,.2);
+    const dt=record?1/movie.fps:clamp((now-last)/1000,.001,.05);
     last=now;lastPreview=preview;
     if(mode!==lastMode){follow=null;lastMode=mode}
-    controls.update(tv,animPlaying);
-    const viewport=layer.getBoundingClientRect();
-    if(!viewport.width||!viewport.height)return;
-    if(width!==layer.clientWidth||height!==layer.clientHeight){
+    if(!record)controls.update(tv,animPlaying);
+    else controls.hits.length=0;
+    const viewport=tv?null:layer.getBoundingClientRect();
+    if(!tv&&(!viewport.width||!viewport.height))return;
+    if(!record&&(width!==layer.clientWidth||height!==layer.clientHeight)){
       width=layer.clientWidth;height=layer.clientHeight;renderer.setSize(width,height,false);
       ortho.right=width;ortho.top=height;ortho.updateProjectionMatrix()
     }
@@ -526,11 +532,11 @@ win.PSFieldRenderer=function(T,stage,api){
     const allBalls=[state.ball,...state.equipment.filter(e=>e.team==='ball')].filter(Boolean);
     const lead=allBalls[0],focus=lead?position(lead,pitch,m):null;
     const view=tv?{}:win._bcView();
-    if(!animPlaying)plan=sequence=null;
+    if(!animPlaying&&!record)plan=sequence=renderedSegment=null;
     const active=sequence&&sequence.players===state.players?sequence:null;
-    const held=win.__psAnimPause?.held();
+    const held=!record&&win.__psAnimPause?.held();
     const time=reduced.matches?null:now/1000;
-    if(active&&active.u===1&&!held)active.after+=dt;
+    if(active&&active.u===1&&!held)active.after=record?movie.after:active.after+dt;
     for(const item of state.players){
       const id=String(item.id),node=nodes.get(id);
       if(!node)continue;
@@ -572,7 +578,7 @@ win.PSFieldRenderer=function(T,stage,api){
     for(const [id,row] of squad)if(!seen.has(id)){drop(row);squad.delete(id)}
     stadium.visible=tv;
     const visibleBalls=new Set();
-    if(tv&&points.length){
+    if(tv){
       if(!built)built=win.PSMatchVenue(T,models,stadium,doc);
       const opt=win.__tilt3d||{};
       const message=String(opt.ad||'').trim()||(opt.brand?win.__tiltTeamName?.():'')||'';
@@ -590,7 +596,7 @@ win.PSFieldRenderer=function(T,stage,api){
       overlay(pitch,m)
     }
     for(const [id,b] of balls)if(!visibleBalls.has(id))removeBall(b,id);
-    const broadcast=tv&&points.length>0;
+    const broadcast=tv;
     scene.fog=broadcast?haze:null;
     sun.castShadow=renderer.shadowMap.enabled=broadcast&&mode==='close';
     if(broadcast){
@@ -600,35 +606,108 @@ win.PSFieldRenderer=function(T,stage,api){
     if(!broadcast){stadium.visible=false;marks.replaceChildren();pen.replaceChildren()}
     renderer.setClearColor(0x151823,broadcast?1:0);
     renderer.render(scene,broadcast?camera:ortho);
+    if(record)return movie.copy(canvas,marks,pen,actors,width,height);
     layer.dataset.view=broadcast?mode:'wide';
     layer.toggleAttribute('data-live',broadcast);
     layer.dataset.count=String(points.length);
     stage.classList.toggle('ps-field-ready',points.length>0)
   }
-  function tick(now){try{draw(now)}catch(e){api.fallback(e)}}
+  function tick(now){if(!stopped)try{draw(now)}catch(e){api.fallback(e)}}
+  function reset(){
+    sequence=plan=renderedSegment=follow=null;
+    for(const row of squad.values())row.bearing=row.yaw=null;
+    for(const b of balls.values()){b.visible=false;b.obj.rotation.set(0,0,0)}
+  }
+  function endMovie(){
+    if(!movie)return;
+    const {ratio}=movie;
+    movie=null;reset();width=height=last=0;lastMode='';
+    if(!stopped){
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(layer.clientWidth||1,layer.clientHeight||1,false)
+    }
+  }
+  // The encoder and the interactive RAF take turns owning the same renderer.
+  // Never capture the page or advance the camera from encoding wall time.
+  function beginMovie(frames,w,h,fps,continuous,holdOf){
+    const stream=win.PSMatchStream;
+    const timeline=stream.timeline(frames,fps,continuous,holdOf);
+    const copy=stream.compositor(doc,w,h);
+    movie={fps,frames,continuous,copy,mode:api.camera.value,ratio:renderer.getPixelRatio(),after:0};
+    height=clamp(layer.clientHeight||720,420,960);
+    width=height*w/h;
+    renderer.setPixelRatio(1);renderer.setSize(w,h,false);
+    if(renderer.getContext().drawingBufferWidth!==w||renderer.getContext().drawingBufferHeight!==h)
+      throw Object.assign(Error('3D size'),{psUserMessage:'이 기기에서는 더 낮은 화질을 선택해 주세요.'});
+    const steps=timeline.map(({i,moving,u,elapsed})=>{
+      const f=frames[i],j=moving?i+1:i,to=frames[j];
+      return {idx:to.capNo??j,cap:to.cap,title:to.title,titleColor:to.titleColor,
+        set(){
+          const start=!i||f.cut;
+          if(!elapsed&&start&&(!moving||continuous)){
+            reset();trailReset();loadSnap(f.snap)
+          }
+          movie.after=moving?0:elapsed;
+          win.__animSeg=moving?i:Math.max(0,i-1);
+          if(moving)renderInterp(f.snap,to.snap,u,f.curves);
+          else if(!elapsed){
+            if(start)renderInterp(f.snap,f.snap,0);
+            else renderInterp(frames[i-1].snap,f.snap,1,frames[i-1].curves)
+          }
+          _applyBlink(to.blink,elapsed*1000);_applyHl(to.hl)
+        }}
+    });
+    return {steps,draw(k){
+      if(!movie||stopped||renderer.getContext().isContextLost())throw Error('3D interrupted');
+      steps[k].set();
+      return draw(1000*k/fps,true)
+    }}
+  }
   function lost(){if(!stopped)api.fallback()}
   canvas.addEventListener('webglcontextlost',lost);
   stage.appendChild(layer);
   raf=requestAnimationFrame(tick);
   return {
+    beginMovie,endMovie,reset,
     frame(moves,u,a,b,curves){
       const level=clamp(+curves?.ball?.air||0,0,3);
       const air=level?{level,t:win.PSBroadcast.ballU(a,b,u,mppNow(),curves)}:null;
       const pass=a.ball&&b.ball&&Math.hypot(a.ball.x-b.ball.x,a.ball.y-b.ball.y)>1;
       const units=mppNow();
       if(!plan||plan.a!==a||plan.b!==b||plan.curves!==curves){
-        const segment=anim.frames?.[win.__animSeg];
+        const frames=movie?.frames||anim.frames,s=win.__animSeg,segment=frames?.[s];
         const duration=segment?.snap===a?Math.max(.3,Number(segment.dur)||1):1;
-        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves))
+        const routes=(movie?.continuous??api.continuous())&&segment?.snap===a&&frames[s+1]?.snap===b
+          ?win.PSMatchStream.routes(frames,s,_curvePt):null;
+        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes)
       }
       // The original renderer discards contact data on the last frame. Retain
       // the receiving foot and landing during the coach's hold, not in storage.
-      if(u===1&&a!==b&&!moves)moves=win.PSBroadcast.motion(a,b,.99999,curves,{curvePt:_curvePt,mpp:units,foot:win._footOf});
+      if((u===0||u===1)&&a!==b&&!moves)moves=win.PSBroadcast.motion(a,b,u===1?.99999:.00001,curves,{curvePt:_curvePt,mpp:units,foot:win._footOf});
+      if(u>0&&u<1)for(const p of state.players){
+        const path=plan.paths.get(p.id)?.path,mv=moves?.[p.id];
+        if(!path)continue;
+        const pt=path(u);
+        p.x=pt.x;p.y=pt.y;
+        if(!mv?.total)continue;
+        const from=path(Math.max(0,u-.01)),to=path(Math.min(1,u+.01));
+        mv.vx=to.x-from.x;mv.vy=to.y-from.y
+      }
       sequence={players:state.players,moves,u,air,pass,plan,after:0,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
       if(a===b)follow=null
     },
+    reuse(){
+      if((!movie&&!animPlaying)||!plan)return false;
+      // The SVG token tree is only a hit target while editing. During playback
+      // reuse its identity and labels, but update any tactical layers every tick.
+      if(renderedSegment!==plan){renderedSegment=plan;return false}
+      if(state.equipment.some(e=>e.team==='img'))return false;
+      for(const g of tokenLayer.querySelectorAll('.token'))if(g.style.opacity)g.style.opacity='';
+      renderVision();renderAnalysis();
+      return true
+    },
     dispose(){
-      stopped=true;inputs.abort();cancelAnimationFrame(raf);
+      stopped=true;endMovie();inputs.abort();cancelAnimationFrame(raf);
       canvas.removeEventListener('webglcontextlost',lost);
       stage.classList.remove('ps-field-ready');layer.remove();
       for(const row of squad.values())drop(row);
