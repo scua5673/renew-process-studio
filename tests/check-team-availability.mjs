@@ -19,9 +19,13 @@ async function open(secondCoach){
   return f;
 }
 async function change(f,status){
-  await f.locator('[data-av-st="vp01"]').first().click();
-  await f.locator('.av-pick [data-k="'+status+'"]').click();
-  await f.locator('[data-av-save]').click();
+  await f.locator('[data-av-start]').click();
+  await f.locator('[data-av-status="vp01"]').first().selectOption(status);
+  const before=read(main).players[0].status;
+  assert.notEqual(before,status);
+  await f.page().locator('[data-team-key="players"][data-tn-grp="squad"]:visible').first().click();
+  await f.getByRole('button',{name:'계속 수정'}).click();
+  assert.equal(read(main).players[0].status,before);
   await f.locator('[data-av-team-save]').click();
   await f.waitForFunction(()=>!avSending);
   console.log('save',await f.evaluate(()=>[avMessage,avUiNotice?.text]),read(main).players[0].status,read('sq:vp01').status);
@@ -41,6 +45,13 @@ try{
   await a.waitForFunction(()=>data.players.find(p=>p.id==='vp01').status==='ok'&&document.querySelector('[data-av-st="vp01"]').classList.contains('ok'),null,{timeout:100000});
   console.log('received ok on already open availability screen');
   await change(a,'out');await check(b,'out');
+  await b.locator('[data-av-start]').click();
+  await b.locator('[data-av-status="vp01"]').first().selectOption('ok');
+  const navigation=b.page().locator('#teamNav [data-team-key="training"]:visible').first();
+  await navigation.click();
+  await b.getByRole('button',{name:'저장하지 않고 나가기'}).click();
+  await b.page().waitForFunction(()=>document.body.dataset.psApp==='process');
+  assert.equal(read(main).players[0].status,'out');
   assert.equal(fx.db.has(WP+'|'+main),false);
   console.log('PASS two-way team sync');
 }finally{for(const b of Object.values(browsers))await b.close();await fx.close();}

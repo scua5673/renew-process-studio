@@ -16286,7 +16286,6 @@ function renderAvailPlayers(ours,from,to){
 }
 function avFocusCard(id){var target=$(id);if(!target)return;try{target.focus({preventScroll:true});target.scrollIntoView({block:'start',behavior:'smooth'});}catch(_){target.focus();}}
 function avClosePicker(){if(avPickerState)avPickerState.close();}
-/* 3.281 — 기록이 멈춘 까닭을 코치 말로(autosave-status.js reason — 셸 밖이면 예전 한 문장). sq:<id> 는 선수 이름으로 */
 function avSaveReason(error){
   try{var S=(window.parent&&window.parent!==window&&window.parent.PSAutosaveStatus)||window.PSAutosaveStatus;
     if(S&&S.reason)return S.reason(error,{label:function(k){k=String(k);if(k.indexOf('sq:')===0){var p=(data.players||[]).find(function(x){return x&&'sq:'+x.id===k;});return '선수 '+(p&&p.name?p.name:k.slice(3));}return k===KEY?'선수단 자료':'';},
@@ -16299,6 +16298,7 @@ function avOpenPicker(button){
   var pid=button.dataset.avSt,day=button.dataset.avEditDay||availDay||stYmd(),slot=button.dataset.avSlot||'',ctx;
   try{ctx=avEditContext(pid,day,slot);ctx.plan=day>stYmd();}catch(_){avClosePicker();renderAvail();return;}
   if(!ctx||!avEditCurrent(ctx))return;
+  if(avTeamEnabled()&&!avEditing)return;
   if(avSending||avBatch.some(function(x){return x.submitted;})){
     var retry=document.querySelector('[data-av-team-save]');if(retry)retry.focus();return;
   }
@@ -16322,8 +16322,8 @@ function avOpenPicker(button){
     [].forEach.call(box.querySelectorAll('[data-ret]'),function(b){b.onclick=function(){retSel=b.dataset.ret;retDraw();};});
   }
   if(team){
-    pk.querySelector('[data-av-save]').textContent=draft?'변경 목록 수정':'변경 목록에 추가';
-    pk.querySelector('[data-av-save-error]').textContent='목록에 추가한 뒤 팀에 저장을 눌러야 반영됩니다.';
+    pk.querySelector('[data-av-save]').remove();
+    pk.querySelector('[data-av-save-error]').textContent='닫은 뒤 전체 명단에서 완료를 누르면 저장됩니다.';
     if(draft){note.value=draft.note;retSel=draft.until||'';}
     var cell=avTeamCell(data,ctx);
     if(cell&&Array.isArray(cell.changes))pk.querySelector('.av-pick-help').textContent+=' 최근 변경 · '+cell.changes.slice().reverse().map(function(x){return new Date(x.at).toLocaleString('ko-KR')+' '+x.by+' '+(AV_ST_LB[x.s]||'');}).join(' / ');
@@ -16339,15 +16339,13 @@ function avOpenPicker(button){
   pk.addEventListener('cancel',cancel);pk.addEventListener('close',closeEvent);
   pk.querySelectorAll('[data-av-cancel]').forEach(function(b){b.onclick=state.close;});
   pk.querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){if(!valid()||busy){check();return;}selected=b.dataset.k;pk.querySelectorAll('[data-k]').forEach(function(x){x.classList.toggle('on',x.dataset.k===selected);x.setAttribute('aria-pressed',String(x.dataset.k===selected));});retDraw();};});
-  pk.querySelector('[data-av-save]').onclick=async function(){
+  if(team){
+    avBindDetails(pk,ctx,button.dataset.stRet==='ok',function(){return {ctx:ctx,st:selected,newInjury:!wasSpan,note:note.value,until:isToday&&ST_SPAN[selected]?retSel:undefined};});
+  }else pk.querySelector('[data-av-save]').onclick=async function(){
     if(!valid()||busy){check();return;}busy=true;
     var feedback=pk.querySelector('[data-av-save-error]');feedback.textContent='기기에 기록하는 중…';feedback.classList.remove('is-error');
     pk.querySelectorAll('[data-k],[data-ret],[data-av-save],textarea').forEach(function(x){x.disabled=true;});
     try{
-      if(team||avTeamEnabled()){
-        avTeamStage({ctx:ctx,st:selected,newInjury:!wasSpan,note:note.value,until:isToday&&ST_SPAN[selected]?retSel:undefined});
-        state.close();renderAvail();return;
-      }
       await stSetAt(pid,selected,day,ctx,note.value,(isToday&&ST_SPAN[selected])?retSel:undefined);
       if(!valid()){state.close();return;}
       avUiNotice={context:ctx,text:(slot?slot+' 훈련 상태를 ':'')+'기기에 기록했습니다. 자동 저장 상태는 상단에서 확인하세요.'};state.close();renderAvail();
@@ -20554,6 +20552,7 @@ function renderTeamHome(){
 }
 
 function setView(v){
+  if(v&&v!=='avail'&&v!=='status'&&typeof avTeamLeave==='function'&&avTeamLeave(function(){setView(v);}))return;
   try{ document.documentElement.classList.remove('ps-wait'); }catch(_){}   /* 2.205 — 셸이 보낸 첫 뷰가 정해졌다 */
   if(!v)return;
   if(v==="review"){

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-export async function teamCheck({makeContext,browser,base,ready,fixture,choose,flush,WID,TODAY}){
+export async function teamCheck({makeContext,browser,base,ready,fixture,flush,WID,TODAY}){
   let server,offline=false;
   async function coach(uid,width,wid=WID){
     const ctx=await makeContext(browser,width,uid,wid),page=await ctx.newPage();
@@ -24,6 +24,7 @@ export async function teamCheck({makeContext,browser,base,ready,fixture,choose,f
           }
         }});
     },{fixture,uid,wid});
+    await f.evaluate(()=>renderAvail());
     return f;
   }
   const a=await coach('A',1280),b=await coach('B',393),other=await coach('C',1280,'other');
@@ -34,21 +35,33 @@ export async function teamCheck({makeContext,browser,base,ready,fixture,choose,f
   const pull=f=>f.evaluate(()=>psSync().syncNow('availability-open'));
   const summary=()=>a.locator('.av-gsum').first().innerText();
   const original=await summary(),initial=server;
+  async function choose(frame,pid,status){
+    if(await frame.locator('[data-av-start]').count())await frame.locator('[data-av-start]').click();
+    await frame.locator('[data-av-status="'+pid+'"]').first().selectOption(status);
+  }
+  assert.equal(await a.locator('[data-av-st="p2"]').first().isDisabled(),true);
   await choose(a,'p2','ok');
   assert.equal(await summary(),original);
-  assert.equal(await a.locator('[data-av-st="p2"]').first().evaluate(el=>el.classList.contains('injury')),true);
+  assert.equal(await status(a,'p2'),'injury');
   assert.equal(await a.locator('[data-av-pending]').count(),1);
   await a.locator('[data-av-st="p2"]').first().click();
   assert.equal(await a.locator('.av-pick [data-k="ok"]').getAttribute('aria-pressed'),'true');
   await a.locator('.av-pick [data-av-cancel]').first().click();
-  await a.getByRole('button',{name:'변경 취소',exact:true}).click();
+  await a.getByRole('button',{name:'취소',exact:true}).click();
   assert.equal(await raw(a),initial);assert.equal(server,initial);
   assert.equal(await a.locator('[data-av-pending]').count(),0);
   await choose(a,'p2','ok');await choose(a,'p3','ok');
-  await a.evaluate(()=>{setView('team');setView('avail');});
+  await a.evaluate(()=>setView('team'));
+  await a.getByRole('button',{name:'계속 수정'}).click();
+  assert.equal(await a.locator('[data-av-status="p2"]').first().inputValue(),'ok');
+  assert.equal(await a.evaluate(()=>avTeamCount()),2);
+  assert.equal(await a.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true);
   assert.equal(await summary(),original);assert.equal(server,initial);
   assert.equal(await raw(a),server);assert.equal(await status(b,'p2'),'injury');
-  await save(a);
+  await a.evaluate(()=>setView('team'));
+  await a.getByRole('button',{name:'저장 후 나가기'}).click();
+  await a.waitForFunction(()=>document.querySelector('#teamView.on'));
+  await a.evaluate(()=>setView('avail'));
   assert.notEqual(await summary(),original);
   assert.match(await a.locator('#availRoot').innerText(),/팀 공유 완료/);
   await b.evaluate(()=>{setView('team');setView('avail');});
@@ -65,6 +78,11 @@ export async function teamCheck({makeContext,browser,base,ready,fixture,choose,f
   offline=false;await save(b);
   assert.match(await b.locator('#availRoot').innerText(),/팀 공유 완료/);
   await pull(a);assert.equal(await status(a,'p3'),'out');
+  await choose(b,'p2','ok');const prior=server;
+  await b.evaluate(()=>setView('team'));
+  await b.getByRole('button',{name:'저장하지 않고 나가기'}).click();
+  assert.equal(await b.evaluate(()=>avBatch.length),0);
+  assert.equal(server,prior);
   for(const f of [a,b,other])await f.page().context().close();
   console.log('PASS synthetic team sharing, conflict, isolation, retry');
 }
