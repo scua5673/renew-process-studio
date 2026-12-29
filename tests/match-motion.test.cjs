@@ -320,3 +320,71 @@ test('a planted boot bears the weight throughout a moving pass, for either leg',
     }
   }
 });
+
+test('bank follows the running arc, not the gaze, and carries no impulse over a cut',()=>{
+  const turn=(hz,side)=>{
+    const row=rig(),series={};
+    const sample=(dir,bearing=dir,dt=1/hz)=>place(row,{...pose,series,dt,pace:5,dir,bearing});
+    for(let i=0;i<hz;i++)sample(0,side*i/hz);
+    assert.ok(Math.abs(row.balance.bank.angle)<1e-10);
+    for(let i=1;i<=hz;i++)sample(side*1.25*i/hz);
+    const angle=row.balance.bank.angle;
+    assert.ok(side*angle>.22&&side*angle<=.36);
+    assert.ok(row.actor.torso.rotation.z*side<-.12);
+    sample(0,0,0);
+    assert.equal(row.balance.bank.angle,angle);
+    place(row,{...pose,dt:1/hz,series:{},pace:5,dir:-side,bearing:-side});
+    assert.ok(Math.abs(row.balance.bank.angle)<1e-10);
+    return angle
+  };
+  const right=turn(60,1);
+  assert.ok(Math.abs(right+turn(60,-1))<1e-8);
+  assert.ok(Math.abs(right-turn(30,1))<.01)
+});
+
+test('trunk loads on acceleration, recovers under braking and settles at steady pace',()=>{
+  const row=rig();
+  const move=pace=>place(row,{...pose,pace,dt:1/60});
+  for(let i=0;i<=60;i++)move(2+5*i/60);
+  assert.ok(row.lean>.07&&row.lean<.2);
+  for(let i=0;i<=60;i++)move(7-5*i/60);
+  assert.ok(row.lean<-.07&&row.lean>-.2);
+  for(let i=0;i<60;i++)move(2);
+  assert.ok(Math.abs(row.lean)<.0001)
+});
+
+test('an airborne stride follows gravity in pitch metres at different player heights',()=>{
+  const speed=7,step=stepLength(speed,180),dt=1/120;
+  for(const meters of [1.59,1.8,1.97]){
+    // Sample near the middle of the first flight, clear of either footfall.
+    const height=t=>{
+      const row=rig(meters);
+      row.offset=.36+t*speed/step*1.8/meters;
+      place(row,{...pose,pace:speed,clock:null,dt});
+      return row.actor.hip.position.y*row.actor.body.scale.y
+    };
+    assert.ok(Math.abs((height(dt)-2*height(0)+height(-dt))/dt**2+9.81)<1e-6)
+  }
+});
+
+test('sprinting at 7 m/s avoids straight-knee snaps and excessive backswing',()=>{
+  const route=new Map([[18,u=>({x:280*u,y:200})]]);
+  const track=plan(null,snap(0),snap(280),{},4,10,curve,null,route).paths.get(18);
+  const row=rig();
+  row.root={position:{x:0,z:0}};
+  let prev=[],peak=0,swing=0,flex=0;
+  for(let i=0;i<=240;i++){
+    row.root.position.z=i*7/60;
+    place(row,{...pose,track,u:i/240,dt:1/60,clock:i/60});
+    const knees=row.actor.legs.map(l=>l.shin.rotation.x);
+    if(i>45)for(let j=0;j<2;j++){
+      peak=Math.max(peak,Math.abs(knees[j]-prev[j]));
+      flex=Math.max(flex,knees[j]);
+      swing=Math.max(swing,row.actor.torso.rotation.x+row.actor.arms[j].upper.rotation.x)
+    }
+    prev=knees
+  }
+  assert.ok(peak<.42&&flex>1.4);
+  assert.ok(swing>.65&&swing<1.35);
+  assert.equal(row.root.position.z,28)
+});

@@ -61,7 +61,7 @@ test('running boots hold the pitch through a 90 degree turn at 30 and 60 Hz',()=
       const actor=lib.create(1,{height,weight,skin:2,kit:1,build:1,boot:1,hair:1},17);
       const root=new T.Group(),row={root,actor,offset:motion.seed(17)};
       root.add(actor.body);
-      let previous,slip=0,count=0;
+      let previous,slip=0,count=0,heelSlip=0,heels=0;
       for(let i=0;i<4*hz;i++){
         const t=i/hz,dir=Math.PI/2*Math.max(0,Math.min(1,(t-1.4)/.68));
         root.position.x+=Math.sin(dir)*speed/hz;
@@ -73,16 +73,53 @@ test('running boots hold the pitch through a 90 degree turn at 30 and 60 Hz',()=
           const k=heightAt(0)<heightAt(1)?0:1;
           if(heightAt(k)>.02)continue;
           const a=studs[j][k],b=previous[j][k];
-          slip+=Math.hypot(a.x-b.x,a.z-b.z);
+          const distance=Math.hypot(a.x-b.x,a.z-b.z);
+          if(k===0){heelSlip+=distance;heels++}
+          slip+=distance;
           count++;
         }
         previous=studs;
       }
       assert.ok(count>hz/2,'at least half a second of observed support');
-      assert.ok(slip*hz/count<.32,'mean contact drift in m/s '+slip*hz/count);
+      assert.ok(slip*hz/count<.16,'mean contact drift in m/s '+slip*hz/count);
+      assert.ok(heels>0&&heelSlip*hz/heels<.06,'heel drift in m/s '+heelSlip*hz/heels);
       assert.ok(Math.abs(root.rotation.y-Math.PI/2)<.01);
       lib.dispose(actor.body);
     }
+  }
+  lib.release();
+});
+
+test('running into an automatic header clears the free boot and leaves a manual clip alone',()=>{
+  // Exercise the renderer's private crossfade with real bones and no WebGL context.
+  const field=readFileSync(require.resolve('../studio/motion/field.js'),'utf8');
+  const sandbox={window:{}};
+  runInNewContext(field.replace('})(window);','win.transition=transition;})(window);'),sandbox);
+  const lib=host.window.PSFootballModels(T,renderer,true);
+  for(const automatic of [false,true])for(const index of [0,1]){
+    const actor=lib.create(1,{height:180,weight:74,skin:2,kit:1,build:1,boot:1,hair:1},17);
+    const root=new T.Group(),row={actor,root,source:'run'};
+    root.add(actor.body);
+    const support=actor.legs[index],free=actor.legs[1-index];
+    support.anchor={step:1};
+    const lowest=leg=>Math.min(...[-.024,.17].map(z=>leg.foot.localToWorld(new T.Vector3(0,-.088,z)).y));
+    actor.body.position.y-=lowest(support)+.01;
+    const before=lowest(support);
+    const flex=free.shin.rotation.x;
+    const blend=sandbox.window.transition(row,'head',.135/2,automatic);
+    support.anchor=null;
+    blend();
+    if(automatic){
+      assert.ok(Math.abs(lowest(support))<1e-6);
+      assert.ok(lowest(free)>lowest(support));
+      assert.ok(free.shin.rotation.x>flex);
+    }else{
+      assert.ok(Math.abs(lowest(support)-before)<1e-6);
+      assert.ok(Math.abs(free.shin.rotation.x-flex)<1e-6);
+    }
+    assert.equal(sandbox.window.transition(row,'head',.135/2,automatic),undefined);
+    assert.equal(row.blend,null);
+    lib.dispose(actor.body);
   }
   lib.release();
 });

@@ -245,10 +245,44 @@ function follow(row,plan,event,u,after=0){
   if(t>(type==='dive'?2.65:.37)){row.lastTouch=null;return null}
   return {...prior.event,t}
 }
+// The board owns horizontal travel. Only the skeleton reacts to acceleration.
+// Integrate a critically damped angular spring exactly over each time step.
+const gravity=9.81;
+function spring(axis,target,omega,dt){
+  const error=axis.angle-target,rate=axis.rate+omega*error,decay=Math.exp(-omega*dt);
+  axis.angle=target+(error+rate*dt)*decay;
+  axis.rate=(axis.rate-rate*omega*dt)*decay;
+  return axis.angle
+}
+function balance(row,speed,dir,yaw,dt,series){
+  const x=speed*sin(dir),z=speed*cos(dir);
+  let state=row.balance;
+  if(!state||series!==state.series||dt>.12){
+    state=row.balance={series,x,z,bank:{angle:0,rate:0},pitch:{angle:0,rate:0}}
+  }
+  if(dt>0){
+    const ax=(x-state.x)/dt,az=(z-state.z)/dt;
+    const lateral=ax*cos(yaw)-az*sin(yaw),forward=ax*sin(yaw)+az*cos(yaw);
+    // A hard edit can imply arbitrary acceleration. Leave some of the
+    // balance correction to the supporting leg instead of toppling over.
+    spring(state.bank,clamp(.54*atan2(lateral,gravity),-.36,.36),17,dt);
+    spring(state.pitch,clamp(.33*atan2(forward,gravity),-.14,.19),15,dt);
+    state.x=x;state.z=z
+  }
+  return state
+}
+// A step is a loaded half-sine followed by free flight. The compression
+// amplitude matches the takeoff and landing velocities of the parabola.
+function bounce(phase,stride,stance,speed,scale){
+  const period=.5*stride/speed,load=clamp(2*stance,.28,1)*period;
+  const air=period-load,t=(phase*2-Math.floor(phase*2))*period;
+  const height=t<load?-air*load/PI*sin(PI*t/load):(t-load)*(period-t);
+  return .5*gravity*height*scale
+}
 // Lift the heel behind the runner, drive the knee, extend and retract the shin
 // just before ground contact. The pull-back matches the backward velocity of
 // the stance foot at both ends, unlike easing to rest relative to the pelvis.
-function stepArc(f,stance,stride,effort,shuffle,moving){
+function stepArc(f,stance,stride,effort,shuffle,moving,run){
   const contact=f<stance,travel=stride*stance;
   const front=Math.min(.32,travel*.425);
   const drive=1-.65*shuffle;
@@ -262,13 +296,33 @@ function stepArc(f,stance,stride,effort,shuffle,moving){
   const rewind=k*(1-2*t)*stride*(1-stance);
   // Recover the shin earlier so it has room to brake before landing.
   // The correction and its derivative vanish at both support boundaries.
-  const forward=front-travel*(1-ease(t))-rewind+2.1*k*k*t*stride;
+  let forward=front-travel*(1-ease(t))-rewind+2.1*k*k*t*stride;
   const tuck=sin(PI*t)**1.65*(1+.63*cos(PI*t));
   const heel=push*(1-ease(t/.54))+(.26+.79*effort)*tuck*drive;
-  const roll=heel-(.18+.19*effort)*sin(PI*clamp((t-.5)/.5))**2;
-  const lift=.17*sin(push)*(1-ease(t/.48))+(.074+.30*effort)*tuck*(1-.16*shuffle);
+  let roll=heel-(.18+.19*effort)*sin(PI*clamp((t-.5)/.5))**2;
+  let lift=.17*sin(push)*(1-ease(t/.48))+(.074+.30*effort)*tuck*(1-.16*shuffle);
+  if(run>0){
+    // At both ends of the swing the boot moves backwards relative to
+    // the hip at running speed. Cap reach, not the coach's stride length.
+    const slope=stride*(1-stance);
+    const back=Math.min(.063+.095*effort,slope*.086);
+    // Start the return before the heel reaches the turf.
+    const ahead=Math.min(.18+.01*effort,slope*.105);
+    const from=2*back/slope,to=1-2*ahead/slope;
+    let z;
+    if(t<from)z=front-travel-back*(1-(1-t/from)**2);
+    else if(t>to)z=front+ahead*(1-((t-to)/(1-to))**2);
+    else z=mix(front-travel-back,front+ahead,ease((t-from)/(to-from)));
+    forward=mix(forward,z,run);
+    roll*=1-run*.32*ease(t/.34);
+    const rise=.17*sin(Math.max(0,roll))+(.086+.063*effort)*sin(PI*t);
+    lift=mix(lift,rise,run)
+  }
   return [forward*moving,lift*moving,roll*moving]
 }
+// Height of the lower end of the sole relative to a level boot. Pitch the
+// foot about the toe on push-off and use the heel on the way down.
+const clearanceAt=(lift,roll)=>lift-(roll>0?.17:-.024)*sin(roll);
 // Lock the loaded leg in pitch coordinates, including the non-kicking leg.
 // The free leg still has momentum when its target changes at a scene boundary.
 function planted(row,leg,step,stance,x,z,lift,roll,speed,dt,contact){
@@ -283,7 +337,7 @@ function planted(row,leg,step,stance,x,z,lift,roll,speed,dt,contact){
   else if(last?.step===step){
     const relX=last.x-ox,relZ=last.z-oz;
     const ax=(relX*c-relZ*s)/width-.097*leg.s,az=(relX*s+relZ*c)/width;
-    const blend=ease((.57-hypot(ax,az))/.14)*ease((.47-hypot(ax-x,az-z))/.16);
+    const blend=ease((.57-hypot(ax,az))/.08)*ease((.47-hypot(ax-x,az-z))/.16);
     wx=mix(wx,last.x,blend);wz=mix(wz,last.z,blend)
   }
   // Horizontal braking uses sole clearance. A raised heel still has
@@ -291,7 +345,7 @@ function planted(row,leg,step,stance,x,z,lift,roll,speed,dt,contact){
   // before it travels sideways. Release on a seek or unreachable step.
   if(prev){
     const distance=hypot(wx-prev.x,wz-prev.z);
-    const clearance=Math.max(0,lift-.17*sin(Math.max(0,roll)),prev.lift-.17*sin(Math.max(0,prev.roll)));
+    const clearance=Math.max(0,clearanceAt(lift,roll),clearanceAt(prev.lift,prev.roll));
     const free=ease(clearance/.068);
     const reach=hypot(prev.x-ox,prev.z-oz)/width;
     const swingSpeed=3.1+1.42*speed;
@@ -299,8 +353,8 @@ function planted(row,leg,step,stance,x,z,lift,roll,speed,dt,contact){
     // Let it taper off in flight rather than adding it to a full swing.
     const contactSpeed=Math.max(13,swingSpeed);
     let cap=Math.min(contactSpeed,mix(.48+.23*speed,swingSpeed,free)+contact*9)*dt;
-    if(!contact&&distance<.55&&clearance<.048){
-      const limit=(.13+.035*speed+(2.3+speed)*ease((clearance-.008)/.04))*dt;
+    if(!contact&&distance<.55&&clearance<.052){
+      const limit=(.04+.01*speed+(2.3+speed)*ease((clearance-.012)/.04))*dt;
       cap=mix(cap,Math.min(cap,limit),ease((.62-reach)/.18))
     }
     if(distance>cap&&distance<1.25){
@@ -393,15 +447,20 @@ function place(row,params){
   const gaze=clamp(atan2((params.ballHeight||0)-p.meters*.87,Math.max(.4,range)),0,.68);
   const dive=takeoff*(save?.high?1.28:1.39)+land*recovery*(save?.high ? .22 : .11);
   const change=gait?(at(gait.speed,u+.08)-at(gait.speed,u-.08))*.095:0;
-  const surging=row.lean=mix(row.lean??0,clamp(change+(targetSpeed-speed)*.082,-.125,.185),responding);
+  const inertia=balance(row,speed,dir,yaw,dt,params.series);
+  const anticipation=clamp(change+(targetSpeed-speed)*.082,-.125,.185);
+  const surging=row.lean=mix(row.lean??0,.38*anticipation+.62*inertia.pitch.angle,responding);
   const brake=clamp(-surging*8);
-  const cut=clamp(turn*.14,-.37,.37)*moving*(.4+.6*pace)*(1-impact);
+  const cut=clamp(.045*turn+inertia.bank.angle,-.37,.37)*moving*(.4+.6*pace)*(1-impact);
   const stride=mix(stepLength(speed,p.meters*100),controlStride(speed)/scale,control);
   const stance=clamp((.69+.092*effort)/stride,.142,.56);
   const rock=cos(TAU*(phase-stance*.48));
   const shoulders=cos(TAU*(phase+.072-stance*.12));
   const energy=moving*(.42+.58*effort)*(1-.68*impact)*(1-takeoff);
-  const bob=(.028+.041*effort)*moving*(1-impact)*(.5-.5*cos(2*TAU*(phase-stance*.42)));
+  const runningForm=ease((speed-1.75)/1.25)*ease((walk-.48)/.46)*(1-kick)*(1-prep)*(1-takeoff);
+  const freeRun=runningForm*(1-dribble);
+  let bob=(.028+.041*effort)*moving*(1-impact)*(.5-.5*cos(2*TAU*(phase-stance*.42)));
+  if(freeRun>0)bob=mix(bob,.032+bounce(phase,stride,stance,speed,scale),freeRun);
   const breath=clock==null?0:sin(clock*3+offset*TAU);
   // Load the shoulder before the strike and let it travel back over the plant leg
   // after release. A short touch needs a much smaller counter-movement.
@@ -435,7 +494,10 @@ function place(row,params){
     const out=.139+.058*effort+.07*abs(rock)+.145*abs(across)+.235*prep+.76*chest+
       impact*(s===-side ? .91 : .37)+(s===-side?.3*draw:.31*through)+.065*s*balanceFoot;
     const balance=clamp(-s*cut)*1.15+.21*brake;
-    const drive=.135+.28*energy+pump-.31*prep-.4*impact*(s===side?-.28:1)+.046*s*breath+
+    // Counterbalance the loaded hip. Measure the backswing against the
+    // pitch so the chest lean doesn't drive the elbow past the shoulder.
+    const arm=.135+.28*energy+pump;
+    const drive=mix(arm,.14+.19*effort-tilt+.69*pump,runningForm)-.31*prep-.4*impact*(s===side?-.28:1)+.046*s*breath+
       (s===-side?.38*draw-.65*through:-.16*draw+.21*through)+.105*s*balanceFoot;
     const lowArm=s*diveSide<0;
     const extend=lowArm?3.28+.07*land:2.74+.29*land;
@@ -453,11 +515,14 @@ function place(row,params){
     const dx=ball.x-row.root.position.x,dz=ball.z-row.root.position.z;
     ballZ=(dx*sin(a)+dz*cos(a))/p.width-p.hip.position.x*sin(p.hip.rotation.y)
   }
+  // Lead a passing or receiving step with a flexed knee. Release the
+  // extra bend before the instep has to meet the ball.
+  const approachFold=kick?ease((event.t+.37)/.08)*ease((-event.t-.08)/.125):0;
   for(const leg of p.legs){
     const {s,thigh,shin,foot}=leg;
     const step=phase+(s>0 ? .5 : 0),f=step%1;
     const shuffle=abs(across);
-    let [forward,lift,roll]=stepArc(f,stance,stride/p.width,effort,shuffle,moving);
+    let [forward,lift,roll]=stepArc(f,stance,stride/p.width,effort,shuffle,moving,freeRun);
     let z=forward*walk;
     // The trailing boot draws in under the hips without crossing the lead foot.
     let lateral=s*Math.max(-.048,.044+.077*prep-.042*run+across*forward*.85*s);
@@ -486,6 +551,9 @@ function place(row,params){
         const tap=event.short;
         z=mix(z,tap?.17+.52*footZ:footZ,kick);
         lift=mix(lift,tap?.015+.46*loading:loading,kick);
+        // Draw a running receiver's foot up after absorbing the ball.
+        // Keep the point of impact intact and clear the next recovery step.
+        if(event.type==='cushion')lift+=.081*ease((speed-1.1)/2)*sin(PI*clamp((event.t-.04)/.245))**2;
         roll=mix(roll,tap?.47*toe:toe,kick);lateral=mix(lateral,.054*s,kick);
         if(event.target){
           const a=yaw+p.hip.rotation.y,dx=event.target.x/p.width,dz=event.target.z/p.width;
@@ -535,7 +603,13 @@ function place(row,params){
     lift=Math.max(lift,Math.max(roll*.18,-roll*.057)-.009);
     const spread=Math.atan2(lateral,hipY-.088-lift);
     const dy=(hipY-.088-lift)/cos(spread);
-    const flex=2*Math.acos(clamp(hypot(dy,z)/.876));
+    const length=hypot(dy,z);
+    // Soften the IK singularity at full extension. A fully straight leg
+    // otherwise changes its knee angle abruptly in a single frame.
+    const slack=.876-length,fold=approachFold*ease(lift/.06);
+    const edge=.04+.06*fold,softness=.034+.047*fold;
+    const reserve=slack<edge?edge+softness*Math.expm1((slack-edge)/softness):slack;
+    const flex=2*Math.acos(clamp(mix(length,.876-reserve,moving*(1-impact)*(1-takeoff))/.876));
     const rx=-atan2(z,dy)-.5*flex;
     const near=s*diveSide<0;
     thigh.rotation.set(mix(rx,near?-.37:-.68,takeoff),0,mix(spread,s*(near ? .08 : .36-.275*land),takeoff),'ZXY');

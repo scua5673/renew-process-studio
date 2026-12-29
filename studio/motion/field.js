@@ -22,13 +22,19 @@ function contact(pose){
 }
 // Interpolate only at the switch to/from a catch, header or authored clip.
 // Keep root X/Z and the editor hit targets entirely on the authored timeline.
-function transition(row,mode,dt){
+function transition(row,mode,dt,runningHeader){
   const p=row.actor;
   if(row.source!=null&&row.source!==mode){
     const parts=[p.body,p.hip,p.head,p.torso,...p.legs.flatMap(l=>[l.thigh,l.shin,l.foot]),
       ...p.arms.flatMap(a=>[a.upper,a.fore])];
     row.blend={time:0,from:parts.map(v=>[v,v.quaternion.clone()]),
       hip:p.hip.position.clone(),height:p.body.position.y}
+    // During the run-up, keep the supporting boot distinct from the knee
+    // driving up. Never apply this correction to a manually selected clip.
+    if(runningHeader&&row.source==='run'&&row.root.rotation.x===0){
+      const support=p.legs.find(leg=>leg.anchor),swing=p.legs.find(leg=>!leg.anchor);
+      if(support&&swing)Object.assign(row.blend,{support,swing})
+    }
   }
   row.source=mode;
   const b=row.blend;
@@ -39,6 +45,19 @@ function transition(row,mode,dt){
     for(const [part,q] of b.from)part.quaternion.slerp(q,w);
     p.hip.position.lerp(b.hip,w);
     p.body.position.y+=(b.height-p.body.position.y)*w
+    if(b.swing){
+      // Flex about the knee without changing boot pitch. Both the offset
+      // and its first derivative vanish at each end of the crossfade.
+      const flex=.12*4*w*(1-w);
+      b.swing.thigh.rotation.x-=flex;
+      b.swing.shin.rotation.x+=2*flex;
+      b.swing.foot.rotation.x-=flex;
+      const sole=b.support.foot;
+      sole.updateWorldMatrix(true,false);
+      const m=sole.matrixWorld.elements;
+      const floor=m[13]-.088*m[5]+Math.min(.17*m[9],-.024*m[9]);
+      p.body.position.y+=clamp(-floor,0,.035)
+    }
   }
 }
 function joints(row,item,active,view,ball,m,dt,clock,api,focus){
@@ -53,7 +72,7 @@ function joints(row,item,active,view,ball,m,dt,clock,api,focus){
   row.bearing=bearing;
   const pose=win.PSBroadcast.pose(mv,view,90-bearing*180/PI);
   const auto=contact(pose);
-  const blend=transition(row,clip?.id||auto?.[0]||'run',dt);
+  const blend=transition(row,clip?.id||auto?.[0]||'run',dt,!clip&&auto?.[0]==='head');
   if(clip||auto){
     const action=clip||engine.byId(auto[0]),t=api.preview();
     const progress=clip?(u??(t==null?action.peak/action.duration:clamp(t/api.duration(clip,saved),0,1))):
@@ -61,7 +80,7 @@ function joints(row,item,active,view,ball,m,dt,clock,api,focus){
     const rig=api.sample(action,clip?saved:{mirror:Number(auto[2])},api.size(item),progress).p;
     transfer(actor,rig);
     row.touch=row.lastTouch=null;
-    row.control=row.ready=row.gaze=row.lean=row.pivotPhase=null;
+    row.control=row.ready=row.gaze=row.lean=row.pivotPhase=row.balance=null;
     for(const leg of actor.legs)leg.anchor=leg.trace=null;
     const yaw=(90-pose.yaw)*PI/180,prior=row.yaw??yaw,angle=yaw-prior;
     const rate=clamp(Math.atan2(Math.sin(angle),Math.cos(angle))*10,-4.6,4.6);
@@ -89,7 +108,7 @@ function joints(row,item,active,view,ball,m,dt,clock,api,focus){
     const event=match.follow(row,active?.plan,contact,u,active?.after);
     pivot.rotation.y=match.place(row,{
       mv,track,u,clock,dt,bearing,range,ballHeight:focus?.y,dir:dir??bearing,event,after:active?.after,
-      groundBall:active?.plan.carry===item.id?focus:null,
+      groundBall:active?.plan.carry===item.id?focus:null,series:active?.plan.series,
       carry:active?.plan.carry===item.id,opponent:team!=null&&team!==item.team
     })
   }
@@ -833,7 +852,7 @@ win.PSFieldRenderer=function(T,stage,api){
     sequence=plan=renderedSegment=follow=null;lens?.cut();
     for(const row of squad.values()){
       row.bearing=row.yaw=row.touch=row.lastTouch=row.blend=row.source=row.turnRate=row.pace=null;
-      row.control=row.ready=row.gaze=row.lean=row.pivotPhase=null;
+      row.control=row.ready=row.gaze=row.lean=row.pivotPhase=row.balance=null;
       for(const leg of row.actor.legs)leg.anchor=leg.trace=null
     }
     for(const b of balls.values()){b.visible=false;b.obj.rotation.set(0,0,0)}
