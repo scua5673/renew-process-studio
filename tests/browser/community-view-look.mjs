@@ -73,9 +73,18 @@ try{
 
   await v.click('#commLookBtn'); L=await look(v);
   assert.deepEqual([L.open,L.expanded,L.popIn],[true,'true',true],'고르개가 화면 안에 열린다');
+  const originalShapes=['올린 그대로 · 원형*','원형','유니폼',...(phone?[]:['사람']),'쉐이퍼','C자'];
+  assert.deepEqual(L.shapeOpts,originalShapes);
+  await pick(v,'[data-cl-shape="open"]'); L=await look(v);
+  assert.deepEqual([L.shape,L.now,L.shapeOpts.at(-1)],['open',phone?'C자':'평면 · C자','C자*']);
+  const arcs=v.locator('#tokenLayer [data-open-disc="1"] .ps-open-arc[stroke="#fff"]');
+  assert.equal(await arcs.count(),ITEM.snap.players.length,'모든 선수에 흰 방향 테두리');
+  await pick(v,'[data-cl-shape=""]'); L=await look(v);
+  assert.deepEqual(L.shapeOpts,originalShapes);
+  assert.equal(L.shape,'circle');
+  assert.equal(await arcs.count(),0,'올린 그대로로 돌아오면 C자 해제');
   if(phone){
     assert.deepEqual(L.tiltOpts,[],'폰은 3D 없음(3.069)');
-    assert.deepEqual(L.shapeOpts,['올린 그대로 · 원형*','원형','유니폼','쉐이퍼'],'폰은 «사람» 없음');
     await shot('2-pop');
     await pick(v,'[data-cl-shape="shaper"]'); L=await look(v);
     assert.deepEqual([L.shape,L.now,L.pref],['shaper','쉐이퍼',JSON.stringify({shape:'shaper',tilt:'',label:''})]);
@@ -84,7 +93,6 @@ try{
     assert.deepEqual([L.shape,L.now,L.tilt],['shaper','쉐이퍼',false],'다음 글도 고른 모양');
   }else{
     assert.deepEqual(L.tiltOpts,['평면*','3D']);
-    assert.deepEqual(L.shapeOpts,['올린 그대로 · 원형*','원형','유니폼','사람','쉐이퍼']);
     assert.match(L.hint,/다음 글에도 그대로 열립니다\. 글은 바뀌지 않습니다\./);
     await shot('2-pop');
     // 2) 3D — 보드 설정 값(ps_board_tilt3d)은 그대로
