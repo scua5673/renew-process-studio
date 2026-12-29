@@ -656,7 +656,7 @@ win.PSFieldRenderer=function(T,stage,api){
       if(!onScreen){label.hidden=true;continue}
       const body=Math.max(0,foot.y-head.y);
       controls.hits.push({id,x:foot.x,top:head.y-4,bottom:foot.y,radius:Math.max(15,body*.24)});
-      const name=choice==='name'?item.name:choice==='pos'?item.pos:choice==='num'?'':g.querySelector('.ps-chip-name')?.textContent;
+      const name=win.__nameSize==='none'&&choice!=='pos'?'':choice==='name'?item.name:choice==='pos'?item.pos:choice==='num'?'':g.querySelector('.ps-chip-name')?.textContent;
       const text=[item.num,name].filter(v=>v!=null&&v!=='').join(' ')||item.pos||(row.keeper?'GK':'');
       label.hidden=!text||choice==='off'||(choice==='focus'&&!hl&&!role);
       if(label.hidden)continue;
