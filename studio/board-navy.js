@@ -13,7 +13,12 @@ function navyDisc(g,p){
  if(!g.hasAttribute("data-depth-chip")&&!window.__chip3d)return;
  const layer=el("g",{"pointer-events":"none",class:"navy-disc"});
  layer.innerHTML='<circle r="21" fill="url(#navyGloss)"/><circle r="18" fill="none" stroke="#869dbb" stroke-opacity=".42"/><path d="M-15 -7Q-5 -21 13 -11Q-6 -14 -15 -7" fill="white" opacity=".74"/>';
- face.after(layer);
+ if(!g.hasAttribute("data-depth-chip")){
+  const gloss=layer.firstElementChild;
+  gloss.setAttribute("class","ps-c3");
+  gloss.setAttribute("pointer-events","none");
+  face.after(gloss,layer);
+ }else face.after(layer);
  parent.insertBefore(el("ellipse",{class:"navy-shadow",cx:2,cy:8,rx:27,ry:23,fill:"url(#navyShadow)","pointer-events":"none"}),face);
 }
 function paintNavySurface(){
