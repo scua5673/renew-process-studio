@@ -41,7 +41,7 @@ function transition(row,mode,dt){
     p.body.position.y+=(b.height-p.body.position.y)*w
   }
 }
-function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
+function joints(row,item,active,view,ball,m,dt,clock,api,focus){
   const {actor,keeper,pivot}=row,saved=item.motion3d,clip=engine.byId(saved?.clip);
   const mv=active?.moves?.[item.id],u=active?.u;
   const look=ball&&win.PSBroadcast.screenVec(ball.x-item.x,ball.y-item.y,view);
@@ -88,7 +88,8 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
     }
     const event=match.follow(row,active?.plan,contact,u,active?.after);
     pivot.rotation.y=match.place(row,{
-      mv,track,u,clock,dt,bearing,range,ballHeight,dir:dir??bearing,event,after:active?.after,
+      mv,track,u,clock,dt,bearing,range,ballHeight:focus?.y,dir:dir??bearing,event,after:active?.after,
+      groundBall:active?.plan.carry===item.id?focus:null,
       carry:active?.plan.carry===item.id,opponent:team!=null&&team!==item.team
     })
   }
@@ -741,7 +742,7 @@ win.PSFieldRenderer=function(T,stage,api){
         label.style.opacity=g.style.opacity||'1';
         label.style.setProperty('--kit',row.cfg.color||'#203152')
       }
-      if(!held||row.yaw==null)joints(row,item,active,view,lead,m,dt,time,api,focus?.y);
+      if(!held||row.yaw==null)joints(row,item,active,view,lead,m,dt,time,api,focus);
       row.actor.flex();
       row.shadow.rotation.z=-row.pivot.rotation.y+.5;
       row.feet.forEach((shade,i)=>{

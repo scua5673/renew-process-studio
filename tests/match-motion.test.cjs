@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {plan,at,seed,action,place,contactEvent,altitude,carryBall,follow,cameraFrame}=require('../studio/motion/match.js');
+const {plan,at,seed,action,place,contactEvent,altitude,carryBall,follow,cameraFrame,stepLength}=require('../studio/motion/match.js');
 
 const curve=(x,y,tx,ty,bend,u)=>({
   x:x+(tx-x)*u+4*u*(1-u)*(bend?.mx||0),
@@ -16,6 +16,53 @@ function rig(meters=1.8){
     legs:[-1,1].map(s=>({s,thigh:joint(),shin:joint(),foot:joint()}))}}
 }
 const pose={mv:{total:10},dt:.04,bearing:0,dir:0,range:11,u:.35,clock:5};
+
+test('the two-step cycle follows running speed, with a continuous walk and height scaling',()=>{
+  const rate=v=>2*v/stepLength(v,180);
+  assert.equal(rate(0),0);
+  assert.ok(rate(3)>2.7&&rate(3)<2.85);
+  assert.ok(rate(7)>3.4&&rate(7)<3.55);
+  for(let i=1;i<=900;i++){
+    const v=i/100;
+    assert.ok(Math.abs(rate(v)-rate(v-.01))<.03);
+    assert.ok(Math.abs(stepLength(v,198)-1.1*stepLength(v,180))<1e-9);
+    assert.ok(stepLength(v,180)>0);
+  }
+});
+
+test('a free run into a dribble keeps the original touch times and crosses the seam on the same foot',()=>{
+  const a={...snap(0),ball:{x:190,y:200}},b={...snap(90),ball:{x:94,y:200}},
+    c={...snap(150),ball:{x:154,y:200}},saved=JSON.stringify([a,b,c]);
+  const path=(from,dx)=>new Map([[18,u=>({x:from+u*dx,y:200})]]);
+  const out=path(90,60);
+  for(const preview of [null,{curves:{},snap:c,duration:1,routes:out}]){
+    const run=plan(null,a,b,{},3,10,curve,null,path(0,90),preview);
+    const roll=plan(run,b,c,{},1,10,curve,null,out);
+    const before=run.paths.get(18),track=roll.paths.get(18);
+    assert.equal(run.carry,null);
+    assert.equal(roll.carry,18);
+    assert.ok(Math.abs(at(before.gait.cycles,1)-9/stepLength(3,180))<1e-9);
+    for(const h of [1.59,1.8,1.97]){
+      const runner=rig(h);
+      place(runner,{...pose,track:before,u:1});
+      const yaw=runner.actor.hip.rotation.y;
+      // Same instant on the same rig, before the new velocity takes effect.
+      place(runner,{...pose,track,u:0,dt:0,carry:true});
+      assert.ok(Math.abs(runner.actor.hip.rotation.y-yaw)<1e-9);
+      for(const u of [0,.03,.28,.5,.8,1]){
+        const row=rig(h),point=Object.freeze({x:.1,z:.6});
+        row.root={position:{x:0,z:0}};
+        place(row,{...pose,track,u,carry:true,groundBall:point});
+        const phase=row.offset+(9/(1.21+.38*3)+6*u/(1.21+.38*6))*1.8/h;
+        assert.ok(Math.abs(row.touch.phase-phase)<1e-9);
+        assert.equal(row.touch.speed,6);
+        assert.deepEqual(point,{x:.1,z:.6});
+      }
+    }
+    assert.equal(plan(run,b,c,{sceneCut:true},1,10,curve,null,out).paths.get(18).start,0);
+  }
+  assert.equal(JSON.stringify([a,b,c]),saved);
+});
 
 test('walk follows actual curve length and joins the next scene by player ID',()=>{
   const a=snap(45),b=snap(150),c=snap(203);

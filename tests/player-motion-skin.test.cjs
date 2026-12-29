@@ -13,6 +13,7 @@ const context = new Proxy({}, {get(target,key) {
 const host = {window:{},document:{createElement:()=>({getContext:()=>context})}};
 runInNewContext(readFileSync(require.resolve('../studio/motion/models.js'),'utf8'), host);
 const renderer = {capabilities:{getMaxAnisotropy:()=>4}};
+const motion = require('../studio/motion/match.js');
 
 for(const compact of [false,true]) test('skin rotation preserves limb volume and standing height '+(compact?'on the pitch':'in the editor'),()=>{
   const lib=host.window.PSFootballModels(T,renderer,compact);
@@ -47,3 +48,106 @@ for(const compact of [false,true]) test('skin rotation preserves limb volume and
   }
   lib.release();
 })
+
+// A still ankle can hide a sliding toe. Measure the same stud in world
+// coordinates at adjacent samples, including push-off and changing heading.
+test('running boots hold the pitch through a 90 degree turn at 30 and 60 Hz',()=>{
+  const lib=host.window.PSFootballModels(T,renderer,true);
+  for(const [height,weight,speed] of [[162,56,2.5],[180,74,5],[193,91,7]]){
+    const snap=x=>({players:[{id:17,x,y:0}]});
+    const path=new Map([[17,u=>({x:40*speed*u,y:0})]]);
+    const track=motion.plan(null,snap(0),snap(40*speed),{},4,10,null,null,path).paths.get(17);
+    for(const hz of [30,60]){
+      const actor=lib.create(1,{height,weight,skin:2,kit:1,build:1,boot:1,hair:1},17);
+      const root=new T.Group(),row={root,actor,offset:motion.seed(17)};
+      root.add(actor.body);
+      let previous,slip=0,count=0;
+      for(let i=0;i<4*hz;i++){
+        const t=i/hz,dir=Math.PI/2*Math.max(0,Math.min(1,(t-1.4)/.68));
+        root.position.x+=Math.sin(dir)*speed/hz;
+        root.position.z+=Math.cos(dir)*speed/hz;
+        root.rotation.y=motion.place(row,{track,u:t/4,dir,bearing:dir,range:12,dt:1/hz,clock:t});
+        const studs=actor.legs.map(({foot})=>[-.024,.17].map(z=>foot.localToWorld(new T.Vector3(0,-.088,z))));
+        if(previous&&t>.5)for(let j=0;j<2;j++){
+          const heightAt=k=>Math.max(studs[j][k].y,previous[j][k].y);
+          const k=heightAt(0)<heightAt(1)?0:1;
+          if(heightAt(k)>.02)continue;
+          const a=studs[j][k],b=previous[j][k];
+          slip+=Math.hypot(a.x-b.x,a.z-b.z);
+          count++;
+        }
+        previous=studs;
+      }
+      assert.ok(count>hz/2,'at least half a second of observed support');
+      assert.ok(slip*hz/count<.32,'mean contact drift in m/s '+slip*hz/count);
+      assert.ok(Math.abs(root.rotation.y-Math.PI/2)<.01);
+      lib.dispose(actor.body);
+    }
+  }
+  lib.release();
+});
+
+test('a dribble brings alternating toe tips to the ball surface without changing its keyframes',()=>{
+  const lib=host.window.PSFootballModels(T,renderer,true);
+  const actor=lib.create(1,{height:180,weight:74,skin:2,kit:1,build:1,boot:1,hair:1},7);
+  const root=new T.Group(),row={actor,root,offset:motion.seed(7)};
+  root.add(actor.body);
+  const frame=y=>({players:[{id:7,x:0,y}],ball:{x:0,y:y+5}});
+  const a=frame(0),b=frame(180);
+  const plan=motion.plan(null,a,b,{},4,10,null,null,new Map([[7,u=>({x:0,y:180*u})]]));
+  const contacts=[];
+  let previous=-1,closest=Infinity;
+  for(let i=0;i<=240;i++){
+    const u=i/240;
+    root.position.z=18*u;
+    const groundBall=Object.freeze({x:0,z:root.position.z+.5});
+    root.rotation.y=motion.place(row,{track:plan.paths.get(7),u,carry:true,groundBall,dir:0,bearing:0,range:.5,dt:1/60,clock:i/60});
+    const point={...groundBall};
+    motion.carryBall(row,u,point);
+    if(i===0||i===240)assert.deepEqual(point,groundBall);
+    if(u<.28||u>.72)continue;
+    const ball=new T.Vector3(point.x,.11,point.z);
+    const distances=actor.legs.map(({foot})=>foot.localToWorld(new T.Vector3(0,-.044,.214)).distanceTo(ball));
+    const active=distances.findIndex(d=>d<.15);
+    if(active!==-1&&active!==previous)contacts.push(active);
+    previous=active;
+    closest=Math.min(closest,...distances);
+  }
+  assert.ok(contacts.length>=4&&contacts.every((foot,i)=>foot!==contacts[i-1]),contacts.join(','));
+  assert.ok(closest>.09&&closest<.13,'distance to 11.3 cm radius ball '+closest);
+  assert.deepEqual([a,b],[frame(0),frame(180)]);
+  lib.dispose(actor.body);
+  lib.release();
+});
+
+test('the turned boot leaves room for a low pass on either open side',()=>{
+  const lib=host.window.PSFootballModels(T,renderer,true);
+  for(const side of [-1,1]){
+    const actor=lib.create(1,{height:173,weight:72,skin:2,kit:1,build:1,boot:1,hair:1},7);
+    const root=new T.Group(),row={actor,root,offset:motion.seed(7)};
+    root.add(actor.body);
+    const target=Object.freeze({x:.5*side,z:.1});
+    const ball=new T.Vector3(target.x,.11,target.z);
+    for(let f=-24;f<=0;f++){
+      const event={type:'cushion',angle:-side*.28,t:f/60,side,target};
+      root.position.x=side*2.5*event.t;
+      root.rotation.y=motion.place(row,{event,pace:2.5,mv:{total:1},dir:side*Math.PI/2,
+        bearing:side*.58,range:.51,clock:1+event.t,dt:1/60,u:1+event.t});
+    }
+    root.updateMatrixWorld(true);
+    let closest=Infinity;
+    const point=new T.Vector3();
+    const {foot}=actor.legs.find(leg=>leg.s===side);
+    foot.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      const position=mesh.geometry.attributes.position;
+      for(let i=0;i<position.count;i++){
+        point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+        closest=Math.min(closest,point.distanceTo(ball));
+      }
+    });
+    assert.ok(Math.abs(closest-.113)<.02,'boot gap in metres '+(closest-.113));
+    lib.dispose(actor.body);
+  }
+  lib.release();
+});
