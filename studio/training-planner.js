@@ -137,15 +137,15 @@ const rosterFor=d=>d.members.map(id=>{
 function loadRows(s){
   s.members=s.roster.filter(p=>p.status==='ok').map(p=>p.id);s.players=s.members.length;
   s.phases=momentKeys.flatMap((k,i)=>s.topics.includes('m:'+k)?[i]:[]);
-  s.items=s.rows.map(({name,theme,source:original})=>{
+  s.items=s.rows.map(({name,theme,source:original,stage=1})=>{
     const source=original||{};
     const {trainingPlan:spec,...content}=source;
     const id=spec&&Number.isInteger(spec.id)&&book[spec.id]?spec.id:custom;
     const count=Math.max(1,Math.min(20,Math.trunc(+source.sets)||1));
     const seconds=(+source.minutes||0)*60+(+source.secs||0);
-    const row=[id,seconds*count/60,[0,1,2].includes(spec?.stage)?spec.stage:1,spec?.lineup||null,spec?.design||null,count,
+    const row=[id,seconds*count/60,[0,1,2].includes(spec?.stage)?spec.stage:stage,spec?.lineup||null,spec?.design||null,count,
       spec?.updated||null,{name,theme,source:content}];
-    if(!spec)row[7].legacy={seconds,count,empty:original===null};
+    if(!spec)row[7].legacy={seconds,count,stage,empty:original===null};
     if(row[3]&&Array.isArray(spec?.members)){
       resizeRoster(row,spec.members,s.members);
       const l=decodeLineup(row[3],s.players);
@@ -159,7 +159,7 @@ function serialize(row,members){
   const sec=secOf(minutesEach(row)),source={...row[7]?.source,minutes:Math.floor(sec/60),secs:sec%60,sets:rounds(row)};
   const design=row[4],prior=row[7]?.legacy;
   // A sibling edit must not fill empty fields or relabel a native session row.
-  if(prior&&prior.seconds===sec&&prior.count===rounds(row)&&row[2]===1&&!row[3]&&!design){
+  if(prior&&prior.seconds===sec&&prior.count===rounds(row)&&row[2]===prior.stage&&!row[3]&&!design){
     return {name:row[7].name,theme:row[7].theme,source:prior.empty?null:row[7].source};
   }
   if(design){
@@ -373,7 +373,9 @@ function daily(){
     const items=d.items.map(([id,min,k],j)=>{
       if(k!==p)return '';
       const clock=hhmm(stamp);stamp+=min;
-      const b={...book[id],title:rowTitle(d.items[j])},warn=d.players<b.players;
+      const b={...book[id],title:rowTitle(d.items[j])};
+      if(id===custom)b.players=bridge.needed(b.title);
+      const warn=d.players<b.players;
       const row=d.items[j],special=id===possession,configured=decodeLineup(row[3],d.players);
       const status=configured?(configured.sets.every(s=>!s.includes(null))?'배치 저장됨':'배치 중'):'선수 배치';
       return `<div class="pw-item${special?' pw-possession':''}" data-row="${j}" data-src="${id}">

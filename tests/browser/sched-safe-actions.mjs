@@ -19,7 +19,7 @@ try{
   await f.waitForFunction(()=>typeof week!=='undefined'&&week&&week[3]&&week[3].trainings.length===1&&document.querySelectorAll('.wks-day').length===7,null,{timeout:30000});
   await page.waitForTimeout(600);
   const shot=n=>page.screenshot({path:path.join(SHOTS,`sched-safe-actions-${engine}-${n}.png`)});
-  const TH=3;   // 목요일 — «A팀 · B팀» 17:00 · 메모만 있는 세션(× 한 번에 지워진다)
+  const TH=3;   // 목요일 — «A팀 · B팀» 17:00 · 메모만 있는 세션(삭제 전 확인)
 
   // ── (c) 먼저 자리를 잰다(아무 편집도 하기 전)
   const place=()=>f.evaluate(()=>{const r=e=>{const q=document.querySelector(e).getBoundingClientRect();return {t:Math.round(q.top),l:Math.round(q.left)};};const b=document.getElementById('schedSync');
@@ -47,6 +47,13 @@ try{
   const fr=await (await f.frameElement()).boundingBox();
   const before=await f.evaluate(di=>JSON.stringify(week[di].trainings),TH);
   await page.touchscreen.tap(fr.x+head.x.l+head.x.w/2-(head.coarse?16:0),fr.y+head.x.t+head.x.h/2);
+  const ok=f.getByRole('button',{name:'확인',exact:true});
+  await ok.waitFor({state:'visible',timeout:4000});
+  assert.equal(await f.evaluate(di=>JSON.stringify(week[di].trainings),TH),before);
+  await f.getByRole('button',{name:'취소',exact:true}).tap();
+  assert.equal(await f.evaluate(di=>JSON.stringify(week[di].trainings),TH),before);
+  await f.locator('.wks-day').nth(TH).locator('.wks-sh>.wks-x').tap();
+  await ok.tap();
   await f.waitForFunction(di=>week[di].trainings.length===0,TH,{timeout:5000});
   const toast=f.locator('#mpUndo');await toast.waitFor({state:'visible',timeout:3000});await shot('1-undo-toast');
   assert.match(await toast.innerText(),/세션을 지웠어요[\s\S]*되돌리기/);
@@ -61,7 +68,7 @@ try{
   await page.waitForTimeout(400);
   const full=await f.evaluate(di=>JSON.stringify([week[di].trainings,dayBoard(week[di]).trains,dayBoard(week[di]).trainSlot]),TH);
   await f.locator('.wks-day').nth(TH).locator('.wks-sh>.wks-x').tap();
-  const ok=f.getByRole('button',{name:'확인',exact:true});await ok.waitFor({state:'visible',timeout:3000});
+  await ok.waitFor({state:'visible',timeout:3000});
   assert.equal(await f.evaluate(di=>week[di].trainings.length,TH),1,'확인 전에는 안 지워진다');assert.equal(await toast.count(),0,'확인 전에는 알림도 없다');
   await ok.tap();await f.waitForFunction(di=>week[di].trainings.length===0,TH);await toast.waitFor({state:'visible',timeout:3000});
   await toast.locator('button').tap();await f.waitForFunction(di=>week[di].trainings.length===1,TH);
