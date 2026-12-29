@@ -17,7 +17,7 @@ function navyDisc(g,p){
   const gloss=layer.firstElementChild;
   gloss.setAttribute("class","ps-c3");
   gloss.setAttribute("pointer-events","none");
-  face.after(gloss,layer);
+  face.after(gloss);
  }else face.after(layer);
  parent.insertBefore(el("ellipse",{class:"navy-shadow",cx:2,cy:8,rx:27,ry:23,fill:"url(#navyShadow)","pointer-events":"none"}),face);
 }

@@ -6488,7 +6488,7 @@ function _setChip3d(){ if(!tokenLayer)return;
     gr.appendChild(el("stop",{offset:"100%","stop-color":"#000","stop-opacity":".28"}));
     d.appendChild(gr); } }catch(_){}
   (state.players||[]).forEach(function(p){ var gg=tokenLayer.querySelector('[data-id="'+p.id+'"]'); if(!gg||gg.hasAttribute("data-depth-chip"))return;   /* 3.009 — 경기장 칩은 제 그림자·광택이 있다 */
-    var c=gg.querySelector(".tok-c"); if(!c)return;if(navy02()&&tokShape==="circle"&&!p.img&&!p.shaper&&!p.coach){navyDisc(gg,p);gg.querySelector(".navy-disc")?.classList.add("ps-c3");gg.querySelector(".navy-shadow")?.classList.add("ps-c3");return;}
+    var c=gg.querySelector(".tok-c"); if(!c)return;if(navy02()&&tokShape==="circle"&&!p.img&&!p.shaper&&!p.coach){navyDisc(gg,p);gg.querySelector(".navy-shadow")?.classList.add("ps-c3");return;}
     gg.insertBefore(el("ellipse",{cx:3,cy:9,rx:23,ry:18,fill:"rgba(0,0,0,.5)","class":"ps-c3","pointer-events":"none"}),gg.firstChild);
     var gl=el("circle",{r:21,fill:"url(#psChipGloss)","class":"ps-c3","pointer-events":"none"}); if(c.nextSibling)gg.insertBefore(gl,c.nextSibling); else gg.appendChild(gl); }); }
 (function(){ try{
