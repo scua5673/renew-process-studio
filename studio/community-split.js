@@ -3,7 +3,7 @@
   'use strict';
   const doc = root.document;
   const rowSelectors = {
-    field: '.field-card', coach: '.field-card', ideas: '.field-card', training: '.field-card',
+    library: '.field-card, a.fi-card', field: '.field-card', coach: '.field-card', ideas: '.field-card', training: '.field-card',
     fifa: '.fi-card', elmiha: '.card', proc: '.pl-row, .pl-resource-card',
     files: '[data-file-open]', manager: '[data-mg-match]', profiles: '.pp-card',
     podcast: '.podcast-episode:not([hidden])'
@@ -14,7 +14,7 @@
     const phone = root.matchMedia('(max-width: 639px)');
     const listButton = $('csList'), prev = $('csPrev'), next = $('csNext'), position = $('csPosition');
     let tab, active, token = 0, selectedKey = '';
-    const isField = () => ['field','coach','ideas','training','fifa','elmiha'].includes(tab);
+    const isField = () => ['library','field','coach','ideas','training','fifa','elmiha'].includes(tab);
     const rows = () => Array.from((tab === 'podcast' ? $('commPodcast') : grid).querySelectorAll(rowSelectors[tab] || '.cs-none'));
     function key(row) {
       const d = row.dataset;

@@ -362,6 +362,6 @@
     if(ANIM_N)mk('anim','▶ 애니메이션',ANIM_N);
     GROUPS.forEach(function(g){ if(c[g[0]])mk(g[0],g[3]||g[1],c[g[0]]); });
   }
-  return {BASE:BASE,HOME:HOME,GROUPS:GROUPS,ROWS:ROWS,read:read,list:list,url:url,match:match,counts:counts,render:render,aside:aside,chips:chips,
+  return {BASE:BASE,HOME:HOME,GROUPS:GROUPS,ROWS:ROWS,read:read,list:list,url:url,match:match,counts:counts,card:card,render:render,aside:aside,chips:chips,
     readIndex:readIndex,setIndex:setIndex,animOf:animOf,packUrl:packUrl,thumbUrl:thumbUrl,item:item,post:post,loadIndex:loadIndex,loadPost:loadPost,animCount:function(){ return ANIM_N; }};
 });

@@ -93,7 +93,7 @@
       const pool=matches(rows,{club,theme,q},TX);
       const filtered=pool.filter(p=>!group || p.group===group);
       o.drawTax(filtered.map(p=>tax(p,TX)));
-      const available=pool.filter(p=>TX.ok(tax(p,TX)));
+      const available=pool.filter(p=>TX.ok(tax(p,TX))&&doc.defaultView.PSCommunityLibrary.fits(p.minutes,1,p.title));
       const types=node('div','pr-src pt-collections pt-club-types');
       types.setAttribute('role','group');
       types.setAttribute('aria-label','훈련 분류');

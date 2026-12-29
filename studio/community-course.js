@@ -138,7 +138,7 @@
   function mount(doc,post,source,m){
     const $=id=>doc.getElementById(id),mask=$('cvMask');
     const idea=doc.body.dataset.collection==='ideas'&&source.processIdea&&source.item?.type==='train';
-    if(!mask.classList.contains('cs-inline')||(!idea&&!['training','fifa'].includes(doc.body.dataset.collection)))return;
+    if(!mask.classList.contains('cs-inline')||(!idea&&!['training','fifa'].includes(doc.body.dataset.collection)&&!(doc.body.dataset.collection==='library'&&(source.fifa||source.curriculum||source.clubTraining||source.localPractice||source.item?.type==='train'))))return;
     const d=course(post,source),head=mask.querySelector('.cv-head'),body=$('cdBody');
     function node(parent,tag,cls,value){
       const e=doc.createElement(tag);e.className=cls;if(value)e.textContent=value;parent.appendChild(e);return e;

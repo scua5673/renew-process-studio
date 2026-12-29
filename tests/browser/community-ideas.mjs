@@ -49,7 +49,7 @@ try {
   assert.match(rows[0].id,/^C/);
   assert.equal(rows[0].summary,'다음 패스 각도');
   assert.equal(rows[0].item.method,'옆으로 패스');
-  await c.click('#prTabIdeas');
+  await c.click('#prTabLibrary');await c.click('#prTabIdeas');
   await c.waitForSelector('.idea-practice');
   assert.equal(await c.locator('.idea-post').count(),0);
   assert.equal(await c.locator('#upBtn').isVisible(),false);
@@ -58,7 +58,7 @@ try {
     const session=window.PSSync.session();
     window.PSSync.session=()=>({...session,uid});
   },T.catalog.owner);
-  await c.click('#prTabIdeas');
+  await c.click('#prTabLibrary');await c.click('#prTabIdeas');
   await start();
   assert.equal(await c.inputValue('#upSource'),'ideas');
   await c.fill('#upTitle','프로세스 연결 훈련');

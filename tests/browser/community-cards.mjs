@@ -76,8 +76,8 @@ try{
     await shot('coach');await cardShot('.cc-coach','coach');await cue.click();await c.waitForSelector('#cvMask.on');
     await c.locator('#cvClose').click();await c.waitForFunction(()=>!document.getElementById('cvMask').classList.contains('on'));
     assert.deepEqual(await c.locator('#commFieldSource button').allTextContents(),
-      ['회원 아이디어','프로세스 아이디어','프로세스 훈련','FIFA 훈련']);
-    await c.click('#prTabIdeas');
+      ['회원 아이디어','훈련 라이브러리']);
+    await c.click('#prTabLibrary');await c.click('#prTabIdeas');
     await c.waitForSelector('.idea-practice');
     assert.equal(await c.locator('#upBtn').isVisible(),false);
     assert.equal(await c.locator('#commFieldKinds').isVisible(),false);

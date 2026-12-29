@@ -63,7 +63,7 @@
       var baseRows=choose(rows,{purpose:purpose,kind:kind});o.drawTax(baseRows.map(function(p){return tax(p,o.TX);}));
       if(!ready&&!loading&&!err)fetchRows();
       if(!ready){count.textContent='';var empty=el('div','pt-empty');empty.setAttribute('role','status');empty.appendChild(el('p','',err||'프로세스 트레이닝을 불러오는 중…'));if(err)empty.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(empty);return;}
-      var matches=choose(rows,{purpose:purpose,kind:kind,q:q,ok:function(p){return o.TX.ok(tax(p,o.TX));}}),catalogView=!purpose&&!kind&&!String(q||'').trim();
+      var matches=choose(rows,{purpose:purpose,kind:kind,q:q,ok:function(p){return o.TX.ok(tax(p,o.TX))&&doc.defaultView.PSCommunityLibrary.fits(p.minutes,INDEX[p.id].n,p.title);}}),catalogView=!purpose&&!kind&&!String(q||'').trim();
       count.textContent=(catalogView?'주제 '+C.purposes.filter(function(b){return matches.some(function(p){return INDEX[p.id].purpose===b.id;});}).length+'개 · ':'')+total(matches)+'개 훈련 · '+matches.length+'개 묶음';
       if(err){var note=el('div','pt-note',err+' 마지막으로 받은 목록을 보여 드립니다.');note.appendChild(button('다시 시도',function(){err='';fetchRows();changed();}));shelf.appendChild(note);}
       if(!rows.length){
@@ -78,17 +78,25 @@
       }
       if(!matches.length){shelf.appendChild(el('div','pt-empty','선택한 조건에 맞는 훈련이 없어요. 목적·국면·검색어를 바꿔 보세요.'));return;}
       o.course.ordered(doc,matches,function(p){return p.title;}).forEach(function(p){
+        shelf.appendChild(trainingCard(p));
+      });
+    }
+    function trainingCard(p){
         var m=INDEX[p.id],meta=tax(p,o.TX),purpose=PURPOSES[m.purpose];
-        shelf.appendChild(o.field.card(doc,{
+        return o.field.card(doc,{
           className:'pt-training',courseKey:p.id,courseLabel:purpose.name,title:p.title,context:o.field.join([purpose.name,m.kinds.map(function(k){return KINDS[k]||k;}).join(' · ')]),
           summary:p.summary||purpose.description,thumbnail:o.thumb(String(p.thumb||'').replace(/#f4f7f3/gi,'#187c50').replace(/#8c9e93/gi,'#e6f6ed').replace(/r="12"/g,'r="19"')),meta:meta,
           count:m.n,minutes:p.minutes,author:'프로세스',age:p.age,
           badge:function(host){o.TX.badge(host,meta);},
           open:function(el,k,btn,preview){p.courseLabel=purpose.name;o.open(p,preview);}
-        }));
-      });
+        });
     }
-    return {render:render,hide:function(){if(clubs)clubs.cancel();controls.hidden=true;grid.classList.remove('pt-grid');},count:function(){return ready?total(rows):null;},find:function(id){return rows.find(function(p){return p.id===id;})||null;},fetch:fetchRows};
+    function collect(q){
+      if(!ready&&!loading&&!err)fetchRows();
+      const items=choose(rows,{q}).map(p=>({key:p.id,title:p.title,minutes:p.minutes,n:INDEX[p.id].n,meta:tax(p,o.TX),make:()=>trainingCard(p)}));
+      return {items,loading,failed:!!err};
+    }
+    return {collect:collect,render:render,hide:function(){if(clubs)clubs.cancel();controls.hidden=true;grid.classList.remove('pt-grid');},count:function(){return ready?total(rows):null;},find:function(id){return rows.find(function(p){return p.id===id;})||null;},fetch:fetchRows};
   }
   return {known:known,idea:idea,trusted:trusted,read:read,path:path,exclude:exclude,choose:choose,tax:tax,total:total,create:create,catalog:C};
 });
