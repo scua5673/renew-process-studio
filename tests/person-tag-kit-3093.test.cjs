@@ -23,7 +23,7 @@ test('«이름»: the name goes into the foot pill and the separate name label s
   const d=read('studio/board-token-depth.js');
   assert.match(d,/doc\.defaultView\.__tagName/);
   assert.match(d,/tagTxt = kind === 'person' \? \(tagNm \|\| /);
-  assert.match(d,/if \(item\.name && !tagNm\) \{/);
+  assert.match(d,/if \(item\.name && !tagNm && !hideName\) \{/);
 });
 
 test('viewer «보기 › 글자»: remembered per device, only what the post has, the board label swapped scene by scene',()=>{

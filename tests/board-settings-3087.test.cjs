@@ -6,7 +6,7 @@ const SK=require('../studio/board-settings-skin.js'),NF=require('../studio/board
 test('name size has «아주 크게»; the person tag has its own size, saved per board',()=>{
   const b=read('studio/board.html'),m=read('studio/board-name-font.js'),d=read('studio/board-token-depth.js');
   assert.match(b,/return v==="s"\?0\.8:\(v==="l"\?1\.25:\(v==="xl"\?1\.6:1\)\);/);
-  assert.match(b,/window\.__setNameSize=function\(v\)\{ if\(!\/\^\(s\|m\|l\|xl\)\$\/\.test\(v\)\)return;/);
+  assert.match(b,/window\.__setNameSize=function\(v\)\{ if\(!\/\^\(none\|s\|m\|l\|xl\)\$\/\.test\(v\)\)return;/);
   assert.match(m,/b\.setAttribute\('data-ns', 'xl'\);[^\n]*b\.textContent = '아주 크게'/,'the button joins the existing size row');
   assert.deepStrictEqual(NF.TAG_K,{s:0.8,m:1,l:1.3,xl:1.7});
   assert.match(m,/ext\.tagSize = \{ def: 'm', ok:/,'a per-board look setting (board.html reads window.__psLookExt)');

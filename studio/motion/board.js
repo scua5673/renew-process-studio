@@ -333,13 +333,20 @@ function fallback(error){
   releaseField();failed=true;
   if(visible)renderTokens()
 }
+// Older boards retain the broadcast view until a coach selects a token.
+(win.__psLookExt ||= {}).useToken3d={def:false,ok:v=>typeof v==='boolean'};
+const tokens=()=>win.__useToken3d===true&&tokShape!=='person';
+function syncShape(){
+  if(field&&tokens()&&!filming)releaseField()
+}
 function startField(frames=anim.frames){
+  if(tokens())return;
   if(!visible||field||fieldPending||failed||doc.hidden||!win.__boardReady||!$('boardStage').clientWidth)return;
   if(!state.players.length&&!frames?.some(f=>f.snap?.players?.length))return;
   fieldPending=true;
   loadSolver().then(()=>{
     fieldPending=false;
-    if(!visible||failed||field)return;
+    if(!visible||failed||field||tokens())return;
     if(!sample)return fallback();
     field=win.PSFieldRenderer(win.THREE,$('boardStage'),{
       sample,getLook,size,gk,duration,camera,fallback,preview:()=>previewTime,
@@ -349,7 +356,7 @@ function startField(frames=anim.frames){
   }).catch(fallback)
 }
 function anchor(g,p){
-  if(failed||(!visible&&doc.body.matches('.comm-viewing,.meet-mode,.match-mode')))return;
+  if(tokens()||failed||(!visible&&doc.body.matches('.comm-viewing,.meet-mode,.match-mode')))return;
   // A transparent metre at the feet tracks SVG drag, pitch orientation and CSS perspective.
   const r=.5*mppNow()/Math.max(.01,_tokScaleOf(p));
   const factor=_realScaleOn()?1:Math.max(1,Math.min(2.4,1.72*(state.tokenScale||1)*(p.scale||1)/defaultTokenScale()));
@@ -408,7 +415,7 @@ function videoDescription(){
 function update(){
   const on=tilted()&&!doc.body.matches('.comm-viewing,.meet-mode,.match-mode');
   if(visible===on)return;
-  visible=on;
+  visible=on;win.__syncShapeSeg?.();
   if(!on){invalidate();return}
   retryAt=Date.now()+2500;
   prepare();refreshFigures();startField();
@@ -427,8 +434,8 @@ setInterval(()=>{
   const assigned=state.players?.some(p=>engine.byId(p.motion3d?.clip));
   $('motionReplay').hidden=!assigned||tokShape!=='person'
 },1000);
-win.PSBoardMotion={open,close,pose,replay,anchor,frame,flow,editor,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
+win.PSBoardMotion={syncShape,open,close,pose,replay,anchor,frame,flow,editor,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
   start:()=>field?.reset(),reuse:()=>field?.reuse(),get filming(){return filming},
-  get fallback(){return visible&&failed},get live(){return !!field}};
+  get fallback(){return visible&&failed&&!tokens()},get live(){return !!field}};
 update()
 })(window);
