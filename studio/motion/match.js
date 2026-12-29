@@ -10,8 +10,18 @@ const {PI,cos,sin,hypot,atan2,abs}=Math,TAU=PI*2,N=48;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
 const ease=x=>clamp(x)**2*(3-2*clamp(x)),wrap=x=>atan2(sin(x),cos(x));
 const turnTo=(a,b,t)=>a+wrap(b-a)*t;
+// When a pass crosses behind a runner there are two ways to open up.
+// Prefer the already open shoulder near 180 degrees, not a full spin.
+function halfTurn(origin,dir,bearing,weight){
+  const diff=wrap(bearing-dir),near=dir+diff*(1-weight);
+  if(origin==null||abs(diff)<2.32)return near;
+  const other=near-Math.sign(diff)*TAU*(1-weight);
+  return abs(wrap(other-origin))+.25<abs(wrap(near-origin))?other:near
+}
 const pulse=(x,width)=>Math.exp(-((x/width)**2));
-const stepLength=(speed,height)=>(1.21+.36*speed+.105*Math.min(1.8,speed))*height/180;
+// Distance travelled in a left-right pair. Shorten the steps into a stop
+// instead of stretching one last swing over the whole deceleration.
+const stepLength=(speed,height)=>(.82+.38*speed+.39*ease(speed/1.8))*height/180;
 function seed(id){
   let n=31;
   for(const ch of String(id))n=(Math.imul(n,31)+ch.charCodeAt(0))>>>0;
@@ -39,19 +49,7 @@ function at(values,u){
   const t=clamp(u)*N,i=Math.min(N-1,Math.floor(t));
   return mix(values[i],values[i+1],t-i)
 }
-function plan(prev,a,b,curves,duration,units,curve,pass,routes){
-  const end=new Map(b.players.map(p=>[p.id,p])),paths=new Map();
-  const joined=prev&&prev.b===a&&a!==b&&!curves?.sceneCut;
-  const series=joined?prev.series:{},startTime=joined?prev.startTime+prev.duration:0;
-  for(const p of a.players){
-    const q=end.get(p.id)||p,prior=joined&&prev.paths.get(p.id);
-    const start=prior?(prior.start+(prior.gait?.cycles[N]||0)):0;
-    const distance=hypot(q.x-p.x,q.y-p.y)/units;
-    const walks=a!==b&&distance>=(routes?.has(p.id)?.045:.4);
-    const path=routes?.get(p.id);
-    const track=walks?gait(p,q,curves?.[p.id],duration,units,curve,path):null;
-    paths.set(p.id,{start,gait:track,path})
-  }
+function possession(a,b,end,curves,units,curve,pass,routes){
   const acts=curves?.acts||{};
   // Only a ground ball that stays with the same runner is a dribble.
   let carry=null;
@@ -68,21 +66,49 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes){
   const sender=a.players.find(p=>acts[p.id]==='kick')||
     (pass&&carry==null&&!acts[pass.kicker]?pass.kp:null);
   if(sender&&a.ball&&b.ball){
-    const track=paths.get(sender.id);
+    const path=routes?.get(sender.id);
     const endPlayer=end.get(sender.id)||sender;
     const fromBall=u=>{
-      const p=track.path?track.path(u):curve(sender.x,sender.y,endPlayer.x,endPlayer.y,curves?.[sender.id],u);
+      const p=path?path(u):curve(sender.x,sender.y,endPlayer.x,endPlayer.y,curves?.[sender.id],u);
       return {x:(a.ball.x-p.x)/units,z:(a.ball.y-p.y)/units}
     };
     const dx=b.ball.x-a.ball.x,dz=b.ball.y-a.ball.y;
-    track.strike={angle:atan2(dx,dz),foot:sender.foot,fromBall,short:hypot(dx,dz)<4*units};
+    return {carry,sender:sender.id,strike:{angle:atan2(dx,dz),foot:sender.foot,fromBall,short:hypot(dx,dz)<4*units}}
+  }
+  return {carry}
+}
+function plan(prev,a,b,curves,duration,units,curve,pass,routes,next){
+  const end=new Map(b.players.map(p=>[p.id,p])),paths=new Map();
+  const joined=prev&&prev.b===a&&a!==b&&!curves?.sceneCut;
+  const series=joined?prev.series:{},startTime=joined?prev.startTime+prev.duration:0;
+  const acts=curves?.acts||{};
+  const play=possession(a,b,end,curves,units,curve,pass,routes),carry=play.carry;
+  // A kick often leaves the foot only 70 ms into the NEXT scene. Start the
+  // backswing before the keyframe, with exactly the same leg, aim and clock.
+  const ahead=next&&routes&&!curves?.sceneCut&&!next.curves?.sceneCut?
+    possession(b,next.snap,new Map(next.snap.players.map(p=>[p.id,p])),next.curves,units,curve,next.pass,next.routes):null;
+  for(const p of a.players){
+    const q=end.get(p.id)||p,prior=joined&&prev.paths.get(p.id);
+    const start=prior?(prior.start+(prior.gait?.cycles[N]||0)):0;
+    const distance=hypot(q.x-p.x,q.y-p.y)/units;
+    const walks=a!==b&&distance>=(routes?.has(p.id)?.045:.4);
+    const path=routes?.get(p.id);
+    const track={start,path,gait:walks?gait(p,q,curves?.[p.id],duration,units,curve,path):null};
+    if(play.strike&&play.sender===p.id)track.strike=play.strike;
+    if(ahead?.strike&&ahead.sender===p.id&&!acts[p.id]){
+      track.prepare={strike:ahead.strike,duration:next.duration}
+    }
+    paths.set(p.id,track)
   }
   // Bind only reachable ground receptions. A coach's destination stays fixed.
   if(b.ball&&!(curves?.ball?.air>0)&&carry==null)for(const p of b.players){
     const track=paths.get(p.id);
-    if(!track||p.coach||!(p.id===pass?.receiver||acts[p.id]==='recv'))continue;
+    if(!track||p.coach||!((p.id===pass?.receiver&&!acts[p.id])||acts[p.id]==='recv'))continue;
     const x=(b.ball.x-p.x)/units,z=(b.ball.y-p.y)/units;
-    if(hypot(x,z)<.88)track.trap={x,z}
+    if(hypot(x,z)<.88){
+      track.trap={x,z};
+      if(a.ball)track.incoming=atan2(a.ball.x-p.x,a.ball.y-p.y)
+    }
   }
   let height=0;
   if(b.ball)for(const p of b.players){
@@ -159,8 +185,11 @@ function contactEvent(mv,pose,after,plan,id,u,contact,foot){
     return event
   }
   if(pose?.chest!=null)return {type:'chest',angle:(90-pose.yaw)*PI/180,t:(u-1)*plan.duration+after};
-  if(plan.carry===id)return null;
-  const strike=plan.paths.get(id)?.strike,at=(u-contact)*plan.duration+after;
+  const track=plan.paths.get(id),until=(u-1)*plan.duration+after;
+  const preview=track?.prepare&&!track.trap&&until<=0&&until-contact*track.prepare.duration>-.37;
+  if(plan.carry===id&&!preview)return null;
+  const strike=preview?track.prepare.strike:track?.strike;
+  const at=preview?until-contact*track.prepare.duration:(u-contact)*plan.duration+after;
   if(strike&&at>-.37&&at<.37&&event?.type!=='cushion'){
     const side=(pose?.foot||foot||strike.foot)==='L'?-1:1;
     // A short outside-foot change of direction is reached with the foot,
@@ -168,8 +197,11 @@ function contactEvent(mv,pose,after,plan,id,u,contact,foot){
     const aim=strike.fromBall(contact),r=hypot(aim.x,aim.z);
     const offset=r<.08?0:wrap(atan2(aim.x,aim.z)-side*.21-strike.angle);
     const turn=strike.short?.94:.52;
-    const target=r<.89?strike.fromBall(u):null;
+    const target=r<.89?strike.fromBall(preview?0:u):null;
     return {type:'strike',angle:strike.angle+offset*turn*(1-ease(at/.25)),t:at,side,target,short:strike.short}
+  }
+  if(track?.incoming!=null&&until>-.37&&until<=0&&!event){
+    return {type:'cushion',angle:track.incoming,t:until,side:foot==='L'?-1:1,target:track.trap}
   }
   if(event?.type==='strike'&&strike)return null;
   if(event?.type==='cushion'){
@@ -191,11 +223,33 @@ function follow(row,plan,event,u,after=0){
   if(t>(type==='dive'?2.65:.37)){row.lastTouch=null;return null}
   return {...prior.event,t}
 }
-// Keep an ankle still in pitch coordinates from touchdown through toe-off.
-// Cancel the lock on cuts, airborne poses, jumps, and unreachable steps.
-function planted(row,leg,step,stance,x,z,lift,speed,dt){
+// Lift the heel behind the runner, drive the knee, extend and retract the shin
+// just before ground contact. The pull-back matches the backward velocity of
+// the stance foot at both ends, unlike easing to rest relative to the pelvis.
+function stepArc(f,stance,stride,effort,shuffle,moving){
+  const contact=f<stance,travel=stride*stance;
+  const front=Math.min(.32,travel*.425);
+  const drive=1-.65*shuffle;
+  const push=(.24+.39*effort)*drive;
+  if(contact){
+    const t=f/stance;
+    const roll=push*ease((t-.65)/.35);
+    return [(front-stride*f)*moving,.17*sin(roll)*moving,roll*moving]
+  }
+  const t=(f-stance)/(1-stance),k=t*(1-t);
+  const rewind=k*(1-2*t)*stride*(1-stance);
+  const forward=front-travel*(1-ease(t))-rewind;
+  const tuck=sin(PI*t)**1.65*(1+.63*cos(PI*t));
+  const heel=push*(1-ease(t/.54))+(.26+.79*effort)*tuck*drive;
+  const roll=heel-(.18+.19*effort)*sin(PI*clamp((t-.5)/.5))**2;
+  const lift=.17*sin(push)*(1-ease(t/.48))+(.09+.365*effort)*tuck*(1-.56*shuffle);
+  return [forward*moving,lift*moving,roll*moving]
+}
+// Lock the loaded leg in pitch coordinates, including the non-kicking leg.
+// The free leg still has momentum when its target changes at a scene boundary.
+function planted(row,leg,step,stance,x,z,lift,roll,speed,dt,contact){
   const pos=row.root?.position;
-  if(!pos||!dt){leg.anchor=leg.trace=null;return [x,z]}
+  if(!pos||!dt){leg.anchor=leg.trace=null;return [x,z,lift,roll]}
   const {hip,width}=row.actor,ha=hip.rotation.y,a=row.yaw+ha;
   const hx=hip.position.x*width,ox=pos.x+hx*cos(row.yaw),oz=pos.z-hx*sin(row.yaw);
   const c=cos(a),s=sin(a),dx=width*(x+.097*leg.s),dz=width*z;
@@ -208,19 +262,27 @@ function planted(row,leg,step,stance,x,z,lift,speed,dt){
     const blend=ease((.52-hypot(ax,az))/.13)*ease((.47-hypot(ax-x,az-z))/.16);
     wx=mix(wx,last.x,blend);wz=mix(wz,last.z,blend)
   }
-  // Unweight the planted foot progressively. Keep the solver within reach,
-  // releasing immediately on a cut or when the kicking leg takes over.
+  // Bound the 3D displacement of the ankle, not the root. Release a stale
+  // anchor on a seek, teleport or unreachable step. Do not delay impact.
   if(prev){
-    const distance=hypot(wx-prev.x,wz-prev.z);
-    const cap=(.64+.38*speed+13*ease(lift/.125))*dt;
-    if(distance>cap&&distance<.74){
-      const t=(1-cap/distance)*ease((.63-hypot(prev.x-ox,prev.z-oz))/.18);
-      wx=mix(wx,prev.x,t);wz=mix(wz,prev.z,t)
+    const distance=hypot(wx-prev.x,wz-prev.z,(lift-prev.lift)*width);
+    const free=ease(Math.max(lift,prev.lift)/.105);
+    const cap=(mix(.48+.23*speed,3.2+1.54*speed,free)+contact*9)*dt;
+    if(distance>cap&&distance<1.25){
+      const t=(1-cap/distance)*ease((.78-hypot(prev.x-ox,prev.z-oz)/width)/.19);
+      wx=mix(wx,prev.x,t);wz=mix(wz,prev.z,t);lift=mix(lift,prev.lift,t)
     }
+    // Let the boot unload over several samples instead of snapping from its
+    // locked point to the swing curve. Keep the foot free to meet a pass.
+    if(prev.release>0&&!stance&&distance<.82&&!contact){
+      const t=prev.release*Math.exp(-dt*35)*ease((.74-hypot(prev.x-ox,prev.z-oz)/width)/.19);
+      wx=mix(wx,prev.x,t);wz=mix(wz,prev.z,t);lift=mix(lift,prev.lift,t)
+    }
+    roll=prev.roll+clamp(roll-prev.roll,-dt*14,dt*14)
   }
-  leg.trace={x:wx,z:wz};
-  if(stance&&last?.step!==step)leg.anchor={step,x:wx,z:wz};
-  return [((wx-ox)*c-(wz-oz)*s)/width-.097*leg.s,((wx-ox)*s+(wz-oz)*c)/width]
+  leg.trace={x:wx,z:wz,lift,roll,release:stance?1:Math.max(0,(prev?.release||0)-dt/.075)};
+  if(stance&&last?.step!==step)leg.anchor={step,x:wx,z:wz,yaw:a};
+  return [((wx-ox)*c-(wz-oz)*s)/width-.097*leg.s,((wx-ox)*s+(wz-oz)*c)/width,lift,roll]
 }
 function place(row,params){
   const {actor:p,keeper,offset}=row;
@@ -230,20 +292,22 @@ function place(row,params){
   // Damp pose amplitude, never the authored distance or stride integral.
   const speed=row.pace=mix(row.pace??targetSpeed,targetSpeed,1-Math.exp(-dt*23));
   const phase=offset+((track?.start||0)+(gait?at(gait.cycles,u):0))*1.8/p.meters;
-  const dir=mv?.total?params.dir:bearing;
+  const dir=mv?.total||gait?params.dir:bearing;
   const guard=opponent&&!keeper?ease((11-range)/8)*(1-ease((speed-2)/2.35)):0;
   const effort=ease(speed/7),moving=ease(speed/1.25);
-  const dribble=params.carry?moving:0;
+  const responding=1-Math.exp(-dt*16);
+  const carrying=params.carry?1:0;
+  const control=row.control=mix(row.control??carrying,carrying,responding);
+  const dribble=control*moving;
   row.touch=params.carry?{phase,speed,dir}:null;
   const pace=clamp((speed-1.2)/6);
-  const run=ease((speed-.9)/3.25);
+  const run=ease((speed-1.12)/2.58);
   // Slow retreat steps are open to the ball. At speed lead with the hips,
   // splitting the residual gaze between chest, neck and eyes.
   const weight=keeper ? .025 : mix(opponent?.18:.53,.98,run);
   // A defender retreats half open, a runner turns into the sprint.
-  let facing=turnTo(bearing,dir,weight*moving),impact=0,footZ=0,loading=0,toe=0,kick=0,support=0,side=1;
-  facing=turnTo(facing,bearing,guard*.64);
-  facing=turnTo(facing,dir,.86*dribble);
+  const travel=mix(weight*moving*(1-guard*.59),1,.89*dribble);
+  let facing=halfTurn(row.yaw,dir,bearing,travel),impact=0,footZ=0,loading=0,toe=0,kick=0,support=0,side=1;
   const save=event?.type==='dive'?event:null;
   const chest=event?.type==='chest'?pulse(event.t,.165):0;
   if(event?.type==='chest')facing=turnTo(facing,event.angle,pulse(event.t,.22));
@@ -252,39 +316,48 @@ function place(row,params){
     side=event.side;
     impact=pulse(t,.195);
     kick=ease((t+.37)/.16)*ease((.37-t)/.19);
-    support=ease((t+.23)/.12)*ease((.2-t)/.15);
+    support=ease((t+.27)/.135)*ease((.2-t)/.15);
     [footZ,loading,toe]=swing(event.type==='strike'?strike:cushion,t);
-    const opening=event.type==='cushion'?clamp(wrap(dir-event.angle)*.38,-.7,.7)*moving:0;
+    const opening=event.type==='cushion'?clamp(wrap(dir-event.angle)*.58,-1.05,1.05)*moving:0;
     facing=turnTo(facing,event.angle+opening,kick)
   }
   if(save)facing=save.angle;
   const origin=row.yaw??facing;
-  const requested=clamp(wrap(facing-origin)*8,-4.6,4.6);
+  const error=wrap(facing-origin);
+  const deadBand=(1-moving)*(1-kick)*(save?0:.165);
+  const requested=clamp((error-clamp(error,-deadBand,deadBand))*(8+impact*5),-4.6,4.6);
   const velocity=mix(row.turnRate??requested,requested,1-Math.exp(-dt*19));
   row.turnRate=velocity;
   let yaw=origin+velocity*dt;
   if(save)yaw=turnTo(yaw,facing,ease(save.t*2));
-  else if(event)yaw=turnTo(yaw,facing,(1-Math.exp(-dt*11))*pulse(event.t,.165));
   yaw=origin+clamp(wrap(yaw-origin),-dt*9.3,dt*9.3);
   row.yaw=yaw;
-  const look=clamp(wrap(bearing-yaw),-1.44,1.44);
+  const desired=clamp(wrap(bearing-yaw),-1.38,1.38);
+  const look=row.gaze=mix(row.gaze??desired,desired,1-Math.exp(-dt*12));
   const turn=clamp(velocity,-2.8,2.8);
+  const pivot=(1-moving)*(1-kick)*(save?0:ease((abs(velocity)-.42)/1.9));
+  // For a change of facing in place the outside boot lifts first. No phase
+  // accumulation while standing still and no change to travelled distance.
+  row.pivotPhase=(row.pivotPhase??offset)+pivot*abs(velocity)*dt*.56;
   const walk=cos(dir-yaw),across=sin(dir-yaw)*moving;
-  const prep=save ? 1 : keeper ? .4+.6*ease((24-range)/20) : .94*guard+.28*dribble;
+  const ready=keeper?.4+.6*ease((24-range)/20):.94*guard+.28*dribble;
+  const prep=row.ready=save?1:mix(row.ready??ready,ready,responding);
   const diveSide=save?-save.side:1;
   const recovery=save?1-ease((save.t-1.55)/1.1):1;
   const takeoff=save?ease((save.t-.02)/.84)*recovery:0,land=save?ease((save.t-.79)/.49):0;
   const reach=save?.reach??1;
   const gaze=clamp(atan2((params.ballHeight||0)-p.meters*.87,Math.max(.4,range)),0,.68);
   const dive=takeoff*(save?.high?1.28:1.39)+land*recovery*(save?.high ? .22 : .11);
-  const surging=gait?clamp((at(gait.speed,u+.08)-at(gait.speed,u-.08))*.105,-.09,.16):0;
-  const brake=clamp(-surging*11);
+  const change=gait?(at(gait.speed,u+.08)-at(gait.speed,u-.08))*.095:0;
+  const surging=row.lean=mix(row.lean??0,clamp(change+(targetSpeed-speed)*.082,-.125,.185),responding);
+  const brake=clamp(-surging*8);
   const cut=clamp(turn*.14,-.37,.37)*moving*(.4+.6*pace)*(1-impact);
-  const stride=stepLength(speed,p.meters*100),stance=clamp(.67/stride,.151,.52);
+  const stride=stepLength(speed,p.meters*100);
+  const stance=clamp((.69+.092*effort)/stride,.142,.56);
   const rock=cos(TAU*(phase-stance*.48));
-  const shoulders=cos(TAU*(phase+.052-stance*.15));
+  const shoulders=cos(TAU*(phase+.072-stance*.12));
   const energy=moving*(.42+.58*effort)*(1-.68*impact)*(1-takeoff);
-  const bob=(.015+.035*effort)*moving*(1-impact)*(.5-.5*cos(2*TAU*(phase-stance*.45)));
+  const bob=(.028+.041*effort)*moving*(1-impact)*(.5-.5*cos(2*TAU*(phase-stance*.42)));
   const breath=clock==null?0:sin(clock*3+offset*TAU);
   // Load the shoulder before the strike and let it travel back over the plant leg
   // after release. A short touch needs a much smaller counter-movement.
@@ -293,45 +366,41 @@ function place(row,params){
   const through=event?strikeWeight*pulse(event.t-.132,.119):0;
   const set=prep*(1-takeoff);
   const balanceFoot=(1-moving)*(1-impact)*(1-takeoff)*sin(offset*TAU);
-  let hipY=.929-.071*moving-.043*impact+bob-.059*prep+.004*breath-.036*brake-.049*abs(cut)-.047*set-.026*draw;
+  let hipY=.929-.073*moving-.043*impact+bob-.059*prep+.004*breath-.054*brake-.079*abs(cut)-.047*set-.032*draw-.041*pivot;
   if(save)hipY=mix(hipY,.76+(save.high ? .6 : .11)*pulse(save.t-.72,.23)-.54*land,takeoff);
-  const tilt=mix(.072+.218*effort+.11*impact+.213*prep+surging-.362*chest-.135*draw+.152*through,.079,takeoff);
+  const tilt=mix(.082+.167*effort+.11*impact+.213*prep+surging-.362*chest-.165*draw+.23*through,.079,takeoff);
   p.body.position.set(0,-p.sole*p.body.scale.y,0);p.body.rotation.set(0,0,0);
   // Extend from the plant foot towards the shot while keeping the board anchor fixed.
   const extension=save ? save.side*reach*.74*takeoff : 0;
   // Shift the pelvis over the planted leg, then into the new running line.
-  const shift=save?0:-.033*rock*moving-.056*support*side+.055*cut+.011*breath*(1-moving)+.025*balanceFoot;
+  const shift=save?0:-.04*rock*moving*(1-impact)-.085*support*side+.08*cut+.011*breath*(1-moving)+.025*balanceFoot-.042*pivot*cos(TAU*row.pivotPhase);
   p.hip.position.set(shift*(1-takeoff)+extension,hipY,0);
   p.hip.rotation.set(0,.136*shoulders*energy*walk-.144*side*impact,diveSide*dive);
-  const wind=side*(.277*draw-.385*through);
+  const wind=side*(.31*draw-.43*through);
   p.torso.rotation.set(tilt,-.315*shoulders*energy*walk+.21*look+.31*impact*side+wind+.092*balanceFoot,
     -cut+.049*rock*energy-.16*support*side-.113*draw*side+.04*balanceFoot);
   const glance=clock==null||keeper||event?0:.34*sin(1.9*clock+offset*TAU)**9*ease((range-5)/9)*(1-effort);
   p.head.rotation.set(-gaze*(1-takeoff)-.75*tilt+.22*ease((7-range)/6)+.14*dribble+.202*impact-.28*chest,mix(.61*look-.62*wind+.155*energy*shoulders+.057*breath+glance,-.22*diveSide,takeoff),.46*cut-.39*diveSide*takeoff);
   for(const {s,upper,fore} of p.arms){
     // Same-side arm travels backwards while the thigh swings forward.
-    const pump=-s*(.34+.69*effort)*shoulders*moving*walk*(1-impact);
+    const pump=-s*(.38+.64*effort+.62*surging)*shoulders*moving*walk*(1-impact);
     const out=.139+.058*effort+.07*abs(rock)+.145*abs(across)+.235*prep+.76*chest+
       impact*(s===-side ? .91 : .37)+(s===-side?.3*draw:.31*through)+.065*s*balanceFoot;
-    const balance=clamp(-s*cut)*.83+.13*brake;
+    const balance=clamp(-s*cut)*1.15+.21*brake;
     const drive=.135+.28*energy+pump-.31*prep-.4*impact*(s===side?-.28:1)+.046*s*breath+
       (s===-side?.38*draw-.65*through:-.16*draw+.21*through)+.105*s*balanceFoot;
     const lowArm=s*diveSide<0;
     const extend=lowArm?3.28+.07*land:2.74+.29*land;
     upper.rotation.set(mix(drive,lowArm?.35:.57,takeoff),-.085*s+turn*.055,s*mix(out+balance,extend,takeoff));
-    const elbow=clamp(.38+1.04*energy+.4*impact+.48*prep-.23*pump,.33,1.75);
+    const elbow=clamp(.39+1.03*energy+.4*impact+.48*prep-.32*pump+.12*s*sin(TAU*phase)*energy,.33,1.78);
     fore.rotation.set(mix(-elbow,-.24-.48*land,takeoff),-s*(.15+.27*energy),-s*(.034+.21*energy))
   }
   for(const leg of p.legs){
     const {s,thigh,shin,foot}=leg;
-    const f=(phase+(s>0 ? .5 : 0))%1,r=clamp((f-stance)/(1-stance));
-    // Match the available leg reach before solving the planted ankle.
-    const strideHalf=Math.min(stance*stride*.5/p.width,Math.sqrt(Math.max(.032,.872**2-(hipY-.088)**2)));
-    const forward=(f<stance?1-2*f/stance:2*ease(r)-1)*strideHalf*moving;
-    let z=forward*walk;
+    const step=phase+(s>0 ? .5 : 0),f=step%1;
     const shuffle=abs(across);
-    let lift=(.086+.346*effort)*sin(PI*r)**1.6*(1+.52*cos(PI*r))*moving*(1-.47*shuffle);
-    let roll=(.27+effort*.81)*sin(2*PI*r)*moving*(1-.72*shuffle);
+    let [forward,lift,roll]=stepArc(f,stance,stride/p.width,effort,shuffle,moving);
+    let z=forward*walk;
     // The trailing boot draws in under the hips without crossing the lead foot.
     let lateral=s*Math.max(-.048,.044+.077*prep-.042*run+across*forward*.85*s);
     z-=.039*shuffle*s;
@@ -339,8 +408,12 @@ function place(row,params){
     // the loaded side rather than mirroring a symmetric mannequin stance.
     z+=s*balanceFoot*(.062+.047*set);
     lateral+=s*(.036*set+.043*chest);
+    const pivotStep=row.pivotPhase+(s>0?.5:0);
+    const pivotLift=pivot*Math.max(0,-cos(TAU*pivotStep));
+    lift+=.074*pivotLift;
+    z-=s*.076*pivotLift*Math.sign(turn);
     if(dribble){
-      const tap=dribble*pulse(f-.94,.067);
+      const tap=dribble*pulse(f>.44?f-.94:f+.06,.067);
       lift=mix(lift,.057,tap);roll=mix(roll,-.12,tap);z=mix(z,.32,tap);
       lateral=mix(lateral,.032*s,tap)
     }
@@ -362,9 +435,21 @@ function place(row,params){
           lift=Math.max(lift,(hipY-.088)-Math.sqrt(Math.max(.05,.87**2-z*z-lateral*lateral)))
         }
       }
-      else{z=mix(z,clamp(-event.t*speed,-.34,.29),support);lift*=1-support;lateral=mix(lateral,.095*s,support)}
+      else{
+        // The standing foot lands beside the ball. A running player's support
+        // window is shorter, as the hips keep moving past that foot.
+        const plantedZ=clamp(-event.t*speed,-.38,.28);
+        z=mix(z,plantedZ,support);lift*=1-support;lateral=mix(lateral,.055*s,support);
+        lift+=.083*moving*sin(PI*clamp((event.t+.27)/.17))**2;
+        roll=mix(roll,.38*ease((-plantedZ-.19)/.19),support)
+      }
     }
-    [lateral,z]=planted(row,leg,Math.floor(phase+(s>0 ? .5 : 0)),f<stance&&moving>.75&&kick<.02&&!save,lateral,z,lift,speed,save||kick>.02?0:dt);
+    const brace=s===-side&&support>.81&&abs(event.t*speed)<.29;
+    const turning=pivot>.35&&pivotLift<.01;
+    const down=brace||turning||f<stance&&moving>.48&&kick<.08;
+    const anchor=brace?'brace':turning?'pivot'+Math.round(pivotStep):Math.floor(step);
+    [lateral,z,lift,roll]=planted(row,leg,anchor,down,
+      lateral,z,lift,roll,speed,save?0:dt,s===side?kick:brace?0:.82*support);
     // Keep the toe box and heel from passing through the grass during roll-off.
     lift=Math.max(lift,Math.max(roll*.18,-roll*.057)-.009);
     const spread=Math.atan2(lateral,hipY-.088-lift);
@@ -374,7 +459,11 @@ function place(row,params){
     const near=s*diveSide<0;
     thigh.rotation.set(mix(rx,near?-.37:-.68,takeoff),0,mix(spread,s*(near ? .08 : .36-.275*land),takeoff),'ZXY');
     shin.rotation.x=mix(flex,near ? .47 : .84,takeoff);
-    foot.rotation.set(mix(roll-rx-flex,.32,takeoff),s*(.085+.22*impact),-spread)
+    // Keep the boot facing the way it landed as the pelvis rotates over it.
+    // Open the inside of the receiving foot to cushion a ground pass.
+    const hold=leg.anchor?clamp(wrap(leg.anchor.yaw-yaw-p.hip.rotation.y),-.38,.38):0;
+    const instep=event?.type==='cushion'&&s===side?.31*impact:0;
+    foot.rotation.set(mix(roll-rx-flex,.32,takeoff),s*(.085+.22*impact+instep)+hold,-spread)
   }
   return yaw
 }

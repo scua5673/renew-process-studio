@@ -211,3 +211,65 @@ test('a reachable ground receiver tracks the endpoint, without pulling an aerial
   assert.equal(check(10,0),undefined);
   assert.equal(check(2,1),undefined)
 });
+
+test('a cross winds up in the final running step, with the same aim and foot over the seam',()=>{
+  const a={...snap(10),ball:{x:15,y:200}},b={...snap(50),ball:{x:55,y:200}};
+  const c={...snap(80),ball:{x:150,y:290}};
+  const routes=(x,dx)=>new Map([[18,u=>({x:x+dx*u,y:200})]]);
+  const next={duration:.72,snap:c,curves:{acts:{18:'kick'}},routes:routes(50,30)};
+  const enter=cue=>plan(null,a,b,{},.92,10,curve,null,routes(10,40),cue);
+  const p=enter(next),q=plan(p,b,c,next.curves,next.duration,10,curve,null,next.routes);
+  const sample=(segment,u)=>contactEvent(null,{},0,segment,18,u,.11,'L');
+  assert.equal(p.carry,18);
+  assert.equal(sample(p,.42),null);
+  assert.equal(sample(p,.88).type,'strike');
+  assert.equal(sample(p,.88).side,-1);
+  assert.deepEqual(sample(p,1),sample(q,0));
+  assert.equal(sample(q,.11).t,0);
+  assert.equal(sample(enter(null),1),null);
+  assert.equal(sample(enter({...next,curves:{sceneCut:true}}),1),null);
+  assert.equal(sample(enter({...next,curves:{acts:{18:'none'}}}),1),null);
+});
+
+test('a ground pass prepares an open foot before the final fifth, without overriding a coach',()=>{
+  const a={...snap(10),ball:{x:102,y:270}},b={...snap(50),ball:{x:54,y:203}};
+  const receive=acts=>plan(null,a,b,{acts},.8,10,curve,{receiver:18});
+  const cue=(p,u)=>contactEvent(null,{},0,p,18,u,.11,'L');
+  assert.equal(cue(receive({}),.4),null);
+  const ready=cue(receive({}),.71);
+  assert.equal(ready.type,'cushion');assert.equal(ready.side,-1);
+  assert.ok(Math.abs(ready.t+.232)<1e-8);
+  assert.equal(cue(receive({18:'none'}),.76),null);
+  assert.equal(cue(receive({18:'chest'}),.76),null);
+});
+
+test('changing direction at rest shifts support without spinning on both heels',()=>{
+  const row=rig();row.yaw=0;row.root={position:{x:0,z:0}};
+  let lift=0,turn=0;
+  for(let i=0;i<60;i++){
+    const start=row.yaw;
+    place(row,{...pose,mv:null,bearing:Math.PI*.75,dt:1/60});
+    turn=Math.max(turn,Math.abs(row.yaw-start));
+    lift=Math.max(lift,...row.actor.legs.map(l=>l.trace.lift));
+  }
+  assert.ok(row.yaw>2&&turn<=4.61/60);
+  assert.ok(lift>.03);
+  assert.deepEqual(row.root.position,{x:0,z:0});
+});
+
+test('a planted boot bears the weight throughout a moving pass, for either leg',()=>{
+  for(const side of [-1,1]){
+    const row=rig();row.root={position:{x:0,z:0}};
+    const support=row.actor.legs.find(l=>l.s===-side);
+    const samples=[];
+    for(let k=-24;k<=6;k++){
+      const t=k/60;row.root.position.z=3*t;
+      place(row,{...pose,dt:1/60,pace:3,event:{type:'strike',side,angle:0,t}});
+      if(Math.abs(k)<=2)samples.push(support.trace)
+    }
+    for(const foot of samples){
+      assert.ok(foot.lift<.015);
+      assert.ok(Math.hypot(foot.x-samples[0].x,foot.z-samples[0].z)<.012)
+    }
+  }
+});

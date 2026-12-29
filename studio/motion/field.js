@@ -49,7 +49,7 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
   const velocity=mv&&win.PSBroadcast.screenVec(mv.vx,mv.vy,view);
   const dir=velocity&&Math.hypot(velocity.x,velocity.y)>.001?Math.atan2(velocity.x,velocity.y):null;
   // Don't spin through 180 degrees when the ball rolls under the player's feet.
-  const bearing=range>.72&&look?Math.atan2(look.x,look.y):dir??row.bearing??0;
+  const bearing=range>.72&&look?Math.atan2(look.x,look.y):row.bearing??dir??0;
   row.bearing=bearing;
   const pose=win.PSBroadcast.pose(mv,view,90-bearing*180/PI);
   const auto=contact(pose);
@@ -61,10 +61,12 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
     const rig=api.sample(action,clip?saved:{mirror:Number(auto[2])},api.size(item),progress).p;
     transfer(actor,rig);
     row.touch=row.lastTouch=null;
+    row.control=row.ready=row.gaze=row.lean=row.pivotPhase=null;
     for(const leg of actor.legs)leg.anchor=leg.trace=null;
     const yaw=(90-pose.yaw)*PI/180,prior=row.yaw??yaw,angle=yaw-prior;
-    row.yaw=prior+clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-dt*7.6,dt*7.6);
-    row.turnRate=0;
+    const rate=clamp(Math.atan2(Math.sin(angle),Math.cos(angle))*10,-4.6,4.6);
+    row.turnRate=(row.turnRate||0)+(rate-(row.turnRate||0))*(1-Math.exp(-dt*19));
+    row.yaw=prior+row.turnRate*dt;
     // Keep a common parent basis throughout the crossfade. The clip rig
     // can face -Z, but changing the parent would flip the previous pose too.
     pivot.rotation.y=row.yaw;
@@ -76,7 +78,7 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
     const track=active?.plan.paths.get(item.id);
     const team=active?.plan.pass?.kp.team;
     const contact=match.contactEvent(mv,pose,active?.after||0,active?.plan,item.id,u,
-      win.PSBroadcast.KICK.contact,track?.strike&&win._footOf?.(item));
+      win.PSBroadcast.KICK.contact,(track?.strike||track?.prepare||track?.trap)&&win._footOf?.(item));
     // The board can already be a few centimetres past release on a render
     // tick. Follow only the initial roll, never pull a foot after a free pass.
     if(contact?.type==='strike'&&contact.target&&contact.t>0&&contact.t<.06&&ball){
@@ -830,6 +832,7 @@ win.PSFieldRenderer=function(T,stage,api){
     sequence=plan=renderedSegment=follow=null;lens?.cut();
     for(const row of squad.values()){
       row.bearing=row.yaw=row.touch=row.lastTouch=row.blend=row.source=row.turnRate=row.pace=null;
+      row.control=row.ready=row.gaze=row.lean=row.pivotPhase=null;
       for(const leg of row.actor.legs)leg.anchor=leg.trace=null
     }
     for(const b of balls.values()){b.visible=false;b.obj.rotation.set(0,0,0)}
@@ -896,19 +899,29 @@ win.PSFieldRenderer=function(T,stage,api){
         const duration=segment?.snap===a?Math.max(.3,Number(segment.dur)||1):1;
         const routes=(movie?.continuous??api.continuous())&&segment?.snap===a&&frames[s+1]?.snap===b
           ?win.PSMatchStream.routes(frames,s,_curvePt):null;
-        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes)
+        const to=frames[s+2],out=frames[s+1];
+        const next=routes&&to&&!to.cut&&!out.cut&&!out.curves?.sceneCut&&out.snap.ball&&to.snap.ball?
+          {snap:to.snap,curves:out.curves,duration:Math.max(.3,Number(out.dur)||1),
+           pass:win.PSBroadcast.kick(out.snap,to.snap,units,out.curves),
+           routes:win.PSMatchStream.routes(frames,s+1,_curvePt)}:null;
+        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes,next)
       }
       // The original renderer discards contact data on the last frame. Retain
       // the receiving foot and landing during the coach's hold, not in storage.
       if((u===0||u===1)&&a!==b&&!moves)moves=win.PSBroadcast.motion(a,b,u===1?.99999:.00001,curves,{curvePt:_curvePt,mpp:units,foot:win._footOf});
-      if(u>0&&u<1)for(const p of state.players){
-        const path=plan.paths.get(p.id)?.path,mv=moves?.[p.id];
+      // Use the same tangent at the seam as on either side, even on shuffle
+      // steps below the SVG renderer's 40 cm motion threshold.
+      if(moves)for(const p of state.players){
+        const track=plan.paths.get(p.id),path=track?.path;
         if(!path)continue;
-        const pt=path(u);
-        p.x=pt.x;p.y=pt.y;
-        if(!mv?.total)continue;
+        if(u>0&&u<1){
+          const pt=path(u);
+          p.x=pt.x;p.y=pt.y
+        }
+        if(!track.gait)continue;
         const from=path(Math.max(0,u-.01)),to=path(Math.min(1,u+.01));
-        mv.vx=to.x-from.x;mv.vy=to.y-from.y
+        const move=moves[p.id]??={u,total:0,run:0};
+        move.vx=to.x-from.x;move.vy=to.y-from.y
       }
       sequence={players:state.players,moves,u,air,pass,plan,after:0,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
       if(a===b)follow=null
