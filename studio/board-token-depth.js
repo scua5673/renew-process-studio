@@ -449,6 +449,11 @@
     var top = kind === 'shirt' ? 'shirt' : 'circle';
     lid.appendChild(outline(doc, top, { fill: fill, stroke: stroke, 'stroke-width': kind === 'shirt' ? '2.2' : '2.6', 'stroke-linejoin': 'round', 'class': 'ps-chip-top' }));
     // 3.120 — 유니폼 그림(board-jersey.js 의 .ps-jersey)이 있으면 칩 윗면에도 같은 그림
+    if(token.hasAttribute('data-open-disc'))original.querySelectorAll('.ps-open-arc').forEach(function(arc){
+      var copy=arc.cloneNode(true);
+      copy.setAttribute('transform',turn);
+      lid.appendChild(copy);
+    });
     var jersey = original.querySelector('.ps-jersey');
     if (jersey) lid.appendChild(jersey.cloneNode(true));
     else if (kind === 'shirt') { var acc = original.querySelector('path:not(.tok-c)'); if (acc) lid.appendChild(acc.cloneNode(true)); }

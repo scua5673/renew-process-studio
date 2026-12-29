@@ -29,12 +29,13 @@
     if(new URLSearchParams(doc.location.search).get('ideas')==='clubs')kind='프로팀 훈련';
     function clubCard({club:c,meta}) {
       const card=Field.card(doc,{
-        className:'idea-practice idea-club',title:c.club+' · '+c.title,author:'프로세스',
+        className:'idea-practice idea-club',courseKey:'club-'+c.code,courseLabel:c.ideaKind,title:c.club+' · '+c.title,author:'프로세스',
         context:Field.join([c.ideaKind,c.code,c.coach]),summary:c.question,alt:c.focus,
         meta,age:c.age,minutes:c.minutes,info:c.space,action:'애니메이션 보기',
         image:()=>'training-thumbs/'+c.code+'.webp',badge:host=>tx.badge(host,meta),
         open:async(el,_,btn)=>{
           const ticket=++opening, selection=doc.defaultView.communitySplit.token();
+          note.textContent='';
           btn.disabled=true;
           btn.textContent='불러오는 중…';
           try {
@@ -43,10 +44,15 @@
             const post=Clubs.asPost(c,await res.json());
             if(ticket===opening&&doc.defaultView.communitySplit.current(selection)&&el.isConnected&&o.active())o.openPractice({...post,processIdea:true});
             btn.textContent='애니메이션 보기 →';
-          } catch (err) { btn.textContent='다시 불러오기'; }
+          } catch (err) {
+            btn.textContent='다시 불러오기';
+            if(ticket===opening&&el.isConnected)note.textContent='그림을 불러오지 못했어요. 다시 선택해 주세요.';
+          }
           finally { btn.disabled=false; }
         }
       });
+      const note=doc.createElement('span');
+      note.className='pt-club-note';note.setAttribute('role','status');card.appendChild(note);
       card.dataset.practice=c.code;
       return card;
     }

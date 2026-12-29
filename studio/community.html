@@ -1550,6 +1550,7 @@ function copyToLib(p,btn){
   if(p&&p.proc){procSave(p);return;}
   if(!communityLibraryRequireUnlocked(true))return;
   var me=sess(),flowEpoch=__communityLibraryEpoch,uid=me&&me.uid;
+  var retryText=btn&&btn.textContent;
   if(btn){btn.disabled=true;btn.textContent='담는 중…';}
   libStore.get(LIB_KEY).then(function(lib){
     communityLibraryContinuation(flowEpoch,uid);
@@ -1565,6 +1566,10 @@ function copyToLib(p,btn){
     d.libId='L'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     d.savedAt=Date.now();
     d.srcComm={id:p.id,by:p.owner_name||''};
+    if(p.fifa){
+      var entry=PSCommFifa.list().find(function(e){return e.url===p.src;});
+      if(entry){d.srcComm.url=entry.url;d.srcComm.by=entry.by||d.srcComm.by;}
+    }
     lib.unshift(d);
     communityLibraryContinuation(flowEpoch,uid);
     return libStore.set(LIB_KEY,lib);
@@ -1579,7 +1584,7 @@ function copyToLib(p,btn){
     if(btn){btn.textContent='✓ 보관함에 담겼어요';}
     toast('내 보관함에 담겼어요 — 보관함 탭에서 확인');
   }).catch(function(e){
-    if(btn){btn.disabled=false;btn.textContent='내 보관함에 담기';}
+    if(btn){btn.disabled=false;btn.textContent=retryText||'내 보관함에 담기';}
     if(e&&e.psLibraryLocked)return;
     toast('담지 못했어요 — 다시 시도해 주세요');
   });
@@ -2084,8 +2089,17 @@ var fifaIx=0,fifaPosts={};
 function fifaFind(id){ return (typeof id==='string'&&Object.prototype.hasOwnProperty.call(fifaPosts,id))?fifaPosts[id]:null; }
 function fifaOpen(e,card,k){ var selection=split.token(); if(card)card.setAttribute('aria-busy','true');
   PSCommFifa.loadPost(e,{fields:COPY_FIELDS,snap:stripSnap,trainings:stripTrainings,frames:stripFrames},fetch.bind(window))
-    .then(function(p){ if(card)card.removeAttribute('aria-busy'); p.__k=+k||0; p.courseLabel=[e.sec,e.label].filter(function(v,i,a){return v&&a.indexOf(v)===i;}).join(' · '); fifaPosts[p.id]=p; if(tabF==='fifa'&&split.current(selection))openPost(p); },   /* 3.074 — 카드에서 고른 훈련부터 */
-      function(){ if(card)card.removeAttribute('aria-busy'); toast('애니메이션을 불러오지 못했어요 — 다시 눌러 주세요'); }); }
+    .then(function(p){ if(card){card.removeAttribute('aria-busy');card.querySelector('.pt-club-note')?.remove();} p.__k=+k||0; p.courseLabel=[e.sec,e.label].filter(function(v,i,a){return v&&a.indexOf(v)===i;}).join(' · '); fifaPosts[p.id]=p; if(tabF==='fifa'&&split.current(selection))openPost(p); },   /* 3.074 — 카드에서 고른 훈련부터 */
+      function(){
+        if(card)card.removeAttribute('aria-busy');
+        if(tabF!=='fifa'||!split.current(selection))return;
+        if(card){
+          var note=card.querySelector('.pt-club-note')||document.createElement('span');
+          note.className='pt-club-note';note.setAttribute('role','status');
+          note.textContent='그림을 불러오지 못했어요. 다시 선택해 주세요.';card.appendChild(note);
+        }
+        toast('애니메이션을 불러오지 못했어요 — 다시 눌러 주세요');
+      }); }
 /* 3.075 · 공통 분류(community-tax.js) — 코치 자료 · 프로세스 · FIFA 같은 고르개, 엘미하는 고르개 없음. 3.091 — 카드를 누르면 미리보기 창 없이 바로 뷰어 */
 var TX=window.PSCommTax||null;
 function txC(p){ return TX.fromCoach(p,catKeys); }
@@ -2281,7 +2295,8 @@ function procSetTab(t,boot){ cmStage('cmT'+String(t||'').slice(0,4));
   if(t==='join')t='manager';
   if(procLetters&&tabF==='proc')procLetters.leave();
   $('ctTools').hidden=true;
-  if(t!==tabF&&(t==='fifa'||t==='training'))searchF=$('commSearch').value='';
+  $('practiceKinds').hidden=t!=='ideas';
+  if(t!==tabF&&(t==='fifa'||t==='training'||t==='ideas'))searchF=$('commSearch').value='';
   split.enter(t);
   var wasFifa=tabF==='fifa';
   if(PSCommunitySections.group(t)!==PSCommunitySections.group(tabF))searchF=$('commSearch').value='';

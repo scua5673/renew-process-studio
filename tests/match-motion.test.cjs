@@ -187,3 +187,27 @@ test('a high ball lifts the gaze without moving the feet',()=>{
   assert.equal(a.actor.hip.position.y,b.actor.hip.position.y);
   assert.equal(a.actor.legs[0].foot.rotation.x,b.actor.legs[0].foot.rotation.x)
 });
+
+test('TV preserves pan velocity at a pass and discards it on an explicit cut',()=>{
+  const p={len:105,wid:68},a=Object.freeze({x:-20,y:.11,z:14}),b=Object.freeze({x:17,y:.11,z:-5});
+  const aim=(prev,point)=>cameraFrame(prev,1/60,'tv',p,point,null,point,false,1,false);
+  const view=aim(null,a),x=view.x,fov=view.fov;
+  aim(view,b);
+  assert.ok(view.x>x&&view.x-x<.4&&Math.abs(view.fov-fov)<.04);
+  const moving=view.x;
+  aim(view,a);
+  assert.ok(view.x>moving);
+  const cut=aim(null,a);
+  assert.equal(cut.x,x);
+  assert.equal(cut.fov,fov)
+});
+
+test('a reachable ground receiver tracks the endpoint, without pulling an aerial or distant target',()=>{
+  const a={players:[],ball:{x:0,y:0}};
+  const check=(off,air)=>{const b={players:[{id:18,x:100,y:200}],ball:{x:100+off,y:202}};
+    const first={...a,players:[{id:18,x:96,y:210}]};
+    return step(first,b,null,2,{acts:{18:'recv'},ball:{air}}).paths.get(18).trap};
+  assert.deepEqual(check(3,0),{x:.3,z:.2});
+  assert.equal(check(10,0),undefined);
+  assert.equal(check(2,1),undefined)
+});

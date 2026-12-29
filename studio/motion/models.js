@@ -318,7 +318,7 @@ function dimensions(p,c){
  const scale=meters/p.restHeight;
  // Body mass is a proxy for cross section. Avoid changing leg length, head size or standing height with mass.
  const massRatio=(c.weight/74)*(1.78/meters);
- const width=1.0*Math.exp(.74*Math.tanh(.5*Math.log(massRatio)/.74));
+ const width=1.023*Math.exp(.74*Math.tanh(.5*Math.log(massRatio)/.74));
  p.body.scale.set(width,scale,width);
  const h=scale/width/[.91,1,1.095][c.build];
  p.head.scale.set(h,1,h);p.meters=meters;p.width=width;
@@ -374,7 +374,7 @@ if(match){
    diffuseColor.rgb*=1.+.024*irregular+.021*sweep;
    float stripe=sign(p.x)*(min(abs(p.x),36.)/6.+max(0.,abs(p.x)-36.)/5.5);
    float band=smoothstep(-.05,.05,-sin(stripe*3.14159));
-   diffuseColor.rgb*=mix(vec3(.878,.92,.035),vec3(1.109,1.049,1.12),band);
+   diffuseColor.rgb*=mix(vec3(.95,1.156,.82),vec3(1.18,1.36,.98),band);
    if (pitchBoundary.z>0.) {
      if (p.y>35.35) diffuseColor.rgb=vec3(.161,.168,.039);
      if (p.y>35.35 && abs(p.x)<1.95) diffuseColor.rgb=vec3(.014,.060,.198);
@@ -382,6 +382,18 @@ if(match){
    }
    diffuseColor.rgb*=mix(vec3(1.),vec3(1.10,.958,.88),wear);
    diffuseColor.rgb*=mix(vec3(1.),vec3(.91,.93,.96),shade);
+   // A single roof in world space. The half-shadow and the open truss bays
+   // stay still while the camera pans. Training grids have no stadium roof.
+   if (pitchBoundary.z>1.5) {
+     vec2 roof=vec2(p.x-.34*p.y,p.y+.056*p.x);
+     float bay=abs(fract(roof.x/7.6)-.5);
+     float beam=smoothstep(.421,.485,bay);
+     float front=smoothstep(-3.1,-2.4,roof.y);
+     float sill=smoothstep(7.4,8.1,roof.y);
+     float lip=front*(1.-smoothstep(-2.65,-1.9,roof.y));
+     float occlusion=max(sill,front*beam*.79+.16*front+lip*.7);
+     diffuseColor.rgb*=mix(vec3(1.12,1.065,1.),vec3(.48,.56,.63),occlusion);
+   }
    `);
  }
 }
@@ -420,7 +432,7 @@ const pitchSize={length:spec?.len||105,width:spec?.wid||68,centre:spec?.cc||9.15
 const halfLength=pitchSize.length/2,halfWidth=pitchSize.width/2;
 stripe(0,0,pitchSize.width,.105);
 const arc=plane(scene,new T.RingGeometry(pitchSize.centre-.105,pitchSize.centre,200),chalk,0,.0045,0);arc.receiveShadow=true;
-const netMaterial=new T.LineBasicMaterial({color:0xf9fff5,transparent:true,opacity:.175,depthWrite:false});
+const netMaterial=new T.LineBasicMaterial({color:0xf9fff5,transparent:true,opacity:.27,depthWrite:false});
 for(const s of [-1,1]){
  stripe(s*(halfWidth-.053),0,.106,pitchSize.length);stripe(0,s*(halfLength-.053),pitchSize.width,.106);
  const penalty=spec?.paD||16.5;

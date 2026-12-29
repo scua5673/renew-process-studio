@@ -89,7 +89,7 @@ export function packOf(spec,id){
     const snap=snapOf(t,where);
     const frames=buildFrames(snap,t,{scale:t.scale||1,lw:t.lw||1,dur:t.dur||1.2,runs:t.runs||null});
     return {type:'train',name:t.name,minutes:t.minutes,sets:1,rpe:t.rpe||5,focus:t.focus||spec.focus,...gm(),memoQuick:'',overview:'',
-      method:t.method,spDesc:t.method,setup:'',func:'',coaching:t.coaching,prog:'',tags:[],sp:null,spCall:'',snap:clone(frames[0].snap),frames,animIdx:0};
+      method:t.method,spDesc:t.method,setup:t.setup?[t.method.match(/^크기 .+$/m)?.[0],t.setup].filter(Boolean).join('\n'):'',func:'',coaching:t.coaching,prog:'',tags:[],sp:null,spCall:'',snap:clone(frames[0].snap),frames,animIdx:0};
   });
   const drill={name:spec.name,type:'train',snap:clone(trainings[0].snap),trainings,frames:clone(trainings[0].frames),
     minutes:trainings.reduce((a,t)=>a+t.minutes,0),sets:1,focus:spec.focus,...gm(),rpe:5,tags:[],method:'',coaching:'',
