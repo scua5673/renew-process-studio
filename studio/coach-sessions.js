@@ -242,7 +242,7 @@
     const raw={players,meta};
     for(const [i,s] of list.entries()){
       const {tr,slot}=s;
-      const people=loading?[]:roster(raw,date,slot,tr,window.PSParticipation);
+      const people=loading?[]:roster(raw,date,slot,tr,window.PSParticipation,day);
       const part=el('section','pc-part'),bar=el('span','pc-bars');
       bar.setAttribute('aria-hidden','true');
       bar.style.gap=people.length>45?'0px':people.length>24?'1px':'2px';

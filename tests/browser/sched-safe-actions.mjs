@@ -19,7 +19,7 @@ try{
   await f.waitForFunction(()=>typeof week!=='undefined'&&week&&week[3]&&week[3].trainings.length===1&&document.querySelectorAll('.wks-day').length===7,null,{timeout:30000});
   await page.waitForTimeout(600);
   const shot=n=>page.screenshot({path:path.join(SHOTS,`sched-safe-actions-${engine}-${n}.png`)});
-  const TH=3;   // 목요일 — «A팀 · B팀» 17:00 · 메모만 있는 세션(× 한 번에 지워진다)
+  const TH=3;   // 목요일 — «A팀 · B팀» 17:00 · 메모만 있는 세션(삭제 전 확인)
 
   // ── (c) 먼저 자리를 잰다(아무 편집도 하기 전)
   const place=()=>f.evaluate(()=>{const r=e=>{const q=document.querySelector(e).getBoundingClientRect();return {t:Math.round(q.top),l:Math.round(q.left)};};const b=document.getElementById('schedSync');
@@ -47,6 +47,16 @@ try{
   const fr=await (await f.frameElement()).boundingBox();
   const before=await f.evaluate(di=>JSON.stringify(week[di].trainings),TH);
   await page.touchscreen.tap(fr.x+head.x.l+head.x.w/2-(head.coarse?16:0),fr.y+head.x.t+head.x.h/2);
+  const ok=f.getByRole('button',{name:'확인',exact:true});
+  await ok.waitFor({state:'visible',timeout:4000});
+  assert.equal(await f.evaluate(di=>JSON.stringify(week[di].trainings),TH),before);
+  await f.getByRole('button',{name:'취소',exact:true}).tap();
+  assert.equal(await f.evaluate(di=>JSON.stringify(week[di].trainings),TH),before);
+  // 이미 화면 안에 있는 ×를 누른다. 재시도 때 도구가 버튼을 화면 맨 위로
+  // 스크롤하면 아래 동기화 줄의 위치 검사까지 달라진다. 실제 터치와 좌표 검사는 유지한다.
+  const tapDelete=()=>f.locator('.wks-day').nth(TH).locator('.wks-sh>.wks-x').tap({scroll:'none'});
+  await tapDelete();
+  await ok.tap();
   await f.waitForFunction(di=>week[di].trainings.length===0,TH,{timeout:5000});
   const toast=f.locator('#mpUndo');await toast.waitFor({state:'visible',timeout:3000});await shot('1-undo-toast');
   assert.match(await toast.innerText(),/세션을 지웠어요[\s\S]*되돌리기/);
@@ -60,21 +70,21 @@ try{
   await f.evaluate(di=>{const d=week[di],b=dayBoard(d),sl=d.trainings[0].slot;b.trains=['가상 론도'];b.trainSlot=[sl];b.trainData=[{minutes:10}];b.trainThemes=[''];save();syncViews();},TH);
   await page.waitForTimeout(400);
   const full=await f.evaluate(di=>JSON.stringify([week[di].trainings,dayBoard(week[di]).trains,dayBoard(week[di]).trainSlot]),TH);
-  await f.locator('.wks-day').nth(TH).locator('.wks-sh>.wks-x').tap();
-  const ok=f.getByRole('button',{name:'확인',exact:true});await ok.waitFor({state:'visible',timeout:3000});
+  await tapDelete();
+  await ok.waitFor({state:'visible',timeout:3000});
   assert.equal(await f.evaluate(di=>week[di].trainings.length,TH),1,'확인 전에는 안 지워진다');assert.equal(await toast.count(),0,'확인 전에는 알림도 없다');
   await ok.tap();await f.waitForFunction(di=>week[di].trainings.length===0,TH);await toast.waitFor({state:'visible',timeout:3000});
   await toast.locator('button').tap();await f.waitForFunction(di=>week[di].trainings.length===1,TH);
   assert.equal(await f.evaluate(di=>JSON.stringify([week[di].trainings,dayBoard(week[di]).trains,dayBoard(week[di]).trainSlot]),TH),full);
   // 그 사이 다른 편집이 있었으면 엉뚱한 것을 되돌리지 않는다
-  await f.locator('.wks-day').nth(TH).locator('.wks-sh>.wks-x').tap();await ok.tap();await toast.waitFor({state:'visible',timeout:3000});
+  await tapDelete();await ok.tap();await toast.waitFor({state:'visible',timeout:3000});
   await f.evaluate(()=>{week[0].meeting='다른 편집';save();});await page.waitForTimeout(200);
   await toast.locator('button').tap();await page.waitForTimeout(400);
   assert.deepEqual(await f.evaluate(di=>({th:week[di].trainings.length,mon:week[0].meeting}),TH),{th:0,mon:'다른 편집'},'뒤의 편집을 되돌리지 않는다');
   assert.match(await f.evaluate(()=>(document.getElementById('psToast')||{}).textContent||''),/다른 편집이 있어요/);
   // 알림은 7초쯤 뒤 스스로 걷힌다
   await f.evaluate(()=>doUndo());await f.evaluate(()=>doUndo());await f.waitForFunction(di=>week[di].trainings.length===1,TH);
-  await f.locator('.wks-day').nth(TH).locator('.wks-sh>.wks-x').tap();await ok.tap();await toast.waitFor({state:'visible',timeout:3000});const shown=Date.now();
+  await tapDelete();await ok.tap();await toast.waitFor({state:'visible',timeout:3000});const shown=Date.now();
   await toast.waitFor({state:'detached',timeout:10000});const life=Date.now()-shown;assert.ok(life>=5000&&life<=9500,'알림이 떠 있는 시간 '+life);
   await f.evaluate(()=>doUndo());await f.waitForFunction(di=>week[di].trainings.length===1,TH);
 

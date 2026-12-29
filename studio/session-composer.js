@@ -10,6 +10,14 @@ window.PSComposer=(()=>{
     const m=/(?:^|\D)(\d{1,2})\s*(?:vs?\.?|대)\s*(\d{1,2})(?:\s*\+\s*(\d{1,2}))?(?!\d)/i.exec(name);
     return m?+m[1]+ +m[2]+(+m[3]||0):0;
   }
+  function stage(name,data){
+    const explicit=data?.trainingPlan?.stage;
+    if([0,1,2].includes(explicit))return explicit;
+    const title=String(name).trim().toLowerCase().replace(/^(warm|cool)[ -]/,'$1');
+    if(/^(워밍 *업|웜 *업|준비 *운동|warmup)(?:$|[ ·:/(-])/.test(title))return 0;
+    if(/^(쿨 *다운|마무리|정리 *운동|cooldown)(?:$|[ ·:/(-])/.test(title))return 2;
+    return 1;
+  }
   function history(p){
     const out=[];
     for(const k of Object.keys(weeksMap).map(Number).filter(n=>n<=wk).sort((a,b)=>b-a)){
@@ -27,7 +35,7 @@ window.PSComposer=(()=>{
           for(const [names,slots,data] of [['warms','warmSlot','warmsData'],['trains','trainSlot','trainData']]){
             (b[names]||[]).forEach((name,j)=>{
               if(!name||(b[slots]?.[j]||'')!==(t.slot||''))return;
-              rows.push({name:String(name),theme:names==='trains'?b.trainThemes?.[j]||'':'',data:b[data]?.[j]||{}});
+              rows.push({name:String(name),stage:names==='warms'?0:undefined,theme:names==='trains'?b.trainThemes?.[j]||'':'',data:b[data]?.[j]||{}});
             });
           }
           if(rows.length){
@@ -46,7 +54,10 @@ window.PSComposer=(()=>{
     if(d.topic.trim()){t.aims=d.topic.trim();t.topics=['t:'+t.aims];}
     for(const r of d.rows){
       b.trains.push(r.name); b.trainSlot.push(t.slot);
-      b.trainData.push(r.data); b.trainThemes.push(r.theme||'');
+      // A copied warm-up may have a generic name. Preserve its original phase
+      // without turning every free-text row into a planner record.
+      const data=r.stage==null?r.data:{...r.data,trainingPlan:{...r.data.trainingPlan,stage:r.stage}};
+      b.trainData.push(data); b.trainThemes.push(r.theme||'');
     }
   }
   function mount(p,sheet){
@@ -79,7 +90,13 @@ window.PSComposer=(()=>{
     const past=valid()?history(p):[];
     const seen=new Set();
     const recent=past.flatMap(x=>x.rows).filter(r=>!seen.has(r.name)&&seen.add(r.name));
+    const doc=valid()?schedAudienceDoc():{};
+    const rosterDate=wkDayYmd(wk,p.di);
     function summary(){
+      const candidates=p.groups.length&&window.PSSessionPlayers?PSSessionPlayers.roster(doc,rosterDate,'',
+        {grp:p.groups,schoolYears:p.schoolYears,time:d.time},window.PSParticipation,p.day):[];
+      const count=candidates.length?candidates.filter(x=>x.status==='ok').length:null;
+      const available=d.people?Number(d.people):count;
       const sum=total(d.rows),diff=+d.plan-sum;
       $('.psc-heading small').textContent=d.rows.length+'개';
       $('.psc-heading span').textContent=diff?label(Math.abs(diff))+(diff>0?'분 남음':'분 초과'):'✓ 계획 시간 일치';
@@ -92,8 +109,8 @@ window.PSComposer=(()=>{
       root.querySelectorAll('.psc-line').forEach((line,i)=>{
         line.querySelector('time').textContent=elapsed?wksEndTime(d.time,Math.floor(elapsed))||d.time:d.time;
         elapsed+=duration(d.rows[i]);
-        const n=needed(d.rows[i].name),missing=d.people&&n>+d.people;
-        line.querySelector('small').textContent=n?(missing?(n-d.people)+'명 부족':n+'명 기준'):'';
+        const n=needed(d.rows[i].name),missing=available!=null&&n>available;
+        line.querySelector('small').textContent=n?(missing?(n-available)+'명 부족':n+'명 기준'):'';
         line.querySelector('small').classList.toggle('short',!!missing);
       });
     }
@@ -162,5 +179,5 @@ window.PSComposer=(()=>{
     };
     render();picks();
   }
-  return {mount,apply};
+  return {mount,apply,stage,needed};
 })();

@@ -34,6 +34,22 @@
   }
   /* 되돌려도 되는가 — 기록의 맨 위가 지운 직후 판 그대로일 때만 */
   function canUndo(hist,mark){return !!(hist&&hist.length>=2&&typeof mark==='string'&&hist[hist.length-1]===mark);}
+  // A session may have valuable notes or attendance without any attached drills.
+  function confirmDelete(counts,t,label,remove){
+    t=t||{};
+    const plan=t.sessionPlan||{};
+    const records=[t.aims,t.title,t.note,t.place,plan.title].some(v=>String(v||'').trim())||
+      t.topics?.length||t.blocks?.length||t.gmPhases?.length||t.gmMoment||t.players||t.availableCount||
+      t.planMinutes||plan.goal||Object.keys(plan.status||{}).length||t.load?.rpe||t.load?.rec;
+    if(!counts.total&&!records){remove();return;}
+    const parts=[];
+    if(counts.tr)parts.push('훈련 '+counts.tr);
+    if(counts.me)parts.push('미팅 '+counts.me);
+    if(counts.wm)parts.push('웜업 '+counts.wm);
+    if(counts.lb)parts.push('보관함 '+counts.lb);
+    const detail=parts.length?parts.join(' · ')+' 도 함께 지워집니다.':'입력한 세션 기록도 함께 지워집니다.';
+    window.psConfirm(label+' 세션을 지울까요? '+detail,remove);
+  }
   function mount(W){
     var doc=W.document;
     try{if(doc&&!doc.getElementById('ps-sched-del-undo-css')){var st=doc.createElement('style');st.id='ps-sched-del-undo-css';st.textContent=CSS;(doc.head||doc.documentElement).appendChild(st);}}catch(_){}
@@ -70,5 +86,5 @@
     wrapped.__psDelUndo=true;W.wksDelSlot=wrapped;
     return true;
   }
-  return {CSS:CSS,count:count,canUndo:canUndo,mount:mount};
+  return {CSS:CSS,confirmDelete:confirmDelete,count:count,canUndo:canUndo,mount:mount};
 });

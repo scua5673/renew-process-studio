@@ -818,6 +818,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "팀 자료는 로그인한 뒤에 보입니다.":"Team data appears after you sign in.",
 "로그인하러 가기":"Go to sign in"
 },{
+  "{} 세션을 지울까요? 입력한 세션 기록도 함께 지워집니다.": "Delete session {} and its records?",
   "{}{} 예상 부하 {} AU": "{}{} Estimated load {} AU",
   "{}명 기준": "{} players",
   "분{}{}": "min{}{}",

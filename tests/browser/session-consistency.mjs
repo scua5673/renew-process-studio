@@ -1,0 +1,103 @@
+// Same synthetic session from calendar to Today to training plan, including reload.
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {startFixture,openApp,ready,WT,SIZES,SHOTS} from '../fixtures/team-app.mjs';
+
+const fx=await startFixture(),browsers={};
+const db=k=>fx.db.get(WT+'|'+k),read=k=>JSON.parse(db(k).v);
+const roster=read('scout_tool_v1');
+roster.players.forEach((p,i)=>{
+  p.grp=i<12?'A팀':'B팀';
+  p.schoolYear=i<8?'1':'2';
+  db('sq:'+p.id).v=JSON.stringify(p);
+});
+db('scout_tool_v1').v=JSON.stringify(roster);
+const key='process_coach_v1',sched=read(key);
+sched.weeks[0][2]={d:'수',n:3,rest:false,trainings:[],board:{sched:'훈련'}};
+db(key).v=JSON.stringify(sched);
+const saved=()=>read(key).weeks[0][2].trainings[0];
+const engine=process.env.PS_BROWSER_ENGINE||'chromium';
+SIZES.desktop.engine=engine;
+SIZES.desktop.ctx.viewport={width:1440,height:1000};
+try{
+  const {page}=await openApp(fx,'desktop',{browsers});
+  page.setDefaultTimeout(18000);
+  const capture=async name=>page.screenshot({animations:'disabled',path:path.join(SHOTS,'session-'+engine+'-'+name+'.png')});
+  const hub=page.locator('#appSeg [data-team-hub]:visible').first();
+  const go=k=>page.locator('#teamNav [data-team-key="'+k+'"]:visible').click();
+  await ready(page);await hub.click();await go('training');
+  const f=page.frameLocator('#fProcess'),day=f.locator('.wks-day').nth(2);
+  await day.locator('.wks-add button').first().click();
+  const panel=f.locator('.psc'),field=k=>panel.locator('[data-k="'+k+'"]');
+  assert.equal(await field('people').getAttribute('placeholder'),'미정');
+  await field('topic').fill('첫 압박선 넘기');
+  await field('time').fill('09:00');
+  for(const [name,m] of [['워밍업',15],['6v6',30],['4v4+2',45]]){
+    await field('name').fill(name);await field('mins').fill(String(m));await panel.locator('form button').click();
+  }
+  assert.equal(await panel.locator('.psc-line select').count(),0);
+  const six=panel.locator('.psc-line').filter({hasText:'6v6'});
+  assert.match(await six.innerText(),/12명 기준/);
+  await panel.getByRole('button',{name:'1학년',exact:true}).click();
+  assert.match(await six.innerText(),/4명 부족/);
+  await panel.getByRole('button',{name:'전체 학년',exact:true}).click();
+  assert.match(await six.innerText(),/12명 기준/);
+  await field('people').fill('10');
+  assert.match(await panel.innerText(),/2명 부족/);
+  await capture('new');
+  await panel.locator('.psc-save').click();
+  for(let i=0;i<60&&!saved();i++)await page.waitForTimeout(500);
+  const session=saved();
+  assert.equal(session.planMinutes,90);
+  assert.deepEqual(session.grp,['A팀']);
+  assert.equal(session.availableCount,10);
+  await day.locator('.wks-fill').first().click();
+  const people=f.locator('#psSessionRoster');
+  const minutes=people.locator('input[type=number]'),summary=f.locator('[data-session-summary]');
+  assert.equal(await minutes.inputValue(),'90');
+  assert.equal(await people.locator('select').count(),12);
+  await minutes.fill('75');await minutes.blur();
+  assert.match(await summary.innerText(),/계획 75분/);
+  await minutes.fill('90');await minutes.blur();
+  assert.match(await summary.innerText(),/계획 90분/);
+  await f.locator('#sheet .wf-x').first().click();
+  await page.reload({waitUntil:'domcontentloaded'});await ready(page);await hub.click();await go('today');
+  const scout=page.frameLocator('#fScout');
+  await scout.locator('.pc-date').nth(2).click();
+  const line=scout.locator('.pc-session-line').filter({hasText:'첫 압박선 넘기'});
+  await line.locator('.pc-total b').filter({hasText:'12'}).waitFor();
+  if(await line.locator('.pc-trigger').getAttribute('aria-expanded')!=='true')await line.locator('.pc-trigger').click();
+  assert.equal(await scout.locator('.pc-person[data-player="vp13"]').count(),0);
+  for(const id of ['vp01','vp02']){
+    await scout.locator('.pc-person[data-player="'+id+'"]').first().click();
+    await scout.locator('.pc-status-menu [data-state="out"]').click();
+    await scout.locator('.pc-person[data-player="'+id+'"][data-state="out"]').waitFor();
+  }
+  assert.match(await line.innerText(),/10\s*\/\s*12명/);
+  await capture('today');
+  for(let i=0;i<60&&saved()?.players!==10;i++)await page.waitForTimeout(500);
+  assert.equal(saved().players,10);
+  assert.equal(saved().planMinutes,90);
+  assert.equal(saved().sessionPlan.goal,90);
+  assert.equal(saved().slot,session.slot);
+  assert.equal(saved().time,'09:00');
+  assert.equal(read(key).weeks[0][3].trainings[0].note,sched.weeks[0][3].trainings[0].note);
+  await page.reload({waitUntil:'domcontentloaded'});await ready(page);await hub.click();await go('training');
+  await day.locator('.wks-fill').first().click();
+  assert.equal(await minutes.inputValue(),'90');
+  assert.match(await summary.innerText(),/계획 90분 · 가용 10명/);
+  assert.match(await people.locator('h4').innerText(),/10\s*\/\s*12/);
+  await f.locator('#sheet .wf-x').first().click();
+  await go('today');await scout.locator('.pc-date').nth(2).click();
+  await line.locator('.pc-total b').filter({hasText:'10'}).waitFor();
+  await line.locator('.pc-config').click();
+  const planner=page.locator('#ps-drill-week');
+  await planner.locator('.pw-info').first().waitFor();
+  assert.match(await planner.locator('.pw-info').innerText(),/가용 10명/);
+  assert.match(await planner.locator('.pw-tally').innerText(),/90\s*\/\s*90분/);
+  assert.match(await planner.locator('.pw-group[data-p="0"] h3').innerText(),/15분/);
+  assert.match(await planner.locator('.pw-group[data-p="1"] h3').innerText(),/75분/);
+  assert.match(await planner.locator('.pw-item').filter({hasText:'6v6'}).locator('.pw-warn').innerText(),/12명 필요/);
+  await capture('planner');
+  console.log(engine,'A 12 → 10, B 6 excluded, 90/90 min, warm-up 15 min, 6v6 warning');
+}finally{for(const b of Object.values(browsers))await b.close();await fx.close()}
