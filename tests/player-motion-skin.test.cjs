@@ -194,6 +194,76 @@ test('the turned boot leaves room for a low pass on either open side',()=>{
   lib.release();
 });
 
+test('left and right carriers meet the ball again with the same boot and run freely between touches',()=>{
+  const lib=host.window.PSFootballModels(T,renderer,true);
+  for(const [side,height,speed] of [[-1,168,6.9],[1,187,7],[-1,180,3.3],[1,180,3.3]]){
+    const actor=lib.create(1,{height,weight:74,skin:2,kit:1,build:1,boot:1,hair:1},7);
+    const root=new T.Group(),row={actor,root,offset:motion.seed(7)};
+    root.add(actor.body);
+    const snap=y=>({players:[{id:7,x:0,y,foot:side===1?'R':'L',motionBody:{height}}],ball:{x:0,y:y+5}});
+    const path=new Map([[7,u=>({x:0,y:40*u*speed})]]);
+    const plan=motion.plan(null,snap(0),snap(40*speed),{},4,10,null,null,path);
+    const track=plan.paths.get(7),touches=[],seen=new Set();
+    let other=Infinity,worst=Infinity,peak=0;
+    for(let f=0;f<=240;f++){
+      const u=f/240;
+      root.position.z=4*speed*u;
+      const point={x:0,y:.11,z:root.position.z+.5};
+      root.rotation.y=motion.place(row,{track,u,carry:true,groundBall:point,dir:0,bearing:0,range:.5,dt:1/60,clock:f/60});
+      motion.carryBall(row,u,point);
+      const ball=new T.Vector3(point.x,point.y,point.z);
+      root.updateMatrixWorld(true);
+      peak=Math.max(peak,ball.z-root.position.z);
+      if(f<10||f>230)continue;
+      const gap=nearestBootVertex(actor,side,ball)-.113;
+      other=Math.min(other,nearestBootVertex(actor,-side,ball)-.113);
+      worst=Math.min(worst,gap);
+      if(Math.abs(gap)<.015){
+        if(!seen.has(f-1))touches.push(f);
+        seen.add(f)
+      }
+    }
+    assert.ok(touches.length>=2,'no repeat touch '+[side,height,speed,touches]);
+    assert.ok(other>.015,'other boot steals ball '+[side,height,speed,other]);
+    assert.ok(worst>-.01,'penetration '+[side,height,speed,worst]);
+    if(speed>6){
+      assert.ok(peak>1.6);
+      assert.ok(touches.some((f,i)=>i&&f-touches[i-1]>=52),'no chase '+touches)
+    }else assert.ok(peak<.8);
+    lib.dispose(actor.body)
+  }
+  lib.release()
+});
+
+test('a wide instep reception yields to the ball as either hip turns into the first stride',()=>{
+  const lib=host.window.PSFootballModels(T,renderer,true);
+  for(const side of [-1,1]){
+    const actor=lib.create(1,{height:178,weight:74,skin:2,kit:1,build:1,boot:1,hair:1},19);
+    const root=new T.Group();
+    root.add(actor.body);
+    // Opposite gait phases for a mirrored reception.
+    const id=side<0?88:19;
+    const row={actor,root,offset:motion.seed(id),yaw:.445*side,turnRate:0,control:0,pace:3.85};
+    const frame=x=>({players:[{id,x,y:0,foot:side<0?'L':'R'}],ball:{x:x+side*5.1,y:0}});
+    const route=u=>({x:80*u*side,y:0});
+    const track=motion.plan(null,frame(0),frame(80*side),{},2,10,null,null,new Map([[id,route]])).paths.get(id);
+    for(let f=0;f<7;f++){
+      const u=f/120,t=f/60;
+      root.position.x=side*8*u;
+      const ball={x:root.position.x+.51*side,y:.11,z:0};
+      const event={type:'cushion',t,angle:-.57*side,side,target:{x:.51*side,z:0}};
+      root.rotation.y=motion.place(row,{u,track,carry:true,groundBall:ball,event,
+        dir:side*(1.575+t),bearing:.323*side,range:.4,clock:2.75+t,dt:1/60});
+      motion.carryBall(row,u,ball);
+      root.updateMatrixWorld(true);
+      const gap=nearestBootVertex(actor,side,new T.Vector3(ball.x,ball.y,ball.z))-.113;
+      assert.ok(gap>=0&&(f>0||gap<.01),'first touch '+[side,f,gap])
+    }
+    lib.dispose(actor.body);
+  }
+  lib.release();
+});
+
 test('slow dribble clears the recovering boot in a turn and the plant before a cross',()=>{
   const lib=host.window.PSFootballModels(T,renderer,true);
   const actor=lib.create(1,{height:178,weight:74,skin:2,kit:1,build:1,boot:1,hair:1},19);
