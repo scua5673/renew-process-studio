@@ -35,11 +35,13 @@ try{
     window.__sleep=ms=>new Promise(r=>setTimeout(r,ms));
   });
   await page.evaluate(()=>__setTilt(true));
-  await page.waitForFunction(()=>PSBoardMotion.live||PSBoardMotion.fallback);
+  await page.waitForFunction(()=>document.querySelectorAll('#board .ps-chip[data-shape="circle"]').length===22);
+  assert.deepEqual(await page.evaluate(()=>[tokShape,captureSnap().useToken3d,PSBoardMotion.live]),['circle',true,false]);
   for(const shape of ['shirt','circle','shaper','person','circle']){
     const result=await page.evaluate(async shape=>{
       document.querySelector('#shapeSeg [data-s="'+shape+'"]').click();
       const snapshot=captureSnap();
+      if(shape==="person")for(let i=0;i<50&&!PSBoardMotion.live&&!PSBoardMotion.fallback;i++)await __sleep(100);
       await __sleep(150);
       return [snapshot.useToken3d,PSBoardMotion.live||PSBoardMotion.fallback,
         document.querySelectorAll('#board .ps-chip[data-shape="'+shape+'"]').length];

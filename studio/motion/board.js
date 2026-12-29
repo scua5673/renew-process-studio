@@ -334,9 +334,10 @@ function fallback(error){
   if(visible)renderTokens()
 }
 // Older boards retain the broadcast view until a coach selects a token.
-(win.__psLookExt ||= {}).useToken3d={def:false,ok:v=>typeof v==='boolean'};
-const tokens=()=>win.__useToken3d===true&&tokShape!=='person';
+(win.__psLookExt ||= {}).useToken3d={def:true,ok:v=>typeof v==='boolean'};
+const tokens=()=>typeof tokShape!=='undefined'&&tokShape!=='person';
 function syncShape(){
+  win.__useToken3d=tokens(); // Keep the legacy snapshot flag in sync with the selected shape.
   if(field&&tokens()&&!filming)releaseField()
 }
 function startField(frames=anim.frames){

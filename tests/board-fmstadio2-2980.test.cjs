@@ -109,9 +109,11 @@ test('trails are drawn while exporting and while stepping scenes in a presentati
 });
 
 /* ── 끝 모양 ── */
-function headCtx(){ const made=[]; const c=vm.createContext({Math,made,el:(tag,at)=>({tag,at})}); vm.runInContext(cut('function _drawHeadAt(','function drawingEl(d){')+';this._drawHeadAt=_drawHeadAt;',c); return {c,made,g:{appendChild(n){made.push(n);}}}; }
+function headCtx(navy=false){ const made=[]; const c=vm.createContext({Math,made,navy02:()=>navy,el:(tag,at)=>({tag,at})}); vm.runInContext(cut('function _drawHeadAt(','function drawingEl(d){')+';this._drawHeadAt=_drawHeadAt;',c); return {c,made,g:{appendChild(n){made.push(n);}}}; }
 
 test('line ends: the filled arrow is unchanged, the open arrow is a stroked V, «none» draws nothing',()=>{
+  const n=headCtx(true); n.c._drawHeadAt(n.g,'arrow',{x:100,y:0},{x:0,y:0},'#fff',1);
+  assert.equal(n.made[0].at.d,'M 100 0 L 79 8.7 L 79 -8.7 Z');
   let h=headCtx(); h.c._drawHeadAt(h.g,'arrow',{x:100,y:0},{x:0,y:0},'#fff',1);
   assert.equal(h.made.length,1);assert.equal(h.made[0].at.fill,'#fff');assert.equal(h.made[0].at.d,'M 100 0 L 85 6.6 L 85 -6.6 Z','same triangle as before 2.980');
   h=headCtx(); h.c._drawHeadAt(h.g,'open',{x:100,y:0},{x:0,y:0},'#fff',2);

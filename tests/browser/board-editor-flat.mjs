@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import {startFixture,openApp,SHOTS} from '../fixtures/team-app.mjs';
 // 3.035 — 사용자 «훈련 세션 만들기 들어갔을 때는 보드 설정이 평면에 훈련 피치로» · «그리드 선택했을 때 보드에 여백이 없이 다 활용할 수 있게».
-// ① 3D 로 쓰던 기기에서 훈련 편집기를 열면 평면 · 훈련 피치 — 설정 값(ps_board_tilt3d)은 그대로 «1»
+// ① 3D 로 쓰던 기기에서 훈련 편집기를 열면 3D · 훈련 피치 — 설정 값(ps_board_tilt3d)은 그대로 «1»
 // ② 손대지 않고 나가면 3D 로 돌아온다 ③ 3.120 — 편집기 안에서 고른 평면 · 3D 는 그 훈련의 값(board-edit-view.js): 나가면 들어오기 전 보기(3D)로, 설정 값은 «1» 그대로
 // ④ 3D 그리드 판은 틀 여백 없이(TILT_PAD_BLANK) · 잔디가 판 밖으로 한 판 넓이만큼 이어진다(경기장 그림 상자가 판보다 훨씬 크다)
 // 합성 팀 fixture 에서만 돈다. 데스크톱 폭(3D 는 데스크톱에서만 처음부터 켜진다).
@@ -17,11 +17,11 @@ try{
   await page.waitForTimeout(800);
   const st=()=>f.evaluate(()=>({tilt:document.body.classList.contains('bc-tilt3d'),ls:localStorage.getItem('ps_board_tilt3d'),pitch:document.documentElement.dataset.pitch,spec:state.pitchSpec,editing:document.body.classList.contains('editing')}));
   let s=await st();assert.equal(s.tilt,true,'3D 로 시작 '+JSON.stringify(s));assert.equal(s.ls,'1');
-  // ① 편집기 → 평면 · 훈련 피치, 설정 값은 그대로
+  // ① 편집기 → 3D · 훈련 피치, 설정 값은 그대로
   await f.evaluate(()=>{try{window.__psToggleBoardSettings('force-close');}catch(_){}try{setView('session');}catch(_){}openEditor(null,'train');});
   await f.waitForFunction(()=>document.body.classList.contains('editing'));await page.waitForTimeout(1000);
-  s=await st();assert.equal(s.tilt,false,'편집기는 평면 '+JSON.stringify(s));assert.equal(s.pitch,'train','훈련 피치');assert.equal(s.ls,'1','설정 값은 그대로');
-  assert.equal(await f.evaluate(()=>localStorage.getItem('ps_editor_flat_told')),'1','처음 한 번 알린다');
+  s=await st();assert.equal(s.tilt,true,'새 훈련은 3D '+JSON.stringify(s));assert.equal(s.pitch,'train','훈련 피치');assert.equal(s.ls,'1','설정 값은 그대로');
+  assert.equal(await f.evaluate(()=>tokShape),'circle');
   await page.screenshot({path:path.join(SHOTS,'board-editor-flat-'+engine+'.png')});
   // ④ 편집기 안에서 3D 를 켜고 그리드 → 여백 없이, 잔디가 판 밖으로
   await f.evaluate(()=>window.__setTilt(true));await page.waitForTimeout(600);
@@ -42,7 +42,7 @@ try{
   // ② 3D 로 돌아가 편집기를 손대지 않고 나가면 3D 로
   await f.evaluate(()=>window.__setTilt(true));await page.waitForTimeout(600);
   await f.evaluate(()=>{try{setView('session');}catch(_){}openEditor(null,'train');});await f.waitForFunction(()=>document.body.classList.contains('editing'));await page.waitForTimeout(800);
-  s=await st();assert.equal(s.tilt,false,'다시 평면 '+JSON.stringify(s));assert.equal(s.ls,'1');
+  s=await st();assert.equal(s.tilt,false,'평면으로 저장한 초안 복원 '+JSON.stringify(s));assert.equal(s.ls,'1');
   await f.evaluate(()=>closeEditor(false));await f.waitForFunction(()=>!document.body.classList.contains('editing')&&document.body.classList.contains('bc-tilt3d'),null,{timeout:10000});
   await page.waitForTimeout(800);
   s=await st();assert.equal(s.tilt,true,'나가면 3D 로 '+JSON.stringify(s));assert.equal(s.ls,'1');assert.notEqual(s.pitch,'train','훈련 피치는 편집기 것');
