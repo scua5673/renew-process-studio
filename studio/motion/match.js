@@ -142,24 +142,67 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes,next){
   }
   return {a,b,paths,duration,pass,curves,carry,height,h0:joined?prev.height:0,series,startTime}
 }
-// Altitude above a grounded ball. Keep the actual contact point at the seam
-// and let the ball fall from the chest in the following transition.
+// Reparameterise the coach's path by distance, once per transition. A bend
+// must not speed up again as the ball approaches the receiving player.
+function ballPath(a,b,bend,units,seconds,curve,release=0){
+  const level=clamp(+bend?.air||0,0,3),time=seconds*(1-release);
+  const point=t=>curve(a.x,a.y,b.x,b.y,bend,t);
+  const lengths=[0],dx=b.x-a.x,dy=b.y-a.y;
+  let distance=hypot(dx,dy);
+  if(bend?.mx||bend?.my){
+    let last=a;
+    for(let i=1;i<=N;i++){
+      const pt=point(i/N);
+      lengths.push(lengths[i-1]+hypot(pt.x-last.x,pt.y-last.y));
+      last=pt
+    }
+    distance=lengths[N]
+  }
+  const metres=distance/units;
+  // Friction on the ground, quadratic drag in flight. Normalise both to
+  // the original arrival tick, bounding the correction on slow diagrams.
+  const loss=Math.min(.21,1.45*time*time/Math.max(.1,metres));
+  const drag=Math.min(.6,.016*metres);
+  const curveSpin=clamp((dx*(bend?.my||0)-dy*(bend?.mx||0))*4/Math.max(1,distance*distance),-.55,.55);
+  function sample(u){
+    if(u<=release||!metres)return {x:a.x,y:a.y};
+    if(u>=1)return {x:b.x,y:b.y};
+    const t=(u-release)/(1-release);
+    const f=level?Math.log1p(drag*t)/Math.log1p(drag):t+loss*t*(1-t);
+    if(lengths.length===1)return point(f);
+    const along=f*distance;
+    let lo=0,hi=N;
+    while(hi-lo>1){
+      const mid=(lo+hi)>>1;
+      if(lengths[mid]<along)lo=mid;else hi=mid
+    }
+    return point((lo+(along-lengths[lo])/(lengths[hi]-lengths[lo]||1))/N)
+  }
+  return {sample,time,level,release,curveSpin}
+}
+// Vertical motion uses time, independently of horizontal drag. The loft
+// is measured above the chord, so even a low cross descends into a header.
 function altitude(plan,u,level){
   const {h0,height:h1}=plan;
-  if(!level)return Math.max(0,h0*(1-u*u)+h1*u*(2-u));
-  const peak=Math.max(h0,h1,level*1.45);
-  const rise=Math.sqrt(peak-h0),fall=Math.sqrt(peak-h1);
-  return Math.max(0,peak-(rise*(1-u)-fall*u)**2)
+  if(!level){
+    if(h0&&!h1)return Math.max(0,h0-Math.max(h0,.5*gravity*plan.duration**2)*u*u);
+    return Math.max(0,h0*(1-u*u)+h1*u*(2-u))
+  }
+  const lift=level*1.45,seconds=plan.flight?.time??plan.duration;
+  const arc=clamp(gravity*seconds**2/8,lift*.8,lift*1.22);
+  return mix(h0,h1,u)+4*arc*u*(1-u)
 }
 function carryBall(row,u,point){
-  if(!row?.touch)return;
+  if(!row?.touch||u<=0||u>=1)return;
   const {x,z}=row.root.position,{phase,speed,dir}=row.touch;
-  // The instep nudges the ball between strides, then catches up to it.
-  const beat=(phase+.06)*2,t=beat%1;
-  // Touch alternating boots. A smooth envelope prevents a velocity kink when
-  // the toe comes through, also on slow close control.
-  const side=-.136*cos(beat*PI),forward=.471+(.024+.038*speed)*sin(PI*t)**2;
-  const w=ease(u/.28)*ease((1-u)/.28)*ease((1.55-hypot(point.x-x,point.z-z))/.58);
+  const beat=(phase+.06)*2,t=beat-Math.floor(beat);
+  // One short push followed by a decelerating roll. Round the impulse
+  // over the toe contact instead of accelerating in the middle of the step.
+  const r=Math.min(t,1-t),q=clamp(r/.052);
+  const roll=4*r*(1-r)*q*(2-q);
+  const side=-.136*cos(beat*PI),forward=.471+(.022+.025*speed)*roll;
+  const w=ease(Math.min(u,1-u)/.20)*ease((1.55-hypot(point.x-x,point.z-z))/.58)
+    *ease(speed/.85)*ease((.36-(point.y??.11))/.20);
   point.x=mix(point.x,x+sin(dir)*forward+cos(dir)*side,w);
   point.z=mix(point.z,z+cos(dir)*forward-sin(dir)*side,w)
 }
@@ -507,12 +550,13 @@ function place(row,params){
   }
   // Read the exact point the renderer will use, including the blend into
   // the coach's keyframes. Fit the boot to the ball, never move the ball.
-  let ballZ;
-  if(params.carry&&params.groundBall&&row.root){
+  let ballX,ballZ;
+  if(params.carry&&params.groundBall&&row.root&&(params.groundBall.y??.11)<.36){
     const ball={...params.groundBall};
     if(!track?.bentBall)carryBall(row,u,ball);
     const a=yaw+p.hip.rotation.y;
     const dx=ball.x-row.root.position.x,dz=ball.z-row.root.position.z;
+    ballX=(dx*cos(a)-dz*sin(a))/p.width-p.hip.position.x*cos(p.hip.rotation.y);
     ballZ=(dx*sin(a)+dz*cos(a))/p.width-p.hip.position.x*sin(p.hip.rotation.y)
   }
   // Lead a passing or receiving step with a flexed knee. Release the
@@ -542,8 +586,12 @@ function place(row,params){
       lateral=mix(lateral,.032*s,tap);
       if(ballZ>.24&&ballZ<.9){
         const approach=dribble*ease((.30-abs(toTouch))/.11);
-        // 11.3 cm ball radius plus the length of the toe box.
-        z=mix(z,Math.min(z,ballZ-.215-.113/p.width),approach)
+        // Aim the toe at the near surface, then separate as the ball
+        // rolls away. Limit the lateral reach during a change of foot.
+        const reach=dribble*ease((.105-abs(toTouch))/.078);
+        lateral=mix(lateral,clamp(ballX-.115*s,-.11,.11),reach);
+        const space=.046*(1-reach);
+        z=mix(z,Math.min(z,ballZ-.214-.113/p.width-space),approach)
       }
     }
     if(event&&!save&&event.type!=='chest'){
@@ -690,5 +738,5 @@ function cameraFrame(previous,dt,mode,spec,focus,next,group,small,zoom,tracked){
   a.eyeX=mix(a.eyeX,eyeX,pan);a.eyeZ=mix(a.eyeZ,eyeZ,pan);a.fov=mix(a.fov,fov,lens);
   return a
 }
-return {seed,plan,at,action,place,altitude,carryBall,contactEvent,follow,cameraFrame,stepLength}
+return {seed,plan,at,action,place,ballPath,altitude,carryBall,contactEvent,follow,cameraFrame,stepLength}
 });

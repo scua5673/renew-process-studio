@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {plan,at,seed,action,place,contactEvent,altitude,carryBall,follow,cameraFrame,stepLength}=require('../studio/motion/match.js');
+const {plan,at,seed,action,place,contactEvent,ballPath,altitude,carryBall,follow,cameraFrame,stepLength}=require('../studio/motion/match.js');
 
 const curve=(x,y,tx,ty,bend,u)=>({
   x:x+(tx-x)*u+4*u*(1-u)*(bend?.mx||0),
@@ -141,6 +141,85 @@ test('the receiver meets a cross at chest height and the ball drops on the next 
   assert.ok(altitude(next,.5,0)<h);
   assert.equal(altitude(next,1,0),0);
   assert.ok(Math.abs(altitude(p,0,2))<1e-9)
+});
+
+test('a cross leaves on the impact tick, loses speed on the drawn bend and descends to the head',()=>{
+  const a=Object.freeze({x:12,y:0}),b=Object.freeze({x:12,y:180});
+  const bend=Object.freeze({mx:25,my:0,air:1});
+  const flight=ballPath(a,b,bend,10,1.31,curve,.11);
+  for(const u of [0,.09,.11])assert.deepEqual(flight.sample(u),a);
+  assert.deepEqual(flight.sample(1),b);
+  const p={flight,h0:0,height:1.66},v=[];
+  let prev=a;
+  for(let i=1;i<=60;i++){
+    const q=flight.sample(.11+.89*i/60);
+    const t=q.y/b.y;
+    assert.ok(Math.abs(q.x-a.x-100*t*(1-t))<1e-9);
+    v.push(Math.hypot(q.x-prev.x,q.y-prev.y));
+    assert.ok(q.y>prev.y);
+    prev=q
+  }
+  assert.ok(v[0]>v.at(-1)*1.15);
+  assert.ok(v.slice(1).every((speed,i)=>speed<v[i]+.01));
+  const height=t=>altitude(p,t,1),d=.01;
+  assert.equal(height(0),0);assert.equal(height(1),1.66);
+  assert.ok(height(.6)>2.48&&height(.98)>height(1));
+  const acc=(height(.5-d)+height(.5+d)-2*height(.5))/(flight.time*d)**2;
+  assert.ok(Math.abs(acc+9.81)<1e-8)
+});
+
+test('ball flight honours the loft controls and endpoints for short and long scenes',()=>{
+  for(const duration of [.3,1.2,2,10]){
+    for(const [h0,height] of [[0,0],[0,1.75],[1.2,0],[1.2,1.75]]){
+      const p={duration,h0,height};
+      let previous=0;
+      for(const level of [1,2,3]){
+        assert.equal(altitude(p,0,level),h0);
+        assert.equal(altitude(p,1,level),height);
+        const mid=altitude(p,.5,level);
+        assert.ok(mid>previous);
+        previous=mid
+      }
+    }
+  }
+  const drop={h0:1.25,height:0,duration:2};
+  assert.ok(altitude(drop,.15,0)<.9);
+  assert.equal(altitude(drop,.45,0),0);
+  assert.equal(altitude(drop,1,0),0)
+});
+
+test('ground passes lose pace without overshooting, even on a hold or reversed short route',()=>{
+  const a={x:215,y:7},b={x:16,y:7};
+  const pass=ballPath(a,b,null,10,1.5,curve);
+  assert.ok(pass.sample(.5).x<(a.x+b.x)/2);
+  assert.deepEqual(pass.sample(1),b);
+  const slow=ballPath(a,{x:214,y:7},{},10,18,curve,.11);
+  const still=ballPath(a,a,{air:2},10,1,curve);
+  for(let i=0;i<=60;i++){
+    const q=slow.sample(i/60);
+    assert.ok(q.x<=215&&q.x>=214);
+    assert.deepEqual(still.sample(i/60),a)
+  }
+});
+
+test('each foot delivers a short impulse, then the ball coasts until the next step',()=>{
+  const row={root:{position:{x:0,z:0}},touch:{speed:5,dir:0}};
+  const point=t=>{
+    row.touch.phase=t/2-.06;
+    const p={x:0,z:.5,y:.11};
+    carryBall(row,.5,p);return p
+  };
+  for(const t of [0,1]){
+    const near=point(t);
+    assert.ok(near.x*point(t+1).x<0);
+    const forward=[.08,.29,.5,.71,.92].map(f=>point(t+f).z);
+    const rates=forward.slice(1).map((z,i)=>z-forward[i]);
+    assert.ok(rates.every((r,i)=>!i||r<rates[i-1]));
+    assert.ok(near.z<forward[0]&&near.z<forward[4])
+  }
+  for(const sample of [{x:0,y:1.4,z:.4},{x:2,y:.11,z:.4}]){
+    const p={...sample};carryBall(row,.5,p);assert.deepEqual(p,sample)
+  }
 });
 
 test('keeper lands through a scene boundary and resets on cuts',()=>{

@@ -486,13 +486,28 @@ win.PSFieldRenderer=function(T,stage,api){
   function position(item,pitch,m){
     return {x:(item.x-pitch.CX)/m,z:(item.y-pitch.CY)/m}
   }
-  function altitude(item){
-    const id=item.id??'ball',air=sequence?.air,play=id==='ball'&&sequence;
-    return .11+(play&&(air||play.plan.h0||play.plan.height)
-      ?match.altitude(play.plan,air?.t??play.u,air?.level||0)
-      :Math.max(0,(__ballAirS[id]||1)-1)*2.7)
+  // Sample only the renderer's copy. The editor, keyframes and 2D movie
+  // continue to use the board's own interpolation.
+  function ballPoint(item,active,pitch,m){
+    const id=item.id??'ball',play=active?.plan;
+    const flight=id==='ball'?play?.flight:play?.lofts?.get(id);
+    const u=active?.u;
+    let point=item;
+    if(flight)point=flight.sample(u);
+    else if(id==='ball'&&play?.carry!=null){
+      // The board delays a pass until impact. A dribble is already in stride.
+      point=_curvePt(play.a.ball.x,play.a.ball.y,play.b.ball.x,play.b.ball.y,play.curves?.ball,u)
+    }
+    const pos=position(point,pitch,m);
+    if(flight||id==='ball'&&play&&(play.h0||play.height)){
+      const path=id==='ball'?play:{h0:0,height:0,flight};
+      const t=flight?Math.max(0,(u-flight.release)/(1-flight.release)):u;
+      pos.y=.11+match.altitude(path,t,flight?.level||0)
+    }else pos.y=.11+Math.max(0,(__ballAirS[id]||1)-1)*2.7;
+    return pos
   }
-  function football(item,point){
+  const spinAxis=new T.Vector3(),spin=new T.Quaternion();
+  function football(item,point,active){
     const id=item.id??'ball';
     if(!balls.has(id)){
       ballMap??=models.ballTexture();
@@ -500,16 +515,26 @@ win.PSFieldRenderer=function(T,stage,api){
       balls.set(id,{obj,shadow:models.shadow(scene,.54,.38)})
     }
     const b=balls.get(id),pos=b.obj.position;
-    const play=id==='ball'&&sequence;
+    const play=id==='ball'&&active;
     if(play&&play.plan.carry!=null&&!(play.plan.curves?.ball?.mx||play.plan.curves?.ball?.my))match.carryBall(squad.get(String(play.plan.carry)),play.u,point);
-    point.y??=altitude(item);
-    if(b.visible){
-      b.obj.rotation.z-=(point.x-pos.x)/.11;
-      b.obj.rotation.x+=(point.z-pos.z)/.11
+    const flight=play?play.plan.flight:active?.plan.lofts?.get(id);
+    if(b.visible&&b.series===active?.plan.series){
+      const dx=point.x-pos.x,dz=point.z-pos.z,travel=Math.hypot(dx,dz);
+      if(travel>0){
+        // Surface roll is about the world-space axis perpendicular to
+        // travel. Airborne balls keep slower backspin and the bend's curl.
+        const lofted=flight?.level||point.y>.13;
+        spinAxis.set(dz,(flight?.curveSpin||0)*travel,-dx).normalize();
+        spin.setFromAxisAngle(spinAxis,travel*(lofted?-2.1:1/.113));
+        b.obj.quaternion.premultiply(spin).normalize()
+      }
     }
+    b.series=active?.plan.series;
     pos.set(point.x,point.y,point.z);
-    b.shadow.position.set(point.x,.009,point.z);
-    b.shadow.material.opacity=.9/(1+point.y);
+    const lift=Math.max(0,point.y-.11),cast=lift/lightDir.y;
+    b.shadow.position.set(point.x-lightDir.x*cast,.009,point.z-lightDir.z*cast);
+    b.shadow.scale.setScalar(1+.16*lift);
+    b.shadow.material.opacity=.81/(1+.86*lift);
     b.obj.visible=b.shadow.visible=b.visible=true
   }
   function removeBall(b,id){
@@ -722,17 +747,12 @@ win.PSFieldRenderer=function(T,stage,api){
       if(foot&&g.style.display!=='none')nodes.set(g.dataset.id,{g,rect:tv?null:foot.getBoundingClientRect()})
     }
     const allBalls=[state.ball,...state.equipment.filter(e=>e.team==='ball')].filter(Boolean);
-    const lead=allBalls[0],focus=lead?position(lead,pitch,m):null;
+    const lead=allBalls[0];
     const view=tv?{}:win._bcView();
     if(!animPlaying&&!record)plan=sequence=renderedSegment=null;
     const active=sequence&&sequence.players===state.players?sequence:null;
-    if(focus&&active?.plan.carry!=null&&lead===state.ball){
-      // The board delays a pass until impact. A dribble is already in stride.
-      const {a,b,curves}=active.plan;
-      const q=_curvePt(a.ball.x,a.ball.y,b.ball.x,b.ball.y,curves?.ball,active.u);
-      Object.assign(focus,position(q,pitch,m))
-    }
-    if(focus)focus.y=altitude(lead);
+    const focus=lead?ballPoint(lead,active,pitch,m):null;
+    const gaze=tv&&active?.plan.flight&&focus?{x:pitch.CX+focus.x*m,y:pitch.CY+focus.z*m}:lead;
     const held=!record&&win.__psAnimPause?.held();
     const time=reduced.matches?null:now/1000;
     if(active&&active.u===1&&!held)active.after=record?movie.after:active.after+dt;
@@ -761,7 +781,7 @@ win.PSFieldRenderer=function(T,stage,api){
         label.style.opacity=g.style.opacity||'1';
         label.style.setProperty('--kit',row.cfg.color||'#203152')
       }
-      if(!held||row.yaw==null)joints(row,item,active,view,lead,m,dt,time,api,focus);
+      if(!held||row.yaw==null)joints(row,item,active,view,gaze,m,dt,time,api,focus);
       row.actor.flex();
       row.shadow.rotation.z=-row.pivot.rotation.y+.5;
       row.feet.forEach((shade,i)=>{
@@ -790,7 +810,7 @@ win.PSFieldRenderer=function(T,stage,api){
       built.update(pitchSpec(),win.__tiltDecoNow(),message,opt.brand?state.teamColors?.blue:null);
       equipment(pitch,m);
       for(const item of allBalls){
-        football(item,item===lead?focus:position(item,pitch,m));visibleBalls.add(item.id??'ball')
+        football(item,item===lead?focus:ballPoint(item,active,pitch,m),active);visibleBalls.add(item.id??'ball')
       }
       built.netImpact(active?focus:null,held?0:dt,!follow);
       built.touchline(match,actors,focus,held?0:dt,time,!follow);
@@ -910,8 +930,6 @@ win.PSFieldRenderer=function(T,stage,api){
   return {
     beginMovie,endMovie,reset,
     frame(moves,u,a,b,curves){
-      const level=clamp(+curves?.ball?.air||0,0,3);
-      const air=level?{level,t:win.PSBroadcast.ballU(a,b,u,mppNow(),curves)}:null;
       const pass=a.ball&&b.ball&&Math.hypot(a.ball.x-b.ball.x,a.ball.y-b.ball.y)>1;
       const units=mppNow();
       if(!plan||plan.a!==a||plan.b!==b||plan.curves!==curves){
@@ -924,7 +942,21 @@ win.PSFieldRenderer=function(T,stage,api){
           {snap:to.snap,curves:out.curves,duration:Math.max(.3,Number(out.dur)||1),
            pass:win.PSBroadcast.kick(out.snap,to.snap,units,out.curves),
            routes:win.PSMatchStream.routes(frames,s+1,_curvePt)}:null;
-        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes,next)
+        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes,next);
+        if(a!==b&&a.ball&&b.ball&&plan.carry==null){
+          const contact=win.PSBroadcast.KICK.contact;
+          const launch=win.PSBroadcast.ballU(a,b,contact,units,curves)===0?contact:0;
+          if(launch||curves?.ball?.air>0){
+            plan.flight=match.ballPath(a.ball,b.ball,curves?.ball,units,duration,_curvePt,launch)
+          }
+        }
+        if(a!==b)for(const ball of a.equipment||[]){
+          if(ball.team!=='ball'||!(curves?.[ball.id]?.air>0))continue;
+          const dest=b.equipment?.find(p=>p.id===ball.id&&p.team==='ball');
+          if(!dest)continue;
+          plan.lofts??=new Map();
+          plan.lofts.set(ball.id,match.ballPath(ball,dest,curves[ball.id],units,duration,_curvePt))
+        }
       }
       // The original renderer discards contact data on the last frame. Retain
       // the receiving foot and landing during the coach's hold, not in storage.
@@ -943,7 +975,7 @@ win.PSFieldRenderer=function(T,stage,api){
         const move=moves[p.id]??={u,total:0,run:0};
         move.vx=to.x-from.x;move.vy=to.y-from.y
       }
-      sequence={players:state.players,moves,u,air,pass,plan,after:0,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
+      sequence={players:state.players,moves,u,pass,plan,after:0,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
       if(a===b)follow=null
     },
     reuse(){
