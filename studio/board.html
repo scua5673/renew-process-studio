@@ -5103,13 +5103,13 @@ function lookNow(){ var o={};
   o.grassTone=window.__grassTone;   /* 2.978 */
   o.namePos=window.__namePos;   /* 3.009 — 이름표 위치 */
   o.nameSize=window.__nameSize; o.nameStyle=window.__nameStyle;   /* 3.010 — 이름표 크기·모양 */
-  o.realScale=(window.__realScale===true); for(var x in window.__psLookExt||{})o[x]=window["__"+x];
+  o.realScale=(window.__realScale===true); for(var x in window.__psLookExt||{})o[x]=x==="useToken3d"?o.tokShape!=="person":window["__"+x];
   var r={}; lookKeys().forEach(function(k){ r[k]=_lookOk(k,o[k])?o[k]:lookDefault(k); }); r.tokV=2; return r; }   /* 2.977 — 이 판부터의 크기(저장·장면 맞추기에 같이 실린다) */
 /* 스냅의 설정 — 없는 칸은 기본값(지금 화면 아님) */
 function lookOf(sn){ var r={}; lookKeys().forEach(function(k){ var v=sn?sn[k]:undefined; if(k==="tokenScale"&&_lookOk(k,v))v=_tokMig(v,sn); r[k]=_lookOk(k,v)?v:lookDefault(k); }); return r; }
 /* 상태에 적용. 다시 그려야 하는 것만 알려 준다(잔디 줄무늬·훈련 격자 — 피치가 같으면 buildPitch 를 건너뛰기 때문) */
 function lookApply(o){ var ch={};
-  try{ tokShape=o.tokShape;window.PSBoardMotion?.syncShape?.(); }catch(_){}
+  try{ tokShape=o.tokShape; }catch(_){}
   state.label=o.label; state.lines=!!o.lines; state.gridType=o.gridType; state.tokenScale=+o.tokenScale;
   window.__chip3d=!!o.chip3d;
   if(window.__grassM!==o.grassM){ window.__grassM=o.grassM; ch.grass=true; }
