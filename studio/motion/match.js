@@ -186,21 +186,38 @@ function carryPlan(track,player,a,b,path,units,routes,duration,profile){
     // forward velocity. Reserve enough travel even at the end of a brake.
     const lead=Math.min(.17+1.52*open,d*(.095+.105*open),.23*d-bow*bend,Math.max(0,2.12-drift),
                         Math.max(0,(15*seconds-d)/4));
-    spans.push({from,to,push:lead/(d||1),bendX:bowX*bend,bendZ:bowZ*bend})
+    // Match the runner's velocity at the instep and across a keyframe.
+    // Limit the correction for a ball authored well ahead of the runner.
+    const bendX=bowX*bend,bendZ=bowZ*bend;
+    const tangent=(u,sign)=>{
+      const lo=Math.max(0,u-.001),hi=Math.min(1,u+.001),p=path(lo),q=path(hi);
+      const scale=(to.u-from.u)/((hi-lo)*units);
+      const x=(q.x-p.x)*scale-(to.x-from.x)-sign*4*bendX;
+      const z=(q.y-p.y)*scale-(to.z-from.z)-sign*4*bendZ;
+      const limit=Math.min(1,.38*d/(hypot(x,z)||1));
+      return {x:x*limit,z:z*limit}
+    };
+    const contact=Math.min(.22,.062/seconds);
+    const push=lead/(d||1)*(from.speed?1:.42);
+    spans.push({from,to,push,bendX,bendZ,contact,
+      start:tangent(from.u,1),end:tangent(to.u,-1)})
   }
   return {spans,side,path,units}
 }
 function carrySample(plan,u){
   const {spans,side,path,units}=plan;
-  const {from,to,push,bendX,bendZ}=spans.find(s=>s.to.u>=u)||spans[spans.length-1];
+  const {from,to,push,bendX,bendZ,contact,start,end}=spans.find(s=>s.to.u>=u)||spans[spans.length-1];
   const t=clamp((u-from.u)/(to.u-from.u)),p=path(u);
-  // Ramp the impulse over the first few frames, then let the ball
-  // decelerate. Multiplying the full displacement by a fade would
-  // briefly double the release velocity.
-  const roll=t<.05?t*t/.1:t-.025;
-  const f=t+4*push*(1-t)*(from.speed?roll/.975:t*ease(t));
-  const x=mix(from.x,to.x,f)+4*t*(1-t)*bendX-p.x/units;
-  const z=mix(from.z,to.z,f)+4*t*(1-t)*bendZ-p.y/units;
+  // Accumulate a short push, free roll under drag, then cushion against
+  // the arriving foot. The extra travel and its slope vanish at both ends.
+  // Use elapsed time so seeking, playback and export use the same curve.
+  const near=Math.min(t,1-t);
+  const roll=near<contact?near*near*(.5/contact-1):t*(1-t)-.5*contact;
+  const f=t+4*push*roll*(1+.09*(1-2*t));
+  const blend=v=>v*clamp(1-v/(2*contact))**2;
+  const take=blend(t),give=blend(1-t);
+  const x=mix(from.x,to.x,f)+4*t*(1-t)*bendX+start.x*take-end.x*give-p.x/units;
+  const z=mix(from.z,to.z,f)+4*t*(1-t)*bendZ+start.z*take-end.z*give-p.y/units;
   const tap=(from.speed?1:ease(t/.65))*(to.speed?1:ease((1-t)/.65));
   return {x,z,side,tap,chase:ease((hypot(x,z)-.56)/.65)}
 }

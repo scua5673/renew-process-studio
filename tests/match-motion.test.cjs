@@ -245,6 +245,50 @@ test('an open sprint rolls away for several strides and the runner catches the b
   assert.deepEqual(free.replay(120).filter((_,i)=>!(i%2)),ticks)
 });
 
+test('ground touches match foot speed, then the free ball loses pace until the next gather',()=>{
+  for(const foot of ['L','R']){
+    const {track}=straightCarry(7,foot);
+    const sample=u=>{
+      const row=rig();row.offset=seed(7);row.root={position:{x:0,z:28*u}};
+      const ball={x:0,y:.11,z:28*u+.5};
+      place(row,{...pose,track,u,carry:true,groundBall:ball,clock:4*u});
+      carryBall(row,u,ball);
+      return ball.z
+    };
+    const h=1/24000;
+    const speed=(u,step=h)=>(sample(u+step)-sample(u))/(4*step);
+    for(const {from,to} of track.drive.spans){
+      assert.ok(Math.abs(speed(from.u)-7)<.02);
+      assert.ok(Math.abs(speed(to.u,-h)-7)<.02);
+      if(to.beat-from.beat!==2)continue;
+      const moving=t=>speed(from.u+(to.u-from.u)*t);
+      assert.ok(moving(.12)>9&&moving(.85)<5);
+      for(let i=2;i<=9;i++)assert.ok(moving(i/10)<moving((i-1)/10))
+    }
+  }
+});
+
+test('a keyframe between same-foot touches preserves momentum without an extra kick',()=>{
+  const snap=z=>({players:[{id:7,x:0,y:10*z,foot:'R'}],ball:{x:0,y:10*z+5}});
+  const a=snap(0),b=snap(7),c=snap(11.2);
+  const segment=(prev,A,B,dur,start)=>plan(prev,A,B,{},dur,10,curve,null,
+    new Map([[7,u=>({x:0,y:10*(start+dur*u*7)})]]));
+  const first=segment(null,a,b,1,0),next=segment(first,b,c,.6,7);
+  const sample=t=>{
+    const track=(t<1?first:next).paths.get(7);
+    assert.ok(track.drive);
+    const row=rig();row.offset=seed(7);row.root={position:{x:0,z:7*t}};
+    const ball={x:0,y:.11,z:7*t+.5},u=t<1?t:(t-1)/.6;
+    place(row,{...pose,track,u,carry:true,groundBall:ball,clock:t});
+    carryBall(row,u,ball);
+    return ball
+  };
+  const atKey=sample(1),h=.001,earlier=sample(1-h),later=sample(1+h);
+  assert.deepEqual(atKey,{x:0,y:.11,z:7.5});
+  assert.ok(Math.abs((later.z-2*atKey.z+earlier.z)/h)<.15);
+  assert.ok(Math.abs((later.x-2*atKey.x+earlier.x)/h)<.15)
+});
+
 test('respect the ball already ahead of the carrier and the stop under the player at the next keyframe',()=>{
   for(const foot of ['L','R']){
     const end=27.5,route=u=>({x:0,y:end*u*(1.46-.46*u)});
