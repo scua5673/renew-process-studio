@@ -229,7 +229,7 @@
   function nameK(win){var v=win.__nameSize;return v==='s'?0.8:(v==='l'?1.25:(v==='xl'?1.6:1));}
   function textWidth(t,k){var w=12;for(var ch of t){w+=(ch.charCodeAt(0)>0x2000?15.6:9.6);}return w*k;}
   function decorate(win,g,p){
-    if(!g||!p||!Array.isArray(p.depth)||!p.depth.length||!p.name||p.img||p.coach||p.team==='ball')return;
+    if(win.__nameSize==='none'||!g||!p||!Array.isArray(p.depth)||!p.depth.length||!p.name||p.img||p.coach||p.team==='ball')return;
     if(g.querySelector('.ps-depth'))return;
     var doc=g.ownerDocument,k=nameK(win),up=win.__namePos==='above',plain=win.__nameStyle==='text',shaper=false;
     try{shaper=typeof win._shaperOn==='function'&&win._shaperOn(p);}catch(_){}

@@ -48,7 +48,18 @@ try{
   lb=await labels();assert.deepEqual(lb,['선수 모양','입체 칩','크기','비율','실제 크기','칩 글자','위치','크기','모양','글꼴','분석 그래픽'],'선수 표시 줄 '+JSON.stringify(lb));
   await f.evaluate(()=>{setTokShape('person');renderTokens();});await page.waitForTimeout(200);
   lb=await labels();assert.ok(lb.indexOf('글자 크기')===lb.indexOf('칩 글자')+1,'«사람»이면 칩 글자 아래 «글자 크기» '+JSON.stringify(lb));
-  assert.deepEqual(await f.evaluate(()=>[...document.querySelectorAll('#nameSizeSeg button')].map(b=>b.textContent.trim())),['작게','보통','크게','아주 크게']);
+  assert.deepEqual(await f.evaluate(()=>[...document.querySelectorAll('#nameSizeSeg button')].map(b=>b.textContent.trim())),['없음','작게','보통','크게','아주 크게']);
+  assert.deepEqual(await f.evaluate(()=>{
+    const p={id:7101,team:'blue',num:'7',name:'Sample',depth:['Bench'],x:50,y:50};
+    const size=window.__nameSize;
+    document.querySelector('#nameSizeSeg [data-ns="none"]').click();
+    const saved=lookOf(JSON.parse(JSON.stringify(lookNow()))).nameSize;
+    const hidden=makeToken(p).textContent;
+    window.__setNameSize('m');
+    const shown=makeToken(p).textContent;
+    window.__setNameSize(size);
+    return [saved,hidden.includes('Sample'),hidden.includes('Bench'),shown.includes('Sample'),p.name];
+  }),['none',false,false,true,'Sample']);
   await f.evaluate(()=>{setTokShape('circle');renderTokens();});await page.waitForTimeout(200);
   assert.deepEqual(await f.evaluate(()=>[...document.querySelectorAll('#chip3dSeg button')].map(b=>b.textContent.trim())),['끄기','켜기'],'«평면»은 보드 보기에만');
   await page.screenshot({path:path.join(SHOTS,'board-settings-hierarchy-look-'+engine+'.png')});

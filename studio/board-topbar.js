@@ -262,11 +262,16 @@
         exportBtn(R);
         s.appendChild(L); s.appendChild(R);
         s.classList.add('ps-tb');
-        var selected=tabs.querySelector('.bp-tab.on');
+        paintView();
+        var selected=tabs.querySelector('.bp-tab.on'), priorLeft=s._pageScrollLeft;
+        delete s._pageScrollLeft;
         if(selected&&tabs.scrollWidth>tabs.clientWidth){
-          tabs.scrollLeft=selected.getBoundingClientRect().left-tabs.getBoundingClientRect().left+(selected.offsetWidth-tabs.clientWidth)/2;
+          var left=selected.getBoundingClientRect().left-tabs.getBoundingClientRect().left;
+          // 선택한 탭의 편집 단추가 잘릴 때만 필요한 거리만큼 옮긴다.
+          tabs.scrollLeft=priorLeft==null ? left+(selected.offsetWidth-tabs.clientWidth)/2 :
+            Math.min(left,Math.max(priorLeft,left+selected.offsetWidth-tabs.clientWidth));
         }
-        paintView(); win.setTimeout(clearSelCtl, 0); win.setTimeout(function () { try { center(); } catch (_) {} }, 0);
+        win.setTimeout(clearSelCtl, 0); win.setTimeout(function () { try { center(); } catch (_) {} }, 0);
       } finally { busy = false; }
     }
     // 떠 있는 도크가 꺼지면(좁은 창) 띠를 원래 차례로 되돌린다

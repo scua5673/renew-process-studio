@@ -466,7 +466,7 @@
     // 3.087 — 패는 이름표 «알약»과 같은 어두운 알약 · 흰 글자, 유니폼 색은 넣지 않는다(사용자 «유니폼색상이 들어가니까 잘 안보이는거 같아»
     //         · «포지션도 알약으로 뜨게 해줘 유니폼 색상 적용하지 말고» — 빨강 · 줄무늬 유니폼에서 글자가 묻혔다).
     //         크기는 보드 설정 › 칩 › 글자 크기(tagK · 작게 0.8 ~ 아주 크게 1.7).
-    var tagNm = kind === 'person' ? tagName(doc, item) : '', tagH = 0, tagTxt = kind === 'person' ? (tagNm || (label ? String(label.textContent || '').trim() : '')) : '';
+    var hideName = opts && opts.hideName, tagNm = kind === 'person' && !hideName ? tagName(doc, item) : '', tagH = 0, tagTxt = kind === 'person' ? (tagNm || (label ? String(label.textContent || '').trim() : '')) : '';
     if (tagTxt) {
       var lf = tagK(doc, opts) * size.font / (opts && +opts.zoom > 1 ? +opts.zoom : 1), tagHost = body.querySelector('.ps-person-stand') || body, tagY = 6;
       tagH = r1(lf * 1.04);
@@ -478,7 +478,7 @@
         fill: inkOn(kitC), 'font-family': label.getAttribute('font-family') || FONT, 'pointer-events': 'none' });
       tagT.textContent = tagTxt; tagHost.appendChild(tagT);
     }
-    if (item.name && !tagNm) {   // 3.093 — 이름이 발밑 알약에 들어갔으면 이름표는 따로 띄우지 않는다
+    if (item.name && !tagNm && !hideName) {   // 3.093 — 이름이 발밑 알약에 들어갔으면 이름표는 따로 띄우지 않는다
       // opts.nameK = the board's name size (0.8 · 1 · 1.25); opts.nameStyle 'pill' puts the name on a dark pill, otherwise an outlined name.
       var font = size.font * (opts && +opts.nameK > 0 ? +opts.nameK : 1) / (opts && +opts.zoom > 1 ? +opts.zoom : 1), str = String(item.name).toUpperCase(), below = nameBelow(doc, opts), y0 = nameY(kind, h, font, opts && opts.dir, below);
       if (below && tagH) y0 = r1(y0 + tagH + 2);   // 사람: 이름표가 아래면 번호 패 밑으로

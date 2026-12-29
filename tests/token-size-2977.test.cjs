@@ -85,7 +85,7 @@ test('3.010 name label size and style — per-board look settings, flat and 3D',
   const fs=require('fs'),path=require('path');const src=fs.readFileSync(path.join(__dirname,'..','studio','board.html'),'utf8');
   assert.match(src,/function lookKeys\(\)\{return \[[^\]]*"nameSize","nameStyle"[^\]]*\]/,'saved with the board look');
   assert.match(src,/case "nameSize":return "m"; case "nameStyle":return "auto";/,'defaults: normal size, the old look');
-  assert.match(src,/case "nameSize":return \/\^\(s\|m\|l\|xl\)\$\/\.test\(v\); case "nameStyle":return v==="auto"\|\|v==="pill"\|\|v==="text";/);   /* 3.087 — «아주 크게» */
+  assert.match(src,/case "nameSize":return \/\^\(none\|s\|m\|l\|xl\)\$\/\.test\(v\); case "nameStyle":return v==="auto"\|\|v==="pill"\|\|v==="text";/);   /* 3.087 — «아주 크게» */
   assert.match(src,/function _nameK\(\)\{ var v=window\.__nameSize; return v==="s"\?0\.8:\(v==="l"\?1\.25:\(v==="xl"\?1\.6:1\)\); \}/,'0.8 · 1 · 1.25 · 1.6(3.087)');
   assert.match(src,/id="nameSizeSeg"[\s\S]{0,200}data-ns="s"[^>]*>작게<[\s\S]{0,200}data-ns="m"[^>]*>보통<[\s\S]{0,200}data-ns="l"[^>]*>크게</,'size row');
   assert.match(src,/id="nameStyleSeg"[\s\S]{0,200}data-nt="auto"[^>]*>기본<[\s\S]{0,200}data-nt="pill"[^>]*>알약<[\s\S]{0,200}data-nt="text"[^>]*>글자만</,'style row');

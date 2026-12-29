@@ -39,6 +39,7 @@
       V + ' .seg:not([style*="display: none"]):not([style*="display:none"]){display:flex!important}',
       V + ' .seg{flex-wrap:nowrap!important;width:100%!important;box-sizing:border-box!important;gap:2px!important;padding:3px!important;border-radius:10px!important;background:var(--fill,#F1F3F6)!important;border:0!important;box-shadow:none!important}',
       V + ' .seg>button{flex:1 1 0!important;min-width:0!important;width:auto!important;height:30px!important;min-height:30px!important;padding:0 4px!important;font-size:12px!important;font-weight:600!important;color:var(--gray,#4B5563)!important;background:transparent!important;border:0!important;border-radius:8px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;box-shadow:none!important;line-height:30px!important}',
+      V + ' #nameSizeSeg>button{flex:1 0 auto!important;padding:0 2px!important;white-space:nowrap!important}',
       V + ' .seg>button.on,' + V + ' .seg>button[aria-pressed="true"]{background:var(--surface,#fff)!important;color:var(--ink,#14213D)!important;font-weight:750!important;box-shadow:0 1px 2px rgba(16,24,40,.14),0 0 0 1px rgba(16,24,40,.04)!important}',
       V + ' .seg>button:hover:not(.on):not([aria-pressed="true"]){background:rgba(255,255,255,.6)!important;color:var(--ink,#14213D)!important}',
       // 어두운 화면: 고른 칩이 바탕과 거의 같아 보였다 — 한 단계 밝게
