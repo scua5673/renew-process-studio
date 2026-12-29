@@ -335,7 +335,7 @@ function fallback(error){
 }
 // Older boards retain the broadcast view until a coach selects a token.
 (win.__psLookExt ||= {}).useToken3d={def:false,ok:v=>typeof v==='boolean'};
-const tokens=()=>win.__useToken3d===true&&tokShape!=='person';
+const tokens=()=>typeof tokShape!=='undefined'&&tokShape!=='person';
 function syncShape(){
   if(field&&tokens()&&!filming)releaseField()
 }

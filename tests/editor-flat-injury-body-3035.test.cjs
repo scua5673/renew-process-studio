@@ -7,15 +7,14 @@ const notes=require('../studio/release-notes.js');
 
 /* 3.035 — 사용자 «훈련 세션 만들기 들어갔을 때는 보드 설정이 평면에 훈련 피치로». 3.027 이 컴퓨터는 3D 로 시작하게 하자 훈련 편집기도 3D 경기장으로 열렸다.
    편집기는 평면으로 열고(설정 값 ps_board_tilt3d 는 그대로), 나갈 때 되돌린다. */
-test('3.035 the training editor opens flat without touching the 3D setting, and brings 3D back on exit',()=>{
+test('3.035 a new training follows the board view without touching the 3D setting, and brings 3D back on exit',()=>{
   assert.match(board,/window\.__setTilt=function\(on,opts\)\{ on=!!on; opts=opts\|\|\{\}; var _was=document\.body\.classList\.contains\("bc-tilt3d"\); document\.body\.classList\.toggle\("bc-tilt3d",on\);\n    if\(!opts\.transient\)\{ try\{localStorage\.setItem\("ps_board_tilt3d",on\?"1":"0"\);\}catch\(_\)\{\} \}/,'transient keeps the device setting');
   assert.match(board,/if\(!opts\.quiet\)\{ try\{toast\(on\?"3D 보기 — 끌기·그리기 그대로 됩니다":"3D 보기 끔"\);\}catch\(_\)\{\} \}/,'quiet skips the toast');
   const open=/function openEditor\([^)]*\)\{[\s\S]*?\n\}\n/.exec(board);assert.ok(open,'openEditor');
   const stash=open[0].indexOf('editorStash=captureSnap();'),flat=open[0].indexOf('window.__edTiltPrev=document.body.classList.contains("bc-tilt3d");');
   assert.ok(stash>0&&flat>stash,'remembered after the stash, inside the first-entry branch');
-  assert.match(open[0],/if\(window\.__edTiltPrev&&window\.__setTilt\)\{ window\.__setTilt\(false,\{transient:true,quiet:true\}\);/);
-  assert.match(open[0],/localStorage\.getItem\("ps_editor_flat_told"\)!=="1"/,'told once');
-  assert.match(open[0],/toast\("훈련 편집기는 평면으로 열립니다 — 나가면 3D 로 돌아갑니다"\)/);
+  assert.ok(open[0].includes('if(!_draftUsed&&!starter&&_ety==="train"&&window.__edTiltPrev)'));
+  assert.ok(open[0].includes('editorTrainings[0].scenes[0].snap={edTilt:true}'));
   assert.match(open[0],/window\.__applyPitch\('train', null\);/,'new trainings still get the train pitch');
   const close=/function closeEditor\(save\)\{[\s\S]*?\n\}\n/.exec(board);assert.ok(close,'closeEditor');
   assert.match(close[0],/var _etp=window\.__edTiltPrev; window\.__edTiltPrev=false;\n    if\(_etp&&!document\.body\.classList\.contains\("bc-tilt3d"\)&&window\.__setTilt\)\{ var _tv=null; try\{ _tv=localStorage\.getItem\("ps_board_tilt3d"\); \}catch\(_\)\{\} if\(_tv!=="0"\)window\.__setTilt\(true,\{transient:true,quiet:true\}\); \}/,'back to 3D unless the coach chose flat inside');
