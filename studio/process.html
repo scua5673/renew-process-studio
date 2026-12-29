@@ -2409,6 +2409,7 @@ function wksSessionTeamRender(){
     pick.available.map(function(g,i){var on=pick.groups.indexOf(g)>=0;return '<button type="button" class="fp'+(on?' on':'')+'" aria-pressed="'+on+'" onclick="wksSessionTeamToggle('+i+')">'+wkbdEsc(schedGroupLabel(g))+'</button>';}).join('')+
     '<button type="button" class="fp" onclick="wksSessionTeamToggle(-1)">전체 선택</button></div></div>'+
     schedPickYears()+'<div class="wf-sec"><button type="button" class="btn" onclick="wksConfirmSession()"'+(pick.groups.length?'':' disabled')+'>세션 만들기</button></div>';
+  if(window.PSComposer)PSComposer.mount(pick,sheet);
   document.getElementById('scrim').classList.add('show');
 }
 window.wksSessionTeamToggle=function(i){
@@ -2428,7 +2429,7 @@ window.wksConfirmSession=function(){
     if(d.match&&d.board?.sched==='경기')return;
     d.groupKinds=d.groupKinds||{};Object.defineProperty(d.groupKinds,g,{value:'훈련',enumerable:true,writable:true,configurable:true});
   }});
-  wksAddSession(p.di,p.groups,p.schoolYears);
+  wksAddSession(p.di,p.groups,p.schoolYears,p.draft);
 };
 /* 2.310 — 훈련 추가 하나. 세션마다 고유 키를 주고, 시각은 팀이 자주 쓰는 것으로 시작한다.
    같은 날에 그 시각이 이미 있으면 두 시간 뒤로 밀어 **겹치지 않게** 한다. */
@@ -2436,18 +2437,7 @@ window.wksAddSession=function(di,groups,schoolYears){
   if(schedEditBlocked()){schedBlockNotice();return;}
   var day=week[di]; if(!day)return;
   if(!day.trainings)day.trainings=[];
-  var kickoff=day.match&&day.match.time;
-  var t=kickoff&&parseInt(kickoff,10)>=12?'09:00':wksCommonTime();
-  var used={};if(kickoff)used[kickoff]=1;
-  (day.matchAdd||[]).forEach(function(m){if(m&&m.time)used[m.time]=1;});
-  day.trainings.forEach(function(x){ if(x&&x.time)used[x.time]=1; });
-  var guard=0;
-  while(used[t]&&guard++<12){
-    var m=/^(\d{1,2}):(\d{2})$/.exec(t);
-    if(!m)break;
-    var h=(parseInt(m[1],10)+2)%24;
-    t=String(h).padStart(2,'0')+':'+m[2];
-  }
+  var draft=arguments[3],t=draft?draft.time:wksNextStart(day);
   var key='S'+Date.now().toString(36)+Math.floor(Math.random()*90+10);
   var added=sesDefaults({slot:key,time:t,blocks:[]},di);
   if(Array.isArray(groups))added.grp=groups.slice();
@@ -2457,16 +2447,34 @@ window.wksAddSession=function(di,groups,schoolYears){
     if(!Object.keys(day.groupKinds).length)delete day.groupKinds;
   }
   var years=PSTeamAudience.years(schoolYears||__schedYears);if(years.length)added.schoolYears=years;
+  if(draft)PSComposer.apply(dayBoard(day),added,draft);
   day.trainings.push(added);
   if(!Array.isArray(groups)){
     if(day.off)day.off=false;
     try{ var b=dayBoard(day); if(b&&b.sched!=='경기')b.sched='훈련'; }catch(_){}
   }else{ try{ var b2=dayBoard(day); if(b2&&!b2.sched)b2.sched='훈련'; }catch(_){} }   /* 3.266 — 팀을 골라 만든 세션도 빈 날은 «훈련 ▾»(«일정 ＋»로 남았다) */
   try{save();}catch(_){} syncViews();
+  if(draft&&draft.rows.length){closeSheet();return;}
   /* 2.383 — 만들고 **바로 채우게** 문을 연다(사용자 "훈련 추가+ 누르면 똑같이 떠서 또 바로 추가").
      예전엔 빈 세션만 생기고 사용자가 그 카드를 다시 찾아 눌러야 했다 — 한 걸음이 남았다. */
   try{ if(typeof wksFill==='function')wksFill(di,key); }catch(_){}
 };
+function wksNextStart(day){
+  var kickoff=day.match&&day.match.time;
+  var t=kickoff&&parseInt(kickoff,10)>=12?'09:00':wksCommonTime();
+  var used={};if(kickoff)used[kickoff]=1;
+  (day.matchAdd||[]).forEach(function(m){if(m&&m.time)used[m.time]=1;});
+  (day.trainings||[]).forEach(function(x){ if(x&&x.time)used[x.time]=1; });
+  var guard=0;
+  while(used[t]&&guard++<12){
+    var m=/^(\d{1,2}):(\d{2})$/.exec(t);
+    if(!m)break;
+    var h=(parseInt(m[1],10)+2)%24;
+    t=String(h).padStart(2,'0')+':'+m[2];
+  }
+  return t;
+}
+
 /* 2.483 — 새로 만드는 세션의 조 기본값(사용자 "팀일정 만들 때 기본이 A팀으로 해줘").
    ⚠ 반박검증 수리: 무조건 첫 조를 찍으면 **B팀 필터로 보면서 만든 세션이 A팀이 되어 화면에서 사라진다**
      (schedGrpShow 가 걸러냄 — 만든 게 증발한 것처럼 보이고 숨은 세션이 쌓인다), 요일 조(B팀)도 덮는다.
@@ -4516,6 +4524,7 @@ function wksFillRender(keep,focus){
       : '무슨 날인지 먼저 고르세요.<small><b>훈련</b>을 고르면 시간·주제·강도를 채울 수 있어요.</small>')+'</div></div>';
   } else {
   /* ① 주제 */
+  if(tr.planMinutes)h+='<div class="wf-sec">계획 '+wkbdEsc(tr.planMinutes)+'분'+(tr.availableCount?' · 가용 '+wkbdEsc(tr.availableCount)+'명':'')+'</div>';
   h+='<div class="wf-sec" id="wfSec-topic"><div class="pksub sm">주제 <span class="cnt">'+selN+'</span></div>'
     +'<div class="fmtpick">'+all.map(function(o){
         return '<button class="fp'+(sel[o.v]?' on':'')+'" onclick="wksFillTopic(\''+_fillEsc(o.v)+'\')">'+wkbdEsc(o.name)+'</button>';
@@ -10495,7 +10504,7 @@ html body .wks .wks-fill:not(#_):hover{border-color:var(--c-act,var(--ps-navy,#1
 </style>
 
 <link rel="stylesheet" href="team-mobile.css?v=3.518">
-<script src="schedule-match-time.js"></script><script src="schedule-fill-team.js"></script><script src="schedule-day-kind.js"></script><script src="schedule-fill-autosave.js"></script><script src="schedule-del-undo.js"></script><script src="schedule-syncline-steady.js"></script><script src="schedule-thumb-ref.js"></script><script src="week-intensity.js"></script><script src="schedule-lib-page.js"></script><script src="schedule-meeting.js"></script>
+<script src="schedule-match-time.js"></script><script src="schedule-fill-team.js"></script><link rel="stylesheet" href="session-composer.css"><script src="session-composer.js"></script><script src="schedule-day-kind.js"></script><script src="schedule-fill-autosave.js"></script><script src="schedule-del-undo.js"></script><script src="schedule-syncline-steady.js"></script><script src="schedule-thumb-ref.js"></script><script src="week-intensity.js"></script><script src="schedule-lib-page.js"></script><script src="schedule-meeting.js"></script>
 
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 
