@@ -1456,19 +1456,27 @@
   panelStyles.textContent=`
     @layer lkEditor {
       body.editing #boardPageStrip{display:none!important}
-      body.ps-dock-float:has(#editorPanel.lk-editable) #ps-command-dock{
-        left:auto!important;right:12px!important;transform:none!important
+      body.ps-dock-float:has(#boardStage.bt-split,#editorPanel.lk-editable) #ps-command-dock{
+        left:var(--lk-dock-center,50%)!important;right:auto!important;transform:translateX(-50%)!important
       }
-      body.ps-dock-float:has(#editorPanel.lk-editable) #cmd-tool-row{align-self:flex-end!important}
-      /* When the toolbar spans both columns, keep the same corner after folding. */
+      body.ps-dock-float:has(#editorPanel.lk-editable) #cmd-tool-row{align-self:center!important}
+      @media (min-width:901px) and (max-width:1210px){
+        body.ps-dock-float:has(#boardStage.bt-split,#editorPanel.lk-editable) #cmd-tool-row :is(.cmd-cluster+.cmd-cluster,#ps-df-toggles,#cmd-tool-end){
+          margin-left:1px!important;padding-left:3px!important
+        }
+        body.ps-dock-float:has(#boardStage.bt-split,#editorPanel.lk-editable) :is(#cmd-tool-row,#toolSeg){
+          gap:0!important
+        }
+      }
+      /* Keep panel contents reachable above a full-width toolbar. */
       @media (min-width:1000px) and (max-width:1259px){
         body.ps-dock-float:not(.cf-panel-off) #editorModal #editorPanel.lk-editable{
           bottom:calc(var(--cf-dock-h,58px) + 26px)!important
         }
       }
-      @media (min-width:1260px){
-        body.ps-dock-float:not(.cf-panel-off,.cf-dock-full):has(#editorPanel.lk-editable) #ps-command-dock{
-          right:calc(${window.PSCreateFrame?.PANEL_W??340}px + 3 * 12px)!important
+      @media (max-width:999px){
+        body.ps-dock-float:not(.cf-panel-off,.lk-phone) #editorModal #editorPanel.lk-editable{
+          margin-bottom:calc(var(--cf-dock-h,58px) + 26px)!important
         }
       }
       body.ps-dock-float:has(#editorPanel.lk-editable) #ps-df-toggles{display:contents!important}

@@ -220,6 +220,9 @@
       adopt('benchCat', '.df-slot-team'); adopt('cmd-stamp-group', '.df-slot-stamp'); adopt('cmd-equipment-group', '.df-slot-equip'); labelChips();
       tab(st.panel === 'equip' ? 'equip' : (st.tab === 'form' ? 'form' : 'team'));
       tray.classList.add('on');
+      placeTray();
+    }
+    function placeTray() {
       var b = (st.panel === 'equip' ? tEquip : tTeam).getBoundingClientRect(), w = tray.offsetWidth, left = Math.max(12, Math.min(win.innerWidth - w - 12, b.left + b.width / 2 - w / 2));
       tray.style.left = left + 'px'; tray.style.top = Math.max(12, dock.getBoundingClientRect().top - tray.offsetHeight - 12) + 'px';
     }
@@ -316,6 +319,35 @@
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideOpts(); });
     try { new win.MutationObserver(paintGroups).observe(seg, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (_) {}
     paintGroups();
+    // Both editors move #boardStage when the side panel changes. Follow the
+    // measured pitch column, not a fixed panel width or the outer app shell.
+    var stage = doc.getElementById('boardStage');
+    function centerDock() {
+      if (!body.classList.contains('ps-dock-float')) return;
+      var box = stage.getBoundingClientRect(), bar = dock.getBoundingClientRect();
+      if (!box.width || !bar.width) return;
+      // On a narrow tablet both columns share the strip below the panel.
+      var value = (bar.width > box.width ? win.innerWidth / 2 : box.left + box.width / 2) + 'px';
+      if (dock.style.getPropertyValue('--lk-dock-center') !== value) dock.style.setProperty('--lk-dock-center', value);
+      if (st.panel && tray.classList.contains('on')) placeTray();
+      if (opts.classList.contains('on')) {
+        var group = GROUPS.find(function (g) { return g.key === opts.getAttribute('data-g'); });
+        if (group) place(group);
+      }
+    }
+    if (stage && win.ResizeObserver) {
+      // Moving a shrink-to-fit dock can change its measured width in WebKit.
+      // Write once on the next frame, outside ResizeObserver delivery.
+      var queued = false;
+      function queueCenter() {
+        if (queued) return;
+        queued = true;
+        win.requestAnimationFrame(function () { queued = false; centerDock(); });
+      }
+      var observer = new win.ResizeObserver(queueCenter);
+      observer.observe(stage); observer.observe(dock);
+      win.addEventListener('resize', queueCenter);
+    }
     return { paint: paint, paintGroups: paintGroups, show: function (k) { var g = GROUPS.filter(function (x) { return x.key === k; })[0]; if (g) showOpts(g); }, hide: hideOpts };
   }
   // 작전판이 명령 도크를 다 세운 뒤에 입힌다(도크는 부팅 중에 원래 버튼들을 옮겨 만든다)
