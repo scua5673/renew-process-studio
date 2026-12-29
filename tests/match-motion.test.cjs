@@ -297,6 +297,12 @@ test('roster foot is used on the ball only, and a manual curve, cut or pass has 
   for(const c of [{ball:{mx:20}},{ball:{my:12}},{ball:{air:1}},{sceneCut:true},{acts:{18:'kick'}}]){
     assert.equal(track(c).drive,undefined)
   }
+  for(const act of ['headin','chest']){
+    const incoming=step({...snap(-80),ball:{x:-130,y:160}},a,null,1,{acts:{18:act},ball:{air:1}});
+    const drop=plan(incoming,a,b,{},2,10,curve,null,null,null,()=>({foot:'L'}));
+    assert.ok(drop.h0>1);
+    assert.equal(drop.paths.get(18).drive,undefined)
+  }
   assert.equal(a.players[0].foot,undefined);
   assert.equal(straightCarry(3,'R').track.drive.side,1);
   assert.equal(straightCarry(3,'L').track.drive.side,-1);

@@ -237,7 +237,9 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes,next,profileOf){
     if(ahead?.strike&&ahead.sender===p.id&&!acts[p.id]){
       track.prepare={strike:ahead.strike,duration:next.duration}
     }
-    if(onBall&&track.gait&&!track.bentBall&&!curves?.sceneCut){
+    // A ball dropping from a header or chest reception belongs to the
+    // incoming flight until it lands, even if this runner is closest.
+    if(onBall&&track.gait&&!track.bentBall&&!curves?.sceneCut&&!(joined&&prev.height)){
       const route=path||(u=>curve(p.x,p.y,q.x,q.y,curves?.[p.id],u));
       track.drive=carryPlan(track,p,a,b,route,units,routes,duration,profileOf?.(p))
     }
@@ -750,7 +752,8 @@ function place(row,params){
           const shoe=mix(.23,.185+.113/p.width,event.type==='strike' ? 1 : open);
           // Pull back the receiving instep as the weight transfers into
           // the first running stride. Keep the exact frame of impact.
-          const give=drive&&event.type==='cushion' ? .039*ease(event.t/.02)*ease((.1-event.t)/.06)*ease((speed-3.8)/2) : 0;
+          const give=drive&&event.type==='cushion' ?
+            .039*mix(1,ease(event.t/.02),open)*ease((.1-event.t)/.06)*ease((speed-3.8)/2) : 0;
           const zAim=clamp(alongHip-shoe-give,-.33,.45);
           z=mix(z,zAim,k);lateral=mix(lateral,xAim,k);
           lift=Math.max(lift,(hipY-.088)-Math.sqrt(Math.max(.05,.87**2-z*z-lateral*lateral)))
