@@ -40,7 +40,7 @@
     return matches[0];
   }
   function mount(win){
-    const {states,time}=win.PSSessionPlayers;
+    const {states,time,goal}=win.PSSessionPlayers;
     const doc=win.document, app=win.parent;
     function owner(){
       const sync=app.PSSync,ws=sync?.activeWsObj?.(),uid=sync?.session?.()?.uid;
@@ -52,9 +52,9 @@
     function check(key){
       if(!key||key!==owner())throw Error('팀이나 편집 권한이 바뀌었어요. 일정을 다시 열어 주세요.');
     }
-    function roster(day,slot,tr){
+    function roster(day,slot,tr,sessionDay){
       const scout=app.document.getElementById('fScout')?.contentWindow;
-      return PSSessionPlayers.roster(schedAudienceDoc(),day,slot,tr,win.PSParticipation||scout?.PSParticipation);
+      return PSSessionPlayers.roster(schedAudienceDoc(),day,slot,tr,win.PSParticipation||scout?.PSParticipation,sessionDay);
     }
     function readDay(day,i){
       const date=wkDayYmd(wk,i), b=dayBoard(copy(day)), sessions=[];
@@ -63,8 +63,10 @@
         if(!tr||!schedSesActive(tr,day)||!schedGrpShow(tr,i,day))continue;
         const slot=slotOf(tr),start=time(tr.time),topics=wksTopicsOf(tr);
         const details=topics.filter(v=>v.startsWith('m:')).flatMap(k=>wksPhasesOf(k.slice(2))).filter(x=>tr.gmPhases?.includes(x.id));
-        sessions.push({slot,start,title:String(tr.sessionPlan?.title||tr.aims||''),goal:Number(tr.sessionPlan?.goal)||60,
-          topics,roster:roster(date,slot,tr),rows:blocks(b,slot),
+        sessions.push({slot,start,title:String(tr.sessionPlan?.title||tr.aims||''),goal:goal(tr),
+          topics,roster:roster(date,slot,tr,day),rows:blocks(b,slot).map(row=>({
+            ...row,stage:win.PSComposer.stage(row.name,row.source)
+          })),
           fill:{groups:[tr.grp||[]].flat(),years:tr.schoolYears||[],rpe:tr.load?.rpe,place:tr.place,note:tr.note,
             extra:topics.filter(v=>!v.startsWith('m:')).map(v=>({name:wksTopicName(v)})),details,
             meets:pick(b.meets,b.meetSlot,slot),libs:pick(b.libs,b.libSlot,slot)}});
@@ -75,7 +77,9 @@
             start:time(day.match?.time),opp:String(day.match?.opp||''),items:[]};
         }
         const start=time(wksCommonTime());
-        sessions.push({slot:null,start,title:'',goal:60,topics:[],rows:[],roster:roster(date,'',{time:start})});
+        // Preview the same default audience that write() will use for an empty day.
+        const draft=sesDefaults({time:start,schoolYears:__schedYears.slice()},i);
+        sessions.push({slot:null,start,title:'',goal:60,topics:[],rows:[],roster:roster(date,'',draft,day)});
       }
       return {date,sessions};
     }
@@ -102,7 +106,7 @@
           if(__schedYears.length)tr.schoolYears=__schedYears.slice();
           day.trainings.push(tr);b.sched='훈련';day.rest=false;
         }else tr=uniqueSession(day,c.slot);
-        const players=roster(wkDayYmd(wk,c.i),slotOf(tr),tr).filter(p=>p.status==='ok').map(p=>p.id);
+        const players=roster(wkDayYmd(wk,c.i),slotOf(tr),tr,day).filter(p=>p.status==='ok').map(p=>p.id);
         if(JSON.stringify(players)!==JSON.stringify(c.members))throw Error('가용 선수가 바뀌었어요. 명단을 다시 확인해 주세요.');
         replaceBlocks(b,slotOf(tr),c.rows);
         patched.set(c.i,day);
@@ -141,11 +145,11 @@
         }
       }
     }
-    function updateStatus(date,slot,tr,id,value){
+    function updateStatus(date,slot,tr,id,value,day){
       const status={...tr.sessionPlan?.status,[id]:value};
       if(!value)delete status[id];
       tr.sessionPlan={...tr.sessionPlan,status};
-      tr.players=roster(date,slot,tr).filter(p=>p.status==='ok').length;
+      tr.players=roster(date,slot,tr,day).filter(p=>p.status==='ok').length;
     }
     async function setSessionStatus({scope,date,slot,start,id,previous,value}){
       const key=owner();check(key);
@@ -159,11 +163,11 @@
       const tr=uniqueSession(day,slot);
       if((tr.time||'')!==start||!schedSesActive(tr,day)||!schedGrpShow(tr,i,day))
         throw Error('선택한 세션이 변경되었거나 현재 일정 필터에 없습니다. 일정을 확인해 주세요.');
-      const player=roster(date,slot,tr).find(p=>p.id===id);
+      const player=roster(date,slot,tr,day).find(p=>p.id===id);
       if(!player||player.status!==previous)throw Error('가용 선수가 바뀌었어요. 명단을 다시 확인해 주세요.');
       if(value===previous)return;
       const before={sessionPlan:tr.sessionPlan,players:tr.players};
-      updateStatus(date,slot,tr,id,value);
+      updateStatus(date,slot,tr,id,value,day);
       const changed=tr.sessionPlan;
       try{
         if(!save()||!saveFlush())throw Error('저장 공간을 확인해 주세요.');
@@ -186,16 +190,25 @@
       el.id='psSessionRoster';el.className='wf-sec';
       const canWrite=()=>key===owner()&&day===week[di]&&date===wkDayYmd(wk,di)&&_fillTr()===tr&&slot===__fillSlot;
       function draw(){
-        const people=roster(date,slot,tr);
-        el.innerHTML='<div class="pr-title"><label>훈련명<input maxlength="70" placeholder="팀 훈련"></label><label>목표 시간(분)<input type="number" min="1" max="600"></label></div>'+
+        const people=roster(date,slot,tr,day);
+        el.innerHTML='<div class="pr-title"><label>훈련명<input maxlength="70" placeholder="팀 훈련"></label><label>목표 시간(분)<input type="number" min="1" max="1440"></label></div>'+
           '<h4>가용 선수 '+people.filter(p=>p.status==='ok').length+' / '+people.length+'</h4><small>이 세션의 계획에만 반영됩니다. 실제 기록은 팀 운영에서 관리하세요.</small><div class="pr-players"></div>';
         const inputs=el.querySelectorAll('input');
         inputs[0].value=tr.sessionPlan?.title||tr.aims||'';
-        inputs[1].value=tr.sessionPlan?.goal||60;
+        inputs[1].value=goal(tr);
+        const summary=sheet.querySelector('[data-session-summary]');
+        function refreshSummary(){
+          if(!summary)return;
+          const count=people.length?people.filter(p=>p.status==='ok').length:tr.availableCount;
+          summary.textContent='계획 '+goal(tr)+'분'+(tr.availableCount?' · 가용 '+count+'명':'');
+        }
+        refreshSummary();
         for(const input of inputs)input.onchange=()=>{
           if(!canWrite())return schedBlockNotice();
-          tr.sessionPlan={...tr.sessionPlan,title:inputs[0].value.trim(),goal:Math.max(1,Math.min(600,Math.round(+inputs[1].value)||60))};
-          inputs[1].value=tr.sessionPlan.goal;save();
+          const minutes=+inputs[1].value;
+          tr.planMinutes=Number.isInteger(minutes)&&minutes>0&&minutes<=1440?minutes:goal(tr);
+          tr.sessionPlan={...tr.sessionPlan,title:inputs[0].value.trim(),goal:tr.planMinutes};
+          inputs[1].value=tr.sessionPlan.goal;refreshSummary();save();
         };
         const list=el.querySelector('.pr-players');
         people.forEach(p=>{
@@ -207,7 +220,7 @@
           select.dataset.player=p.id;row.dataset.status=p.status;
           select.onchange=()=>{
             if(!canWrite())return schedBlockNotice();
-            updateStatus(date,slot,tr,p.id,select.value);
+            updateStatus(date,slot,tr,p.id,select.value,day);
             save();draw();
           };
           row.append(name,select);list.append(row);
@@ -238,7 +251,7 @@
       const nativeRender=win.wksFillRender;
       win.wksFillRender=function(...args){const out=nativeRender.apply(this,args);rosterPanel();return out};
       new MutationObserver(rosterPanel).observe(sheet,{childList:true});
-      win.PSWeekLink={dailyLinks,read,write,fill,current,owner,setSessionStatus,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
+      win.PSWeekLink={needed:win.PSComposer.needed,dailyLinks,read,write,fill,current,owner,setSessionStatus,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
         range(mode,i){const targetWeek=wk;doc.querySelector('#vtoggle [data-v="'+mode+'"]')?.click();focusScheduleDate(targetWeek,i);syncViews(false)}};
     }
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',install);else install();

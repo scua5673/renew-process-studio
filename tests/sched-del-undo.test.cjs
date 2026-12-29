@@ -7,10 +7,10 @@ const P=fs.readFileSync(path.join(__dirname,'../studio/process.html'),'utf8');
 const cut=(a,b)=>{const i=P.indexOf(a),j=P.indexOf(b,i+a.length);assert.ok(i>0&&j>i,a);return P.slice(i,j);};
 // process.html 의 실제 기록 · 되돌리기 · 지우기를 가짜 화면에서 돌린다
 function setup({confirm='ok'}={}){
-  const day=()=>({d:'목',trainings:[{slot:'S1',time:'17:00',grp:['A팀','B팀'],note:'메모'}],board:{sched:'훈련',trains:[],trainSlot:[],trainData:[],trainThemes:[],meets:[],meetSlot:[],meetsData:[],warms:[],warmSlot:[],warmsData:[],libs:[],libSlot:[],libData:[]}});
+  const day=()=>({d:'목',trainings:[{slot:'S1',time:'17:00',grp:['A팀','B팀'],note:''}],board:{sched:'훈련',trains:[],trainSlot:[],trainData:[],trainThemes:[],meets:[],meetSlot:[],meetsData:[],warms:[],warmSlot:[],warmsData:[],libs:[],libSlot:[],libData:[]}});
   const timers=[];
   const c={weeksMap:{0:[day(),day()]},wk:0,toasts:[],undoToast:null,asked:[],saves:0,__schedBase:null,
-    schedEditBlocked:()=>false,schedBlockNotice(){},dayBoard:d=>d.board,wksSlotLabel:()=>'오후',recomputeMD(){},syncViews(){},renderMix(){},blankWeek:()=>[],
+    sessionTeamOwner:()=>"test",schedEditBlocked:()=>false,schedBlockNotice(){},dayBoard:d=>d.board,wksSlotLabel:()=>'오후',recomputeMD(){},syncViews(){},renderMix(){},blankWeek:()=>[],
     toast(m){c.toasts.push(m);},psConfirm(msg,ok,cancel){c.asked.push(msg);if(confirm==='ok')ok();else if(cancel)cancel();},
     _mpUndoToast(msg,undo){c.undoToast={msg,undo};},setTimeout(f){timers.push(f);return timers.length;},clearTimeout(){},
     document:{getElementById:()=>null,createElement:()=>({}),head:{appendChild(){}}},console,JSON};
@@ -61,3 +61,36 @@ test('process.html 본문 뒤에 싣고 sw.js CORE 에 있다',()=>{
   const i=P.indexOf('<script src="schedule-del-undo.js"');assert.ok(i>P.indexOf('window.wksDelSlot=function(di,slot){')&&i>P.indexOf('function _mpUndoToast(msg,undo){')&&i>P.indexOf('function doUndo(){'));
   assert.ok(fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8').includes("'/studio/schedule-del-undo.js'"));
 });
+
+for(const data of [{note:'메모'},{place:'구장'},{aims:'주제'},{topics:['t:주제']},
+  {sessionPlan:{status:{p1:'out'}}},{blocks:[{dur:10}]},{planMinutes:90},{availableCount:10}]){
+  test('드릴이 없어도 '+Object.keys(data)[0]+' 기록이 있으면 확인하고 취소 시 보존',()=>{
+    const h=setup({confirm:'cancel'});
+    Object.assign(h.c.wk0()[0].trainings[0],data);
+    const before=JSON.stringify(h.c.wk0()[0]);
+    h.c.wksDelSlot(0,'S1');h.run();
+    assert.equal(h.c.asked.length,1);
+    assert.equal(JSON.stringify(h.c.wk0()[0]),before);
+    assert.equal(h.c.saves,0);
+    assert.equal(h.c.undoToast,null);
+  });
+}
+for(const change of ['team','date','session','role']){
+  test('삭제 확인 중 대상이 바뀌면 보존 · '+change,()=>{
+    const h=setup(),c=h.c;
+    const day=c.wk0()[0],session=day.trainings[0];
+    session.note='가상 기록';
+    let confirm;
+    c.psConfirm=(_msg,ok)=>{confirm=ok};
+    c.wksDelSlot(0,'S1');
+    if(change==='team')c.sessionTeamOwner=()=>'other';
+    if(change==='date')c.wk0()[0]=structuredClone(day);
+    if(change==='session')day.trainings=[{...session,note:'새 기록'}];
+    if(change==='role')c.schedEditBlocked=()=>true;
+    const before=JSON.stringify(c.wk0());
+    confirm();h.run();
+    assert.equal(JSON.stringify(c.wk0()),before);
+    assert.equal(c.saves,0);
+    assert.equal(c.undoToast,null);
+  });
+}

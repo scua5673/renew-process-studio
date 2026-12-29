@@ -5,6 +5,10 @@ import assert from 'node:assert/strict';
 const fx=await startFixture(),browsers={},mode=process.argv[2]||'desktop';
 const remote=key=>JSON.parse(fx.db.get(WT+'|'+key).v);
 const tue=()=>remote('process_coach_v1').weeks[0][1];
+// This drill tests rotation across both teams, so explicitly invite both.
+const fixture=remote('process_coach_v1');
+fixture.weeks[0][1].trainings[0].grp=['A팀','B팀'];
+fx.db.get(WT+'|process_coach_v1').v=JSON.stringify(fixture);
 const original=tue().trainings[0];
 const scout=remote('scout_tool_v1').players;
 const library=JSON.stringify([...fx.lib]);
@@ -121,7 +125,7 @@ try{
     const single=sheet().locator('#psSessionRoster [data-player="vp01"]');
     await single.waitFor();
     assert.equal(await single.inputValue(),'ok');
-    assert.equal(await sheet().locator('#psSessionRoster [data-player="vp18"]').inputValue(),'ok');
+    assert.equal(await sheet().locator('#psSessionRoster [data-player="vp18"]').count(),0,'B팀은 A팀 세션에 들어가지 않음');
     await single.selectOption('out');
     await sheet().locator('.wf-x').click();
     await wait(()=>tue().trainings.some(t=>t.slot!==original.slot&&t.sessionPlan?.status?.vp01==='out'));

@@ -2151,9 +2151,11 @@ window.wksDelSlot=function(di,slot){
     try{save();}catch(_){}
     syncViews();
   }
-  if(!c.total){ go(); return; }                 /* 빈 세션 — 바로 지운다 */
-  var parts=[]; if(c.tr)parts.push('훈련 '+c.tr); if(c.me)parts.push('미팅 '+c.me); if(c.wm)parts.push('웜업 '+c.wm); if(c.lb)parts.push('보관함 '+c.lb);
-  psConfirm(lb+' 세션을 지울까요? '+parts.join(' · ')+' 도 함께 지워집니다.', go);
+  var target=week[di],owner=sessionTeamOwner();
+  PSSchedDelUndo.confirmDelete(c,_tr,lb,function(){
+    if(owner!==null&&owner===sessionTeamOwner()&&!schedEditBlocked()&&week[di]===target&&
+      (!_tr||(target.trainings||[]).includes(_tr)))go();
+  });
 };
 /* ══ 2.135 · 세션의 시간·주제·강도도 **그 자리에서 텍스트로** ══
    사용자: "시간이나 주제 강도 미팅 웜업 훈련 추가 누르면 그전과 같이 빠르게 텍스트로 추가할 수 있게."
@@ -4524,7 +4526,7 @@ function wksFillRender(keep,focus){
       : '무슨 날인지 먼저 고르세요.<small><b>훈련</b>을 고르면 시간·주제·강도를 채울 수 있어요.</small>')+'</div></div>';
   } else {
   /* ① 주제 */
-  if(tr.planMinutes)h+='<div class="wf-sec">계획 '+wkbdEsc(tr.planMinutes)+'분'+(tr.availableCount?' · 가용 '+wkbdEsc(tr.availableCount)+'명':'')+'</div>';
+  if(tr.planMinutes)h+='<div class="wf-sec" data-session-summary>계획 '+wkbdEsc(tr.planMinutes)+'분'+(tr.availableCount?' · 가용 '+wkbdEsc(tr.availableCount)+'명':'')+'</div>';
   h+='<div class="wf-sec" id="wfSec-topic"><div class="pksub sm">주제 <span class="cnt">'+selN+'</span></div>'
     +'<div class="fmtpick">'+all.map(function(o){
         return '<button class="fp'+(sel[o.v]?' on':'')+'" onclick="wksFillTopic(\''+_fillEsc(o.v)+'\')">'+wkbdEsc(o.name)+'</button>';
