@@ -155,3 +155,28 @@ body:is(.pr-training,.pr-fifa) #wrap#wrap#wrap #csCatalog #commTopics>summary{pa
 @container reader (max-width:495px){
  #csPane #cvMask.ct-reader .ct-active-title{display:block;grid-column:1/-1;font-size:var(--t-4);font-weight:650;line-height:1.5;color:var(--c-ink);margin-top:2px}
 }
+
+/* Shared source and session filters stay inside the scrolling list. */
+#wrap#wrap#wrap #commFieldSource{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,26rem)}
+#librarySources:not([hidden]),#libraryFilters:not([hidden]){display:grid;align-items:center;gap:4px;margin-bottom:8px}
+#librarySources:not([hidden]){grid-template-columns:auto 1.5fr 1.2fr 1fr;background:var(--c-bg);padding:4px;border-radius:var(--r-2)}
+#libraryFilters:not([hidden]){grid-template-columns:1fr 1fr 1.2fr auto}
+#librarySources button,#libraryFilters :is(select,button),#libraryStatus button{
+  min-width:0;min-height:38px;padding:4px;border:0;border-radius:var(--r-1);line-height:1.4;
+  font-family:inherit;font-size:var(--t-3);font-weight:600;word-break:keep-all;color:var(--c-muted);background:transparent;cursor:pointer
+}
+#librarySources button[aria-pressed=true]{background:var(--c-act);color:var(--c-surface)}
+#libraryFilters select{height:40px;width:100%;background:var(--c-surface);border:1px solid var(--c-line);color:var(--c-ink)}
+#libraryStatus{font-size:var(--t-3);color:var(--c-muted)}
+#libraryStatus button,#libraryFilters button{color:var(--c-act)}
+body[data-collection=library] #wrap#wrap#wrap #csCatalog :is(.bar,#commFiltBtn,#ctCategory){display:none}
+body[data-collection=library] #ctTools{float:right;width:6em;justify-content:end;position:relative;z-index:1}
+body[data-collection=library] #wrap#wrap#wrap #csCatalog #commTopics>summary{box-sizing:border-box;padding-block:10px;line-height:20px}
+body[data-collection=library] #ctTools #ctOrder{max-width:100%}
+#wrap #csCatalog .lib-source{display:inline-block;margin-right:6px;padding:1px 5px;border-radius:4px;font-size:var(--t-2);font-weight:750;letter-spacing:.02em;color:var(--c-ink);background:var(--c-bg)}
+#wrap #csCatalog .lib-source[data-source=PROCESS]{color:var(--c-ok);background:color-mix(in srgb,var(--c-ok) 10%,var(--c-surface))}
+#wrap #csCatalog .lib-source[data-source=FIFA]{color:var(--c-act);background:color-mix(in srgb,var(--c-act) 10%,var(--c-surface))}
+@media(max-width:1100px){
+ #librarySources:not([hidden]),#libraryFilters:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #librarySources button,#libraryFilters :is(button,select){min-height:44px}
+}

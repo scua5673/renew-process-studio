@@ -6,6 +6,7 @@
   'use strict';
 
   const groups = {
+    library: 'field',
     field: 'field', coach: 'field', ideas: 'field', training: 'field', fifa: 'field',
     read: 'read', proc: 'read', podcast: 'read',
     elmiha: 'elmiha', files: 'files', join: 'join', manager: 'join', profiles: 'join'
@@ -32,6 +33,21 @@
   function mount(options) {
     const doc = options.document;
     const primary = doc.getElementById('prSeg');
+    doc.getElementById('csSearch').insertAdjacentHTML('afterend',`
+      <nav id="librarySources" aria-label="훈련 출처" hidden>
+        <button type="button" data-pr-tab="library">전체</button>
+        <button type="button" id="prTabIdeas" data-pr-tab="ideas" aria-pressed="false">프로세스 아이디어</button>
+        <button type="button" id="prTabTraining" data-pr-tab="training" aria-pressed="false">프로세스 훈련</button>
+        <button type="button" id="prTabFifa" data-pr-tab="fifa" aria-pressed="false">FIFA 훈련</button>
+      </nav>
+      <div id="libraryFilters" hidden>
+        <select aria-label="훈련 시간" id="libTime"><option value="">시간 전체</option><option value="20">20분 이하</option><option value="40">21–40분</option><option value="60">41–60분</option><option value="more">60분 초과</option></select>
+        <select aria-label="훈련 구성" id="libFormat"><option value="">구성 전체</option><option value="single">단일 훈련</option><option value="session">전체 세션</option></select>
+        <select aria-label="난이도" id="libLevel"><option value="">난이도 전체</option></select>
+        <button type="button" id="libReset">초기화</button>
+      </div>
+      <div id="libraryStatus" role="status" hidden></div>
+`);
     const tabs = [...doc.querySelectorAll('[data-pr-tab]')];
     const secondary = [...doc.querySelectorAll('[data-pr-group]')];
     const fieldKinds = doc.getElementById('commFieldKinds');
@@ -65,8 +81,11 @@
       const isOverview = view === 'join';
       doc.body.classList.toggle('pr-overview', isOverview);
       doc.body.classList.toggle('pr-field', activeGroup === 'field');
+      const library = ['library','ideas','training','fifa'].includes(view);
+      for(const id of ['librarySources','libraryFilters'])doc.getElementById(id).hidden=!library;
+      doc.getElementById('libraryStatus').hidden=true;
       for (const tab of tabs) {
-        const selected = primary.contains(tab) ? tab.dataset.prTab === activeGroup : tab.dataset.prTab === selectedView;
+        const selected = tab.id==='prTabLibrary' ? library : primary.contains(tab) ? tab.dataset.prTab === activeGroup : tab.dataset.prTab === selectedView;
         tab.setAttribute('aria-pressed', String(selected));
       }
       for (const nav of secondary) nav.hidden = nav.dataset.prGroup !== activeGroup;
@@ -83,6 +102,7 @@
       const button = event.target.closest('[data-pr-tab]');
       if (button) options.navigate(button.dataset.prTab);
     }
+    doc.getElementById('librarySources').addEventListener('click', handleTab);
     primary.addEventListener('click', handleTab);
     secondary.forEach(panel => panel.addEventListener('click', handleTab));
     overview.addEventListener('click', event => {

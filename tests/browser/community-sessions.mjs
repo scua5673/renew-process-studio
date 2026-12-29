@@ -54,7 +54,7 @@ try{
     return snapshot;
   }
   try{
-    await c.click('#prTabTraining');
+    await c.click('#prTabLibrary');await c.click('#prTabTraining');
     await c.waitForSelector('.pt-empty button');
     offline=false;
     await c.click('.pt-empty button');
@@ -80,7 +80,7 @@ try{
     assert.equal(keep.parts[0][0],13);
     assert.ok(keep.ids.length>=3);
     console.log(mode,'training retry, empty, group, club and idea saved',keep.ids.length);
-    await c.click('#prTabFifa');
+    await c.fill('#commSearch','');await c.click('#prTabFifa');
     for(const id of ['006','007']){
       assert.equal(await c.locator('#practiceKinds').isVisible(),false);
       const m=require('../../studio/fifa-packs/'+id+'.json').drills[0],card=c.locator('[data-course-key="fifa-'+id+'"]');

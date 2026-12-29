@@ -71,7 +71,10 @@
     doc.getElementById('wrap').inert=!mask.classList.contains('cs-inline');
     if(!mask.classList.contains('ct-reader'))doc.getElementById('cvClose').focus({preventScroll:true});
     mask.querySelector('.cv-shell').scrollTop=0;
-    fit(doc);if(!mask.__cdFit&&win0(doc).ResizeObserver){mask.__cdFit=new (win0(doc).ResizeObserver)(function(){fit(doc);});[].forEach.call(mask.querySelectorAll('.cv-head,#prCvTabs'),function(n){mask.__cdFit.observe(n);});}
+    fit(doc);if(!mask.__cdFit&&win0(doc).ResizeObserver){mask.__cdFit=new (win0(doc).ResizeObserver)(function(){
+      if(mask.__cdFrame)return;
+      mask.__cdFrame=win0(doc).requestAnimationFrame(function(){mask.__cdFrame=0;fit(doc);});
+    });[].forEach.call(mask.querySelectorAll('.cv-head,#prCvTabs'),function(n){mask.__cdFit.observe(n);});}
     if(!mask.__cdKeys){mask.__cdKeys=true;mask.addEventListener('keydown',function(e){
       if(e.key!=='Tab'||mask.classList.contains('cs-inline'))return;var nodes=[].filter.call(mask.querySelectorAll('button,a[href],iframe,input,select'),function(n){return !n.disabled&&n.tabIndex>=0&&n.getClientRects().length;});
       var first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&doc.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&doc.activeElement===last){e.preventDefault();first.focus();}

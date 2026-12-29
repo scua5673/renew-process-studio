@@ -27,9 +27,9 @@
     let posts = [], state = '', seq = 0, lastFetch = 0;
     let practices=[], catalog='',kind='',opening=0;
     if(new URLSearchParams(doc.location.search).get('ideas')==='clubs')kind='프로팀 훈련';
-    function clubCard({club:c,meta}) {
+    function clubCard({club:c,meta,official=false}) {
       const card=Field.card(doc,{
-        className:'idea-practice idea-club',courseKey:'club-'+c.code,courseLabel:c.ideaKind,title:c.club+' · '+c.title,author:'프로세스',
+        className:'idea-practice idea-club',courseKey:'club-'+c.code,courseLabel:c.ideaKind||c.kind,title:c.club+' · '+c.title,author:'프로세스',
         context:Field.join([c.ideaKind,c.code,c.coach]),summary:c.question,alt:c.focus,
         meta,age:c.age,minutes:c.minutes,info:c.space,action:'애니메이션 보기',
         image:()=>'training-thumbs/'+c.code+'.webp',badge:host=>tx.badge(host,meta),
@@ -42,7 +42,7 @@
             const res=await o.fetch('club-training/'+c.code+'.json');
             if(!res.ok)throw Error('missing');
             const post=Clubs.asPost(c,await res.json());
-            if(ticket===opening&&doc.defaultView.communitySplit.current(selection)&&el.isConnected&&o.active())o.openPractice({...post,processIdea:true});
+            if(ticket===opening&&doc.defaultView.communitySplit.current(selection)&&el.isConnected&&o.active())o.openPractice({...post,processIdea:!official});
             btn.textContent='애니메이션 보기 →';
           } catch (err) {
             btn.textContent='다시 불러오기';
@@ -90,7 +90,7 @@
         practices=Practices.unique(rows);
         catalog='ready';
       }).catch(()=>{catalog='error';}).finally(()=>{
-        if(o.active())render(o.query());
+        if(o.active())o.redraw();
       });
     }
     function refresh() {
@@ -114,7 +114,7 @@
         if (request === seq) state = 'error';
       }).finally(() => {
         clearTimeout(timer);
-        if (request === seq && o.active()) render(o.query());
+        if (request === seq && o.active()) o.redraw();
       });
     }
 
@@ -141,8 +141,8 @@
       grid.textContent = '';
       const rows = posts.filter(p=>Field.match(q,[p.title,p.summary,p.age,p.owner_name]));
       const found = [...clubIdeas(q,tx), ...Practices.matches(practices,q,tx,Field)];
-      const eligible=found.filter(x=>tx.ok(x.meta));
-      const published=rows.filter(p=>tx.ok(o.tax(p)));
+      const eligible=found.filter(x=>tx.ok(x.meta)&&doc.defaultView.PSCommunityLibrary.fits((x.club||x.r).minutes,1,(x.club||x.r).title));
+      const published=rows.filter(p=>tx.ok(o.tax(p))&&doc.defaultView.PSCommunityLibrary.fits(p.minutes,p.item?.trainings?.length||1,p.title));
       drawKinds(eligible,published.length);
       const accept=x=>kind==='프로팀 훈련'?!!x.club:!kind||x.r.kind===kind;
       const shared=!kind||kind==='공유 자료';
@@ -160,7 +160,19 @@
       });
       if (!grid.children.length) status(state==='loading'||catalog==='loading'?'훈련을 불러오는 중…':'조건에 맞는 훈련이 없어요. 검색어나 인원, 경기 국면을 바꿔 보세요.');
     }
-    return {render,refresh,find:id=>posts.find(p=>p.id===id)};
+    function collect(q){
+      if(!catalog)readPractices();
+      if(!state||state==='offline'||(state==='ready'&&Date.now()-lastFetch>60000))refresh();
+      const items=Practices.matches(practices,q,tx,Field).map(x=>({
+        key:x.r.id,title:x.r.title,minutes:x.r.minutes,n:1,meta:x.meta,make:()=>Practices.card(o,Field,x)
+      }));
+      for(const p of posts)if(Field.match(q,[p.title,p.summary,p.age,p.owner_name])){
+        items.push({key:p.id,title:p.title,minutes:p.minutes,n:p.item?.trainings?.length||1,meta:o.tax(p),make:()=>o.postCard(p,true)});
+      }
+      return {items,localPending:catalog==='loading',loading:catalog==='loading'||state==='loading',failed:catalog==='error'||state==='error'||state==='offline'};
+    }
+    function retry(){if(catalog==='error')readPractices();if(state==='error'||state==='offline')refresh();}
+    return {collect,retry,clubCard,render,refresh,find:id=>posts.find(p=>p.id===id)};
   }
   function upload(doc,uid,view) {
     const title = doc.getElementById('upTitle').parentElement;
