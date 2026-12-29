@@ -22,13 +22,19 @@ function contact(pose){
 }
 // Interpolate only at the switch to/from a catch, header or authored clip.
 // Keep root X/Z and the editor hit targets entirely on the authored timeline.
-function transition(row,mode,dt){
+function transition(row,mode,dt,runningHeader){
   const p=row.actor;
   if(row.source!=null&&row.source!==mode){
     const parts=[p.body,p.hip,p.head,p.torso,...p.legs.flatMap(l=>[l.thigh,l.shin,l.foot]),
       ...p.arms.flatMap(a=>[a.upper,a.fore])];
     row.blend={time:0,from:parts.map(v=>[v,v.quaternion.clone()]),
       hip:p.hip.position.clone(),height:p.body.position.y}
+    // During the run-up, keep the supporting boot distinct from the knee
+    // driving up. Never apply this correction to a manually selected clip.
+    if(runningHeader&&row.source==='run'&&row.root.rotation.x===0){
+      const support=p.legs.find(leg=>leg.anchor),swing=p.legs.find(leg=>!leg.anchor);
+      if(support&&swing)Object.assign(row.blend,{support,swing})
+    }
   }
   row.source=mode;
   const b=row.blend;
@@ -39,9 +45,22 @@ function transition(row,mode,dt){
     for(const [part,q] of b.from)part.quaternion.slerp(q,w);
     p.hip.position.lerp(b.hip,w);
     p.body.position.y+=(b.height-p.body.position.y)*w
+    if(b.swing){
+      // Flex about the knee without changing boot pitch. Both the offset
+      // and its first derivative vanish at each end of the crossfade.
+      const flex=.12*4*w*(1-w);
+      b.swing.thigh.rotation.x-=flex;
+      b.swing.shin.rotation.x+=2*flex;
+      b.swing.foot.rotation.x-=flex;
+      const sole=b.support.foot;
+      sole.updateWorldMatrix(true,false);
+      const m=sole.matrixWorld.elements;
+      const floor=m[13]-.088*m[5]+Math.min(.17*m[9],-.024*m[9]);
+      p.body.position.y+=clamp(-floor,0,.035)
+    }
   }
 }
-function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
+function joints(row,item,active,view,ball,m,dt,clock,api,focus){
   const {actor,keeper,pivot}=row,saved=item.motion3d,clip=engine.byId(saved?.clip);
   const mv=active?.moves?.[item.id],u=active?.u;
   const look=ball&&win.PSBroadcast.screenVec(ball.x-item.x,ball.y-item.y,view);
@@ -49,11 +68,11 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
   const velocity=mv&&win.PSBroadcast.screenVec(mv.vx,mv.vy,view);
   const dir=velocity&&Math.hypot(velocity.x,velocity.y)>.001?Math.atan2(velocity.x,velocity.y):null;
   // Don't spin through 180 degrees when the ball rolls under the player's feet.
-  const bearing=range>.72&&look?Math.atan2(look.x,look.y):dir??row.bearing??0;
+  const bearing=range>.72&&look?Math.atan2(look.x,look.y):row.bearing??dir??0;
   row.bearing=bearing;
   const pose=win.PSBroadcast.pose(mv,view,90-bearing*180/PI);
   const auto=contact(pose);
-  const blend=transition(row,clip?.id||auto?.[0]||'run',dt);
+  const blend=transition(row,clip?.id||auto?.[0]||'run',dt,!clip&&auto?.[0]==='head');
   if(clip||auto){
     const action=clip||engine.byId(auto[0]),t=api.preview();
     const progress=clip?(u??(t==null?action.peak/action.duration:clamp(t/api.duration(clip,saved),0,1))):
@@ -61,10 +80,12 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
     const rig=api.sample(action,clip?saved:{mirror:Number(auto[2])},api.size(item),progress).p;
     transfer(actor,rig);
     row.touch=row.lastTouch=null;
+    row.control=row.ready=row.gaze=row.lean=row.pivotPhase=row.balance=null;
     for(const leg of actor.legs)leg.anchor=leg.trace=null;
     const yaw=(90-pose.yaw)*PI/180,prior=row.yaw??yaw,angle=yaw-prior;
-    row.yaw=prior+clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-dt*7.6,dt*7.6);
-    row.turnRate=0;
+    const rate=clamp(Math.atan2(Math.sin(angle),Math.cos(angle))*10,-4.6,4.6);
+    row.turnRate=(row.turnRate||0)+(rate-(row.turnRate||0))*(1-Math.exp(-dt*19));
+    row.yaw=prior+row.turnRate*dt;
     // Keep a common parent basis throughout the crossfade. The clip rig
     // can face -Z, but changing the parent would flip the previous pose too.
     pivot.rotation.y=row.yaw;
@@ -76,7 +97,7 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
     const track=active?.plan.paths.get(item.id);
     const team=active?.plan.pass?.kp.team;
     const contact=match.contactEvent(mv,pose,active?.after||0,active?.plan,item.id,u,
-      win.PSBroadcast.KICK.contact,track?.strike&&win._footOf?.(item));
+      win.PSBroadcast.KICK.contact,(track?.strike||track?.prepare||track?.trap)&&win._footOf?.(item));
     // The board can already be a few centimetres past release on a render
     // tick. Follow only the initial roll, never pull a foot after a free pass.
     if(contact?.type==='strike'&&contact.target&&contact.t>0&&contact.t<.06&&ball){
@@ -86,7 +107,8 @@ function joints(row,item,active,view,ball,m,dt,clock,api,ballHeight){
     }
     const event=match.follow(row,active?.plan,contact,u,active?.after);
     pivot.rotation.y=match.place(row,{
-      mv,track,u,clock,dt,bearing,range,ballHeight,dir:dir??bearing,event,after:active?.after,
+      mv,track,u,clock,dt,bearing,range,ballHeight:focus?.y,dir:dir??bearing,event,after:active?.after,
+      groundBall:active?.plan.carry===item.id?focus:null,series:active?.plan.series,
       carry:active?.plan.carry===item.id,opponent:team!=null&&team!==item.team
     })
   }
@@ -464,13 +486,28 @@ win.PSFieldRenderer=function(T,stage,api){
   function position(item,pitch,m){
     return {x:(item.x-pitch.CX)/m,z:(item.y-pitch.CY)/m}
   }
-  function altitude(item){
-    const id=item.id??'ball',air=sequence?.air,play=id==='ball'&&sequence;
-    return .11+(play&&(air||play.plan.h0||play.plan.height)
-      ?match.altitude(play.plan,air?.t??play.u,air?.level||0)
-      :Math.max(0,(__ballAirS[id]||1)-1)*2.7)
+  // Sample only the renderer's copy. The editor, keyframes and 2D movie
+  // continue to use the board's own interpolation.
+  function ballPoint(item,active,pitch,m){
+    const id=item.id??'ball',play=active?.plan;
+    const flight=id==='ball'?play?.flight:play?.lofts?.get(id);
+    const u=active?.u;
+    let point=item;
+    if(flight)point=flight.sample(u);
+    else if(id==='ball'&&play?.carry!=null){
+      // The board delays a pass until impact. A dribble is already in stride.
+      point=_curvePt(play.a.ball.x,play.a.ball.y,play.b.ball.x,play.b.ball.y,play.curves?.ball,u)
+    }
+    const pos=position(point,pitch,m);
+    if(flight||id==='ball'&&play&&(play.h0||play.height)){
+      const path=id==='ball'?play:{h0:0,height:0,flight};
+      const t=flight?Math.max(0,(u-flight.release)/(1-flight.release)):u;
+      pos.y=.11+match.altitude(path,t,flight?.level||0)
+    }else pos.y=.11+Math.max(0,(__ballAirS[id]||1)-1)*2.7;
+    return pos
   }
-  function football(item,point){
+  const spinAxis=new T.Vector3(),spin=new T.Quaternion();
+  function football(item,point,active){
     const id=item.id??'ball';
     if(!balls.has(id)){
       ballMap??=models.ballTexture();
@@ -478,16 +515,26 @@ win.PSFieldRenderer=function(T,stage,api){
       balls.set(id,{obj,shadow:models.shadow(scene,.54,.38)})
     }
     const b=balls.get(id),pos=b.obj.position;
-    const play=id==='ball'&&sequence;
+    const play=id==='ball'&&active;
     if(play&&play.plan.carry!=null&&!(play.plan.curves?.ball?.mx||play.plan.curves?.ball?.my))match.carryBall(squad.get(String(play.plan.carry)),play.u,point);
-    point.y??=altitude(item);
-    if(b.visible){
-      b.obj.rotation.z-=(point.x-pos.x)/.11;
-      b.obj.rotation.x+=(point.z-pos.z)/.11
+    const flight=play?play.plan.flight:active?.plan.lofts?.get(id);
+    if(b.visible&&b.series===active?.plan.series){
+      const dx=point.x-pos.x,dz=point.z-pos.z,travel=Math.hypot(dx,dz);
+      if(travel>0){
+        // Surface roll is about the world-space axis perpendicular to
+        // travel. Airborne balls keep slower backspin and the bend's curl.
+        const lofted=flight?.level||point.y>.13;
+        spinAxis.set(dz,(flight?.curveSpin||0)*travel,-dx).normalize();
+        spin.setFromAxisAngle(spinAxis,travel*(lofted?-2.1:1/.113));
+        b.obj.quaternion.premultiply(spin).normalize()
+      }
     }
+    b.series=active?.plan.series;
     pos.set(point.x,point.y,point.z);
-    b.shadow.position.set(point.x,.009,point.z);
-    b.shadow.material.opacity=.9/(1+point.y);
+    const lift=Math.max(0,point.y-.11),cast=lift/lightDir.y;
+    b.shadow.position.set(point.x-lightDir.x*cast,.009,point.z-lightDir.z*cast);
+    b.shadow.scale.setScalar(1+.16*lift);
+    b.shadow.material.opacity=.81/(1+.86*lift);
     b.obj.visible=b.shadow.visible=b.visible=true
   }
   function removeBall(b,id){
@@ -700,17 +747,12 @@ win.PSFieldRenderer=function(T,stage,api){
       if(foot&&g.style.display!=='none')nodes.set(g.dataset.id,{g,rect:tv?null:foot.getBoundingClientRect()})
     }
     const allBalls=[state.ball,...state.equipment.filter(e=>e.team==='ball')].filter(Boolean);
-    const lead=allBalls[0],focus=lead?position(lead,pitch,m):null;
+    const lead=allBalls[0];
     const view=tv?{}:win._bcView();
     if(!animPlaying&&!record)plan=sequence=renderedSegment=null;
     const active=sequence&&sequence.players===state.players?sequence:null;
-    if(focus&&active?.plan.carry!=null&&lead===state.ball){
-      // The board delays a pass until impact. A dribble is already in stride.
-      const {a,b,curves}=active.plan;
-      const q=_curvePt(a.ball.x,a.ball.y,b.ball.x,b.ball.y,curves?.ball,active.u);
-      Object.assign(focus,position(q,pitch,m))
-    }
-    if(focus)focus.y=altitude(lead);
+    const focus=lead?ballPoint(lead,active,pitch,m):null;
+    const gaze=tv&&active?.plan.flight&&focus?{x:pitch.CX+focus.x*m,y:pitch.CY+focus.z*m}:lead;
     const held=!record&&win.__psAnimPause?.held();
     const time=reduced.matches?null:now/1000;
     if(active&&active.u===1&&!held)active.after=record?movie.after:active.after+dt;
@@ -739,7 +781,7 @@ win.PSFieldRenderer=function(T,stage,api){
         label.style.opacity=g.style.opacity||'1';
         label.style.setProperty('--kit',row.cfg.color||'#203152')
       }
-      if(!held||row.yaw==null)joints(row,item,active,view,lead,m,dt,time,api,focus?.y);
+      if(!held||row.yaw==null)joints(row,item,active,view,gaze,m,dt,time,api,focus);
       row.actor.flex();
       row.shadow.rotation.z=-row.pivot.rotation.y+.5;
       row.feet.forEach((shade,i)=>{
@@ -768,7 +810,7 @@ win.PSFieldRenderer=function(T,stage,api){
       built.update(pitchSpec(),win.__tiltDecoNow(),message,opt.brand?state.teamColors?.blue:null);
       equipment(pitch,m);
       for(const item of allBalls){
-        football(item,item===lead?focus:position(item,pitch,m));visibleBalls.add(item.id??'ball')
+        football(item,item===lead?focus:ballPoint(item,active,pitch,m),active);visibleBalls.add(item.id??'ball')
       }
       built.netImpact(active?focus:null,held?0:dt,!follow);
       built.touchline(match,actors,focus,held?0:dt,time,!follow);
@@ -830,6 +872,7 @@ win.PSFieldRenderer=function(T,stage,api){
     sequence=plan=renderedSegment=follow=null;lens?.cut();
     for(const row of squad.values()){
       row.bearing=row.yaw=row.touch=row.lastTouch=row.blend=row.source=row.turnRate=row.pace=null;
+      row.control=row.ready=row.gaze=row.lean=row.pivotPhase=row.balance=null;
       for(const leg of row.actor.legs)leg.anchor=leg.trace=null
     }
     for(const b of balls.values()){b.visible=false;b.obj.rotation.set(0,0,0)}
@@ -887,8 +930,6 @@ win.PSFieldRenderer=function(T,stage,api){
   return {
     beginMovie,endMovie,reset,
     frame(moves,u,a,b,curves){
-      const level=clamp(+curves?.ball?.air||0,0,3);
-      const air=level?{level,t:win.PSBroadcast.ballU(a,b,u,mppNow(),curves)}:null;
       const pass=a.ball&&b.ball&&Math.hypot(a.ball.x-b.ball.x,a.ball.y-b.ball.y)>1;
       const units=mppNow();
       if(!plan||plan.a!==a||plan.b!==b||plan.curves!==curves){
@@ -896,21 +937,45 @@ win.PSFieldRenderer=function(T,stage,api){
         const duration=segment?.snap===a?Math.max(.3,Number(segment.dur)||1):1;
         const routes=(movie?.continuous??api.continuous())&&segment?.snap===a&&frames[s+1]?.snap===b
           ?win.PSMatchStream.routes(frames,s,_curvePt):null;
-        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes)
+        const to=frames[s+2],out=frames[s+1];
+        const next=routes&&to&&!to.cut&&!out.cut&&!out.curves?.sceneCut&&out.snap.ball&&to.snap.ball?
+          {snap:to.snap,curves:out.curves,duration:Math.max(.3,Number(out.dur)||1),
+           pass:win.PSBroadcast.kick(out.snap,to.snap,units,out.curves),
+           routes:win.PSMatchStream.routes(frames,s+1,_curvePt)}:null;
+        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes,next);
+        if(a!==b&&a.ball&&b.ball&&plan.carry==null){
+          const contact=win.PSBroadcast.KICK.contact;
+          const launch=win.PSBroadcast.ballU(a,b,contact,units,curves)===0?contact:0;
+          if(launch||curves?.ball?.air>0){
+            plan.flight=match.ballPath(a.ball,b.ball,curves?.ball,units,duration,_curvePt,launch)
+          }
+        }
+        if(a!==b)for(const ball of a.equipment||[]){
+          if(ball.team!=='ball'||!(curves?.[ball.id]?.air>0))continue;
+          const dest=b.equipment?.find(p=>p.id===ball.id&&p.team==='ball');
+          if(!dest)continue;
+          plan.lofts??=new Map();
+          plan.lofts.set(ball.id,match.ballPath(ball,dest,curves[ball.id],units,duration,_curvePt))
+        }
       }
       // The original renderer discards contact data on the last frame. Retain
       // the receiving foot and landing during the coach's hold, not in storage.
       if((u===0||u===1)&&a!==b&&!moves)moves=win.PSBroadcast.motion(a,b,u===1?.99999:.00001,curves,{curvePt:_curvePt,mpp:units,foot:win._footOf});
-      if(u>0&&u<1)for(const p of state.players){
-        const path=plan.paths.get(p.id)?.path,mv=moves?.[p.id];
+      // Use the same tangent at the seam as on either side, even on shuffle
+      // steps below the SVG renderer's 40 cm motion threshold.
+      if(moves)for(const p of state.players){
+        const track=plan.paths.get(p.id),path=track?.path;
         if(!path)continue;
-        const pt=path(u);
-        p.x=pt.x;p.y=pt.y;
-        if(!mv?.total)continue;
+        if(u>0&&u<1){
+          const pt=path(u);
+          p.x=pt.x;p.y=pt.y
+        }
+        if(!track.gait)continue;
         const from=path(Math.max(0,u-.01)),to=path(Math.min(1,u+.01));
-        mv.vx=to.x-from.x;mv.vy=to.y-from.y
+        const move=moves[p.id]??={u,total:0,run:0};
+        move.vx=to.x-from.x;move.vy=to.y-from.y
       }
-      sequence={players:state.players,moves,u,air,pass,plan,after:0,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
+      sequence={players:state.players,moves,u,pass,plan,after:0,target:b?.ball||b?.equipment?.find(e=>e.team==='ball')};
       if(a===b)follow=null
     },
     reuse(){
