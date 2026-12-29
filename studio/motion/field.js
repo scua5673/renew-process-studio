@@ -942,7 +942,8 @@ win.PSFieldRenderer=function(T,stage,api){
           {snap:to.snap,curves:out.curves,duration:Math.max(.3,Number(out.dur)||1),
            pass:win.PSBroadcast.kick(out.snap,to.snap,units,out.curves),
            routes:win.PSMatchStream.routes(frames,s+1,_curvePt)}:null;
-        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes,next);
+        plan=match.plan(plan,a,b,curves,duration,units,_curvePt,win.PSBroadcast.kick(a,b,units,curves),routes,next,
+          p=>({foot:win._footOf?.(p),height:api.size(p).height}));
         if(a!==b&&a.ball&&b.ball&&plan.carry==null){
           const contact=win.PSBroadcast.KICK.contact;
           const launch=win.PSBroadcast.ballU(a,b,contact,units,curves)===0?contact:0;

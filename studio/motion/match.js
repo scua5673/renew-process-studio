@@ -87,7 +87,124 @@ function possession(a,b,end,curves,units,curve,pass,routes){
   }
   return {carry}
 }
-function plan(prev,a,b,curves,duration,units,curve,pass,routes,next){
+// Evaluate the lane once per scene. Measure in pitch metres and include a
+// defender crossing the running line, not just the nearest shirt at release.
+function runway(a,b,player,units,path,routes){
+  const end=new Map(b.players.map(p=>[p.id,p]));
+  const others=a.players.filter(p=>!p.coach&&p.id!==player.id&&
+    (player.team==null||p.team!==player.team)&&end.has(p.id));
+  const samples=[];
+  for(let i=0;i<=12;i++){
+    const u=i/12,p=path(u);
+    const prev=path(Math.max(0,u-.04)),next=path(Math.min(1,u+.04));
+    const dx=next.x-prev.x,dz=next.y-prev.y,d=hypot(dx,dz);
+    let space=d>0?1:0;
+    if(d)for(const q of others){
+      const to=end.get(q.id),pos=routes?.get(q.id)?.(u);
+      const x=((pos?.x??mix(q.x,to.x,u))-p.x)/units,z=((pos?.y??mix(q.y,to.y,u))-p.y)/units;
+      const ahead=(x*dx+z*dz)/d,across=abs(x*dz-z*dx)/d;
+      if(ahead<-.6||ahead>5||across>2.1)continue;
+      space=Math.min(space,Math.max(ease((across-.9)/1.2),ease((ahead-2)/3),ease(-ahead/.6)))
+    }
+    samples.push({space,angle:atan2(dx,dz)})
+  }
+  return (from,to)=>{
+    const begin=Math.floor(from*12),last=Math.ceil(to*12);
+    let room=1,turn=0;
+    for(let i=begin;i<=last;i++){
+      room=Math.min(room,samples[i].space);
+      if(i>begin)turn+=abs(wrap(samples[i].angle-samples[i-1].angle))
+    }
+    return room*(1-ease((turn-.16)/.48))
+  }
+}
+// The same boot comes forward once per gait cycle. Place the next touch
+// on that beat and let a clear sprint skip a full cycle between touches.
+// Keyframes are fixed boundary conditions, even in the middle of a run.
+function carryPlan(track,player,a,b,path,units,routes,duration,profile){
+  const gait=track.gait,cycles=gait.cycles;
+  const foot=profile?.foot||player.foot;
+  const scale=180/clamp(Number(profile?.height||player.motionBody?.height)||178,80,240);
+  const delta=cycles[N]*scale;
+  if(!(delta>=.45&&delta<=128))return;
+  const start=seed(player.id)+track.start*scale;
+  const pace=hypot(b.ball.x-a.ball.x,b.ball.y-a.ball.y)/(units*duration);
+  const first=path(.05),dx=first.x-player.x,dz=first.y-player.y;
+  const sideGap=((a.ball.x-player.x)*dz-(a.ball.y-player.y)*dx)/(units*hypot(dx,dz)||1);
+  // A centred, unassigned short dribble retains alternating feet.
+  const side=foot==='R'?1:foot==='L'?-1:abs(sideGap)>.12?Math.sign(sideGap):
+    pace>=4.9?(seed(player.id)<.5?-1:1):0;
+  if(!side)return;
+  const room=runway(a,b,player,units,path,routes);
+  const key=(u,ball)=>({u,x:ball.x/units,z:ball.y/units});
+  const begin=key(0,a.ball),finish=key(1,b.ball);
+  const beats=[begin];
+  const phase=start-(side>0 ? .44 : .94);
+  let j=1;
+  for(let beat=Math.ceil(phase);beat<phase+delta;beat++){
+    const value=(beat-phase)/scale;
+    while(j<N&&cycles[j]<value)j++;
+    const u=(j-1+(value-cycles[j-1])/(cycles[j]-cycles[j-1]||1))/N;
+    const speed=at(gait.speed,u);
+    if(speed<1||Math.min(u,1-u)*duration<.095||track.prepare&&(1-u)*duration<.19)continue;
+    const pos=path(u),p=path(Math.max(0,u-.01)),q=path(Math.min(1,u+.01));
+    const angle=atan2(q.x-p.x,q.y-p.y);
+    const forward=.471,across=.136*side;
+    const x=pos.x/units+forward*sin(angle)+across*cos(angle);
+    const z=pos.y/units+forward*cos(angle)-across*sin(angle);
+    // A coach can start with the ball already a stride ahead, or
+    // finish directly over it. Never pull it back to make a footfall.
+    if((x-begin.x)*sin(angle)+(z-begin.z)*cos(angle)<.12||
+       (finish.x-x)*sin(angle)+(finish.z-z)*cos(angle)<.12||
+       hypot(x-begin.x,z-begin.z)>14*duration*u||
+       hypot(finish.x-x,finish.z-z)>14*duration*(1-u))continue;
+    beats.push({u,x,z,speed,beat})
+  }
+  beats.push(finish);
+  if(beats.length===2&&track.prepare)return;
+  const spans=[];
+  for(let i=0;i<beats.length-1;){
+    const from=beats[i++],far=beats[i+1];
+    if(from.speed>=5.6&&far?.speed>=5.4&&far.beat===from.beat+2&&
+       room(from.u,far.u)>.72&&hypot(far.x-from.x,far.z-from.z)>5.8)i++;
+    const to=beats[i],d=hypot(to.x-from.x,to.z-from.z);
+    const open=room(from.u,to.u)*ease(((from.speed||0)-3.1)/2.55);
+    // A straight chord already leads an accelerating runner. Count that
+    // distance in the budget, and follow a sharp turn instead of cutting
+    // across the carrier's feet. Both corrections vanish at the contacts.
+    const startPos=path(from.u),endPos=path(to.u),mid=path((from.u+to.u)*.5);
+    const bowX=(mid.x-(startPos.x+endPos.x)*.5)/units;
+    const bowZ=(mid.y-(startPos.y+endPos.y)*.5)/units;
+    const clearance=Math.min(hypot(from.x-startPos.x/units,from.z-startPos.y/units),
+                             hypot(to.x-endPos.x/units,to.z-endPos.y/units));
+    const bow=hypot(bowX,bowZ);
+    const bend=Math.min(.20*d/(bow||1),Math.max(ease((bow-.10)/.42)*(1-open),ease((.32-clearance)/.24)));
+    const drift=hypot((from.x+to.x)*.5-mid.x/units+bowX*bend,
+                      (from.z+to.z)*.5-mid.y/units+bowZ*bend);
+    const seconds=(to.u-from.u)*duration;
+    // Each 4t(1-t) offset consumes up to four times its amplitude in
+    // forward velocity. Reserve enough travel even at the end of a brake.
+    const lead=Math.min(.17+1.52*open,d*(.095+.105*open),.23*d-bow*bend,Math.max(0,2.12-drift),
+                        Math.max(0,(15*seconds-d)/4));
+    spans.push({from,to,push:lead/(d||1),bendX:bowX*bend,bendZ:bowZ*bend})
+  }
+  return {spans,side,path,units}
+}
+function carrySample(plan,u){
+  const {spans,side,path,units}=plan;
+  const {from,to,push,bendX,bendZ}=spans.find(s=>s.to.u>=u)||spans[spans.length-1];
+  const t=clamp((u-from.u)/(to.u-from.u)),p=path(u);
+  // Ramp the impulse over the first few frames, then let the ball
+  // decelerate. Multiplying the full displacement by a fade would
+  // briefly double the release velocity.
+  const roll=t<.05?t*t/.1:t-.025;
+  const f=t+4*push*(1-t)*(from.speed?roll/.975:t*ease(t));
+  const x=mix(from.x,to.x,f)+4*t*(1-t)*bendX-p.x/units;
+  const z=mix(from.z,to.z,f)+4*t*(1-t)*bendZ-p.y/units;
+  const tap=(from.speed?1:ease(t/.65))*(to.speed?1:ease((1-t)/.65));
+  return {x,z,side,tap,chase:ease((hypot(x,z)-.56)/.65)}
+}
+function plan(prev,a,b,curves,duration,units,curve,pass,routes,next,profileOf){
   const end=new Map(b.players.map(p=>[p.id,p])),paths=new Map();
   const joined=prev&&prev.b===a&&a!==b&&!curves?.sceneCut;
   const series=joined?prev.series:{},startTime=joined?prev.startTime+prev.duration:0;
@@ -119,6 +236,10 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes,next){
     if(play.strike&&play.sender===p.id)track.strike=play.strike;
     if(ahead?.strike&&ahead.sender===p.id&&!acts[p.id]){
       track.prepare={strike:ahead.strike,duration:next.duration}
+    }
+    if(onBall&&track.gait&&!track.bentBall&&!curves?.sceneCut){
+      const route=path||(u=>curve(p.x,p.y,q.x,q.y,curves?.[p.id],u));
+      track.drive=carryPlan(track,p,a,b,route,units,routes,duration,profileOf?.(p))
     }
     paths.set(p.id,track)
   }
@@ -194,7 +315,11 @@ function altitude(plan,u,level){
 }
 function carryBall(row,u,point){
   if(!row?.touch||u<=0||u>=1)return;
-  const {x,z}=row.root.position,{phase,speed,dir}=row.touch;
+  const {x,z}=row.root.position,{phase,speed,dir,drive}=row.touch;
+  if(drive){
+    if((point.y??.11)<.36){point.x=x+drive.x;point.z=z+drive.z}
+    return
+  }
   const beat=(phase+.06)*2,t=beat-Math.floor(beat);
   // One short push followed by a decelerating roll. Round the impulse
   // over the toe contact instead of accelerating in the middle of the step.
@@ -439,8 +564,11 @@ function place(row,params){
   const responding=1-Math.exp(-dt*16);
   const carrying=params.carry?1:0;
   const control=row.control=mix(row.control??carrying,carrying,responding);
-  const dribble=control*moving;
-  row.touch=params.carry?{phase:beat,speed,dir}:null;
+  const drive=params.carry&&track?.drive?carrySample(track.drive,u):null;
+  // In the gap after a push the runner drives both arms and lifts the
+  // recovering knee. Ease back to the shorter control step on approach.
+  const dribble=control*moving*(1-(drive?.chase||0));
+  row.touch=params.carry?{phase:beat,speed,dir,drive}:null;
   const pace=clamp((speed-1.2)/6);
   const run=ease((speed-1.12)/2.58);
   // Slow retreat steps are open to the ball. At speed lead with the hips,
@@ -581,17 +709,19 @@ function place(row,params){
     z-=s*.076*pivotLift*Math.sign(turn);
     if(dribble){
       const toTouch=f>.44?f-.94:f+.06;
-      const tap=dribble*pulse(toTouch,.067);
+      const touching=drive?(s===drive.side?drive.tap:0):1;
+      const tap=touching*dribble*pulse(toTouch,.067);
       lift=mix(lift,.057,tap);roll=mix(roll,-.12,tap);z=mix(z,.32,tap);
       lateral=mix(lateral,.032*s,tap);
-      if(ballZ>.11&&ballZ<.9){
-        const inFront=ease((ballZ-.11)/.21)*ease((.90-ballZ)/.14)*ease((.58-abs(ballX))/.25);
-        const approach=dribble*inFront*ease((.30-abs(toTouch))/.11);
+      const reachLimit=drive ? .96 : .90;
+      if(ballZ>.11&&ballZ<reachLimit){
+        const inFront=ease((ballZ-.11)/.21)*ease((reachLimit-ballZ)/.14)*ease((.58-abs(ballX))/.25);
+        const approach=dribble*inFront*ease(((drive ? .34 : .30)-abs(toTouch))/.11);
         // Aim the toe at the near surface, then separate as the ball
         // rolls away. Limit the lateral reach during a change of foot.
-        const reach=dribble*inFront*ease((.105-abs(toTouch))/.078);
+        const reach=touching*dribble*inFront*ease((.105-abs(toTouch))/.078);
         lateral=mix(lateral,clamp(ballX-.115*s,-.11,.11),reach);
-        const space=.046*(1-reach);
+        const space=(drive ? .068 : .046)*(1-reach);
         z=mix(z,Math.min(z,ballZ-.214-.113/p.width-space),approach)
       }
     }
@@ -613,9 +743,15 @@ function place(row,params){
           // Leave room for the ball beyond the instep in both axes.
           // A cross-body reception still needs the full lateral reach.
           const open=event.type==='cushion' ? ease((side*acrossHip-.10)/.27) : 0;
-          const xAim=clamp(acrossHip-side*(.112+.088*open),-.38,.38);
+          // When receiving beside the hip, yield sideways as well as
+          // backwards so the rotating instep clears the first running touch.
+          const recoil=drive?open*ease((side*acrossHip-.32)/.20)*(.026+.041*ease(event.t/.018)):0;
+          const xAim=clamp(acrossHip-side*(.112+.088*open),-.38,.38)-side*recoil;
           const shoe=mix(.23,.185+.113/p.width,event.type==='strike' ? 1 : open);
-          const zAim=clamp(alongHip-shoe,-.33,.45);
+          // Pull back the receiving instep as the weight transfers into
+          // the first running stride. Keep the exact frame of impact.
+          const give=drive&&event.type==='cushion' ? .039*ease(event.t/.02)*ease((.1-event.t)/.06)*ease((speed-3.8)/2) : 0;
+          const zAim=clamp(alongHip-shoe-give,-.33,.45);
           z=mix(z,zAim,k);lateral=mix(lateral,xAim,k);
           lift=Math.max(lift,(hipY-.088)-Math.sqrt(Math.max(.05,.87**2-z*z-lateral*lateral)))
         }
@@ -636,8 +772,15 @@ function place(row,params){
     // hip. Keep the swinging boot inside it as the pelvis turns.
     if(ballX!=null&&dribble){
       const gap=.113/p.width+.071,outside=s*ballX;
-      const recover=ease((outside-.27)/.13)*ease((.42-abs(ballZ-z))/.22);
-      lateral-=s*dribble*recover*Math.max(0,.097+s*lateral+gap-outside);
+      const other=drive&&s!==drive.side;
+      const recover=ease((outside-(other ? .22 : .27))/.13)*ease((.42-abs(ballZ-z))/.22);
+      lateral-=s*dribble*recover*Math.max(0,.097+s*lateral+gap+(other ? .043 : 0)-outside);
+      // Keep the free foot behind the rolling ball while the hips are
+      // still facing the passer. Release the constraint as the ball clears.
+      if(other&&ballZ>.14){
+        const close=ease((.33-abs(ballX-.097*s-lateral))/.16)*ease((.89-ballZ)/.22);
+        z=mix(z,Math.min(z,ballZ-.236-.113/p.width),close*ease((ballZ-.14)/.16))
+      }
       // Put the supporting foot beside the ball as a carry becomes a kick.
       if(s===-side&&event?.type==='strike'&&event.t<0){
         const plant=dribble*ease((4-speed)/1.25)*kick*ease((-event.t-.12)/.08)*ease((ballZ-.21)/.17)*ease((.59-ballZ)/.10);

@@ -202,6 +202,107 @@ test('ground passes lose pace without overshooting, even on a hold or reversed s
   }
 });
 
+function straightCarry(speed,foot,blocked=false){
+  const frame=y=>({
+    players:[{id:7,x:0,y,team:1,foot,motionBody:{height:180}},
+      {id:15,x:blocked===true?2:52,y:y+17,team:2}],
+    ball:{x:0,y:y+5}
+  });
+  const length=40*speed,a=frame(0),b=frame(length),before=JSON.stringify([a,b]);
+  const paths=new Map([[7,u=>({x:0,y:length*u})]]);
+  if(blocked==='cross')paths.set(15,u=>({x:52*(2*u-1)**2,y:length*u+17}));
+  const p=plan(null,a,b,{},4,10,curve,null,paths);
+  assert.equal(JSON.stringify([a,b]),before);
+  const track=p.paths.get(7);
+  function replay(fps){
+    const row=rig();row.offset=seed(7);row.root={position:{x:0,z:0}};
+    const ticks=[];
+    for(let f=0;f<=fps*4;f++){
+      const u=f/(fps*4),z=row.root.position.z=speed*u*4;
+      const ball={x:0,y:.11,z:z+.5};
+      place(row,{...pose,clock:f/fps,dt:1/fps,track,carry:true,u,groundBall:{...ball}});
+      carryBall(row,u,ball);
+      ticks.push([ball.x,ball.z,ball.z-z])
+    }
+    return ticks
+  }
+  return {track,replay}
+}
+
+test('an open sprint rolls away for several strides and the runner catches the ball without a backward step',()=>{
+  const free=straightCarry(7,'R'),close=straightCarry(7,'R',true);
+  const ticks=free.replay(60);
+  assert.ok(free.track.drive.spans.some(({from,to})=>to.beat-from.beat===2));
+  assert.ok(!close.track.drive.spans.some(({from,to})=>to.beat-from.beat>1));
+  assert.ok(Math.max(...ticks.map(t=>t[2]))>1.65);
+  assert.ok(Math.max(...close.replay(60).map(t=>t[2]))<.75);
+  // A marker moves in and out of the lane between two clear keyframes.
+  const crossing=straightCarry(7,'R','cross').replay(60);
+  assert.ok(Math.max(...crossing.slice(108,133).map(t=>t[2]))<.75);
+  assert.ok(ticks.every((t,i)=>!i||t[1]>ticks[i-1][1]));
+  assert.deepEqual(ticks[0],[0,.5,.5]);assert.deepEqual(ticks.at(-1),[0,28.5,.5]);
+  assert.deepEqual(free.replay(30),ticks.filter((_,i)=>!(i%2)));
+  assert.deepEqual(free.replay(120).filter((_,i)=>!(i%2)),ticks)
+});
+
+test('respect the ball already ahead of the carrier and the stop under the player at the next keyframe',()=>{
+  for(const foot of ['L','R']){
+    const end=27.5,route=u=>({x:0,y:end*u*(1.46-.46*u)});
+    const frame=u=>({players:[{id:37,foot,...route(u)}],ball:{x:0,y:u?end:15}});
+    const track=plan(null,frame(0),frame(1),{},1.1,10,curve,null,new Map([[37,route]])).paths.get(37);
+    const row=rig(1.78);row.offset=seed(37);row.root={};
+    let last=1.5;
+    for(let i=0;i<=66;i++){
+      const u=i/66;
+      row.root.position={x:0,z:route(u).y/10};
+      const ball={x:0,y:.11,z:1.5+1.25*u};
+      place(row,{...pose,track,u,clock:i/60,dt:1/60,carry:true,groundBall:ball});
+      carryBall(row,u,ball);
+      assert.ok(ball.z>=last&&ball.z>=row.root.position.z-1e-8);
+      last=ball.z
+    }
+    assert.equal(last,2.75)
+  }
+});
+
+test('a burst of speed or a sharp change of direction cannot carry the ball through the runner',()=>{
+  for(const [height,duration,foot] of [[193,2.8,'R'],[178,.65,'L']]){
+    const d=7.3*duration,turn=foot==='L';
+    const path=u=>({x:turn?10*d*.22*Math.sin(Math.PI*u):0,y:10*d*u*(turn?1:.54+.46*u)});
+    const snap=u=>({players:[{id:37,...path(u),motionBody:{height},foot}],ball:{...path(u),y:path(u).y+5}});
+    const track=plan(null,snap(0),snap(1),{},duration,10,curve,null,new Map([[37,path]])).paths.get(37);
+    assert.ok(track.drive);
+    const row=rig(height/100);row.offset=seed(37);row.root={};
+    const frames=Math.round(60*duration);
+    let last;
+    for(let i=0;i<=frames;i++){
+      const u=i/frames,p=path(u),dir=turn?Math.atan(.22*Math.PI*Math.cos(Math.PI*u)):0;
+      const root=row.root.position={x:p.x/10,z:p.y/10};
+      const ball={x:root.x,y:.11,z:root.z+.5};
+      place(row,{...pose,track,dir,u,clock:i/60,dt:1/60,carry:true,groundBall:ball});
+      carryBall(row,u,ball);
+      const ahead=q=>(ball.x-q.x)*Math.sin(dir)+(ball.z-q.z)*Math.cos(dir);
+      assert.ok(ahead(root)>.30);
+      assert.ok(Math.hypot(ball.x-root.x,ball.z-root.z)<2.2);
+      if(last)assert.ok(ahead(last)>0);
+      last=ball
+    }
+  }
+});
+
+test('roster foot is used on the ball only, and a manual curve, cut or pass has priority',()=>{
+  const a={...snap(0),ball:{x:5,y:200}},b={...snap(100),ball:{x:105,y:200}};
+  const track=c=>plan(null,a,b,c,2,10,curve,null,null,null,()=>({foot:'L',height:178})).paths.get(18);
+  assert.equal(track({}).drive.side,-1);
+  for(const c of [{ball:{mx:20}},{ball:{my:12}},{ball:{air:1}},{sceneCut:true},{acts:{18:'kick'}}]){
+    assert.equal(track(c).drive,undefined)
+  }
+  assert.equal(a.players[0].foot,undefined);
+  assert.equal(straightCarry(3,'R').track.drive.side,1);
+  assert.equal(straightCarry(3,'L').track.drive.side,-1);
+  assert.equal(straightCarry(3,'B').track.drive,undefined)
+});
+
 test('each foot delivers a short impulse, then the ball coasts until the next step',()=>{
   const row={root:{position:{x:0,z:0}},touch:{speed:5,dir:0}};
   const point=t=>{
