@@ -336,9 +336,17 @@
       }
     }
     if (stage && win.ResizeObserver) {
-      var observer = new win.ResizeObserver(centerDock);
+      // Moving a shrink-to-fit dock can change its measured width in WebKit.
+      // Write once on the next frame, outside ResizeObserver delivery.
+      var queued = false;
+      function queueCenter() {
+        if (queued) return;
+        queued = true;
+        win.requestAnimationFrame(function () { queued = false; centerDock(); });
+      }
+      var observer = new win.ResizeObserver(queueCenter);
       observer.observe(stage); observer.observe(dock);
-      win.addEventListener('resize', centerDock);
+      win.addEventListener('resize', queueCenter);
     }
     return { paint: paint, paintGroups: paintGroups, show: function (k) { var g = GROUPS.filter(function (x) { return x.key === k; })[0]; if (g) showOpts(g); }, hide: hideOpts };
   }

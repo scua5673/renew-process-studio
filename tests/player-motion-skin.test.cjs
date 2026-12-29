@@ -157,6 +157,21 @@ test('a dribble brings alternating toe tips to the ball surface without changing
   lib.release();
 });
 
+function nearestBootVertex(actor,side,ball){
+  let closest=Infinity;
+  const point=new T.Vector3();
+  const {foot}=actor.legs.find(leg=>leg.s===side);
+  foot.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const position=mesh.geometry.attributes.position;
+    for(let i=0;i<position.count;i++){
+      point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+      closest=Math.min(closest,point.distanceTo(ball));
+    }
+  });
+  return closest;
+}
+
 test('the turned boot leaves room for a low pass on either open side',()=>{
   const lib=host.window.PSFootballModels(T,renderer,true);
   for(const side of [-1,1]){
@@ -172,19 +187,32 @@ test('the turned boot leaves room for a low pass on either open side',()=>{
         bearing:side*.58,range:.51,clock:1+event.t,dt:1/60,u:1+event.t});
     }
     root.updateMatrixWorld(true);
-    let closest=Infinity;
-    const point=new T.Vector3();
-    const {foot}=actor.legs.find(leg=>leg.s===side);
-    foot.traverse(mesh=>{
-      if(!mesh.isMesh)return;
-      const position=mesh.geometry.attributes.position;
-      for(let i=0;i<position.count;i++){
-        point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
-        closest=Math.min(closest,point.distanceTo(ball));
-      }
-    });
+    const closest=nearestBootVertex(actor,side,ball);
     assert.ok(Math.abs(closest-.113)<.02,'boot gap in metres '+(closest-.113));
     lib.dispose(actor.body);
   }
+  lib.release();
+});
+
+test('slow dribble clears the recovering boot in a turn and the plant before a cross',()=>{
+  const lib=host.window.PSFootballModels(T,renderer,true);
+  const actor=lib.create(1,{height:178,weight:74,skin:2,kit:1,build:1,boot:1,hair:1},19);
+  const root=new T.Group();
+  root.add(actor.body);
+  for(const turn of [true,false]){
+    const row={actor,root,offset:turn ? .817 : .986,yaw:turn ? -.97 : -1.08,turnRate:turn ? -4.3 : -1.3};
+    const u=turn ? .5 : .905;
+    const groundBall=Object.freeze(turn?{x:-.486,z:-.035}:{x:-.436,z:.08});
+    const event=turn?null:{type:'strike',angle:-1.25,t:-.212,side:1};
+    root.rotation.y=motion.place(row,{u,carry:true,groundBall,event,pace:2.44,mv:{total:1.84},
+      dir:turn ? -2.075 : -1.106,bearing:-.07,range:.4,clock:turn?3.13:4.97,dt:1/60});
+    const point={...groundBall};
+    motion.carryBall(row,u,point);
+    const ball=new T.Vector3(point.x,.11,point.z);
+    root.updateMatrixWorld(true);
+    const closest=nearestBootVertex(actor,-1,ball);
+    assert.ok(closest>=.11&&closest<.18,(turn?'turn ':'plant ')+closest);
+  }
+  lib.dispose(actor.body);
   lib.release();
 });

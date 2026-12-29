@@ -584,11 +584,12 @@ function place(row,params){
       const tap=dribble*pulse(toTouch,.067);
       lift=mix(lift,.057,tap);roll=mix(roll,-.12,tap);z=mix(z,.32,tap);
       lateral=mix(lateral,.032*s,tap);
-      if(ballZ>.24&&ballZ<.9){
-        const approach=dribble*ease((.30-abs(toTouch))/.11);
+      if(ballZ>.11&&ballZ<.9){
+        const inFront=ease((ballZ-.11)/.21)*ease((.90-ballZ)/.14)*ease((.58-abs(ballX))/.25);
+        const approach=dribble*inFront*ease((.30-abs(toTouch))/.11);
         // Aim the toe at the near surface, then separate as the ball
         // rolls away. Limit the lateral reach during a change of foot.
-        const reach=dribble*ease((.105-abs(toTouch))/.078);
+        const reach=dribble*inFront*ease((.105-abs(toTouch))/.078);
         lateral=mix(lateral,clamp(ballX-.115*s,-.11,.11),reach);
         const space=.046*(1-reach);
         z=mix(z,Math.min(z,ballZ-.214-.113/p.width-space),approach)
@@ -629,6 +630,18 @@ function place(row,params){
         // before the hips pull it through into the next step.
         lift+=.065*ease((speed-1.5)/2)*sin(PI*clamp((event.t-.016)/.215))**2;
         roll=mix(roll,.38*ease((-plantedZ-.19)/.19),support)
+      }
+    }
+    // During a sideways first touch, the ball can still be beside the
+    // hip. Keep the swinging boot inside it as the pelvis turns.
+    if(ballX!=null&&dribble){
+      const gap=.113/p.width+.071,outside=s*ballX;
+      const recover=ease((outside-.27)/.13)*ease((.42-abs(ballZ-z))/.22);
+      lateral-=s*dribble*recover*Math.max(0,.097+s*lateral+gap-outside);
+      // Put the supporting foot beside the ball as a carry becomes a kick.
+      if(s===-side&&event?.type==='strike'&&event.t<0){
+        const plant=dribble*ease((4-speed)/1.25)*kick*ease((-event.t-.12)/.08)*ease((ballZ-.21)/.17)*ease((.59-ballZ)/.10);
+        lateral+=s*plant*Math.max(0,gap+Math.min(.025,outside)-.097-s*lateral)
       }
     }
     const brace=s===-side&&support>.81&&abs(event.t*speed)<.29;
