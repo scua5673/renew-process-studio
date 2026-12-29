@@ -10,17 +10,18 @@ const suites={
   selection:['fold-board-tools','phone-board-readonly','board-player-panel-drag','board-color-palette','board-selection-menu','board-page-clipboard',
   /* 3.264 — board2 웹킷이 느린 실행기에서 20분 한도에 두 번 닿았다(staging 15.7분 → 같은 시험이 고르게 30% 느려 19.5분). 긴 넷(선수 시선 · 보관함 둘러보기 · 패턴북 · 미드필드 교본, 웹킷 합 4~5분)을
      3분짜리 selection 으로 옮겨 board2 를 15분 안쪽에 둔다 — 새 board2 시험은 먼저 이 묶음들의 웹킷 실측 합을 본다. */
-    'board-player-eye','vault-browse','patternbook','textbook-midfield'],
+    'board-player-eye','patternbook','textbook-midfield'],
   /* 2.991 — board 가 25개로 늘어 WebKit 잡이 14~15분 걸렸고, release-gate 를 12분만 기다리는 Netlify 게시(scripts/verify-release.mjs)가
      staging 마다 멈췄다. 같은 테스트를 시간(WebKit 실측)으로 둘에 나눠 CI 가 나란히 돌린다 — board: 판·보관함 / board2: 애니메이션·내보내기·미팅·패턴북 등. */
-  board:['vault-folder-scroll','equipment-size-stable','gamemodel-sync','board-depth','board-palette-colors','vault-board-isolation','vault-board-draft','vault-bridge-3317','board-rescue-3278','board-fmstadio','board-fmstadio2','board-jersey','board-edit-view','board-kit-preview','board-kit-more','board-savebar','board-vault-save','vault-folder-delete','vault-folder-order-3421','vault-folder-visibility','team-library-load','gamemodel-vault-import','board-new-board','board-settings-strip','board-look-per-work','board-3d-default','board-3d-look','board-stadium-ground','board-3d-marquee','board-3d-ipad-safe','board-editor-flat','board-settings-hierarchy','board-full-name','team-load-position','team-photo-crop','shape-menu-3141','board-popups-3141'],
+  board:['vault-folder-scroll','equipment-size-stable','gamemodel-sync','vault-board-isolation','vault-board-draft','vault-bridge-3317','board-rescue-3278','board-fmstadio','board-fmstadio2','board-jersey','board-edit-view','board-kit-preview','board-kit-more','board-savebar','board-vault-save','vault-folder-delete','vault-folder-order-3421','vault-folder-visibility','team-library-load','gamemodel-vault-import','board-new-board','board-settings-strip','board-look-per-work','board-3d-default','board-3d-look','board-stadium-ground','board-3d-marquee','board-3d-ipad-safe','board-editor-flat','board-settings-hierarchy','board-full-name','team-load-position','team-photo-crop','shape-menu-3141','board-popups-3141'],
   board2:['board-pitch-all-pages','training-pdf-sections','player-eye-renderer','meeting-work-pages','meeting-formation','meeting-new-look','meeting-view-3130','meeting-pitch-pick','board-quick-export','board-pdf-save-3204','board-import-safe-3123','board-vault-pages-3137','team-load-all-scenes','page-switch-play','anim-erase-export','anim-export-once','meeting-names-video','meeting-upgrade','gamemodel-anim','gamemodel-attach-pages','board-feedback-2975','anim-all-pages','anim-photo-pages','anim-photo-missing','anim-export-fit','anim-orient','shaper-ball','phone-page-strip','vault-phone-view-3134','rondo-grid','board-pitch-photo','board-shortcuts-3143','board-text-polish','board-reports-3254','board-grass-mow-3255'],
   identity:['board-open-chooser-3297','session-team-picker','month-quick-detail','admin-content-play','admin-user-made','admin-safety','board-boot','cache-wait','admin-errors','service-worker-update','update-notice','account-team-switch','workspace-held-review-3146','workspace-guard-storage','workspace-late-save','workspace-board-draft','mobile-oauth-recovery','schedule-phone','phone-app-more','board-settings-manual','year-weekdays'],
   storage:['vault-shared-copy-3437','storage-conditional','items-stale-round-block','storage-optimize-coalesce','svg-guard','storage-safety','personal-docs-sync','library-insert-ack','library-read-revision','team-library','private-board-isolation','board-guest-save','roster-main-save','scout-unread-roster','roster-storage-failure-3144','autosave-journal-recovery','letter-pack','vault-file-import','community-process','letter-social','community-quality','community-elmiha','community-board','community-view-look','community-library','community-detail','community-cards','vault-examples','warm-tabs','thumb-diet','phone-boot-vault','vault-open-memory','match-wait-schedule-quota','match-mirror-quota-recovery','process-save-quota','sync-stall-report','crash-breadcrumb','storage-kept-prune'],
   idp:['eval-paper-3361','eval-paper-team-3361','match-board-tools','match-formats-8','match-fmt-3118','match-live','match-live-vault','match-ob-tray','match-board-vault','match-meet-parts','match-lock-3137','match-large-schedule','match-board-show','availability','day-routine-3441','avail-year-split','idp-story-dedup','support','support-image','squad-phone','player-workspace','player-quick-edit','session-planner-links','player-bulk-depth','scouting-integration','review-training','idp-coach-goals','team-heads','learn-gm-loop','idp-pub-wipe','idp-cache-source'],
   /* 3.012 — 보드 끌기 성능은 WebKit 에서 혼자 149~223초(테스트 하나 240초 한도)였다. 느린 러너 하나가 board 잡 전체와 배포(release-gate)를 막지 않게
      자기 묶음으로 떼고, 이 테스트만 한도를 360초로 둔다(PER_TEST_MS) — 묶음이 혼자라 잡은 7분 안쪽, Netlify 의 12분 대기 안이다. */
-  boardperf:['board-portrait-goal-3145','board-drag-performance','board-pencil','board-bounds-3320'],   /* 3.025 — 펜슬 그리기(손바닥 · 중간 점 · 프레임당 한 번 · 3D 투영 · 호버) */
+  // 3.566 — WebKit board가 두 번 20분을 넘겨 색상·깊이, 훈련장 배치, 인쇄를 관련 묶음에 분산한다.
+  boardperf:['board-depth','board-palette-colors','board-portrait-goal-3145','board-drag-performance','board-pencil','board-bounds-3320'],   /* 3.025 — 펜슬 그리기(손바닥 · 중간 점 · 프레임당 한 번 · 3D 투영 · 호버) */
   /* 3.012 — CI 밖에 있던 브라우저 시험 22개(저장·복구·로그인·안내·IDP·선수단·훈련). CI 에 없어서 넷이 조용히 낡아 있었다(dock-white 는 2.614 CSS 사본과
      비교하는 일회용 점검이라 넣지 않는다). Chromium 실측 합 7분 남짓이라 둘로 나눠 다른 묶음과 나란히 돈다 — entry: 진입·계정·안내 / records: 기록·저장·선수단·훈련.
      first-work 는 guidance.mjs 를 import 만 하는 옛 이름이라 넣지 않는다(같은 시험이 두 번 돈다). */
@@ -37,7 +38,7 @@ suites.identity.push('roster-view-click-3416');   /* 3.416 — 누르는 사이 
 suites.identity.push('match-list-click-3434');   /* 3.434 — 경기 목록 줄을 누르는 사이 다시 그려져도 누름이 산다(같은 글이면 목록을 그대로) */
 suites.identity.push('cond-report-3415');   /* 3.415 — 선수 «내 몸» · 팀 컨디션 리포트(PDF). idp 묶음은 웹킷에서 20분 한도에 닿아 identity 로 */
 suites.idp.push('squad-group-change');
-suites.entry.push('coach-library-refresh');
+suites.entry.push('coach-library-refresh','vault-browse');
 suites.entry.push('vault-send-3420');   /* 3.420 — 보관함 ⋯ «다른 워크스페이스로 복사…» → 그 공간 보관함에 도착 */
 suites.entry.push('vault-multi-del-3425');   /* 3.425 — 보관함 «선택» → 띠 «삭제» → 확인 창 → 내 자료만 한 번에 삭제 */
 suites.entry.push('train-coedit-3430');   /* 3.430 — 함께 고치기 폴더: 남이 만든 훈련 고치기 문 · 여는 사이 고친 곳 띠 · 블록마다 합쳐 저장 · 서버 줄 주인 그대로 */
@@ -70,14 +71,14 @@ suites.selection.push('phone-board-roster-3393');   /* 3.393 — 폰보드 선�
 suites.selection.push('board-phone-board-3327');   /* 3.320 — 폰보드: 폰 아래 메뉴 탭 · 세로 편집기 · 보관함 작전판(phone 표시 · «폰보드» 칩) · 다시 고치기 · 아이패드엔 탭 없음 */
 suites.selection.push('board-vision-carry-3271','board-position-direct-3271');   /* 3.271 — 시야 · 시선은 이 페이지에만 + 이 장면부터 뒤로(756c0a48) · 오른쪽 클릭 창의 포지션(0033117a) */
 suites.selection.push('board-position-number-3421');
-suites.selection.push('board-pitch-dock');  /* 작전판과 훈련 설계의 하단 도구가 패널 전환과 창 크기 변경 후에도 운동장 가운데에 놓인다. */
+suites.records.push('board-pitch-dock');  /* 작전판과 훈련 설계의 하단 도구가 패널 전환과 창 크기 변경 후에도 운동장 가운데에 놓인다. */
 suites.board.push('board-page-undo-3271');
 suites.board.push('board-draft-divergent-3302');   /* 3.302 — 초안의 두 사본이 달라도 편집이 저장되고 알약이 뜨지 않는다 · 두 사본은 보관 키에 그대로 · 보관 실패면 예전처럼 막음 · 저장 뒤 알약 걷힘 */
 suites.board.push('board-draft-two-window-3336');   /* 3.336 — 같은 계정 창 둘: 다른 창이 초안 칸을 고친 뒤에도 이 창의 편집이 저장되고 새 판 적용 장벽이 막히지 않는다 · 다른 창의 초안은 보관 키에 그대로 */
-suites.board.push('board-train-grid-3338');   /* 3.338 — 훈련 격자: 운동장 가운데 기준 · 칸이 딱 맞게(11인제 · 8인제 · 운동장 여럿은 카드마다) · 격자 자석은 그 카드 칸 · 선 골대(둥근 ㄷ 자 · 망 없음 · 3D 입구 여섯) · 내보내기 */
-suites.board.push('multipitch-fit-3340');   /* 3.340 — 운동장 여럿 «모양 그대로»(B안): 옛 판(표식 없음)은 예전 배치 · 선수 그대로 · 같은 개수를 다시 누르면 새 배치 + 되돌리기 · 2 · 3 · 4 · 6 × 규격 셋 실제 비율 · 판 안 · 예전보다 큼 · 가로 카드 골대 좌 · 우(3D 바깥 · 높이) · 세로 판 · 왕복 · 내보내기 · 훈련 격자 · 3D 띠 — 데스크톱 · 아이패드 · 폰 */
-suites.board.push('print-pick-3381');   /* 3.381 — 보관함 훈련 파일 PDF «넣을 훈련» 줄: 끄면 종이에서 빠지고 번호는 파일 순서 · 한 장에 N개 · 마지막 하나 · 모두 · PDF 쪽 수 · 다시 열면 전부 · 세 폭 */
-suites.board.push('editor-print-tok-3382');   /* 3.382 — 훈련 만들기 화면 · 썸네일 · 인쇄(훈련 하나 · 둘) · 작전판의 토큰이 운동장 대비 한 지름 · 불러오기 [3]×0.68 */
+suites.records.push('board-train-grid-3338');   /* 3.338 — 훈련 격자: 운동장 가운데 기준 · 칸이 딱 맞게(11인제 · 8인제 · 운동장 여럿은 카드마다) · 격자 자석은 그 카드 칸 · 선 골대(둥근 ㄷ 자 · 망 없음 · 3D 입구 여섯) · 내보내기 */
+suites.records.push('multipitch-fit-3340');   /* 3.340 — 운동장 여럿 «모양 그대로»(B안): 옛 판(표식 없음)은 예전 배치 · 선수 그대로 · 같은 개수를 다시 누르면 새 배치 + 되돌리기 · 2 · 3 · 4 · 6 × 규격 셋 실제 비율 · 판 안 · 예전보다 큼 · 가로 카드 골대 좌 · 우(3D 바깥 · 높이) · 세로 판 · 왕복 · 내보내기 · 훈련 격자 · 3D 띠 — 데스크톱 · 아이패드 · 폰 */
+suites.board2.push('print-pick-3381');   /* 3.381 — 보관함 훈련 파일 PDF «넣을 훈련» 줄: 끄면 종이에서 빠지고 번호는 파일 순서 · 한 장에 N개 · 마지막 하나 · 모두 · PDF 쪽 수 · 다시 열면 전부 · 세 폭 */
+suites.board2.push('editor-print-tok-3382');   /* 3.382 — 훈련 만들기 화면 · 썸네일 · 인쇄(훈련 하나 · 둘) · 작전판의 토큰이 운동장 대비 한 지름 · 불러오기 [3]×0.68 */
 suites.selection.push('training-grid-snap-3302');   /* 3.302 — 훈련 편집기는 격자에 붙는 것이 기본: 놓기 · 끌기 · ⌘/Ctrl 로 한 번 자유 · 선 끝은 선수에 묶임 · 끄기 · 나가면 작전판 그대로 */
 suites.board.push('anim-token-over-handle-3302');   /* 3.302 — 장면 사이에 조금 움직인 선수: 곡선 손잡이가 덮어도 토큰이 잡혀 끌린다 · 긴 동선의 손잡이는 그대로 */
 suites.selection.push('board-motion-marks-3302');   /* 3.302 — 잔상은 가늘어지는 꼬리 하나 · «시야» 단추가 끔 → 방향 표식 → 시야 → 끔 · 뒤 장면까지 · 재생 · 내보내기 */
@@ -109,7 +110,7 @@ suites.storage.push('roster-pending-quota');
 suites.storage.push('roster-mirror-after-diet-3315');   /* 3.315 — 그림을 품은 옛 일정 사본(8MB 급)으로 가득 찬 작은 저장소: 회차가 사본을 서버 원문(참조만)으로 바꾼 뒤 선수단 거울 쓰기가 성공한다(scout_mirror_write 0건 · 51명 · 선수단 화면) */
 suites.boardperf.push('roster-outbox-full');
 suites.boardperf.push('player-note-import');
-suites.selection.push('team-emblem','team-uniform');
+suites.records.push('team-emblem','team-uniform');
 suites.boardperf.push('items-approved-release','roster-parallel-edits');
 suites.boardperf.push('roster-mirror-write-order');   /* 3.327 — 같은 회차 안에서 일정 다이어트 쓰기(8MB → 참조만)가 내려앉은 뒤 선수단 거울을 쓴다(PR #888 CI 가 잡은 경합 — storage 묶음은 20분 한도에 가까워 여기) */   /* 3.253 — 선수 변경 묶음으로 가득 찬 작은 저장소에서 부팅 · 저장(제보 e6fc5d26) */
 suites.boardperf.push('xss-synced-docs');   /* 3.271 — 팀원이 동기화로 보낸 IDP · 일정 문서가 코치 화면에서 실행되지 않는다(끼워 넣은 값 탐침) */
