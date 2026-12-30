@@ -11034,9 +11034,10 @@ window.PSSync={reelsAdmin:reelsAdmin,availabilityRoster:ids=>PSSyncConfirmation.
   act:function(f,feat){ actTrack(f,feat); },   /* 2.516 — 하루 한 줄 핑 + 횟수·시각·기기 이벤트 */
   event:eventTrack,flushEvents:flushEvents,
   pending:function(){return pendingInfo(activeWs());},
-  /* ══ 2.462 · 동기화 진단(사용자 "기기마다 엉켜 제대로 안 보여") ═══════════════════
-     이 기기가 **왜** 못 올리는지/언제 받았는지를 한 장으로. 2.445 가 대기 항목에 적어 두는
-     이유(lastError·roundError)를 처음으로 사람 앞에 꺼낸다 — 추측 대신 증거. */
+  channels:function(t,p){
+    if(!t||t.id!==activeWs()||t.uid!==libUid()||!isTeamWs()||!dataUnlocked())throw Error('team changed');
+    return rpc('ps_channels',{p_wid:t.id,p:p});
+  },
   diagLog:function(){ return SYNC_DIAG_LOG.slice(); },   /* 2.798 */
   keyLabel:keyLabel,   /* 3.040 — 저장 공간 줄의 «큰 항목» 이름(storage.js 에 이름이 없는 키) */
   /* 2.916 — 지난 회차 서버 목록에 그 키가 있었나. 모르면 null(같은 워크스페이스·10분 안의 목록만 믿는다) */
