@@ -38,6 +38,10 @@ try{
  const detail=home.locator('.pc-detail:visible');
  assert.equal(await detail.locator('.pc-ready .pc-person').count(),15);
  assert.equal(await detail.locator('.pc-other .pc-person').count(),3);
+ assert.equal(await detail.locator('.pc-other .pc-person:visible').count(),0);
+ assert.deepEqual(await detail.locator('.pos-at').allTextContents(),['16:00','16:15','16:40']);
+ assert.deepEqual(await detail.locator('.pos-sub').allTextContents(),['2','4','5','4']);
+ assert.match(await triggers.nth(1).innerText(),/17:20/);
  assert.equal(await detail.locator('img,canvas').count(),0);
  assert.equal(await detail.locator('.pc-blocks .pc-badge').innerText(),'80분');
  assert.deepEqual(await detail.locator('.pc-drill b').allTextContents(),['워밍업','4v4+3','6v6 게임']);
@@ -57,6 +61,8 @@ try{
  assert.ok(await menu.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight}));
  await p.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
  assert.deepEqual(JSON.parse(fx.db.get(key).v),schedule);
+ await activate(detail.locator('.pos-check'));
+ assert.equal(await detail.locator('.pc-other .pc-person:visible').count(),3);
  await activate(player);await activate(menu.locator('[data-state=rehab]'));
  await detail.locator('.pc-other [data-player=vp01][data-state=rehab]').waitFor({timeout:16000});
  assert.equal(await p.locator('#fProcess').isVisible(),false);
@@ -70,7 +76,8 @@ try{
  }
  assert.deepEqual(saved.board.trains,target.board.trains);
  assert.equal(saved.trainings.find(x=>x.slot==='S2').players,14);
- assert.equal(await detail.locator('.pc-people .pc-badge').innerText(),'14명');
+ assert.equal(await detail.locator('.pos-n').textContent(),'14명 / 대상 18명');
+ assert.equal(await detail.locator('[data-line=GK] .pos-sub').innerText(),'1');
  assert.equal(await home.locator('.pc-trigger[aria-expanded=true] .pc-bars i[data-state=ok]').count(),14);
  for(const state of ['injury','rest','out','ok']){
    await player.click();await menu.locator('[data-state='+state+']').click();
@@ -83,6 +90,8 @@ try{
  await f.waitForFunction(()=>document.querySelector('.pc-trigger[aria-expanded=true] .pc-total b')?.textContent==='14');
  assert.equal(await detail.locator('.pc-ready .pc-person').count(),14);
  // The schedule sync refresh must keep the selected week, even on a cold calendar.
+ const toggle=home.locator('.pos-week-toggle');
+ if(await toggle.isVisible())await toggle.click();
  await home.locator('.pc-nav button').last().click();
  await home.locator('.pc-date').nth(1).click();
  await player.click();await menu.locator('[data-state=out]').click();

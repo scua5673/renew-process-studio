@@ -403,7 +403,7 @@ function daily(){
     <div class="pw-title"><h2>${html(d.title||'팀 훈련')}</h2><button data-op="edit" aria-label="훈련 주제, 시간, 인원 수정" data-tooltip="훈련 설정">${icon('edit',15)}</button></div>
     <div class="pw-info"><span>${shortDay(active)}</span><span>${icon('clock',14)} ${d.start} – ${end}</span><span>${icon('people',15)} 가용 ${d.players}명</span></div></div>
     <div class="pw-tally" aria-live="polite"><strong>${Number.isInteger(total)?total:duration(total)}</strong> / ${d.goal}분<b class="${left<0?'pw-over':''}">${remaining}</b></div></div>
-    ${sessionDetails(d)}
+    ${sessionDetails(d)}${positionalRoster(d)}
     <div class="pw-track" role="img" aria-label="${names.map((s,i)=>s+' '+duration(amounts[i])).join(', ')}">${amounts.map((n,i)=>n?`<i data-p="${i}" style="flex:${n}"></i>`:'').join('')}${left>0?`<i style="flex:${left}"></i>`:''}</div>
     ${sections}
     <div class="pw-footer"><span>드릴 <b>${count}개</b> · 휴식 <b>${duration(rest)}</b></span><button data-op="break">${icon('cup',15)} 휴식 추가</button></div>`;
@@ -932,6 +932,16 @@ const fillPhases={
   ao:['빌드업','전진','마무리'],do:['하이 프레스','미드 블록','로우 블록'],
   dt:['즉시 압박','후퇴 · 재정비'],at:['빠른 역습','점유 안정화'],set:['공격 세트피스','수비 세트피스']
 };
+function positionalRoster(d){
+  if(!d.roster?.length)return '';
+  const rows=bridge.groups(d.roster);
+  const tally=rows.map(({key,players})=>`<span><i>${key==='ETC'?'기타':key}</i> <b>${players.length}</b></span>`).join('');
+  const names=rows.map(({label,players})=>{
+    const chips=players.map(p=>`<span><em>${html(p.no)}</em> ${html(p.name)}</span>`).join('');
+    return `<li><strong>${label}</strong><div>${chips||'–'}</div></li>`;
+  }).join('');
+  return `<details class="pos-plan"><summary>${tally}<b>명단</b></summary><ul>${names}</ul></details>`;
+}
 function sessionDetails(d){
   const f=d.fill;if(!f)return '';
   const meta=[...f.groups,...f.years.map(y=>+y?y+'학년':'신입생'),f.rpe?'RPE '+f.rpe:'',f.place].filter(Boolean);
@@ -1289,6 +1299,9 @@ root.addEventListener('keydown',e=>{
     e.preventDefault();e.shiftKey?history(redo,undo,'다시 적용했어요.'):history(undo,redo,'이전 상태로 되돌렸어요.');
   }
 });
+plan.addEventListener('toggle',e=>{
+  if(e.target.matches('.pos-plan[open]'))e.target.scrollIntoView({block:'nearest'});
+},true);
 plan.addEventListener('focusin',e=>{if(e.target.matches('.pw-min input'))e.target.select()});
 plan.addEventListener('keydown',e=>{if(e.target.matches('.pw-min input')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 function recalculate(input){

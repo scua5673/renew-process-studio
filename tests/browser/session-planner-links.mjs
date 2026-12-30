@@ -15,6 +15,7 @@ try{
   page.setDefaultTimeout(12000);
   const today=page.frameLocator('#fScout'),planner=page.locator('#ps-drill-week');
   await page.locator('#appSeg [data-team-hub]').tap();
+  await today.locator('.pos-week-toggle').tap();
   await today.locator('.pc-date').nth(2).tap();
   assert.equal(await today.locator('.pc-config').count(),0);
   await today.locator('.pc-date').nth(1).tap();

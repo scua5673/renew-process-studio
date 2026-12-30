@@ -52,7 +52,7 @@ try{
  await nav.locator('[data-team-hub]').click();
  await scout.locator('.pc-head').waitFor();
  assert.ok(await p.locator('.pc-home').isHidden());await shot('today');
- await scout.locator('.pc-head > button').click();
+ await scout.getByRole('button',{name:'구성 편집',exact:true}).click();
  await scout.locator('.pc-dialog select').first().selectOption('2');
  await shot('layout');
  await scout.locator('.pc-dialog footer button').last().click();
@@ -61,7 +61,8 @@ try{
  assert.equal(box[0],box[1]);
  const active=await scout.locator('.sess').innerText();
  if(!active.includes('경기')&&active.includes('팀 훈련')){
- await scout.locator('.pc-actions button').first().click();
+ await scout.locator('.pc-detail:visible .pos-check').click();
+ await scout.locator('.pc-detail:visible .pc-actions button').click();
  await cal.locator('#psSessionRoster').waitFor();
  await cal.locator('.wf-x').click();
  console.log('today to session');

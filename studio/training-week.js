@@ -251,7 +251,7 @@
       const nativeRender=win.wksFillRender;
       win.wksFillRender=function(...args){const out=nativeRender.apply(this,args);rosterPanel();return out};
       new MutationObserver(rosterPanel).observe(sheet,{childList:true});
-      win.PSWeekLink={needed:win.PSComposer.needed,dailyLinks,read,write,fill,current,owner,setSessionStatus,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
+      win.PSWeekLink={groups:win.PSSessionPlayers.groups,needed:win.PSComposer.needed,dailyLinks,read,write,fill,current,owner,setSessionStatus,go(delta,i){check(owner());focusScheduleDate(wk+delta,i);syncViews(false)},
         range(mode,i){const targetWeek=wk;doc.querySelector('#vtoggle [data-v="'+mode+'"]')?.click();focusScheduleDate(targetWeek,i);syncViews(false)}};
     }
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',install);else install();

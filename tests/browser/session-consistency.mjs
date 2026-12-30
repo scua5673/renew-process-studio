@@ -65,15 +65,20 @@ try{
   const scout=page.frameLocator('#fScout');
   await scout.locator('.pc-date').nth(2).click();
   const line=scout.locator('.pc-session-line').filter({hasText:'첫 압박선 넘기'});
-  await line.locator('.pc-total b').filter({hasText:'12'}).waitFor();
+  await line.waitFor();
   if(await line.locator('.pc-trigger').getAttribute('aria-expanded')!=='true')await line.locator('.pc-trigger').click();
+  const todayDetail=scout.locator('.pc-detail:visible');
+  await todayDetail.locator('.pos-n strong').filter({hasText:'12'}).waitFor();
   assert.equal(await scout.locator('.pc-person[data-player="vp13"]').count(),0);
+  assert.deepEqual(await todayDetail.locator('.pos-sub').allTextContents(),['2','5','5','0']);
   for(const id of ['vp01','vp02']){
     await scout.locator('.pc-person[data-player="'+id+'"]').first().click();
     await scout.locator('.pc-status-menu [data-state="out"]').click();
-    await scout.locator('.pc-person[data-player="'+id+'"][data-state="out"]').waitFor();
+    await scout.locator('.pc-person[data-player="'+id+'"][data-state="out"]').waitFor({state:'attached'});
   }
-  assert.match(await line.innerText(),/10\s*\/\s*12명/);
+  assert.equal(await todayDetail.locator('.pos-n').textContent(),'10명 / 대상 12명');
+  assert.deepEqual(await todayDetail.locator('.pos-sub').allTextContents(),['0','5','5','0']);
+  assert.equal(await todayDetail.locator('.pc-other .pc-person:visible').count(),0);
   await capture('today');
   for(let i=0;i<60&&saved()?.players!==10;i++)await page.waitForTimeout(500);
   assert.equal(saved().players,10);
@@ -89,7 +94,7 @@ try{
   assert.match(await people.locator('h4').innerText(),/10\s*\/\s*12/);
   await f.locator('#sheet .wf-x').first().click();
   await go('today');await scout.locator('.pc-date').nth(2).click();
-  await line.locator('.pc-total b').filter({hasText:'10'}).waitFor();
+  await todayDetail.locator('.pos-n strong').filter({hasText:'10'}).waitFor();
   await line.locator('.pc-config').click();
   const planner=page.locator('#ps-drill-week');
   await planner.locator('.pw-info').first().waitFor();
@@ -98,6 +103,9 @@ try{
   assert.match(await planner.locator('.pw-group[data-p="0"] h3').innerText(),/15분/);
   assert.match(await planner.locator('.pw-group[data-p="1"] h3').innerText(),/75분/);
   assert.match(await planner.locator('.pw-item').filter({hasText:'6v6'}).locator('.pw-warn').innerText(),/12명 필요/);
+  assert.deepEqual(await planner.locator('.pos-plan summary span b').allTextContents(),['0','5','5','0']);
+  await planner.locator('.pos-plan summary').click();
+  assert.equal(await planner.locator('.pos-plan li span:visible').count(),10);
   await capture('planner');
   console.log(engine,'A 12 → 10, B 6 excluded, 90/90 min, warm-up 15 min, 6v6 warning');
 }finally{for(const b of Object.values(browsers))await b.close();await fx.close()}
