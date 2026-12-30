@@ -66,6 +66,7 @@ export async function startFixture(opts={}){
     calls.push({step,t:Date.now(),m:req.method,p:url.pathname,q:url.search.slice(0,200),...(url.pathname==='/rest/v1/ps_events'?{body:req.body}:{})});   /* 3.036 — 이벤트 행은 본문도(boot_after_crash 시험) */
     let body=[];
     if(url.pathname==='/auth/v1/user')body={id:uid,email:uid===COACH?'coach@example.invalid':'a@example.invalid'};
+    else if(url.pathname.endsWith('/rpc/ps_channels')&&opts.channels)body=await opts.channels(uid,req.body);
     else if(url.pathname.endsWith('/ps_bootstrap'))body=uid===COACH?coachTeams(opts):teamsFor(opts);
     else if(url.pathname.endsWith('/ps_members_of_v2')||url.pathname.endsWith('/ps_members_of'))body=opts.members||[{user_id:uid,name:'가상 코치',email:'a@example.invalid',role:'owner'}];   /* 3.272 — members: 팀원 목록을 시험이 정한다(이름 · 이메일 탐침) */
     else if(url.pathname.endsWith('/ps_key_scope'))body='team';
