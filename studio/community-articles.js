@@ -44,7 +44,7 @@
     const win = doc.defaultView;
     const split = win.communitySplit, pane = split.detail;
     const lettersByIssue = new Map();
-    let catalog, pending, catalogError = false, kind, query, reading, listY = 0;
+    let requested, catalog, pending, catalogError = false, kind, query, reading, listY = 0;
 
     async function get(url) {
       const response = await options.fetch(url, { credentials: 'omit', redirect: 'error' });
@@ -95,7 +95,9 @@
         + '<span class="pl-resource-facts"><span class="pl-resource-source">' + esc(item.source) + '</span>'
         + '<span class="pl-resource-open">아티클 읽기 <span aria-hidden="true">→</span></span></span></button>'
       ).join('') + '</div>';
-      if (reading) paintReader();
+      const target = requested && shown.find(item => item.id === requested);
+      if (target) { requested = null; open(target); }
+      else if (reading) paintReader();
       else if (!split.phone.matches) open(shown[0],false);
     }
 
@@ -186,7 +188,8 @@
         query = nextQuery;
         paint();
       },
-      reset() { reading = null; }
+      openById(id) { reading = null; requested = id; split.reset(); paint(); },
+      reset() { requested = null; reading = null; }
     };
   }
 

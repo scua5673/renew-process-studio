@@ -246,6 +246,7 @@
         audio.remove();
       }
       episodes=list;
+      api.onCatalog?.(list.filter(post=>!post.hidden).map(({number,label,hasAudio,duration})=>({number,label,hasAudio,duration})));
       ui.rows=list.map(row);
       select('#podcastEpisodes').replaceChildren(...ui.rows);
       select('[data-write]').hidden=select('[data-trash]').hidden=!admin;
@@ -416,7 +417,7 @@
     }
 
     function updateMini() {
-      const featureVisible = active && !host.hidden && inView && active === selected &&
+      const featureVisible = active && !host.hidden && !document.body.classList.contains("reading-home") && inView && active === selected &&
         (!shellFrame || shell.document.body.dataset.psApp === 'community');
       if (!active || featureVisible) {
         if (mini) mini.hidden = true;
@@ -584,6 +585,15 @@
           select('.podcast-film').replaceChildren();
         }
         updateMini();
+      },
+      refreshMini:updateMini,
+      openPublished(number,play) {
+        const episode=episodes.find(post=>post.number===number && !post.hidden);
+        if(!episode || host.hidden) return;
+        select('.reading-search').value='';
+        filter();
+        selectEpisode(episode);
+        if(play && players.get(episode)?.paused) togglePlayback(episode);
       },
       playEpisode(number) {
         if (!ui) return;

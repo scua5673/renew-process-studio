@@ -118,6 +118,10 @@ try{
       // A 1677px window gives the embedded board 1016px. This is where
       // the editor used to float a second text panel over the right goal.
       await page.setViewportSize({width:1677,height:884});
+      // The first club card previews automatically after reconciliation. Complete
+      // that initial load before intercepting the next selection's stylesheet.
+      assert.equal(await c.locator('.idea-club').first().getAttribute('data-practice'),'PS088');
+      await c.waitForSelector('#cvMask.on #cvFrame[src*="PS088"]:not([aria-busy])');
       const loaded=[];
       const track=req=>{
         const u=new URL(req.url());
