@@ -14,6 +14,9 @@
 <script src="training-layout.js"></script>
 <script src="scouting-store.js"></script>
 <script src="participation.js"></script>
+<script src="session-players.js"></script>
+<script defer src="session-groups.js"></script>
+<link rel="stylesheet" href="session-groups.css">
 <script src="team-audience.js"></script>
 <script src="board-scout-import.js"></script>
 <link rel="stylesheet" href="board-scout-import.css">
@@ -4238,11 +4241,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.576"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.577"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.576"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.577"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -13013,7 +13016,7 @@ function _legacyMethodText(d){try{
   if(d&&String(d.method||"").trim())return String(d.method||"");
   return ["description","desc","overview","setup","func","prog"].map(function(k){return d&&d[k];}).filter(function(v){return v&&String(v).trim();}).map(function(v){return String(v).trim();}).join("\n\n");
 }catch(_){return "";}}
-function _trainDraftFrom(d){var draft={type:d.type||"train",name:d.name||"",minutes:d.minutes,sets:(+d.sets>0)?+d.sets:1,rpe:d.rpe||5,focus:d.focus,gmPhases:(Array.isArray(d.gmPhases)?d.gmPhases.slice():[]),gmPhaseNames:(Array.isArray(d.gmPhaseNames)?d.gmPhaseNames.slice():[]),/* 2.182 — 초안을 새로 만들며 국면을 떨어뜨리던 것이 "저장해도 적용 안 됨"의 원인(사용자) */memoQuick:d.memoQuick||d.memo||"",overview:d.overview||d.note||"",method:_legacyMethodText(d),spDesc:d.spDesc||_legacyMethodText(d),setup:d.setup||"",func:d.func||"",coaching:d.coaching||"",prog:d.prog||"",tags:(d.tags||[]).slice()};draft.sp=(d.sp&&typeof d.sp==="object")?Object.assign({},d.sp):null;draft.spCall=d.spCall||"";if(d.roster&&typeof d.roster==="object")draft.roster=Object.assign({},d.roster);sectionsOf(draft).forEach(function(s){if(draft[s[0]]==null)draft[s[0]]=(d[s[0]]!=null?d[s[0]]:"");});return draft;}
+function _trainDraftFrom(d){var draft={type:d.type||"train",name:d.name||"",minutes:d.minutes,sets:(+d.sets>0)?+d.sets:1,rpe:d.rpe||5,focus:d.focus,gmPhases:(Array.isArray(d.gmPhases)?d.gmPhases.slice():[]),gmPhaseNames:(Array.isArray(d.gmPhaseNames)?d.gmPhaseNames.slice():[]),/* 2.182 — 초안을 새로 만들며 국면을 떨어뜨리던 것이 "저장해도 적용 안 됨"의 원인(사용자) */memoQuick:d.memoQuick||d.memo||"",overview:d.overview||d.note||"",method:_legacyMethodText(d),spDesc:d.spDesc||_legacyMethodText(d),setup:d.setup||"",func:d.func||"",coaching:d.coaching||"",prog:d.prog||"",tags:(d.tags||[]).slice()};if(d.sessionGroups)draft.sessionGroups=dc(d.sessionGroups);draft.sp=(d.sp&&typeof d.sp==="object")?Object.assign({},d.sp):null;draft.spCall=d.spCall||"";if(d.roster&&typeof d.roster==="object")draft.roster=Object.assign({},d.roster);sectionsOf(draft).forEach(function(s){if(draft[s[0]]==null)draft[s[0]]=(d[s[0]]!=null?d[s[0]]:"");});return draft;}
 function _blankTraining(name,type){return {draft:_trainDraftFrom({type:type||"train",name:name,minutes:15,sets:1,rpe:5,focus:"bp"}),scenes:[{snap:null,thumb:""}],sceneIdx:0,frames:null,animIdx:0,animOn:false};}
 function _drillToTraining(d){return {draft:_trainDraftFrom(d),scenes:[{snap:dc(d.snap||null),thumb:d.thumb||""}].concat(dc(Array.isArray(d.scenes)?d.scenes:[])),sceneIdx:0,
   /* 2.613 — 애니메이션은 훈련마다 따로(사용자 "훈련 1 애니메이션·훈련 2 애니메이션 따로 연결"). 카드 최상위 d.frames 하나만 있던 때는
@@ -13127,6 +13130,10 @@ function renderTrainingTabs(){var box=$("trainingStrip");if(!box)return;
   /* 1.704 — 훈련 구성(step 2)을 없앤 대신, 보관함 불러오기를 여기 작전판 안에 둔다(사용자 확정). 마법사에서만 노출.
      3.395 — 저장한 훈련을 다시 열어 고칠 때도(제보 1209cd3d). 보기 전용 · 세트피스는 빼고 */
   var _libOk=__trainingWizardActive||(!editorReadOnly&&!(editorDraft&&editorDraft.type==="setpiece"));
+  if(_libOk&&!editorReadOnly&&!__commEdit){
+    var groups=document.createElement("button");groups.type="button";groups.className="tr-add tr-groups";
+    groups.textContent="명단 구성";groups.onclick=()=>PSOpenGroups().catch(()=>toast("팀 명단을 확인할 수 없습니다. 다시 열어 주세요."));box.appendChild(groups);
+  }
   if(_libOk){var lib=document.createElement("button");lib.type="button";lib.className="tr-add tr-lib";lib.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M5 17v3h14v-3"/></svg><span>보관함에서 불러오기</span>';lib.title="보관함에서 훈련 불러오기";lib.setAttribute("aria-label","보관함에서 훈련 불러오기");lib.onclick=function(){try{openTrainingWizardImport();}catch(_){}};box.appendChild(lib);}}
 
 /* ===== 훈련 세션 4단계 제작 흐름 — 기존 trainings 저장 구조 위에 UI만 추가 ===== */
@@ -13229,6 +13236,7 @@ async function openTrainingWizardImport(){
   var close=document.createElement("button");close.type="button";close.className="btn";close.textContent="닫기";close.onclick=function(){ov.remove();};hd.appendChild(close);sh.appendChild(hd);
   var list=document.createElement("div");list.style.cssText="display:grid;gap:8px";
   if(!items.length){var empty=document.createElement("div");empty.style.cssText="padding:28px 12px;text-align:center;color:var(--txt-dim,#718096)";empty.textContent="불러올 훈련이 없습니다.";list.appendChild(empty);}
+  var {norm,remember}=psTrainingSearch(sh,list,items);
   items.forEach(function(d){
     var b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText="width:100%;height:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;text-align:left";
     var count=Array.isArray(d.trainings)&&d.trainings.length?d.trainings.length:1;
@@ -13239,10 +13247,17 @@ async function openTrainingWizardImport(){
       var src=(Array.isArray(d.trainings)&&d.trainings.length)?d.trainings:[d],room=TRAIN_MAX-editorTrainings.length;
       if(room<=0){toast("훈련은 최대 "+TRAIN_MAX+"개까지");return;}
       var _added=src.slice(0,room).map(_drillToTraining);_trainAdoptCardFrames(_added,d.frames,0);   /* 2.613 — 옛 카드의 카드 단위 애니메이션도 따라온다 */
-      _added.forEach(function(t){editorTrainings.push(t);});
+      remember(d);
+      _added.forEach(function(t){
+        if(t.draft.sessionGroups){
+          t.draft.sessionGroups.date=window.__trainingSessionMeta?.date||"";
+          t.draft.sessionGroups.slot=window.__trainingSessionMeta?.availSlot||"";
+        }
+        editorTrainings.push(t);});
       switchTraining(editorTrainings.length-1);trainingWizardRenderCompose();ov.remove();   /* 3.395 — 탭 줄 · 패널도 다시 그린다(예전엔 _activateTraining 만이라 탭 줄이 옛 모습) */
       toast("보관함 훈련 "+Math.min(src.length,room)+"개를 복사했습니다");
     };
+    b.dataset.title=[nm.textContent,...(Array.isArray(d.trainings)?d.trainings:[]).map(t=>t?.name)].map(norm).join("|");
     list.appendChild(b);
   });
   sh.appendChild(list);ov.appendChild(sh);ov.onclick=function(e){if(e.target===ov)ov.remove();};document.body.appendChild(ov);
