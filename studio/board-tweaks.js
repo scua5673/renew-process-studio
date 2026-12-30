@@ -151,7 +151,7 @@
 
     // ── 1. 속도 «전체» ──
     var speedAll = ls(SPEED_ALL) !== '0';
-    var X = 'html body #animSpeedAll' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (i) { return ':not(#tw' + i + ')'; }).join('');
+    var X = 'html body :is(#animSpeedAll,#animRunners:not([hidden]))' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (i) { return ':not(#tw' + i + ')'; }).join('');
     var css = doc.createElement('style'); css.id = 'ps-tweaks-css';
     css.textContent = [
       // 도크 단추 규칙(:not(#id) 여럿)보다 세게 — 켜짐은 강조색, 꺼짐은 옆 칸(속도 · 유지)과 같은 오목한 칸
@@ -159,7 +159,7 @@
       X + '[aria-pressed="true"]{background:var(--df-accent,#14213D)!important;color:var(--df-on-ink,#fff)!important}',
       X + '[aria-pressed="false"]{background:var(--df-well,rgba(20,33,61,.06))!important;color:var(--df-dim,#5E6675)!important}',
       // 영상 내보내기 창의 «자막» 줄은 «여러 페이지»일 때만
-      '#evSheet .ev-cap-row[hidden]{display:none!important}'
+      'html body #animRunners[hidden],#evSheet .ev-cap-row[hidden]{display:none!important}'
     ].join('\n');
     doc.head.appendChild(css);
     function speedBtn() {

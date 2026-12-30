@@ -618,3 +618,14 @@ test('sprinting at 7 m/s avoids straight-knee snaps and excessive backswing',()=
   assert.ok(swing>.65&&swing<1.35);
   assert.equal(row.root.position.z,28)
 });
+
+test('a curved out-and-back run takes strides through the turn with identical endpoints',()=>{
+  const a=snap(40),b=snap(40),bend={mx:0,my:48};
+  const path=u=>curve(40,200,40,200,bend,u);
+  const run=plan(null,a,b,{18:bend},2,10,curve,null,new Map([[18,path]]));
+  const gait=run.paths.get(18).gait;
+  assert.ok(gait.cycles.at(-1)>2);
+  assert.ok(at(gait.speed,.5)<at(gait.speed,.25));
+  assert.equal(step(a,b).paths.get(18).gait,null);
+  assert.deepEqual(path(0),path(1));
+});

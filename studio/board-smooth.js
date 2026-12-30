@@ -280,7 +280,7 @@
     var d = win.document, sh = typeof tokShape !== 'undefined' ? tokShape : '';   /* global tokShape */
     var look = ''; try { look = typeof win.lookNow === 'function' ? JSON.stringify(win.lookNow()) : ''; } catch (e) { note(e); look = '?' + Math.random(); }
     var ball = typeof curBallStyle !== 'undefined' ? curBallStyle : '';   /* global curBallStyle */
-    return [stateKey(st), look, sh, ball, d.body ? d.body.className : '', d.documentElement.getAttribute('data-pitch') || '', win.__nameStyle, win.__namePos, win.__nameSize,
+    return [stateKey(st), look, sh, ball, win.PSBoardMotion?.runners?.active, d.body ? d.body.className : '', d.documentElement.getAttribute('data-pitch') || '', win.__nameStyle, win.__namePos, win.__nameSize,
       win.__nameFF, win.__nameFont, win.__tagSize, win.__tagName ? 1 : 0, win.__chip3d, typeof win.__flatK === 'function' ? 1 : 0, win.innerWidth + 'x' + win.innerHeight, win.__commWantOrient || ''].join('\u0001');
   }
   function isBall(o) { return !!o && o.team === 'ball'; }
@@ -341,6 +341,7 @@
       if (isBall(it.o)) { var ng = win.makeToken(it.o, it.kind); tl.replaceChild(ng, g); cache.els[i] = ng; continue; }
       var tf = win.tokenTransform(it.o);
       if (g.getAttribute('transform') !== tf) g.setAttribute('transform', tf);
+      if (it.kind === 'player' && win.PSBoardMotion?.runners?.active) win.PSBoardMotion.runners.token(g, it.o, it.kind);
     }
     postBody(win, tl);
     cache.dirty = true;

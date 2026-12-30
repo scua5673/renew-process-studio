@@ -114,6 +114,8 @@ function joints(row,item,active,view,ball,m,dt,clock,api,focus){
   }
   blend?.()
 }
+// The vector playback layer uses the stadium’s pose and clip transitions.
+win.PSFieldJoints=joints;
 function center(points){
   if(!points.length)return {x:0,z:0};
   const s=points.reduce((a,p)=>({x:a.x+p.x,z:a.z+p.z}),{x:0,z:0});

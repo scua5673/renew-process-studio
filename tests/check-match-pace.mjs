@@ -58,7 +58,8 @@ try{
       const before=await f.evaluate(()=>JSON.stringify([state.players.map(p=>p.x),state.ball.x]));
       for(const view of ['flat','3D']){
         if(view==='3D'){
-          await f.evaluate(()=>__setTilt(true));
+          // Tilting alone retains the coach's current chip style. Pick the stadium renderer explicitly.
+          await f.evaluate(()=>{__setTilt(true);setTokShape('person');renderTokens()});
           await f.locator('#psFieldPeople[data-count="2"]').waitFor();
         }
         assert.equal(await hold.inputValue(),'flow');
