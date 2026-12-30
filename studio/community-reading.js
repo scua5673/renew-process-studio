@@ -95,6 +95,13 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       ${source} ${training}</div>
       ${links?`<details><summary>함께 볼 자료</summary>${links}</details>`:''}</article>`;
   }
+  // The read-only player preview's document observer cannot see shadow controls.
+  function lockPreview(){
+    if(document.body.dataset.previewLocked==='true'){
+      root.querySelectorAll('input,select,button').forEach(control=>control.disabled=true);
+    }
+  }
+  window.addEventListener('DOMContentLoaded',lockPreview,{once:true});
   function render(){
     const query=norm($('q').value), k=page===2?3:2;
     const options=k===3?[...new Set(data.map(x=>x[3]))]:topics;
@@ -115,6 +122,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }
     $('count').textContent=(page===4?'압박을 걸고, 압박을 풀고':query?'검색 결과':selection||['전체 콘텐츠','주제별 콘텐츠','시리즈 모아보기','저장한 콘텐츠'][page])+' · '+rows.length+(loaded?'':' · 회차 불러오는 중');
     $('list').innerHTML=rows.map(card).join('')||'조건에 맞는 자료가 없습니다.';
+    lockPreview();
   }
   root.addEventListener('click',event=>{
     const button=event.target.closest('button');

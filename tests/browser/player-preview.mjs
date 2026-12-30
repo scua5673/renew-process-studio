@@ -33,6 +33,11 @@ try{
     assert.equal(await page.locator('#playerPreview iframe').getAttribute('sandbox'),'allow-scripts');
     assert.equal(await f.locator("body").evaluate(()=>{try{return parent.document.body===null;}catch(e){return e.name==="SecurityError";}}),true);
     assert.equal(await f.locator('input:enabled,textarea:enabled,select:enabled').count(),0);
+    if(tab==='community'){
+      await f.locator('#prTabRead').click();
+      await f.locator('#readingLibrary select').waitFor({state:'attached'});
+      assert.equal(await f.locator('#readingLibrary :enabled').count(),0);
+    }
     if(tab==='idp'){
       assert.ok(await f.locator('body.ps-player-role').count());
       await f.locator('#layers [data-l="goal"]').click({timeout:3000});
