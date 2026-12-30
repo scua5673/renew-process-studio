@@ -194,5 +194,8 @@ window.PSBoardRunners=function(api){
   });
   new MutationObserver(paint).observe(doc.body,{attributes:true,attributeFilter:['class']});
   win.addEventListener('ps-perms-changed',()=>{preference=undefined;reset();paint()});
-  return {sync,reset,frame,token,warm,movie,paint};
+  return {sync,reset,frame,token,warm,movie,paint,
+    // Use the kick clock for the board ball, the foot solver and movie samples.
+    get contactClock(){return live()&&wanted()&&available()&&!failed}
+  };
 };

@@ -54,7 +54,28 @@ window.PSFootPlant=function(G){
      let lock=0
      const goal=boot.clone()
      if(loaded){
-       if(l.pin?.anchor!==l.anchor)l.pin={anchor:l.anchor,tip:boot.clone().add(toe),last:t}
+       if(l.pin?.anchor!==l.anchor){
+         const tip=boot.clone().add(toe)
+         const track=frame.plan.paths.get(id)
+         if(Number.isFinite(l.anchor.step)&&track?.path&&track.gait){
+           // A foot placed at the rear edge of reach at touchdown cannot stay
+           // planted as the hips travel over it. Reserve room for push-off.
+           const d=frame.plan.duration,u=frame.plan.progress
+           const now=track.path(u),tangent=track.path(Math.min(1,u+.012))
+           const speed=hypot(tangent.x-now.x,tangent.y-now.y)/frame.m/(.012*d)
+           const end=track.path(Math.min(1,u+.72/(Math.max(.28,speed)*d)))
+           const dx=(end.x-now.x)/frame.m,dz=(end.y-now.y)/frame.m
+           const reach=.37*Math.min(scale.x,scale.y)
+           const root=world(thigh.position).add(toe)
+           const fraction=Math.min(.5,reach/Math.max(.001,hypot(dx,dz)))
+           const mid=root.clone().add(V(dx*fraction,0,dz*fraction))
+           // Retain lateral placement when it fits both reach disks.
+           const margin=Math.max(.01,reach-hypot(dx,dz)*fraction)
+           const diff=hypot(tip.x-mid.x,tip.z-mid.z)
+           if(diff>margin)tip.lerp(mid,1-margin/diff)
+         }
+         l.pin={anchor:l.anchor,tip,last:t}
+       }
        const pin=l.pin
        pin.last=t
        const stop=pin.tip.clone().sub(toe)

@@ -76,7 +76,7 @@ try{
   assert.equal(baseline,await test(()=>JSON.stringify(anim.frames.map(f=>[f.snap.players.map(p=>[p.id,p.x,p.y]),f.snap.ball.x,f.snap.ball.y,f.dur,f.curves]))));
   report.sample=await test(async()=>{
     const ids=anim.frames.map((f,i)=>i).slice(0,-1),snap=captureSnap();
-    const poses=new Set(),steps=[],bad=[],angles=[],counts=[];
+    const poses=new Set(),steps=[],bad=[],angles=[],counts=[],release=[];
     const token=p=>tokenLayer.querySelector('.token[data-id="'+p.id+'"]');
     const started=performance.now();
     try{
@@ -86,18 +86,24 @@ try{
           const f=anim.frames[idx],b=anim.frames[idx+1],s=f.snap,curve=f.curves||{};
           window.__animSeg=idx;
           let gap=0;
-          for(let k=0;k<=15;k++){
-            const u=k/15;
+          const samples=Array.from({length:16},(_,k)=>k/15);
+          const kick=PSBroadcast.kick(s,b.snap,mppNow(),curve);
+          if(kick?.receiver!=null)samples.splice(2,0,PSBroadcast.KICK.contact);
+          for(const u of samples){
             renderInterp(s,b.snap,u,curve);
+            if(u===PSBroadcast.KICK.contact){
+              // At launch the ball must still be at the passing boot.
+              release.push(Math.hypot(state.ball.x-s.ball.x,state.ball.y-s.ball.y));
+            }
             const p=state.players[3],q=s.players[3],z=b.snap.players[3];
             const pt=_curvePt(q.x,q.y,z.x,z.y,curve[q.id],u);
             const body=token(p).querySelector('.ps-running-body');
-            if(!body||/Infinity|NaN/.test(body.outerHTML))bad.push([idx,k]);
+            if(!body||/Infinity|NaN/.test(body.outerHTML))bad.push([idx,u]);
             if(body)poses.add(body.innerHTML);
             counts.push(tokenLayer.querySelectorAll('.ps-running-body').length);
             const x=token(p).transform.baseVal.getItem(0).matrix;
             gap=Math.max(gap,Math.hypot(x.e-pt.x,x.f-pt.y));
-            if(k===0||k===15){
+            if(u===0||u===1){
               const m=token(state.ball).transform.baseVal.getItem(0).matrix;
               angles.push(Math.hypot(m.e-state.ball.x,m.f-state.ball.y));
             }
@@ -106,10 +112,11 @@ try{
         }
       });
     }finally{loadSnap(snap)}
-    return {poses:poses.size,bad,counts:Math.min(...counts),maxRoute:Math.max(...steps),maxBall:Math.max(...angles),frames:counts.length,ms:performance.now()-started};
+    return {poses:poses.size,bad,release,counts:Math.min(...counts),maxRoute:Math.max(...steps),maxBall:Math.max(...angles),frames:counts.length,ms:performance.now()-started};
   });
   console.log('sample',report.sample);
   assert.ok(report.sample.poses>18&&report.sample.counts===22&&!report.sample.bad.length);
+  assert.ok(report.sample.release.length>0&&report.sample.release.every(x=>x<.001));
   assert.ok(report.sample.maxRoute<.001&&report.sample.maxBall<.001);
   await test(()=>__setTilt(true));await page.waitForTimeout(490);
   await hit('animPlay');await page.waitForTimeout(365);await shot('tilt');
