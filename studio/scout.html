@@ -20361,7 +20361,7 @@ var okNames=""; if(open){ try{ var PLB={GK:"GK",DEF:"수비",MID:"미드필더",
   /* 2.570 — 14일 스트립은 위 «이번 주» 7칸이 대신한다(ckWeekCells·.strip CSS 는 남김) */
   host.innerHTML=h;
   try{ ckWaitMark(host); }catch(_){}   /* 2.981 — 아직 안 온 자료는 뼈대로 */
-  try{window.PSCoachLayout?.draw(host,_selIso,ss,ours,cnt,wk,data.meta||{})}catch(e){console.warn(e)}
+  try{window.PSCoachLayout?.draw(host,_selIso,ss,ours,cnt,wk,data.meta||{},data.positions)}catch(e){console.warn(e)}
   try{ if(window.innerWidth<=600){ var _tc=host.querySelector('.wk-c.sel')||host.querySelector('.wk-c.today'); var _sc=_tc&&_tc.parentElement; while(_sc&&_sc!==host&&_sc.scrollWidth<=_sc.clientWidth+1)_sc=_sc.parentElement; if(_tc&&_sc&&_sc!==host){ var _a=_tc.getBoundingClientRect(),_b=_sc.getBoundingClientRect(); _sc.scrollLeft+=(_a.left+_a.width/2)-(_b.left+_b.width/2); } } }catch(_){}   /* 2.570 · 2.895 — 띠만 가로로 가운데(scrollIntoView 는 세로 페이지도 움직였다) */
   try{ ntcBind(host); }catch(e){ console.warn("공지 붙이기 실패",e); }
   try{ if(window.PSRoutine)PSRoutine.bind(host,PSRoutine.scoutOpts()); }catch(e){ console.warn("하루 일과 붙이기 실패",e); }

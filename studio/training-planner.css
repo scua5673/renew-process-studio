@@ -465,3 +465,23 @@ html body #ps-drill-week{position:fixed;inset:0;max-width:none;z-index:10100;ove
 #ps-drill-week .pw-pocket [data-color=N] b{color:var(--c-warn)}
 #ps-drill-week .pw-sh{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px}
 #ps-drill-week .pw-card:after{content:"⠿";font-size:var(--t-5);margin-right:6px;color:var(--mid)}
+
+/* Session availability by position */
+#ps-drill-week .pos-plan{margin:10px 0;border-radius:8px;background:var(--soft);font-size:var(--t-4);color:var(--ink)}
+#ps-drill-week .pos-plan summary{display:flex;align-items:center;gap:5px 14px;min-height:40px;padding:0 12px;cursor:pointer;flex-wrap:wrap;list-style:none}
+#ps-drill-week .pos-plan summary::-webkit-details-marker{display:none}
+#ps-drill-week .pos-plan summary span{display:inline-flex;gap:5px;align-items:center}
+#ps-drill-week .pos-plan summary i{font-style:normal;font-size:var(--t-2);font-weight:650;color:var(--mid)}
+#ps-drill-week .pos-plan summary>b{margin-left:auto;font-weight:650;font-size:var(--t-3);color:var(--leaf)}
+#ps-drill-week .pos-plan summary>b:after{content:"";display:inline-block;border:solid currentColor;border-width:0 1px 1px 0;width:5px;height:5px;transform:rotate(45deg);vertical-align:3px;margin-left:7px}
+#ps-drill-week .pos-plan[open] summary>b:after{transform:rotate(225deg);vertical-align:0}
+#ps-drill-week .pos-plan ul{margin:0;padding:0 12px 6px}
+#ps-drill-week .pos-plan li{margin:0;padding:7px 0;display:grid;grid-template-columns:69px 1fr;border-top:1px solid var(--line);font-size:var(--t-4);line-height:1.5;align-items:center}
+#ps-drill-week .pos-plan li div{display:flex;flex-wrap:wrap;gap:6px}
+#ps-drill-week .pos-plan li span{border-radius:5px;background:var(--paper);padding:4px 8px;overflow-wrap:anywhere}
+#ps-drill-week .pos-plan em{font-style:normal;color:var(--mid);font-size:var(--t-2)}
+@media(max-width:720px){
+ #ps-drill-week .pos-plan summary{gap:4px 10px;min-height:44px}
+ #ps-drill-week .pos-plan li{grid-template-columns:60px 1fr;font-size:var(--t-3)}
+ #ps-drill-week .pos-plan li span{padding:4px 5px}
+}

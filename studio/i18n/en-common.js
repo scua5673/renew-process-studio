@@ -1787,6 +1787,16 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
     rules.push([regex, {[language]: replacement}, undefined, undefined, longest]);
   }
 })(window, "en", {
+  "선수단 현황 · 전체": "Squad overview · All players",
+  "선수 상태 관리": "Manage player status",
+  "가능 선수 없음": "No players available",
+  "명단 상세 설정 ›": "Roster settings ›",
+  "선수 이름을 눌러 이번 훈련의 참여 상태를 선택하세요.": "Select a player to set their availability for this session.",
+  "체크 닫기": "Close check",
+  "인원 체크": "Check availability",
+  "전체 명단": "Full roster",
+  "포지션 미지정": "No position assigned",
+  "(+1일)": "(+1 day)",
   "경기를 삭제할까요? 날짜의 MD 기준이 바뀝니다.": "Delete this match? Matchday offsets for the affected dates will change.",
   "모든 용어를 삭제하고 빈 상태로 되돌릴까요? 되돌릴 수 없어요.": "Delete all terms and clear the glossary? This cannot be undone.",
   "이 게시물을 커뮤니티에서 삭제할까요?": "Delete this post from the community?",
@@ -1798,6 +1808,9 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "이번 주 일정을 초기화할까요? 되돌릴 수 없어요.": "Reset this week’s schedule? This cannot be undone.",
   "지난 목표 기록을 삭제할까요?": "Delete the record of this previous goal?"
 }, {
+  "{} 주간 일정": "{1} weekly schedule",
+  "/ 대상 {}명": "/ {1} eligible",
+  "그 외 {}명": "Others ({1})",
   "\"{}\" 포메이션을 삭제할까요?": "Delete the “{1}” formation?",
   "\"{}\" 포지션을 삭제할까요?": "Delete the “{1}” position?",
   "\"{}\" 항목을 삭제할까요? 포지션·선수 데이터에서도 제거됩니다.": "Delete “{1}”? It will also be removed from position and player records.",

@@ -46,3 +46,25 @@ test('이전 세션 훈련명 해석, 명시한 단계 우선, 복사 원본 유
   assert.equal(b.trainData[0].trainingPlan.id,4);
   assert.equal(row.data.trainingPlan.stage,1);
 });
+
+test('오늘과 훈련 구성은 주 포지션 기준으로 한 번씩 세고 미분류를 보존한다',()=>{
+  const names=['골키퍼','왼쪽 풀백','RCB','윙백','수비형 미드필더','오른쪽 윙','CF','기타','미지정'];
+  const positions=names.map((name,i)=>({id:'p'+i,name}));
+  const players=positions.map(({id},i)=>({id:'v'+i,posId:id,name:'가상 '+i,grp:'A팀',subPosIds:['p0','p6']}));
+  players.push({id:'none',name:'가상 선수',grp:'A팀'}, {id:'other',name:'다른 조',grp:'B팀',posId:'p0'});
+  const raw={players,positions,meta:{posAbbr:{p7:'LM'}}},before=JSON.stringify(raw);
+  const session={grp:['A팀'],sessionPlan:{status:{v2:'out',v6:'rehab'}}};
+  const people=roster(raw,'2026-12-30','오전',session,null);
+  const byLine=window.PSSessionPlayers.groups(people);
+  assert.deepEqual(Object.fromEntries(byLine.map(r=>[r.key,Array.from(r.players,p=>p.id)])),{
+    GK:['v0'],DF:['v1','v3'],MF:['v4','v7'],FW:['v5'],ETC:['v8','none']
+  });
+  assert.equal(people[0].gk,true);
+  assert.equal(people[1].code,'LB');
+  assert.equal(people[5].code,'RW');
+  assert.equal(JSON.stringify(raw),before);
+});
+test('훈련 가능한 선수가 없을 때에도 네 포지션의 0명을 확인할 수 있다',()=>{
+  const rows=window.PSSessionPlayers.groups([{line:'MF',status:'injury'},{line:'ETC',status:'rest'}]);
+  assert.deepEqual(Array.from(rows,r=>[r.key,r.players.length]),[['GK',0],['DF',0],['MF',0],['FW',0]]);
+});

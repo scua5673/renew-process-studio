@@ -161,3 +161,15 @@
  html.ps-page-scout #teamView .pw-team-summary[open]>summary::after{content:'▴'}
  html.ps-page-scout #teamView.tm-waiting .pw-team-summary{visibility:hidden}
 }
+
+/* Today's tab keeps custom team colors when the workspace supplies them. */
+html.ps-page-app body.ps-team-open nav#teamNav.teamnav:not(.tn-colored) .tn-seg:has([data-team-key="today"].on){
+  --dv2-chip-bg:transparent;background:transparent;
+  --dv2-muted:var(--c-muted);
+}
+html.ps-page-app body.ps-team-open nav#teamNav.teamnav:not(.tn-colored) .tn-seg [data-team-key="today"].on,
+html.ps-page-app body.ps-team-open #teamBottom [data-tb="today"].on{
+  --ps-wpill:var(--c-today-action);--dv2-ink:var(--c-surface);
+  --dv2-accent-soft:var(--c-today-action);--txt:var(--c-surface);
+  background:var(--c-today-action);color:var(--c-surface);box-shadow:none
+}

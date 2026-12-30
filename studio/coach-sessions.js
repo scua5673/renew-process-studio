@@ -2,7 +2,7 @@
    through the calendar, including session-specific participation overrides. */
 (()=>{
   'use strict';
-  const {roster,states}=window.PSSessionPlayers;
+  const {roster,states,groups}=window.PSSessionPlayers;
   const el=(tag,cls,text)=>{
     const n=document.createElement(tag);
     if(cls)n.className=cls;
@@ -57,6 +57,7 @@
     try{renderTeamSessionFor(offset)}catch{}
     renderCkHome();
   }
+  let openWeek=false,checkScope=null;
   function header(head,date,settings,nav,showWeek){
     const d=new Date(date+'T12:00:00');
     const label=el('strong','pc-month',d.getFullYear()+'년 '+(d.getMonth()+1)+'월');
@@ -72,6 +73,16 @@
     const schedule=button('','일정 열기',()=>calendar(date));
     actions.append(schedule);
     if(!showWeek)label.textContent=date.replaceAll('-','.');
+    else{
+      const weekday=d.toLocaleDateString('ko-KR',{weekday:'short'});
+      const text=(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+weekday+')';
+      const toggle=button('pos-week-toggle',text,()=>{
+        openWeek=!openWeek;sync();
+      });
+      function sync(){toggle.setAttribute('aria-expanded',String(openWeek))}
+      toggle.setAttribute('aria-label',text+' 주간 일정');
+      sync();head.append(toggle);
+    }
     head.append(label,week,nav,actions,settings);
     return actions;
   }
@@ -100,7 +111,14 @@
     if(match)foot.append(match);
     foot.append(extra);box.append(strip,foot);
   }
-  function drill(row,index,date,canEdit){
+  function startAt(t){
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'')?Number(t.slice(0,2))*3600+Number(t.slice(3))*60:null;
+  }
+  function timeOf(seconds){
+    const hh=Math.floor(seconds/3600)%24,mm=Math.floor(seconds/60)%60,ss=seconds%60;
+    return [hh,mm,...(ss?[ss]:[])].map(n=>String(n).padStart(2,'0')).join(':');
+  }
+  function drill(row,index,date,canEdit,at){
     const {title,source,sets,seconds}=row,lib=source.fromLib||source.libId;
     const box=el('div','pc-drill');
     const name=button('pc-drill-title','',null);
@@ -110,9 +128,11 @@
       toggle.setAttribute('aria-label',title+' · 훈련 방법');
       box.classList.add('pc-linked');
     }
-    name.append(el('span','pc-index',String(index+1).padStart(2,'0')),el('b','',title));
-    const timing=[duration(Math.round(seconds)),sets+'세트'].filter(Boolean).join(' · ');
-    const time=canEdit?button('pc-time',timing,()=>calendar(date)):el('span','pc-time',timing);
+    const stamp=at===null?String(index+1).padStart(2,'0'):timeOf(at);
+    name.append(el('span',at===null?'pc-index':'pc-index pos-at',stamp),el('b','',title));
+    const time=canEdit?button('pc-time','',()=>calendar(date)):el('span','pc-time');
+    if(seconds>0)time.append(el('span','pos-unit',duration(Math.round(seconds))));
+    time.append(el('span',sets===1&&seconds>0?'pos-once':'pos-sets',(seconds>0?' · ':'')+sets+'세트'));
     if(canEdit)time.title='일정에서 시간 수정';
     const notes=el('div','pc-notes');notes.hidden=true;
     toggle.setAttribute('aria-expanded','false');
@@ -173,50 +193,89 @@
     menu.style.top=Math.max(8,r.bottom+h+14<=innerHeight?r.bottom+6:r.top-h-6)+'px';
     menu.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   }
-  function peoplePanel(people,fill,loading,change){
+  function playerChip(p,fill,change){
+    const ok=p.status==='ok',label=states[p.status];
+    const native=fill&&!HTMLElement.prototype.showPopover;
+    const chip=fill&&!native?button('pc-person','',null):el('span','pc-person');
+    chip.dataset.player=p.id;
+    chip.dataset.state=p.status;
+    chip.title=[p.no==='–'?'':p.no+'번',p.name,p.pos||'포지션 미지정',label].filter(Boolean).join(' · ');
+    if(native){
+      const select=el('select');
+      select.setAttribute('aria-label',chip.title);
+      for(const [value,text] of Object.entries(states))select.add(new Option(text,value));
+      select.value=p.status;
+      select.onchange=()=>{const v=select.value;select.value=p.status;change(p,v)};
+      chip.append(select);
+    }else if(fill){
+      let wasOpen=false;
+      chip.onpointerdown=()=>{wasOpen=chip.getAttribute('aria-expanded')==='true'};
+      chip.onclick=e=>{
+        if(!e.detail||!wasOpen)pickStatus(chip,p,change);
+        wasOpen=false;
+      };
+      chip.setAttribute('aria-label',chip.title);
+      chip.setAttribute('aria-expanded','false');
+    }
+    if(!ok)chip.append(el('small','',label));
+    if(p.no!=='–')chip.append(el('span','pos-jersey',p.no));
+    chip.append(el('span','pos-name',p.name));
+    if(p.code)chip.append(el('span','pos-code',p.code));
+    return chip;
+  }
+  function peoplePanel(people,fill,loading,change,scope){
     const panel=el('div','pc-people'),head=el('div','pc-title');
     head.append(el('b','','훈련 가능'));
     panel.append(head);
     if(loading){panel.append(el('span','','선수 명단을 불러오는 중…'));return panel}
     const ready=el('div','pc-ready'),other=el('div','pc-other');
-    for(const p of people){
-      const ok=p.status==='ok',label=states[p.status];
-      const native=fill&&!HTMLElement.prototype.showPopover;
-      const chip=fill&&!native?button('pc-person','',null):el('span','pc-person');
-      chip.dataset.player=p.id;
-      chip.dataset.state=p.status;chip.title=p.no+' '+p.name+' · '+label;
-      if(native){
-        const select=el('select');
-        select.setAttribute('aria-label',chip.title);
-        for(const [value,text] of Object.entries(states))select.add(new Option(text,value));
-        select.value=p.status;
-        select.onchange=()=>{const v=select.value;select.value=p.status;change(p,v)};
-        chip.append(select);
-      }else if(fill){
-        let wasOpen=false;
-        chip.onpointerdown=()=>{wasOpen=chip.getAttribute('aria-expanded')==='true'};
-        chip.onclick=e=>{
-          if(!e.detail||!wasOpen)pickStatus(chip,p,change);
-          wasOpen=false;
-        };
-        chip.setAttribute('aria-label',chip.title);
-        chip.setAttribute('aria-expanded','false');
+    const inactive=people.filter(p=>p.status!=='ok');
+    const count=el('span','pos-n');
+    count.setAttribute('aria-live','polite');
+    count.append(el('strong','',people.length-inactive.length),el('b','','명'),el('small','',' / 대상 '+people.length+'명'));
+    head.append(count);
+    if(!people.length)panel.append(el('span','pc-empty','등록된 선수가 없습니다.'));
+    else{
+      for(const {key,label,players} of groups(people)){
+        const row=el('div','pos-line'),title=el('div','pos-label'),list=el('div','pos-list');
+        row.dataset.line=key;row.setAttribute('role','group');
+        row.setAttribute('aria-label',label+' '+players.length+'명');
+        title.append(el('b','pos-role',key==='ETC'?'기타':key),el('span','pos-kor',label),el('b','pos-sub',players.length));
+        for(const p of players)list.append(playerChip(p,fill,change));
+        if(!players.length)list.append(el('span','pos-none','가능 선수 없음'));
+        row.append(title,list);ready.append(row);
       }
-      if(!ok)chip.append(el('small','',label));
-      chip.append(el('span','',p.name));
-      (ok?ready:other).append(chip);
+      panel.append(ready);
     }
-    head.append(el('span','pc-badge',ready.childElementCount+'명'));
+    if(!fill&&!inactive.length)return panel;
+    const check=button('pos-check','',null),more=el('div','pos-more');
+    if(inactive.length){
+      other.append(el('b','pos-extra','그 외 '+inactive.length+'명'));
+      for(const p of inactive)other.append(playerChip(p,fill,change));
+      more.append(other);
+    }
     if(fill){
-      const actions=el('div','pc-actions');
-      actions.append(button('pc-link','가용 선수 체크 ›',()=>fill('roster')));head.append(actions);
+      const actions=el('div','pc-actions'),note=el('div','pos-explain');
+      actions.append(button('pc-link','명단 상세 설정 ›',()=>fill('roster')));
+      if(people.length)note.append(el('span','','선수 이름을 눌러 이번 훈련의 참여 상태를 선택하세요.'));
+      note.append(actions);more.append(note);
     }
-    panel.append(ready.childElementCount?ready:el('span','pc-empty',people.length?'훈련 가능한 선수가 없습니다.':'등록된 선수가 없습니다.'));
-    if(other.childElementCount)panel.append(other);
+    panel.append(more);head.append(check);
+    function update(){
+      const on=checkScope===scope;
+      check.textContent=on?'체크 닫기':fill?'인원 체크':'전체 명단';
+      check.setAttribute('aria-expanded',String(on));more.hidden=!on;
+    }
+    check.onclick=()=>{
+      checkScope=checkScope===scope?null:scope;update();
+      if(!more.hidden)panel.scrollIntoView({block:panel.offsetHeight<innerHeight?'nearest':'start'});
+      else if(panel.closest('.pc-part').offsetHeight<=innerHeight)panel.closest('.pc-part').scrollIntoView({block:'nearest'});
+    };
+    update();
     return panel;
   }
   let selected={};
-  function draw({host,head,settings,box,weekBox,weekHead,week,wk,date,session,players,meta,owner,loading,canEdit,showWeek}){
+  function draw({host,head,settings,box,weekBox,weekHead,week,wk,date,session,players,meta,positions,owner,loading,canEdit,showWeek}){
     const waiting=host.classList.contains('ck-wait-s'),nav=el('div','pc-nav');
     header(head,date,settings,nav,showWeek);
     if(weekBox)weekCard(weekBox,weekHead,week,wk,waiting);
@@ -239,15 +298,18 @@
     if(session.kind==='m')box.append(rows);
     else{box.classList.add('pc-session-card');box.replaceChildren(rows)}
     const statusKeys=Object.keys(states);
-    const raw={players,meta};
+    const raw={players,meta,positions};
     for(const [i,s] of list.entries()){
-      const {tr,slot}=s;
+      const {tr,slot}=s,scope=JSON.stringify([key,s.id]);
+      const start=startAt(tr.time),total=s.rows.reduce((n,r)=>n+Math.round(r.seconds),0);
       const people=loading?[]:roster(raw,date,slot,tr,window.PSParticipation,day);
       const part=el('section','pc-part'),bar=el('span','pc-bars');
       bar.setAttribute('aria-hidden','true');
       bar.style.gap=people.length>45?'0px':people.length>24?'1px':'2px';
       const trigger=button('pc-trigger','',null);
       const name=el('span','pc-session-name',tr.sessionPlan?.title||tr.aims||tr.title||board.theme||'팀 훈련');
+      const teamName=[].concat(tr.grp||[]).filter(Boolean).join(' · ');
+      if(teamName)name.prepend(el('span','pos-team',teamName));
       if(today&&i===next)name.append(el('small','pc-next','다음'));
       const cnt=el('span','pc-total');
       function counts(){
@@ -259,7 +321,16 @@
         cnt.replaceChildren('가용 ',el('b','',people.filter(p=>p.status==='ok').length),' / '+people.length+'명');
       }
       counts();
-      trigger.append(el('b','pc-clock',tr.time||(/^(새벽|오전|오후|저녁)$/.test(slot)?slot:'미정')),name,el('span','pc-place',tr.place||''),bar,cnt,el('i','pc-chevron'));
+      const facts=el('span','pos-meta');
+      facts.dataset.short=date.slice(5).replace('-','/');
+      const stamp=el('b','pc-clock',tr.time||(/^(새벽|오전|오후|저녁)$/.test(slot)?slot:'미정'));
+      if(start!==null&&total&&s.rows.every(r=>r.seconds>0)){
+        const end=start+total;
+        stamp.append(el('span','pos-end','– '+timeOf(end)+(end>=86400?' (+1일)':'')));
+      }
+      facts.append(stamp);
+      if(tr.place)facts.append(el('span','pc-place',tr.place));
+      trigger.append(name,facts,bar,cnt,el('i','pc-chevron'));
       const detail=el('div','pc-detail');
       function expand(on){
         detail.hidden=!on;trigger.setAttribute('aria-expanded',String(on));
@@ -267,17 +338,21 @@
         const fill=s.edit?focus=>parent.PSPlanner.session(date,slot,focus,null,team).catch(e=>window.alert(e.message)):null;
         const info=el('div','pc-blocks'),title=el('div','pc-title');
         title.append(el('b','','훈련 구성'));
-        const sec=s.rows.reduce((n,r)=>n+r.seconds,0)||teamHomeMinutes(tr)*60;
+        const sec=total||teamHomeMinutes(tr)*60;
         if(sec>0)title.append(el('span','pc-badge',duration(Math.round(sec))));
         const load=teamSessionPlannedLoad(tr,board);
         if(load)title.append(el('small','',load));
         if(fill)title.append(button('pc-link','세션 채우기 ›',()=>fill('train')));
         else if(canEdit)title.append(button('pc-link','일정에서 확인 ›',()=>calendar(date)));
         info.append(title);
-        if(tr.place)info.append(el('div','pc-small-place',tr.place));
         if(tr.note)info.append(el('p','pc-memo',tr.note));
         if(!s.rows.length)info.append(el('p','pc-empty','훈련 블록이 아직 없어요'));
-        s.rows.forEach((row,index)=>info.append(drill(row,index,date,canEdit)));
+        let at=start;
+        s.rows.forEach((row,index)=>{
+          info.append(drill(row,index,date,canEdit,at));
+          // An untimed block makes all later start times unknown.
+          at=at!==null&&row.seconds>0?at+Math.round(row.seconds):null;
+        });
         async function change(p,value){
           const panel=detail.querySelector('.pc-people');
           if(panel.inert)return;
@@ -286,15 +361,18 @@
             await parent.PSPlanner.setSessionStatus({scope:owner,date,slot,start:tr.time||'',id:p.id,previous:p.status,value});
             if(!panel.isConnected){renderCkHome();return}
             p.status=value;counts();
-            const next=peoplePanel(people,fill,loading,change);
+            const next=peoplePanel(people,fill,loading,change,scope);
             panel.replaceWith(next);
-            if(!detail.hidden)Array.from(next.querySelectorAll('.pc-person')).find(n=>n.dataset.player===p.id)?.focus({preventScroll:true});
+            if(!detail.hidden){
+              const chip=Array.from(next.querySelectorAll('.pc-person')).find(n=>n.dataset.player===p.id&&n.offsetWidth);
+              (chip?.querySelector('select')||chip||next.querySelector('.pos-check'))?.focus({preventScroll:true});
+            }
           }catch(error){
             panel.inert=false;panel.removeAttribute('aria-busy');
             toast(error.message||'저장하지 못했습니다.');
           }
         }
-        detail.append(info,peoplePanel(people,fill,loading,change));
+        detail.append(info,peoplePanel(people,fill,loading,change,scope));
       }
       trigger.onclick=()=>{
         const show=detail.hidden;
@@ -316,7 +394,7 @@
   function syncDate(){
     const scope=new Date().toDateString()+'|'+parent.PSSync?.activeWsObj?.()?.id;
     if(scope===dateScope)return;
-    dateScope=scope;window.__sessSel=0;window.__twOff=0;
+    dateScope=scope;checkScope=null;openWeek=false;window.__sessSel=0;window.__twOff=0;
   }
   window.PSCoachSessions={draw,syncDate};
 })();

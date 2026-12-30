@@ -12,7 +12,7 @@
     const api=parent.PSSync,user=api?.session?.()?.uid,team=api?.activeWsObj?.();
     return user&&team?.kind==='team'&&api.dataUnlocked()?user+':'+team.id:'';
   }
-  function draw(host,date,session,players,counts,wk,meta){
+  function draw(host,date,session,players,counts,wk,meta,positions){
     const owner=scope();
     if(!owner)return;
     const loading=host.classList.contains('ck-wait-r');
@@ -23,7 +23,7 @@
     if(layout.players===0&&layout.available)layout.players=layout.available;
     const squad=host.querySelector('.avail-pn')||make('section','','pn');
     squad.classList.add('pc-squad');
-    const h=make('div','선수 관리','hd'),open=make('button','선수단','r ps-btn-text');
+    const h=make('div','선수단 현황 · 전체','hd'),open=make('button','선수단','r ps-btn-text');
     open.dataset.ck='players';h.append(open);
     const stats=make('div','','pc-count');
     for(const [name,num] of [['선수',players.length],['훈련',counts.ok],['부상',counts.injury],['재활',counts.rehab],['휴식',counts.rest],['불참',counts.out]]){
@@ -31,7 +31,7 @@
     }
     const check=squad.querySelector('[data-ck="avail"]');
     if(check){
-      check.textContent='가용인원 체크';
+      check.textContent='선수 상태 관리';
       check.classList.remove('r');
       h.append(check);
     }
@@ -45,8 +45,10 @@
       cards.week=make('div','','pc-week');weekHead.before(cards.week);cards.week.append(weekHead,week);
     }
     const canEdit=!!window.PSPerms?.canEdit('team');
-    PSCoachSessions.draw({host,head,settings,box:cards.session,weekBox:cards.week,weekHead,week,wk,date,session,players,meta,owner,loading,canEdit,showWeek:layout.week});
+    PSCoachSessions.draw({host,head,settings,box:cards.session,weekBox:cards.week,weekHead,week,wk,date,session,players,meta,positions,owner,loading,canEdit,showWeek:!!(cards.week&&layout.week)});
     host.prepend(head);host.append(squad);host.classList.add('pc-layout');
+    // The preset uses a full-width session. Never override a coach's chosen rows.
+    host.classList.toggle('pc-default',Object.keys(defaults).every(k=>layout[k]===defaults[k]));
     function apply(){
       const rows=new Map();
       for(const key of Object.keys(defaults)){
@@ -63,8 +65,8 @@
         const list=rows.get(key),cols=small?1:Math.min(list.length,innerWidth<1100?2:3);
         list.forEach((el,i)=>{
           const width=6/Math.min(cols,list.length-Math.floor(i/cols)*cols);
-          el.dataset.pcCard='';el.style.gridColumn=(i%cols*width+1)+' / span '+width;
-          el.style.gridRow=String(index+Math.floor(i/cols));
+          el.dataset.pcCard='';el.style.setProperty('--pc-column',(i%cols*width+1)+' / span '+width);
+          el.style.setProperty('--pc-row',String(index+Math.floor(i/cols)));
         });
         index+=Math.ceil(list.length/cols);
       }

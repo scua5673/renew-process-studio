@@ -54,6 +54,10 @@
   --c-surface-2:#F1F3F5;/* 칸 · 트랙 */
   --r-card:12px;        /* 카드 모서리(ui-grammar --g-radius) */
   --r-control:10px;     /* 버튼 · 입력칸 */
+  /* Team Today · session and position markers */
+  --c-today-action:#263539; --c-today-active:#AE3D17; --c-today-ok:#006455;
+  --c-today-defence:#2C60A1; --c-today-goal:#996400;
+  --c-today-paper:#F5F5F2; --c-today-ink:#252F34;
   --c-community-accent:#D4C5F9;
   --c-community-on-accent:#302345;
   --c-community-overlay:rgba(5,8,7,.8);
@@ -61,6 +65,9 @@
 }
 /* 다크 — 조명을 낮춘 같은 방(ui-grammar 2.637). 의미색은 채도를 낮추고 명도만 올린다(2.981) */
 body.fmdark{
+  --c-today-action:#DAE6E4; --c-today-active:#FFAC7A; --c-today-ok:#78E3BF;
+  --c-today-defence:#8CBEFB; --c-today-goal:#F2C062;
+  --c-today-paper:var(--c-bg); --c-today-ink:var(--c-ink);
   --c-ink:#F2F3F5; --c-muted:#A9AFB8; --c-faint:#8B929C;
   --c-line:#2E333A; --c-line-2:#3A4048; --c-line-3:#262B31;
   --c-bg:#121417; --c-surface:#1B1E23; --c-surface-2:#23272D;
