@@ -42,7 +42,7 @@ function refreshFigures(){
   $('motionReplay').hidden=!state.players.some(p=>engine.byId(p.motion3d?.clip))
 }
 function invalidate(){
-  epoch++;cache=null;pending=null;
+  epoch++;cache=null;pending=null;runners.reset();
   releaseField();
   if(current)close();
   cancelAnimationFrame(animation);previewTime=null;
@@ -297,6 +297,7 @@ const automatic=frames=>win.PSMatchPace?.automatic(frames);
 const flow=()=>matchBoard?anim.frames[0]?.pauseBetween!==true:!!field&&continuous;
 const timing=$('animHoldSel'),flowOption=new Option('연속','flow');
 function timingOptions(frames){
+  runners.sync(frames);
   matchBoard=editor()&&automatic(frames);
   const available=field||matchBoard;
   if(available&&!flowOption.parentNode)timing.prepend(flowOption);
@@ -337,6 +338,7 @@ function fallback(error){
 (win.__psLookExt ||= {}).useToken3d={def:true,ok:v=>typeof v==='boolean'};
 const tokens=()=>typeof tokShape!=='undefined'&&tokShape!=='person';
 function syncShape(){
+  runners.paint();
   win.__useToken3d=tokens(); // Keep the legacy snapshot flag in sync with the selected shape.
   if(field&&tokens()&&!filming)releaseField()
 }
@@ -377,6 +379,7 @@ function frame(a,b,u,curves){
 // Flat MP4 shares the 3D frame clock, including page cuts and the final hold.
 const flatFlow=frames=>editor()&&automatic(frames)&&!frames[0].pauseBetween;
 function flatMovie(frames,fps,holdOf,vbOf,capNo,opts){
+  runners.movie(opts.capN?null:frames);
   if(opts.capN||!editor())return null;
   const modes=win.PSMatchPace?.pageFlow(frames,false);
   if(!modes?.some(Boolean))return null;
@@ -403,6 +406,7 @@ async function beginMovie(frames,canvas,fps,holdOf){
   return field.beginMovie(frames,canvas.width,canvas.height,fps,modes??flow(),holdOf)
 }
 function finishMovie(){
+  runners.reset();
   if(!filming)return;
   filming=false;field?.endMovie()
 }
@@ -435,8 +439,10 @@ setInterval(()=>{
   const assigned=state.players?.some(p=>engine.byId(p.motion3d?.clip));
   $('motionReplay').hidden=!assigned||tokShape!=='person'
 },1000);
-win.PSBoardMotion={syncShape,open,close,pose,replay,anchor,frame,flow,editor,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
-  start:()=>field?.reset(),reuse:()=>field?.reuse(),get filming(){return filming},
+const runners=win.PSBoardRunners({loadSolver,editor,training,gk,size,getLook,duration,flow,
+  preview:()=>null,sample:(...args)=>sample(...args),broadcast:()=>tilted()&&!tokens()});
+win.PSBoardMotion={runners,syncShape,open,close,pose,replay,anchor,frame,flow,editor,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
+  start:()=>{runners.reset();field?.reset()},reuse:()=>field?.reuse(),get filming(){return filming},
   get fallback(){return visible&&failed&&!tokens()},get live(){return !!field}};
 update()
 })(window);

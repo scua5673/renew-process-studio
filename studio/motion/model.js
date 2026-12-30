@@ -87,6 +87,7 @@ function draw(sample,fig,opts){
   const base=p.body.position,angle=(90-yaw)*Math.PI/180-(p.i===3?0:Math.PI);
   const c=Math.cos(angle),s=Math.sin(angle),items=[];
   function point(node,x=0,y=0,z=0){
+    if(opts.project)return opts.project(node,x,y,z);
     const v=core.part(p,node,x,y,z),dx=v.x-base.x,dz=v.z-base.z;
     return [(c*dx+s*dz)*84,(-v.y+.17*(c*dz-s*dx))*84,c*dz-s*dx]
   }
@@ -121,7 +122,7 @@ function draw(sample,fig,opts){
   for(const pair of items.sort((a,b)=>a[0]-b[0]))fig.appendChild(pair[1]);
   return fig
 }
-const api={body,options,keys,sampler,draw};
+const api={body,options,keys,sampler,draw,rig,neutral};
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(root)root.PSMotionModel=api;
 })(typeof window==='undefined'?null:window);

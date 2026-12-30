@@ -240,7 +240,9 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes,next,profileOf){
     const previousEnd=prior?prior.start+(prior.gait?.cycles[N]||0):0;
     const start=onBall?controlStart:previousEnd;
     const distance=hypot(q.x-p.x,q.y-p.y)/units;
-    const walks=a!==b&&distance>=(routes?.has(p.id)?.045:.4);
+    const bend=curves?.[p.id];
+    const travel=Math.max(distance,hypot(bend?.mx||0,bend?.my||0)/units);
+    const walks=a!==b&&travel>=(routes?.has(p.id)?.045:.4);
     const path=routes?.get(p.id);
     const track={start,controlStart,path,gait:walks?gait(p,q,curves?.[p.id],duration,units,curve,path,onBall):null};
     if(onBall){
@@ -914,5 +916,5 @@ function cameraFrame(previous,dt,mode,spec,focus,next,group,small,zoom,tracked){
   a.eyeX=mix(a.eyeX,eyeX,pan);a.eyeZ=mix(a.eyeZ,eyeZ,pan);a.fov=mix(a.fov,fov,lens);
   return a
 }
-return {seed,plan,at,action,place,ballPath,altitude,carryBall,contactEvent,follow,cameraFrame,stepLength}
+return {carrySample,seed,plan,at,action,place,ballPath,altitude,carryBall,contactEvent,follow,cameraFrame,stepLength}
 });
