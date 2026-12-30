@@ -124,9 +124,16 @@ window.PSBoardRunners=function(api){
   }
   function render(g,p,kind){
     if(!tick||!live()||tick.players!==state.players||api.broadcast())return false;
+    // Keep the board's transform on the outer token. Its cache, drag handlers
+    // and selection rings all rely on that transform matching the snapshot.
+    const local=()=> 'rotate('+(-p.rot||0)+') scale('+(1/(_realTokS(p)||_normTokS(p)||1))+')';
     if(state.ball&&p.id===state.ball.id&&p.team==='ball'&&tick.ball){
       const r=_realScaleOn()?tick.m*.11:Math.min(10*_tokScaleOf(p),tick.m*.52);
-      g.setAttribute('transform','translate('+tick.ball.x+' '+tick.ball.y+') scale('+(r/14)+')');
+      const dx=tick.ball.x-p.x,dy=tick.ball.y-p.y;
+      const sign=state.spFlip?-1:1;
+      const [x,y]=state.orientation==='v'?[sign*dy,-sign*dx]:[dx,dy];
+      const visual=el('g',{transform:local()+' translate('+x+' '+y+') scale('+(r/14)+')'});
+      visual.append(...g.childNodes);g.appendChild(visual);
       return true;
     }
     if(kind!=='player'||p.img||p.coach)return false;
@@ -157,6 +164,10 @@ window.PSBoardRunners=function(api){
       fig.prepend(el('line',{x1:hip[0],y1:hip[1],x2:chest[0],y2:chest[1],
         'stroke-width':33*actor.width,stroke:'#ffffff99','stroke-linecap':'round'}));
     }
+    // The flat board reuses the same token between animation frames. Only
+    // the articulated body needs a new pose when the label and kit match.
+    const previous=g.querySelector('.ps-running-body');
+    if(previous){previous.replaceWith(fig);return true}
     const mark=el('ellipse',{rx:height*.44,ry:height*.19,fill:solid,stroke:'#fff','stroke-width':height*.044,opacity:.74});
     const label=g.querySelector('text');
     const labelSize=Math.max(height*.51,Math.min(24*_tokScaleOf(p),tick.m*1.25));
@@ -172,9 +183,9 @@ window.PSBoardRunners=function(api){
         fill:'#fff',stroke:'#131b2c','stroke-width':labelSize*.24,'paint-order':'stroke','text-anchor':'middle'});
       name.textContent=p.name;caption.appendChild(name);
     }
-    const upright=vertical?(state.spFlip?-90:90):0;
-    g.setAttribute('transform','translate('+p.x+' '+p.y+') rotate('+upright+')');
-    g.replaceChildren(mark,fig,caption);
+    const visual=el('g',{transform:local()});
+    visual.append(mark,fig,caption);
+    g.replaceChildren(...g.querySelectorAll('.tok-hit,.tok-lock'),visual);
     return true;
   }
   function token(g,p,kind){
@@ -195,6 +206,7 @@ window.PSBoardRunners=function(api){
   new MutationObserver(paint).observe(doc.body,{attributes:true,attributeFilter:['class']});
   win.addEventListener('ps-perms-changed',()=>{preference=undefined;reset();paint()});
   return {sync,reset,frame,token,warm,movie,paint,
+    get active(){return !!tick&&live()&&tick.players===state.players&&!api.broadcast()},
     // Use the kick clock for the board ball, the foot solver and movie samples.
     get contactClock(){return live()&&wanted()&&available()&&!failed}
   };

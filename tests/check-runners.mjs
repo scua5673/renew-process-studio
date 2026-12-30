@@ -52,7 +52,26 @@ try{
   console.log('ready',report.ready);
   await shot('initial');
   const baseline=await test(()=>JSON.stringify(anim.frames.map(f=>[f.snap.players.map(p=>[p.id,p.x,p.y]),f.snap.ball.x,f.snap.ball.y,f.dur,f.curves])));
-  await hit('animPlay');await page.waitForTimeout(420);
+  await hit('animPlay');
+  report.reuse=await test(async()=>{
+    const poses=new Set(),nodes=new Set(),mismatch=[];
+    const started=performance.now();
+    while(performance.now()-started<480){
+      await new Promise(requestAnimationFrame);
+      const p=state.players[3];
+      const g=tokenLayer.querySelector('.token[data-id="'+p.id+'"]');
+      const body=g?.querySelector('.ps-running-body');
+      if(!body)continue;
+      nodes.add(g);poses.add(body.innerHTML);
+      for(const {o} of tokenItems()){
+        const row=tokenLayer.querySelector('.token[data-id="'+o.id+'"]');
+        if(row?.getAttribute('transform')!==tokenTransform(o))mismatch.push(o.id);
+      }
+    }
+    return {poses:poses.size,nodes:nodes.size,mismatch};
+  });
+  assert.deepEqual(report.reuse.mismatch,[]);
+  assert.ok(report.reuse.poses>report.reuse.nodes&&report.reuse.poses>=3,JSON.stringify(report.reuse));
   report.play=await test(()=>[animPlaying,tokenLayer.querySelectorAll('.ps-running-body').length,state.players[3].x]);
   await shot('play');
   report.size=await test(()=>[state.tokenScale,_tokScaleOf(state.players[1]),_realScaleOn(),tokenLayer.querySelector('.ps-running-body')?.getBoundingClientRect().toJSON(),getComputedStyle($('animRunners')).width]);
