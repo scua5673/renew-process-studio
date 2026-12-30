@@ -46,7 +46,7 @@ let fx_opts={};
 export async function startFixture(opts={}){
   fx_opts=opts;
   const db=new Map(),lib=new Map(),blobs=new Map(),writes=[],calls=[];let step='init',kvGate=null;
-  const ps=players();
+  const ps=players().slice(0,opts.playerCount);
   const seed=[
     ['scout_tool_v1',{attrs:[],positions:POS.map(n=>({id:'pos_'+n,name:n,targets:{}})),players:ps,meta:{evalMode:'fifa',grpBase:['A팀','B팀']},_items:{build}}],
     ['cs_perms_v1',{members:{[A]:{role:'executive'}},defaultRole:'player'}],
