@@ -196,3 +196,13 @@ html.ps-page-community body #wrap#wrap#wrap .top {
   padding:3px 1px;font-size:var(--t-3);margin:0;white-space:normal
 }
 .cs-intro .cs-original{align-items:center;min-height:44px}
+
+
+#readingLibrary{flex:1 1 auto;overflow:auto;min-height:0;scrollbar-width:thin}
+body.reading-home #wrap#wrap#wrap #commPodcast{display:none}
+body.reading-home #csSteps{display:none}
+#wrap#wrap#wrap .top #readHome{min-height:44px;border-radius:var(--r-control);padding-inline:var(--sp-3);font-size:var(--t-3)}
+#wrap#wrap#wrap .top #readHome[aria-pressed=true]{background:var(--c-act);color:var(--c-surface)}
+@media(max-width:639px){
+  #wrap#wrap#wrap .top #commReadSource{flex:1 1 0;min-width:0;width:auto}
+}

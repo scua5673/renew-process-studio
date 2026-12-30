@@ -40,6 +40,13 @@ try {
   const community = page.frameLocator('#fComm');
   if (mobile) await community.locator('#commFiltBtn').waitFor();
   await community.locator('#prTabRead').click();
+  const shelf=community.locator('#readingLibrary');
+  await shelf.locator('[data-play="51"]').waitFor();
+  assert.equal(await shelf.locator('article').count(),57);
+  await shelf.locator('input').fill('스캐닝');
+  assert.equal(await shelf.locator('article').count(),2);
+  await shelf.locator('input').fill('');
+  await community.locator('#prTabPodcast').click();
   const tab = community.locator('#prTabPodcast');
   const articlesTab = community.locator('#prTabProc');
   assert.deepEqual(await community.locator('#commReadSource button').allTextContents(), ['팟캐스트', '아티클']);
@@ -215,6 +222,15 @@ try {
   assert.match(await reader.locator('#podcastReadTitle').textContent(), /세스크 파브레가스/);
   await mini.waitFor();
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
+  await community.locator('#prTabRead').click();
+  await shelf.locator('.title[data-open="45"]').click();
+  await community.locator('[data-letter-reader="45"]').waitFor();
+  await community.locator('#prTabRead').click();
+  await shelf.locator('.title[data-open="49"]').click();
+  await community.locator('[data-resource-reader]').getByText('받기 전에 몇 번을 보는가',{exact:true}).first().waitFor();
+  await community.locator('#prTabRead').click();
+  await shelf.locator('[data-play="52"]').click();
+  await sharedFrame.waitForFunction(()=>document.querySelector('[data-audio-episode="2"]').currentTime>0 && !document.querySelector('[data-audio-episode="2"]').paused);
   console.log('Podcast reader, continued playback, mini player, responsive tabs and guest share links passed.');
 } finally {
   await Promise.all(Object.values(browsers).map(browser => browser.close()));
