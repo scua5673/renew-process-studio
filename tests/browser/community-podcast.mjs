@@ -47,9 +47,9 @@ try {
   await community.locator('#prTabRead').click();
   const shelf=community.locator('#readingLibrary');
   await shelf.locator('[data-play="51"]').waitFor();
-  assert.equal(await shelf.locator('article').count(),57);
+  assert.equal(await shelf.locator('article').count(),18);
   await shelf.locator('input').fill('스캐닝');
-  assert.equal(await shelf.locator('article').count(),2);
+  assert.equal(await shelf.locator('article').count(),1);
   await shelf.locator('input').fill('');
   await shelf.locator('[data-mode="listen"]').click();
   assert.equal(await shelf.locator('article').count(),7);
@@ -235,22 +235,35 @@ try {
   await mini.waitFor();
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
   await community.locator('#prTabRead').click();
-  await shelf.locator('.title[data-open="45"]').click();
-  const letterPane=community.locator('[data-letter-reader="45"]');
-  await letterPane.waitFor();
-  assert.equal(await letterPane.locator('.pl-intro video').count(),0);
-  if(mobile){
-    assert.equal(await shelf.isVisible(),false);
-    await community.locator('#csList').click();
-    await shelf.waitFor();
-  }else{
-    const left=await shelf.boundingBox(),right=await letterPane.boundingBox();
-    assert.ok(left && right && left.x+left.width<=right.x);
-    assert.equal(await shelf.locator('article[aria-current=true]').getAttribute('data-id'),'45');
+  await shelf.locator('input').fill('프로세스 레터');
+  assert.equal(await shelf.locator('article').count(),0);
+  await shelf.locator('input').fill('감독 논문');
+  assert.equal(await shelf.locator('article').count(),7);
+  await shelf.locator('.title[data-open="-1"]').click();
+  const book=community.locator('#coachReader');
+  await book.locator('h1').waitFor();
+  assert.equal(await shelf.isVisible(),false);
+  assert.equal(await community.locator('#prSeg').isVisible(),false);
+  const full=await page.locator('#fComm').boundingBox();
+  assert.ok(full.y===0 && full.height>=page.viewportSize().height-1,JSON.stringify(full));
+  const pages=community.locator('#readingPager button');
+  assert.ok(await pages.first().isDisabled());
+  for(const name of ['피올리','이탈리아노','인자기','피를로','알레그리','모타','사리']){
+    if(name!=='피올리')await pages.last().click();
+    await book.locator('.pl-kicker').filter({hasText:name}).waitFor();
+    assert.ok((await book.locator('.pl-body').innerText()).length>5000);
   }
+  assert.ok(await pages.last().isDisabled());
+  await pages.first().click();
+  await book.locator('.pl-kicker').filter({hasText:'모타'}).waitFor();
+  await community.locator('#csList').click();
+  await shelf.waitFor();
+  assert.equal(await shelf.locator('input').inputValue(),'감독 논문');
+  await shelf.locator('input').fill('');
   await shelf.locator('.title[data-open="49"]').click();
   await community.locator('[data-resource-reader]').getByText('받기 전에 몇 번을 보는가',{exact:true}).first().waitFor();
-  await community.locator('#prTabRead').click();
+  await page.keyboard.press('Escape');
+  await shelf.waitFor();
   await shelf.locator('[data-play="52"]').click();
   await sharedFrame.waitForFunction(()=>document.querySelector('[data-audio-episode="2"]').currentTime>0 && !document.querySelector('[data-audio-episode="2"]').paused);
   await sharedFrame.waitForFunction(()=>document.querySelector('[data-audio-episode="2"]').currentTime>=3);

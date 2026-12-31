@@ -3,66 +3,40 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   'use strict';
   const root=host.attachShadow({mode:'open'});
   const $=id=>root.getElementById(id);
-  const {entries,minutes}=window.PSReadingCatalog;
+  const {entries,books}=window.PSReadingCatalog;
   const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const norm=s=>s.toLowerCase().replace(/[\s#·]/g,'');
-  const articlesOnly=entries.slice(0,46).reverse();
-  articlesOnly.splice(2,0,...entries.slice(46,50));
-  let data=articlesOnly, mode='all', saved=new Set(), key, onlySaved=false;
+  const articlesOnly=entries.slice(46,50);
+  let data=books.concat(articlesOnly), mode='all', saved=new Set(), key, onlySaved=false;
   const bookmark='<svg width="19" height="21" viewBox="0 0 20 22" aria-hidden="true"><path d="M4 3Q4 2 5 2H15Q16 2 16 3V19L10 15L4 19Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"/></svg>';
   root.innerHTML=`<style>
     *{box-sizing:border-box}
     :host{color:var(--c-ink);font-family:Pretendard,sans-serif;line-height:1.45;word-break:keep-all}
-    main{max-width:830px;margin:auto;padding:clamp(14px,3vw,32px) 12px 110px}
+    main{height:100%;display:flex;flex-direction:column;min-height:0;container-type:inline-size}
     button,input{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-    button{display:inline-flex;align-items:center;justify-content:center;padding:0;min-height:42px}
+    button{display:inline-flex;align-items:center;justify-content:center;padding:0;min-height:44px}
     button:hover{color:var(--c-ok)}
-    button:focus-visible,input:focus-visible{outline:2px solid var(--c-act);outline-offset:1px}
-    header,nav,article,.actions{display:flex;align-items:center}
-    header{gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--c-line);padding-bottom:12px}
-    nav{gap:4px;margin-right:auto}
-    nav button{min-width:60px;font-size:var(--t-5);border-radius:24px;color:var(--c-muted)}
-    nav button[aria-pressed=true]{background:var(--c-ink);color:var(--c-surface);font-weight:650}
-    header>button,.star{width:40px;flex-shrink:0;fill:none;color:var(--c-muted)}
+    button:focus-visible,input:focus-visible{outline:2px solid var(--c-act);outline-offset:-2px}
+    header,nav,article{display:flex;align-items:center;gap:8px}
+    header{flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--c-line)}
+    nav{margin-right:auto}
+    nav button{min-width:42px;color:var(--c-muted)}
+    nav button[aria-pressed=true]{box-shadow:inset 0 -2px currentColor;color:var(--c-ink);font-weight:700}
+    header>button,.star{width:36px;flex-shrink:0;fill:none;color:var(--c-muted)}
     button[aria-pressed=true]{fill:currentColor;color:var(--c-act)}
-    input{cursor:text;font-size:var(--t-4);padding:12px 16px;border:1px solid var(--c-line);border-radius:24px;background:var(--c-surface);width:230px}
-    article{gap:18px;align-items:flex-start;border-bottom:1px solid var(--c-line);padding:19px 0 13px}
-    .copy{flex:1;min-width:0;overflow-wrap:anywhere}
-    small{font-size:var(--t-3);font-weight:550;color:var(--c-muted)}
-    .title{display:block;font-size:clamp(1.05rem,2.1vw,1.28rem);letter-spacing:-.025em;min-height:0;font-weight:700;text-align:left;margin-top:4px}
-    .actions{gap:20px;font-size:var(--t-4);margin-top:3px}
-    .actions button{gap:6px;min-height:36px;font-weight:600}
-    .actions span{color:var(--c-muted);font-weight:400;font-variant-numeric:tabular-nums}
-    .art{display:grid;place-items:center;flex:none;width:44px;aspect-ratio:4/5;margin-top:3px;
-      background:var(--c-surface-2);color:var(--c-muted);border-radius:4px;
-      font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
-    .star{margin-top:6px}
+    main:not(:has(#more[aria-expanded=true])) :is(.star,#saved[aria-pressed=false]){display:none}
+    input{cursor:text;font-size:1rem;padding:9px 12px;border-radius:8px;background:var(--c-bg);width:200px}
+    @container(max-width:480px){input{width:100%;order:4}}
+    #list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0;padding-bottom:48px}
+    article{padding:5px 14px;cursor:pointer;border-bottom:1px solid var(--c-line)}
+    article:hover,article[aria-current=true]{background:var(--c-bg)}
+    .title{flex:1;justify-content:flex-start;font-size:1.05rem;line-height:1.5;letter-spacing:-.022em;
+      font-weight:550;text-align:left;padding:9px 0;overflow-wrap:anywhere}
+    [data-play]{font-size:var(--t-4);font-weight:600;flex:none;gap:6px}
+    [data-play] span{color:var(--c-muted);font-weight:400;font-variant-numeric:tabular-nums}
+    @container(max-width:440px){[data-play] span{display:none}}
     #notice{color:var(--c-muted);text-align:center}
-    @media(max-width:640px){
-      main{padding-inline:2px}header{gap:3px}header>button{width:34px}
-      nav button{min-width:52px;font-size:var(--t-4)}
-      input{width:100%;order:4;margin:7px 0 1px;font-size:1rem}
-      article{gap:12px;padding:16px 0 10px}
-      .art{width:32px;font-size:var(--t-4)}
-      .star{width:28px}.actions{gap:10px;flex-wrap:wrap;font-size:var(--t-3)}
-    }
-    main{height:100%;display:flex;flex-direction:column;min-height:0;padding:0}
-    header{flex:none;padding:9px 10px 12px;gap:4px}
-    nav button{min-width:48px;font-size:var(--t-4);min-height:36px}
-    header>button{width:32px}
-    input{order:4;width:100%;padding:9px 13px;background:var(--c-bg);border-color:transparent}
-    #list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0;padding-bottom:64px}
-    article{gap:9px;padding:14px 9px 10px;position:relative;cursor:pointer}
-    article:hover{background:var(--c-bg)}
-    article[aria-current=true]{background:var(--accent-soft);box-shadow:inset 3px 0 var(--c-act)}
-    .art{background:transparent;width:25px;aspect-ratio:auto;font-size:var(--t-3);margin-top:1px}
-    .title{font-size:1rem;line-height:1.45;margin:2px 0 0}
-    .actions{gap:12px;margin-top:2px;font-size:var(--t-3);flex-wrap:wrap}
-    .actions button{min-height:30px}
-    .star{margin-top:0;width:28px;min-height:36px}
-    .star svg{width:16px}
     #notice:empty{display:none}
-    @media(max-width:639px){input{font-size:1rem}article{padding-block:16px 10px}.actions button{min-height:36px}}
   </style><main>
     <header>
       <nav><button data-mode="all">전체</button><button data-mode="read">읽기</button><button data-mode="listen">듣기</button></nav>
@@ -78,12 +52,124 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
     $('list').querySelector('[data-id="'+id+'"]')?.setAttribute('aria-current','true');
   }
+  const back=document.getElementById('csList');
+  let reading=false, listTop=0, order=[], moved=false;
+  const pager=document.createElement('nav');
+  pager.id='readingPager';
+  pager.setAttribute('aria-label','글 이동');
+  pager.innerHTML='<button type="button">이전 글</button><span aria-live="polite"></span><button type="button">다음 글</button>';
+  document.getElementById('wrap').append(pager);
+  const [prev,count,next]=pager.children;
+  function turn(step){
+    const id=order[order.indexOf(selectedId)+step];
+    if(id){moved=true;openSource(id,false);}
+  }
+  let swipe;
+  document.addEventListener('touchstart',event=>{
+    const t=event.touches[0];
+    swipe=reading && event.touches.length===1 && t.clientX>28 && t.clientX<innerWidth-28 &&
+      event.target.closest('#csDetail,.podcast-reader,#coachReader') && !event.target.closest('button,a,input,video,textarea')
+      ? {x:t.clientX,y:t.clientY,time:event.timeStamp} : null;
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{swipe=null;});
+  document.addEventListener('touchend',event=>{
+    const start=swipe;
+    swipe=null;
+    if(!reading || !start || event.timeStamp-start.time>600 || window.getSelection()?.toString() || window.visualViewport?.scale>1)return;
+    const dx=event.changedTouches[0].clientX-start.x,dy=event.changedTouches[0].clientY-start.y;
+    if(Math.abs(dx)>Math.max(72,Math.abs(dy)*2.5))turn(dx<0?1:-1);
+  },{passive:true});
+  prev.onclick=()=>turn(-1);
+  next.onclick=()=>turn(1);
+  window.addEventListener('popstate',()=>{
+    if(reading && !history.state?.psReader)back.click();
+  });
+  function focusReader(on){
+    reading=on;
+    back.textContent=on?'닫기':'목록';
+    if(on){
+      const index=order.indexOf(selectedId);
+      prev.disabled=index<=0;
+      next.disabled=index<0||index===order.length-1;
+      count.textContent=(index+1)+' / '+order.length;
+    }
+    document.body.classList.toggle('reading-focus',on);
+    if(window.frameElement?.id==='fComm')window.frameElement.classList.toggle('reading-focus',on);
+  }
+  document.addEventListener('keydown',event=>{
+    if(reading && !event.altKey && !event.metaKey && !event.ctrlKey && !event.target.closest('input,textarea,select,[contenteditable]') && ['ArrowLeft','ArrowRight'].includes(event.key)){
+      event.preventDefault();
+      turn(event.key==='ArrowRight'?1:-1);
+    }
+    if(reading && event.key==='Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')){
+      event.preventDefault();
+      back.click();
+    }
+  });
   function openSource(id,play){
+    if(!reading){
+      listTop=$('list').scrollTop;
+      moved=false;
+      order=Array.from($('list').querySelectorAll('.title[data-open]'),el=>Number(el.dataset.open));
+    }
     choosing=true;
-    try{openReader(id,play);mark(id);}
+    try{
+      openReader(id,play);
+      mark(id);
+      if(!play){
+        if(!reading && !history.state?.psReader){
+          try{history.pushState({psReader:true},'');}catch(error){console.warn('Reader history unavailable',error.name);}
+        }
+        focusReader(true);
+        back.focus({preventScroll:true});
+      }
+    }
     finally{choosing=false;}
   }
+  const bookPane=document.createElement('section');
+  bookPane.id='coachReader';
+  bookPane.hidden=true;
+  pager.before(bookPane);
+  let request=0;
+  function leaveBook(){
+    request++;
+    document.body.classList.remove('reading-book');
+    bookPane.hidden=true;
+    bookPane.replaceChildren();
+  }
+  async function showBook(row){
+    const ticket=++request;
+    document.body.classList.add('reading-book');
+    bookPane.hidden=false;
+    bookPane.scrollTop=0;
+    bookPane.textContent=row[1];
+    try{
+      const response=await fetch('articles/coaches/'+row[4]+'.json');
+      if(!response.ok)throw new Error('Missing article');
+      const {title,author,parts,front}=await response.json();
+      if(ticket!==request)return;
+      const blocks=parts.slice(front).map(([kind,text])=>{
+        const tag=kind==='h'?'h2':kind==='n'?'small':'p';
+        return '<'+tag+'>'+escape(text)+'</'+tag+'>';
+      });
+      bookPane.innerHTML='<article class="pl-reader"><header class="pl-title"><span class="pl-kicker">'+escape(author)+'</span><h1 tabindex="-1">'+escape(title)+'</h1></header>'+
+        '<div class="pl-body">'+blocks.join('')+'</div><details><summary>원문 정보</summary>'+
+        parts.slice(0,front).map(([,text])=>'<div>'+escape(text)+'</div>').join('')+'</details></article>';
+      bookPane.scrollTop=0;
+      bookPane.querySelector('h1').focus({preventScroll:true});
+    }catch(error){
+      if(ticket!==request)return;
+      bookPane.innerHTML='<button type="button">다시 시도</button>';
+      bookPane.firstChild.onclick=()=>showBook(row);
+    }
+  }
   function openReader(id,play){
+    leaveBook();
+    if(id<0){
+      procSetTab('podcast');
+      showBook(books.find(row=>row[0]===id));
+      return;
+    }
     if(id>50){
       procSetTab('podcast');
       podcast().openPublished(id-50,play);
@@ -91,13 +177,17 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }
     clearSearch();
     procSetTab('proc');
-    const kind=id<=46?'letter':id===47?'translation':'summary';
+    const kind=id===47?'translation':'summary';
     document.getElementById('commArticleKinds').querySelector('[data-article-kind="'+kind+'"]').click();
-    if(kind==='letter')letters().open(id);
-    else articles().openById(['small-sided-games-pitch-size','pressing-triggers','scanning-before-receiving','questions-and-waiting'][id-47]);
+    articles().openById(['small-sided-games-pitch-size','pressing-triggers','scanning-before-receiving','questions-and-waiting'][id-47]);
   }
   function toggle(t){
-    const home=t==='read';
+    const home=t==='read', returning=home&&reading;
+    if(reading && !choosing){
+      leaveBook();
+      focusReader(false);
+      if(history.state?.psReader)history.back();
+    }
     document.body.classList.toggle('reading-side',home||choosing);
     document.body.classList.toggle('reading-home',home);
     document.body.classList.remove('reading-more');
@@ -106,7 +196,12 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     if(home){
       refresh();
       window.communitySplit.list();
-      queueMicrotask(()=>{if(document.body.classList.contains('reading-home'))mark(podcast().currentNumber()+50);});
+      if(returning){
+        $('list').scrollTop=listTop;
+        const current=$('list').querySelector('[aria-current] .title');
+        current?.focus({preventScroll:true});
+        if(moved)current?.scrollIntoView({block:'nearest'});
+      }
     }
     return home;
   }
@@ -134,30 +229,20 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     episodes.sort((a,b)=>b[0]-a[0]);
     const firstAudio=episodes.findIndex(row=>row[7]);
     if(firstAudio>1)episodes.splice(1,0,episodes.splice(firstAudio,1)[0]);
-    data=[];
+    data=books.slice();
     for(let i=0;i<Math.max(episodes.length,articlesOnly.length);i++){
       if(episodes[i])data.push(episodes[i]);
       if(articlesOnly[i])data.push(articlesOnly[i]);
     }
     refresh();
-    if(document.body.classList.contains('reading-home'))queueMicrotask(()=>mark(podcast().currentNumber()+50));
+
   }
-  function cover(number){
-    const index=parseInt(number,10);
-    return `<span class="art">${index?String(index).padStart(2,'0'):'PS'}</span>`;
-  }
-  function card([id,title,,series,number,source,,audio,,duration,readable=true]){
-    const label=escape(title), min=Number(duration)||minutes[id-1];
-    const canRead=mode!=='listen'&&readable, canPlay=mode!=='read'&&audio;
+  function card([id,title,,,,,,audio,,,readable=true]){
+    const label=escape(title), canRead=mode!=='listen'&&readable, canPlay=mode!=='read'&&audio;
     const resume=canPlay?podcast().resumeTime(id-50):'';
-    const caption=id>=47&&id<=50?source:series;
-    return `<article data-id="${id}"${selectedId===id?' aria-current="true"':''}>${cover(number)}<div class="copy">
-      <small>${caption}</small>
+    return `<article data-id="${id}"${selectedId===id?' aria-current="true"':''}>
       <button class="title" ${canRead?'data-open':'data-start'}="${id}">${label}</button>
-      <div class="actions">
-        ${canRead?`<button data-open="${id}">읽기 <span>${min?min+'분':''}</span></button>`:''}
-        ${canPlay?`<button data-play="${id}">${resume?'이어 듣기':'듣기'} <span>${escape(resume||(audio===true?'':audio))}</span></button>`:''}
-      </div></div>
+      ${canPlay?`<button data-play="${id}">${resume?'이어 듣기':'듣기'} <span>${escape(resume||(audio===true?'':audio))}</span></button>`:''}
       <button class="star" aria-label="${label} 책갈피" aria-pressed="${saved.has(id)}" data-star="${id}">${bookmark}</button></article>`;
   }
   function lockPreview(){
