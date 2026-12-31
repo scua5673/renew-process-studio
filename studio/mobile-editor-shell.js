@@ -235,7 +235,9 @@ document.body.classList.toggle('psHandFocus',full)
 document.body.classList.toggle('psHandTools',full&&!!sheet)
 if(full&&!sheet)dock.hidden=true
 w.PSHand?.sync(ribbon.hidden?'':mode,sheet,full,panel)
-fab.hidden=!full||!!sheet||b.classList.contains('ps-selection-open')
+const replayOpen=!!q('psBoardReplay')?.open
+fab.hidden=!full||!!sheet||b.classList.contains('ps-selection-open')||replayOpen
+ribbon.inert=replayOpen
 
 ribbon.style.height='var(--handTop,60px)';ribbon.style.overflow='hidden'
 if(!ribbon.hidden&&(rkey!==mode||doc0!==doc||ribbon.dataset.focus!==String(focus))){
