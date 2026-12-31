@@ -26,24 +26,24 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     header>button,.star{width:40px;flex-shrink:0;fill:none;color:var(--c-muted)}
     button[aria-pressed=true]{fill:currentColor;color:var(--c-act)}
     input{cursor:text;font-size:var(--t-4);padding:12px 16px;border:1px solid var(--c-line);border-radius:24px;background:var(--c-surface);width:230px}
-    article{gap:22px;border-bottom:1px solid var(--c-line);padding:25px 0}
+    article{gap:18px;align-items:flex-start;border-bottom:1px solid var(--c-line);padding:19px 0 13px}
     .copy{flex:1;min-width:0;overflow-wrap:anywhere}
     small{font-size:var(--t-3);font-weight:550;color:var(--c-muted)}
     .title{display:block;font-size:clamp(1.05rem,2.1vw,1.28rem);letter-spacing:-.025em;min-height:0;font-weight:700;text-align:left;margin-top:4px}
-    .actions{gap:20px;font-size:var(--t-4);margin-top:5px}
+    .actions{gap:20px;font-size:var(--t-4);margin-top:3px}
     .actions button{gap:6px;min-height:36px;font-weight:600}
     .actions span{color:var(--c-muted);font-weight:400;font-variant-numeric:tabular-nums}
-    .art{display:grid;place-items:center;position:relative;overflow:hidden;flex:none;width:90px;aspect-ratio:4/5;color:white;background:var(--paper);border-radius:8px}
-    .art svg{width:100%;height:100%;position:absolute;inset:0}
-    .art b{font-size:var(--t-6);letter-spacing:-.05em;position:absolute;left:10%;top:8%}
-    .art em{position:absolute;bottom:6%;left:10%;font:700 .56rem Pretendard,sans-serif;letter-spacing:.07em}
+    .art{display:grid;place-items:center;flex:none;width:44px;aspect-ratio:4/5;margin-top:3px;
+      background:var(--c-surface-2);color:var(--c-muted);border-radius:4px;
+      font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+    .star{margin-top:6px}
     #notice{color:var(--c-muted);text-align:center}
     @media(max-width:640px){
       main{padding-inline:2px}header{gap:3px}header>button{width:34px}
       nav button{min-width:52px;font-size:var(--t-4)}
       input{width:100%;order:4;margin:7px 0 1px;font-size:1rem}
-      article{align-items:flex-start;gap:11px;padding:19px 0}
-      .art{width:58px;margin-top:4px}.art em{font-size:.42rem}.art b{font-size:var(--t-4)}
+      article{gap:12px;padding:16px 0 10px}
+      .art{width:32px;font-size:var(--t-4)}
       .star{width:28px}.actions{gap:10px;flex-wrap:wrap;font-size:var(--t-3)}
     }
   </style><main>
@@ -108,26 +108,21 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }
     refresh();
   }
-  function cover(id,number){
-    const color=id<=46?'#204c42':id<=50?'#73432c':id<=61?'#344366':'#352e43';
-    const pattern=id>=47&&id<=50?'<path d="M14 44H76M14 54H64M14 64H75M14 74H48"/>':id<=46?'<path d="M0 61H90M45 30V115"/><circle cx="45" cy="61" r="19"/>':
-      id<=61?'<path d="M9 60h9l4-13 6 29 7-45 7 60 6-54 6 39 6-32 6 22 6-6h9"/>':
-      '<circle cx="74" cy="85" r="53"/><circle cx="74" cy="85" r="44"/><circle cx="74" cy="85" r="35"/><circle cx="74" cy="85" r="26"/>';
-    return `<div class="art" style="--paper:${color}" aria-hidden="true">
-      <svg viewBox="0 0 90 112" fill="none" stroke="#ece4bb" opacity=".72">${pattern}</svg>
-      <b>${parseInt(number,10)?String(parseInt(number,10)).padStart(2,'0'):'PS'}</b><em>PROCESS</em></div>`;
+  function cover(number){
+    const index=parseInt(number,10);
+    return `<span class="art">${index?String(index).padStart(2,'0'):'PS'}</span>`;
   }
   function card([id,title,,series,number,source,,audio,,duration,readable=true]){
     const label=escape(title), min=Number(duration)||minutes[id-1];
     const canRead=mode!=='listen'&&readable, canPlay=mode!=='read'&&audio;
     const resume=canPlay?podcast().resumeTime(id-50):'';
-    const caption=id<=46?series+' '+number:id<=50?source:series+' '+number.split(' · ')[0];
-    return `<article>${cover(id,number)}<div class="copy">
+    const caption=id>=47&&id<=50?source:series;
+    return `<article>${cover(number)}<div class="copy">
       <small>${caption}</small>
       <button class="title" ${canRead?'data-open':'data-start'}="${id}">${label}</button>
       <div class="actions">
         ${canRead?`<button data-open="${id}">읽기 <span>${min?min+'분':''}</span></button>`:''}
-        ${canPlay?`<button data-play="${id}">▶ ${resume?'이어 듣기':'듣기'} <span>${escape(resume||(audio===true?'':audio))}</span></button>`:''}
+        ${canPlay?`<button data-play="${id}">${resume?'이어 듣기':'듣기'} <span>${escape(resume||(audio===true?'':audio))}</span></button>`:''}
       </div></div>
       <button class="star" aria-label="${label} 책갈피" aria-pressed="${saved.has(id)}" data-star="${id}">${bookmark}</button></article>`;
   }
