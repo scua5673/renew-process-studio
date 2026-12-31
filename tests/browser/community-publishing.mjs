@@ -46,7 +46,8 @@ try{
  await context.route(u=>u.protocol==='blob:' && u.origin===fx.base,route=>route.continue());
  const frame=page.frameLocator('#fComm'), l=s=>frame.locator(s);
  await l('#prTabRead').click();
-  await l('#prTabPodcast').click();
+ await l('#readingLibrary #more').click();
+ await l('#prTabPodcast').click();
  await l('[data-write]').waitFor();
  if(mobile)await l('[data-select="8"]').click();
  await l('[data-original]').waitFor();

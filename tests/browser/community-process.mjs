@@ -24,7 +24,7 @@ try{
   page.on('request',r=>{if(/ps_community|ps_comm_/.test(r.url())&&r.method()!=='GET')writes.push(r.method());});
   await page.evaluate(()=>window.__psShowApp('community'));
   let c=await (await page.waitForSelector('#fComm')).contentFrame();
-  await c.waitForSelector('#prSeg');await c.click('#prTabRead');await c.click('#prTabProc');await c.evaluate(()=>location.reload());
+  await c.waitForSelector('#prSeg');await c.click('#prTabRead');await c.click('#readingLibrary #more');await c.click('#prTabProc');await c.evaluate(()=>location.reload());
   c=await (await page.waitForSelector('#fComm')).contentFrame();
   await c.waitForSelector('[data-letter-retry]');
   indexDown=false;await c.click('[data-letter-retry]');
@@ -109,7 +109,7 @@ try{
   assert.equal(await c.locator('.pl-reader').count(),0,'a late body cannot paint over the coach tab');
   assert.ok(!(await readNumbers()).includes(42),'a body arriving after leaving the tab is not read');
   assert.equal(await c.locator('body').evaluate(e=>e.classList.contains('pr-letters')),false);
-  await c.click('#prTabRead');await c.click('#prTabProc');await c.waitForSelector('[data-letter-reader="42"]');
+  await c.click('#prTabRead');await c.click('#readingLibrary #more');await c.click('#prTabProc');await c.waitForSelector('[data-letter-reader="42"]');
   await c.click('#prTabField');await c.click('#prTabLibrary');await c.click('#prTabFifa');await c.waitForSelector('.fi-card');assert.equal(await c.locator('.pl-reader').count(),0);
   if(!await c.locator('#txBar').isVisible())await c.locator('#commTopics summary').click();
   assert.equal(await c.locator('#txBar').isVisible(),true,'FIFA keeps its existing filters within the topic disclosure');

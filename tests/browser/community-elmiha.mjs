@@ -56,7 +56,7 @@ try{
   // 옛 판의 섞인 캐시를 읽어도 코치 자료의 카드 · 개수 · 검색에 전술노트가 들어오지 않는다.
   const requested=coachAsked.length;
   await c.evaluate(rows=>sessionStorage.setItem('ps_comm_feed_cache_v1',JSON.stringify({at:Date.now(),sort:'new',posts:rows})),[POST,COACH]);
-  await c.click('#prTabRead');await c.click('#prTabProc');
+  await c.click('#prTabRead');await c.click('#readingLibrary #more');await c.click('#prTabProc');
   await c.click('#prTabField');
   await until(async()=>(await state()).titles.join()==='가상 코치 글','옛 캐시에서도 전술노트 제외');
   assert.equal(coachAsked.length,requested,'캐시 경로를 확인한다');

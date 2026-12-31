@@ -33,7 +33,12 @@ try {
   const requests = [];
   await context.route('https://processfootball.com/podcast/*.m4a', route => {
     requests.push(new URL(route.request().url()).pathname);
-    return route.fulfill({ contentType: 'audio/wav', body: pcm });
+    const range=/^bytes=(\d+)-(\d*)/.exec(route.request().headers().range||'');
+    const headers={'accept-ranges':'bytes'};
+    if(!range)return route.fulfill({headers,contentType:'audio/wav',body:pcm});
+    const start=Number(range[1]),end=Math.min(Number(range[2]||pcm.length-1),pcm.length-1);
+    headers['content-range']='bytes '+start+'-'+end+'/'+pcm.length;
+    return route.fulfill({status:206,headers,contentType:'audio/wav',body:pcm.subarray(start,end+1)});
   });
 
   await page.locator('#appSeg button[data-app="community"]').click();
@@ -46,6 +51,12 @@ try {
   await shelf.locator('input').fill('스캐닝');
   assert.equal(await shelf.locator('article').count(),2);
   await shelf.locator('input').fill('');
+  await shelf.locator('[data-mode="listen"]').click();
+  assert.equal(await shelf.locator('article').count(),7);
+  await shelf.locator('[data-mode="read"]').click();
+  assert.equal(await shelf.locator('[data-play]').count(),0);
+  await shelf.locator('[data-mode="all"]').click();
+  await shelf.locator('#more').click();
   await community.locator('#prTabPodcast').click();
   const tab = community.locator('#prTabPodcast');
   const articlesTab = community.locator('#prTabProc');
@@ -142,6 +153,7 @@ try {
   await assertAdvancing();
   await mini.getByRole('button', { name: /존 우든/ }).click();
   await feature.getByRole('button', { name: '일시정지', exact: true }).waitFor();
+  await mini.waitFor({state:'hidden',timeout:3000});
   assert.equal(await mini.isVisible(), false);
 
   if (mobile) await community.locator('#csList').click();
@@ -231,6 +243,22 @@ try {
   await community.locator('#prTabRead').click();
   await shelf.locator('[data-play="52"]').click();
   await sharedFrame.waitForFunction(()=>document.querySelector('[data-audio-episode="2"]').currentTime>0 && !document.querySelector('[data-audio-episode="2"]').paused);
+  await sharedFrame.waitForFunction(()=>document.querySelector('[data-audio-episode="2"]').currentTime>=3);
+  await feature.getByRole('button',{name:'일시정지',exact:true}).click();
+  await sharedFrame.waitForFunction(()=>{
+    const a=document.querySelector('[data-audio-episode="2"]');
+    return a.paused && a.currentTime>=3;
+  },null,{timeout:5000});
+  await sharedFrame.evaluate(()=>location.reload());
+  await community.locator('#prTabRead').click();
+  const resume=shelf.locator('[data-play="52"]');
+  await resume.waitFor();
+  assert.match(await resume.innerText(),/이어 듣기/);
+  await resume.click();
+  await sharedFrame.waitForFunction(()=>{
+    const audio=document.querySelector('[data-audio-episode="2"]');
+    return audio && !audio.paused && audio.currentTime>=3;
+  },null,{timeout:2500});
   console.log('Podcast reader, continued playback, mini player, responsive tabs and guest share links passed.');
 } finally {
   await Promise.all(Object.values(browsers).map(browser => browser.close()));

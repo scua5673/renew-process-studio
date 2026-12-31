@@ -35,7 +35,7 @@ try{
     assert.equal(await f.locator('input:enabled,textarea:enabled,select:enabled').count(),0);
     if(tab==='community'){
       await f.locator('#prTabRead').click();
-      await f.locator('#readingLibrary select').waitFor({state:'attached'});
+      await f.locator('#readingLibrary [data-mode="listen"]').waitFor({state:'attached'});
       assert.equal(await f.locator('#readingLibrary :enabled').count(),0);
     }
     if(tab==='idp'){

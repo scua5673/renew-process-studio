@@ -206,3 +206,5 @@ body.reading-home #csSteps{display:none}
 @media(max-width:639px){
   #wrap#wrap#wrap .top #commReadSource{flex:1 1 0;min-width:0;width:auto}
 }
+html.ps-page-community body.reading-home:not(.reading-more) #wrap#wrap#wrap .top,
+body.reading-home #wrap #readHome{display:none}

@@ -14,7 +14,7 @@ try{
     await page.setViewportSize({width:mode.width,height:mode.height});
     await page.locator('#appSeg button[data-app="community"]').click();
     const c=await (await page.waitForSelector('#fComm',{state:'attached'})).contentFrame();
-    await c.click('#prTabRead');await c.click('#prTabProc');
+    await c.click('#prTabRead');await c.click('#readingLibrary #more');await c.click('#prTabProc');
     await c.waitForSelector('.pl-row');
     assert.equal(await c.locator('.pl-row').count(),index.issues.length,'every prepared letter is shown');
     const geometry=await c.evaluate(()=>{
