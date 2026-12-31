@@ -51,6 +51,12 @@ try {
   assert.equal(await community.locator('#clTitle').innerText(),'라파우사');
   assert.equal(await shelf.locator('.cover').count(),18);
   assert.equal(await shelf.locator('.spine').count(),0);
+  assert.equal(await shelf.locator('.cover [lang=ko]').count(),18);
+  assert.equal(await shelf.locator('.cover [lang=en]').count()>=11,true);
+  if(mobile)assert.equal(await shelf.locator('.rail').first().evaluate(el=>{
+    const boxes=Array.from(el.children,b=>b.getBoundingClientRect());
+    return boxes.filter(b=>b.top===boxes[0].top).length;
+  }),3);
   assert.ok(await shelf.locator('article').evaluateAll(rows=>rows.every(row=>{
     const title=row.querySelector('.title');
     return row.scrollWidth<=row.clientWidth+2 && title.scrollHeight<=title.clientHeight+2;

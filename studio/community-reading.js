@@ -3,7 +3,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   'use strict';
   const root=host.attachShadow({mode:'open'});
   const $=id=>root.getElementById(id);
-  const {entries,books}=window.PSReadingCatalog;
+  const {entries,books,englishTitles}=window.PSReadingCatalog;
   const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const norm=s=>s.toLowerCase().replace(/[\s#·]/g,'');
   const articlesOnly=entries.slice(46,50);
@@ -45,6 +45,8 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     .covers article{width:clamp(135px,12.8cqi,165px);min-height:clamp(216px,20cqi,240px);
       background:var(--c-surface);border-color:var(--c-muted);border-left:4px solid var(--c-ink);box-shadow:2px 0 0 var(--c-surface-2)}
     .covers .title{align-items:flex-start;padding:20px 12px 13px;line-height:1.55;font-size:1.04rem;overflow-wrap:anywhere;text-wrap:pretty}
+    .title strong{font-weight:800;line-height:1.38}
+    .title [lang=en]{margin-top:7px;font:600 .8rem/1.25 Georgia,serif;letter-spacing:0;color:var(--c-muted);word-break:normal}
     .by{margin-top:auto;padding-top:10px;font-size:.84rem;color:var(--c-muted)}
     .cover:has([data-play]) .title{padding-block:14px 7px;line-height:1.4}
     .progress{font:400 .78rem/1.6 Pretendard,sans-serif;color:var(--c-muted)}
@@ -54,10 +56,18 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     .star svg{width:15px}
     article[aria-current=true]{box-shadow:inset 0 3px var(--c-ink)}
     @media(hover:hover){article:hover{border-color:var(--c-ink);box-shadow:2px 0 0 var(--c-line)}}
-    @container(max-width:540px){
-      header{gap:4px;padding-top:4px}input{width:100%}nav{margin:0 auto 0 0}
-      section{margin:15px 0 36px}.rail{padding-top:16px}.covers article{width:134px;min-height:212px}
-      .covers .title{font-size:1rem;padding:16px 10px 10px}
+    @container(max-width:700px){
+      header{gap:4px;padding:4px 4px 0}input{width:100%}nav{margin:0 auto 0 0}
+      #list{padding-inline:4px}
+      section{margin:15px 0 32px}
+      .covers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 7px;
+        overflow:visible;padding:16px 0 0;border:0;box-shadow:none}
+      .covers article{width:100%;min-width:0;min-height:clamp(158px,49cqi,226px);border-left-width:3px;
+        border-bottom:1px solid var(--c-line);box-shadow:0 4px 0 var(--c-surface-2)}
+      .covers .title{font-size:clamp(.83rem,4cqi,1.05rem);padding:12px 7px 9px;min-width:0}
+      .title [lang=en]{font-size:clamp(.68rem,3.2cqi,.85rem);margin-top:6px}
+      .by,.progress{font-size:clamp(.69rem,3.15cqi,.82rem);line-height:1.35}
+      .cover [data-play]{padding:3px 5px;flex-wrap:wrap;justify-content:center;font-size:.75rem}
     }
     #notice{color:var(--c-muted);text-align:center}
     #notice:empty{display:none}
@@ -351,7 +361,10 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
         progressLabel='<span class="progress">'+percent+'% 읽음</span>';
       }
     }catch(error){console.warn('Reading position unavailable',error.name);}
-    return '<span>'+escape(title)+'</span><span class="by">'+escape(author)+'</span>'+progressLabel;
+    const english=englishTitles.get(title);
+    return '<strong lang="ko">'+escape(title)+'</strong>'+
+      (english?'<span lang="en">'+escape(english)+'</span>':'')+
+      '<span class="by">'+escape(author)+'</span>'+progressLabel;
   }
   function card([id,title,,series,,author,,audio,,,readable=true]){
     const split=title.indexOf(' · ');
@@ -376,7 +389,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
     $('saved').setAttribute('aria-pressed',String(onlySaved));
     const rows=data.filter(d=>(!onlySaved||saved.has(d[0]))&&(mode!=='listen'||d[7])&&(mode!=='read'||d[10]!==false)
-      &&norm(d.slice(1,8).join(' ')).includes(query));
+      &&norm(d.slice(1,8).join(' ')+' '+(englishTitles.get(d[1].split(' · ').pop())||'')).includes(query));
     const shelves=new Map();
     for(const row of rows){
       const group=row[0]<0?'감독 논문':row[0]<=50?'아티클':row[3]==='지도자의 말'?row[3]:'축구 이야기';
