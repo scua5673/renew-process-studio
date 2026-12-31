@@ -46,6 +46,23 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       .art{width:32px;font-size:var(--t-4)}
       .star{width:28px}.actions{gap:10px;flex-wrap:wrap;font-size:var(--t-3)}
     }
+    main{height:100%;display:flex;flex-direction:column;min-height:0;padding:0}
+    header{flex:none;padding:9px 10px 12px;gap:4px}
+    nav button{min-width:48px;font-size:var(--t-4);min-height:36px}
+    header>button{width:32px}
+    input{order:4;width:100%;padding:9px 13px;background:var(--c-bg);border-color:transparent}
+    #list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0;padding-bottom:64px}
+    article{gap:9px;padding:14px 9px 10px;position:relative;cursor:pointer}
+    article:hover{background:var(--c-bg)}
+    article[aria-current=true]{background:var(--accent-soft);box-shadow:inset 3px 0 var(--c-act)}
+    .art{background:transparent;width:25px;aspect-ratio:auto;font-size:var(--t-3);margin-top:1px}
+    .title{font-size:1rem;line-height:1.45;margin:2px 0 0}
+    .actions{gap:12px;margin-top:2px;font-size:var(--t-3);flex-wrap:wrap}
+    .actions button{min-height:30px}
+    .star{margin-top:0;width:28px;min-height:36px}
+    .star svg{width:16px}
+    #notice:empty{display:none}
+    @media(max-width:639px){input{font-size:1rem}article{padding-block:16px 10px}.actions button{min-height:36px}}
   </style><main>
     <header>
       <nav><button data-mode="all">전체</button><button data-mode="read">읽기</button><button data-mode="listen">듣기</button></nav>
@@ -55,7 +72,18 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     </header>
     <div id="list"></div><p id="notice" role="status"></p>
   </main>`;
+  let choosing=false, selectedId=0;
+  function mark(id){
+    selectedId=id;
+    $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
+    $('list').querySelector('[data-id="'+id+'"]')?.setAttribute('aria-current','true');
+  }
   function openSource(id,play){
+    choosing=true;
+    try{openReader(id,play);mark(id);}
+    finally{choosing=false;}
+  }
+  function openReader(id,play){
     if(id>50){
       procSetTab('podcast');
       podcast().openPublished(id-50,play);
@@ -70,11 +98,16 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   }
   function toggle(t){
     const home=t==='read';
+    document.body.classList.toggle('reading-side',home||choosing);
     document.body.classList.toggle('reading-home',home);
     document.body.classList.remove('reading-more');
     $('more').setAttribute('aria-expanded','false');
-    host.hidden=!home;
-    if(home){refresh();window.communitySplit.list();}
+    host.hidden=!home&&!choosing;
+    if(home){
+      refresh();
+      window.communitySplit.list();
+      queueMicrotask(()=>{if(document.body.classList.contains('reading-home'))mark(podcast().currentNumber()+50);});
+    }
     return home;
   }
   function refresh(){
@@ -107,6 +140,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       if(articlesOnly[i])data.push(articlesOnly[i]);
     }
     refresh();
+    if(document.body.classList.contains('reading-home'))queueMicrotask(()=>mark(podcast().currentNumber()+50));
   }
   function cover(number){
     const index=parseInt(number,10);
@@ -117,7 +151,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     const canRead=mode!=='listen'&&readable, canPlay=mode!=='read'&&audio;
     const resume=canPlay?podcast().resumeTime(id-50):'';
     const caption=id>=47&&id<=50?source:series;
-    return `<article>${cover(number)}<div class="copy">
+    return `<article data-id="${id}"${selectedId===id?' aria-current="true"':''}>${cover(number)}<div class="copy">
       <small>${caption}</small>
       <button class="title" ${canRead?'data-open':'data-start'}="${id}">${label}</button>
       <div class="actions">
@@ -144,7 +178,11 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   }
   root.addEventListener('click',event=>{
     const button=event.target.closest('button');
-    if(!button)return;
+    if(!button){
+      const row=event.target.closest('article');
+      if(row && !window.getSelection()?.toString())row.querySelector('.title').click();
+      return;
+    }
     const d=button.dataset;
     if(d.open||d.play||d.start)return openSource(Number(d.open||d.play||d.start),!d.open);
     if(button.id==='more'){
@@ -160,9 +198,25 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }else if(button.id==='saved')onlySaved=!onlySaved;
     else if(d.mode)mode=d.mode;
     else return;
+    if(d.star&&!onlySaved){
+      button.setAttribute('aria-pressed',String(saved.has(+d.star)));
+      return;
+    }
+    $('list').scrollTop=0;
     render();
-    if(d.star)root.querySelector('[data-star="'+d.star+'"]')?.focus({preventScroll:true});
   });
-  $('q').oninput=render;
+  root.addEventListener('keydown',event=>{
+    if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+    const row=event.target.closest('article');
+    if(!row && event.target!==$('q'))return;
+    const next=row?(event.key==='ArrowDown'?row.nextElementSibling:row.previousElementSibling):$('list').firstElementChild;
+    if(!next)return;
+    event.preventDefault();
+    next.querySelector('.title').focus();
+  });
+  $('q').oninput=()=>{$('list').scrollTop=0;render();};
+  document.getElementById('csList').addEventListener('click',()=>{
+    if(document.body.classList.contains('reading-side'))procSetTab('read');
+  });
   return {catalog,refresh,toggle};
 };

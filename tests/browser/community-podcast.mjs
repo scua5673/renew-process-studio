@@ -236,8 +236,18 @@ try {
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
   await community.locator('#prTabRead').click();
   await shelf.locator('.title[data-open="45"]').click();
-  await community.locator('[data-letter-reader="45"]').waitFor();
-  await community.locator('#prTabRead').click();
+  const letterPane=community.locator('[data-letter-reader="45"]');
+  await letterPane.waitFor();
+  assert.equal(await letterPane.locator('.pl-intro video').count(),0);
+  if(mobile){
+    assert.equal(await shelf.isVisible(),false);
+    await community.locator('#csList').click();
+    await shelf.waitFor();
+  }else{
+    const left=await shelf.boundingBox(),right=await letterPane.boundingBox();
+    assert.ok(left && right && left.x+left.width<=right.x);
+    assert.equal(await shelf.locator('article[aria-current=true]').getAttribute('data-id'),'45');
+  }
   await shelf.locator('.title[data-open="49"]').click();
   await community.locator('[data-resource-reader]').getByText('받기 전에 몇 번을 보는가',{exact:true}).first().waitFor();
   await community.locator('#prTabRead').click();

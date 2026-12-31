@@ -327,6 +327,7 @@
       }
       active=null;
       updateMini();
+      bodies=new WeakMap();
       board.close();
       admin=false;
       lastFetch=0;
@@ -460,7 +461,7 @@
     }
 
     function updateMini() {
-      const featureVisible = active && !host.hidden && !document.body.classList.contains("reading-home") && inView && active === selected &&
+      const featureVisible = active && !host.hidden && inView && active === selected &&
         (!shellFrame || shell.document.body.dataset.psApp === 'community');
       if (!active || featureVisible) {
         if (mini) mini.hidden = true;
@@ -531,6 +532,17 @@
       return readings;
     }
 
+    // Coalesce duplicate reads of the same revision while the catalog is current.
+    let bodies=new WeakMap();
+    function episodeText(episode){
+      if(episode.hidden)return board.article(episode);
+      const prior=bodies.get(episode);
+      if(prior && prior.account===who && Date.now()-prior.time<30000)return prior.request;
+      const request=board.article(episode);
+      bodies.set(episode,{account:who,time:Date.now(),request});
+      request.catch(()=>{if(bodies.get(episode)?.request===request)bodies.delete(episode);});
+      return request;
+    }
     async function showReader() {
       const episode = selected;
       openArticle = episode;
@@ -550,7 +562,7 @@
       status.textContent = '글을 불러오는 중이에요.';
       updateMini();
       try {
-        const article = episode.written ? {text:await board.article(episode)} : (await readCatalog())[episode.slug];
+        const article = episode.written ? {text:await episodeText(episode)} : (await readCatalog())[episode.slug];
         if (openArticle !== episode || host.hidden) return;
         if(episode.written) publishing.renderText(content,article.text);
         else {
@@ -629,6 +641,7 @@
         }
         updateMini();
       },
+      currentNumber(){return selected?.number||0;},
       resumeTime(number){
         const post=episodes.find(item=>item.number===number&&!item.hidden);
         if(!post)return '';
