@@ -70,8 +70,11 @@
      nav.append(b)
    };
    for(const d of directory)names[d.code]=(d.kind==='dm'?'✉ ':d.kind==='private'?'🔒 ':'# ')+d.title;
+   const general=directory.find(d=>d.code==='general');
+   if(general)tab('general',names.general+(general.mute?' · 무음':''),general.mute?0:general.unread);
+   const others=directory.filter(d=>d!==general);
    for(const [id,label] of Object.entries(folders))tab(id,label,id==='later'?data.due:id==='unread'?directory.reduce((n,d)=>n+(d.mute?0:d.unread),0):0);
-   for(const [section,items] of [['즐겨찾기',directory.filter(d=>d.star)],['채널',directory.filter(d=>!d.star&&d.kind!=='dm')],['다이렉트 메시지',directory.filter(d=>!d.star&&d.kind==='dm')]]){
+   for(const [section,items] of [['즐겨찾기',others.filter(d=>d.star)],['채널',others.filter(d=>!d.star&&d.kind!=='dm')],['다이렉트 메시지',others.filter(d=>!d.star&&d.kind==='dm')]]){
     if(items.length)nav.append(make('small',section));
     for(const d of items)tab(d.code,names[d.code]+(d.mute?' · 무음':''),d.mute?0:d.unread)
    }
@@ -231,6 +234,29 @@
    }
    log.scrollTop=r.first||end?log.scrollHeight:top;r.first=false;
  }
+ let readTimer;
+ function scheduleRead(){
+   clearTimeout(readTimer);
+   const r=room;
+   if(!r?.ids?.length)return;
+   readTimer=setTimeout(async()=>{
+     if(!valid(r)||r.loading||r.reading||document.hidden||!document.hasFocus()||modal.open||
+        search.value||!log.clientHeight||log.scrollHeight-log.scrollTop-log.clientHeight>2)return;
+     const ids=r.ids,ticket=r.ticket;
+     r.reading=true;
+     try{
+       const data=await PSSync.channels(r.team,{channel:r.channel,parent:r.parent,op:'viewed',ids});
+       if(valid(r)&&ticket===r.ticket&&Array.isArray(data?.rooms)){
+         renderDirectory(r,data);
+         r.ids=[];
+       }
+     }catch{/* Retry on the next poll without interrupting a draft. */}
+     finally{r.reading=false}
+   },600)
+ }
+ log.addEventListener('scroll',scheduleRead);
+ window.addEventListener('focus',scheduleRead);
+ document.addEventListener('visibilitychange',scheduleRead);
  async function refresh(r,action={}){
    if(!valid(r)||r.writing)return;
    const writing=!!(action.body||action.ack||action.op);
@@ -257,10 +283,13 @@
      const key=JSON.stringify(data.rows);
      if(r.last!==key){paint(r,data.rows);r.last=key}
      if(action.body)log.scrollTop=log.scrollHeight;
+     r.ids=r.key&&directory.some(d=>d.code===r.channel&&d.unread)
+       ?data.rows.filter(m=>m.viewed===false&&m.parent===(r.parent||null)&&!m.mine&&!m.deleted).map(m=>m.id):[];
+     scheduleRead();
      status.textContent=(r.retry?'전송 여부 확인 필요 · ':'')+(r.query?'검색 결과 중 ':'')+'최근 50개 · 5초마다 갱신 · 선수 개인정보나 민감한 파일은 올리지 마세요.'+(data.due?' · 예약 알림 '+data.due+'건':'');
    }catch{
      if(!valid(r)||ticket!==r.ticket)return;
-     modal.close();members=[];directory=[];navKey='';$('.topic b').textContent='';input.placeholder='';$('nav').replaceChildren();tools.replaceChildren();
+     r.ids=[];modal.close();members=[];directory=[];navKey='';$('.topic b').textContent='';input.placeholder='';$('nav').replaceChildren();tools.replaceChildren();
      log.replaceChildren();tag.replaceChildren();r.members=r.last=null;
      status.textContent='저장 또는 조회 실패 · 연결과 팀 권한, 첨부 한도를 확인하세요. 전송 여부를 확인한 뒤 다시 시도하세요.'
    }finally{
@@ -294,7 +323,9 @@
    if(room.retry?.body!==body||room.retry?.mention!==mention||room.retry?.file!==file?.data)room.retry={body,mention,file:file?.data,filename:file?.name,nonce:crypto.randomUUID()};
    refresh(room,room.retry)
  };
- input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send.click()}};
+ send.title='Enter 줄바꿈 · Ctrl/⌘ + Enter 전송';
+ input.setAttribute('enterkeyhint','enter');
+ input.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&!e.isComposing&&e.keyCode!==229&&!e.repeat){e.preventDefault();send.click()}};
  dialog.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!modal.open){e.preventDefault();search.focus();search.select()}});
  addEventListener('storage',check);addEventListener('pagehide',reset);
  new MutationObserver(check).observe(document.body,{attributes:true,attributeFilter:['class']});

@@ -11,6 +11,7 @@ create table ps_workspaces(id uuid primary key,kind text);
 insert into ps_workspaces values('${WT}','team'),('${WP}','personal');
 insert into ps_members values('${WT}','${A}','가상 감독'),('${WT}','${COACH}','가상 코치'),('${WP}','${A}','테스트');`)
 await db.exec(fs.readFileSync('migrations/20261230_team_chat.sql','utf8'))
+await db.exec(fs.readFileSync('migrations/20270101_chat_viewed.sql','utf8'))
 const msg={p_body:'오늘 훈련은 9명입니다. 4 대 4에 중립 한 명으로 할까요?',p_nonce:A}
 const channels=(uid,{p_wid=WT,p})=>db.transaction(async tx=>{
  await tx.query("select set_config('test.uid',$1,true)",[uid])
@@ -33,6 +34,8 @@ await db.exec(`insert into ps_workspaces values('${other}','team');insert into p
 assert.equal((await call({...g,query:'훈련'},A,other)).rows.length,0)
 await assert.rejects(call({...g,ack:original.id,checked:true},A,other),/invalid message/)
 await assert.rejects(call({...g,parent:original.id},A,other),/invalid thread/)
+await call({...g,body:'읽음 시험',nonce:COACH},COACH)
+await call({...g,body:'답글 시험',parent:original.id,nonce:WP},COACH)
 console.log('DB OK')
 const fx=await startFixture({secondCoach:true,channels}),browsers={}
 try{
@@ -46,6 +49,11 @@ try{
  const panel=a.locator('#teamChat'),modal=a.locator('#connectAction')
  const click=async(text,scope=panel)=>scope.getByRole('button',{name:text,exact:true}).first().click()
  const ready=()=>a.waitForFunction(()=>!document.querySelector('#teamChat form textarea').disabled&&document.querySelector('#teamChat footer').textContent.includes('최근'))
+ await ready()
+ assert.equal(await panel.locator('nav button').nth(1).getAttribute('data-ch'),'general')
+ assert.equal(await panel.locator('nav [data-ch=general]').count(),1)
+ await panel.locator('nav [data-ch=general] em').filter({hasText:/^1$/}).waitFor()
+ assert.deepEqual((await call({channel:'unread'})).rows.map(m=>m.message),['답글 시험'])
  await click('＋ 새 대화')
  await modal.locator('select').selectOption('private')
  await modal.locator('input:not([type=checkbox])').fill('주말 경기 준비')
@@ -55,7 +63,10 @@ try{
  await ready()
  console.log('Private room OK')
  const input=panel.locator('form textarea')
- const say=async msg=>{await input.fill(msg);await input.press('Enter');await ready()}
+ await input.fill('첫 줄');await input.press('Enter');await input.pressSequentially('second')
+ assert.equal(await input.inputValue(),'첫 줄\nsecond')
+ assert.equal(await panel.locator('article').count(),0)
+ const say=async msg=>{await input.fill(msg);await input.press('Control+Enter');await ready()}
  await say('이번 토요일 상대가 전방 압박을 시작하면 **중앙으로 돌아 나오는 장면**을 함께 봅시다.')
  await click('나중에 보기',panel.locator('article').first());await ready()
  await click('고정');await ready()
@@ -86,14 +97,25 @@ try{
  await panel.getByText('수정한 전술 메모').waitFor()
  await click('•••',panel.locator('article').first());await click('메시지 삭제',modal);await click('삭제',modal)
  await panel.locator('article').first().waitFor({state:'detached'})
+ await ready()
+ assert.equal(await panel.locator('nav button').nth(1).getAttribute('data-ch'),'general')
+ assert.equal(await panel.locator('nav [data-ch=general]').count(),1)
+ await panel.locator('nav [data-ch=general] em').filter({hasText:/^1$/}).waitFor()
+ assert.deepEqual((await call({channel:'unread'})).rows.map(m=>m.message),['답글 시험'])
  await click('＋ 새 대화')
  await modal.locator('select').selectOption('dm')
  await modal.locator('input[type=checkbox]').check()
  await click('대화 열기',modal)
  await panel.locator('.topic b').filter({hasText:'가상 코치'}).waitFor()
  await ready()
- await say('오늘 경기 미팅 전에 연락 주세요.')
+ await input.fill('오늘 경기 미팅 전에 연락 주세요.')
+ await input.press('Meta+Enter');await ready()
  await panel.locator('article').first().waitFor()
- console.log('Edit, reminder, delete, DM OK')
+ await panel.locator('nav [data-ch=general]').click()
+ await panel.locator('article .thread').first().click()
+ await panel.getByText('답글 시험',{exact:true}).waitFor()
+ await panel.locator('nav [data-ch=general] em').waitFor({state:'detached'})
+ assert.equal((await call({channel:'unread'})).rows.length,0)
+ console.log('Edit, reminder, delete, DM, thread read OK')
 } catch(e){const p=Object.values(browsers)[0]?.contexts()[0]?.pages()[0];if(p)await p.screenshot({path:'test-results/debug.png'});throw e
 }finally{for(const b of Object.values(browsers))await b.close();await fx.close();await db.close()}
