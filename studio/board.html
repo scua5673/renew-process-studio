@@ -15318,10 +15318,17 @@ function init(){
     if(host.__pre===pre&&host.style.display==='block')return;
     host.__pre=pre;
     // SVG uses xMidYMid meet: use one scale and account for letterboxing in both orientations.
-    const previous=svg.style.transform,transition=svg.style.transition;
-    svg.style.transition='none';svg.style.transform='none';
-    const r=svg.getBoundingClientRect(),sr=stage.getBoundingClientRect(),vb=svg.viewBox.baseVal;
-    svg.style.transform=previous;void svg.offsetWidth;svg.style.transition=transition;
+    // The board, goals and turf each inherit the same zoom. CSS scale is
+    // independent of transform, so measure the layout before applying either.
+    const {transform,scale:zoom,transition}=svg.style;
+    let r;
+    try{
+      svg.style.transition='none';svg.style.transform='none';svg.style.scale='none';
+      r=svg.getBoundingClientRect();
+    }finally{
+      svg.style.scale=zoom;svg.style.transform=transform;void svg.offsetWidth;svg.style.transition=transition;
+    }
+    const sr=stage.getBoundingClientRect(),vb=svg.viewBox.baseVal;
     if(!vb.width||!vb.height||!r.width||!r.height)return;
     const scale=Math.min(r.width/vb.width,r.height/vb.height),ox=(r.width-vb.width*scale)/2,oy=(r.height-vb.height*scale)/2;
     [host,surface].forEach(h=>{h.style.display='block';h.style.left=(r.left-sr.left+stage.scrollLeft-stage.clientLeft)+'px';h.style.top=(r.top-sr.top+stage.scrollTop-stage.clientTop)+'px';h.style.width=r.width+'px';h.style.height=r.height+'px';});
