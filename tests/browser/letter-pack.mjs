@@ -21,7 +21,8 @@ try{
     if(!m)return route.fulfill({status:404,headers:{'access-control-allow-origin':'*'},body:'not found'});
     return route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(pack(+m[1]))});});
   await page.waitForTimeout(2500);
-  const f=await (await page.waitForSelector('#fBoard')).contentFrame();
+  // A mobile coach can follow a pack link directly from Home.
+  const f=await (await page.waitForSelector('#fBoard',{state:'attached'})).contentFrame();
   await f.waitForFunction(()=>typeof window.__letterPackOpen==='function'&&typeof renderDrillFiles==='function');
   const lib=()=>f.evaluate(async()=>((await boardStore.get('cs_drill_lib_v1'))||[]).filter(d=>d&&d.letter));
   const go=id=>page.evaluate(h=>{location.hash=h;},'#pack='+id);
