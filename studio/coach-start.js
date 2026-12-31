@@ -29,9 +29,7 @@
  remember.type='checkbox';
  const option=make('label','시작 화면으로 설정');
  option.prepend(remember);
- const community=make('button','커뮤니티','pc-community');
- community.onclick=()=>menu.querySelector('button[data-app="community"]')?.click();
- header.append(make('h1','홈'),community,option);
+ header.append(make('h1','홈'),option);
  const choices=make('section','','pc-choices'),list=make('section','','pc-recent');
  const recent=make('div','','pc-recent-head'),all=make('button','보관함 전체 ›');
  recent.append(make('h2','보관함 최근 자료'),all);
@@ -87,6 +85,28 @@
    choices.append(b);
  }
  choose('작전판',false);choose('훈련 설계',true);
+ const community=make('button','','pc-community');
+ community.dataset.kind='community';
+ community.append(make('span','커뮤니티'));
+ community.onclick=()=>menu.querySelector('button[data-app="community"]')?.click();
+ const covers=[
+   ['공의 가치','The Value','of the Ball','티아고 모타'],
+   ['내가 원하는','축구','The Football I Want','안드레아 피를로'],
+   ['선수에서','감독으로','From Player to Coach','빈첸초 이탈리아노']
+ ];
+ community.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 480 300" aria-hidden="true" translate="no" class="pc-books">
+   <rect width="480" height="300" fill="var(--c-bg)"/>
+   <path d="M0 250H480" stroke="var(--c-line)" stroke-width="7"/>
+   ${covers.map(([first,second,subtitle,author],i)=>`<g transform="translate(${24+i*147} 51)" font-family="AppleMyungjo,serif">
+     <rect width="137" height="196" fill="var(--c-surface)" stroke="var(--c-muted)"/>
+     <path d="M3 0V196" stroke="currentColor" stroke-width="6"/>
+     <text x="15" y="36" font-size="20" font-weight="800">${first}</text>
+     <text x="15" y="${i?64:60}" font-size="${i?20:14}" font-weight="700" fill="${i?'currentColor':'var(--c-muted)'}">${second}</text>
+     <text x="15" y="${i?85:78}" font-size="${i?12:14}" font-weight="600" fill="var(--c-muted)">${subtitle}</text>
+     <text x="15" y="175" font-size="14" fill="var(--c-muted)">${author}</text>
+   </g>`).join('')}
+ </svg>`);
+ choices.append(community);
  // Reuse the bundled grass tile already loaded by the board. Never read the user's pitch or photos.
  const grass=choices.querySelector('#pcGrass image');
  function loadGrass(){

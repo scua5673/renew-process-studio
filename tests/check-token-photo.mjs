@@ -73,7 +73,7 @@ try{
  await press(await menuRemove.isVisible()?menuRemove:remove);assert.equal(await image(0),null);assert.ok(await remove.isHidden());
  await press(frame.locator('#lk-tools [data-dock="undoBtn"]'));assert.ok(await image(0)===saved[0][1]);
  await press(frame.locator('#lk-tools [data-dock="redoBtn"]'));assert.equal(await image(0),null);
- await page.locator('#appSeg [data-app=home]').click();await page.locator('.pc-choices button').last().click();
+ await page.locator('#appSeg [data-app=home]').click();await page.locator('.pc-choices button[data-kind="train"]').click();
  await frame.locator('#editorModal.on').waitFor();
  await press(frame.locator('#lk-tabs [data-tab=tools]'));
  await add(.42);await select(0);await apply('#345d86');assert.ok(await image(0));await shot('training');

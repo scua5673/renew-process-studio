@@ -45,7 +45,15 @@ try{
   await nav;
   await home.locator('.pc-recent:visible').getByText('가상 압박',{exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(async()=>JSON.parse((await storage.get('cs_drill_lib_v1')).value).map(f=>f.libId).sort()),retained);
-  await home.getByRole('button',{name:'커뮤니티',exact:true}).click();
+  const jump=home.getByRole('button',{name:'커뮤니티',exact:true});
+  const cards=await home.locator('.pc-choices button').evaluateAll(items=>items.map(item=>{
+    const {x,y,width,height}=item.getBoundingClientRect();
+    return {x,y,width,height,kind:item.dataset.kind};
+  }));
+  assert.deepEqual(cards.map(card=>card.kind),['board','train','community']);
+  assert.ok(cards.every((card,i)=>card.y===cards[0].y && Math.abs(card.width-cards[0].width)<1 &&
+    card.height===cards[0].height && (!i || card.x>cards[i-1].x)));
+  await jump.click();
   await page.frameLocator('#fComm').locator('#prTabRead').waitFor();
   assert.equal(await home.isVisible(),false);
   await page.locator('#appSeg [data-app="home"]').click();
