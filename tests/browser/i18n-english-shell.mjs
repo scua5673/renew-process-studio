@@ -187,7 +187,7 @@ try{
     await page.locator('#appSeg [data-team-hub]').click();
     await page.waitForFunction(()=>document.body.classList.contains('ps-team-open'));
     await page.waitForTimeout(800);
-    assert.deepEqual(await page.locator('#appSeg button').evaluateAll(es=>es.filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').map(e=>e.textContent.trim())),['Board','Phone','Library','Community','Team','More'],'phone bottom bar: six English destinations (3.320 — Phone board right after Board; Profile moved into More)');
+    assert.deepEqual(await page.locator('#appSeg button').evaluateAll(es=>es.filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').map(e=>e.textContent.trim())),['Home','Board','Library','Community','Team','More'],'phone bottom bar: six English destinations');
     await expectEnglish(page,'phone team today');
     await noOverflow(page,'phone team today');
     await page.screenshot({path:path.join(SHOTS,'i18n-phone-team.png')});
@@ -197,6 +197,7 @@ try{
     await page.screenshot({path:path.join(SHOTS,'i18n-phone-team-more.png')});
     await page.locator('#teamMoreSheet [data-tb-app="board"]').click();
     await page.waitForFunction(()=>document.body.dataset.psApp==='board'&&!document.body.classList.contains('ps-team-open'));
+    await page.locator('#studioRibbon button').first().click();
     await expectEnglish(page,'phone board');
     await noOverflow(page,'phone board');
     await page.screenshot({path:path.join(SHOTS,'i18n-phone-board.png')});

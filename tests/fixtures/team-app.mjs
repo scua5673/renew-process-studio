@@ -129,7 +129,7 @@ export const SIZES={
   desktop:{engine:'chromium',ctx:{viewport:{width:1280,height:800},deviceScaleFactor:1}}
 };
 
-export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false,tilt3d=false,csp=false,phoneStart=false,homeStart=false,guest=false,init=null,learning=false,secondCoach=false,oneWindow=false}={}){
+export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false,tilt3d=false,csp=false,phoneStart=false,classicMobile=false,homeStart=false,guest=false,init=null,learning=false,secondCoach=false,oneWindow=false}={}){
   /* 3.276 — 한 기기 한 창(studio/one-window.js)은 시험에서 기본으로 끈다(되돌리기 스위치 localStorage ps_one_window='0' — 운영 기본은 켬, tests/one-window-3276 가 지킨다).
      같은 문맥에 앱 창을 둘 띄우는 시험이 많아(먼저 연 창이 안내 화면으로 물러난다) 켠 채 보는 시험만 oneWindow:true(tests/browser/one-window-3276).
      PS_ONE_WINDOW=1 이면 어느 시험이든 켠 채로 돈다(로그인 · 로그아웃 · 새 판 적용이 창 잠금과 함께 도는지 손으로 볼 때). */
@@ -165,6 +165,9 @@ export async function openApp(fx,sizeName,{dark=false,browsers={},examples=false
     if(tilt3d!==null)localStorage.setItem('ps_board_tilt3d',tilt3d?'1':'0');   /* 3.027 — 앱은 처음 들어온 기기를 3D 로 연다. 시험은 평면이 기본(null = 처음 들어온 기기 그대로) */
     if(!examples)localStorage.setItem('ps_vault_px_v1',JSON.stringify({[A+'|'+WT]:1}));   /* 3.001 — 보관함 «프로세스» 예시를 이미 받은 사용자(이 판 전과 같은 보관함). 예시 넣기를 보는 시험만 examples:true */
   },{A:uid,WT,teams:secondCoach?coachTeams(fx_opts):teamsFor(fx_opts),base,dark,examples,tilt3d,guest,oneWindow,secondCoach,homeStart});
+  // Viewer and quick-board compatibility scenarios opt into the user-facing
+  // classic layout. All other scenarios use the normal mobile editor.
+  if(classicMobile)await context.addInitScript(()=>{if(window===top)localStorage.setItem('ps_mobile_layout_v1','classic');});
   if(init)await context.addInitScript(init.fn,init.arg);
   await context.routeWebSocket('**/*',s=>s.close());
   const blocked=[];

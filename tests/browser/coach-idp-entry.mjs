@@ -32,7 +32,7 @@ try{
     await context.close(); }
 
   step('phone-hint');
-  { const {page,logs}=await openApp(fx,'phone',{browsers}); await page.waitForTimeout(2500);
+  { const {page,logs}=await openApp(fx,'phone',{browsers,classicMobile:true}); await page.waitForTimeout(2500);
     await page.evaluate(()=>{ const b=document.querySelector('#appSeg [data-app="board"]:not([data-train])'); if(b)b.click(); });
     const bf=await (await page.waitForSelector('#fBoard')).contentFrame();
     await bf.waitForFunction(()=>typeof renderTokens==='function'&&document.body.classList.contains('ps-phone-work'));

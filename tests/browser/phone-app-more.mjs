@@ -7,7 +7,7 @@ const engine=process.env.PS_BROWSER_ENGINE||'chromium',size=engine==='webkit'?'p
 const fx=await startFixture(),browsers={};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 try{
-  const {page,logs}=await openApp(fx,size,{browsers});
+  const {page,logs}=await openApp(fx,size,{browsers,classicMobile:size==='phone'});
   await wait(1500);
   const bar=()=>page.evaluate(()=>[...document.querySelectorAll('#appSeg button')].filter(b=>{const c=getComputedStyle(b),r=b.getBoundingClientRect();return c.display!=='none'&&r.width>0;}).map(b=>(b.querySelector('span')||b).textContent.trim()));
   if(size==='desktop'){

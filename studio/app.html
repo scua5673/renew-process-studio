@@ -37,7 +37,7 @@
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
 <script src="team-emblem.js"></script>
-<script src="autosave-status.js?v=3.587"></script>
+<script src="autosave-status.js?v=3.588"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -542,7 +542,8 @@
      "버전이 여러 곳에 손으로 적혀 있다"는 사실 자체가 위험하다 — 정작 중요한 sw.js 의 CACHE 를
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
-<script>window.PS_BUILD='3.587';</script>
+<script src="mobile-editor-host.js"></script>
+<script>window.PS_BUILD='3.588';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -3127,6 +3128,7 @@ window.psFailAlert=function(lead,e,stage){
        폰은 로그인한 팀 공간이면 팀 운영 › 오늘, 그 밖(개인 공간 · 로그인 전)은 커뮤니티로 연다. 선수는 아래 선수 전용 블록이 IDP 로 보낸다.
        작전판 iframe 은 그대로 뒤에서 뜬다 — 다른 화면이 작전판이 떠 있다고 기대한다(psBoardThen). */
     function psPhoneStart(){
+      if(window.PSMobileEditors?.home())return false;
       if(document.documentElement.getAttribute('data-ps-device')!=='phone')return false;
       var team=false;
       try{ var wid=localStorage.getItem('ps_active_ws')||'', list=JSON.parse(localStorage.getItem('ps_ws_list')||'[]');
@@ -5841,14 +5843,15 @@ window.__buildScoutForm=function(k){
       var kids=_fr.children;
       for(var i=0;i<kids.length;i++){
         var f=kids[i]; if(!f||f.tagName!=='IFRAME')continue;
-        var fw=f.contentWindow,unfolded=f.id==='fBoard'&&fw&&fw.PSPhoneBoardView&&fw.PSPhoneBoardView.expanded(fw);
+        var fw=f.contentWindow,native=f.id==='fBoard'&&fw&&fw.PSPhoneBoardView?.mobile?.(fw),unfolded=native||f.id==='fBoard'&&fw&&fw.PSPhoneBoardView&&fw.PSPhoneBoardView.expanded(fw);
         if((on||unfolded)&&W>0&&W<768&&f.id!=='fLearning'){
-          var sc=W/768;
+          var sc=native?1:W/768;
           var visibleH=H,nav=unfolded?document.getElementById('appSeg'):null;
           if(unfolded&&nav&&getComputedStyle(nav).position==='fixed'&&nav.offsetHeight){
             visibleH=Math.max(1,Math.min(H,nav.getBoundingClientRect().top-_fr.getBoundingClientRect().top));
           }
-          f.style.width='768px';
+          f.style.width=native?W+'px':'768px';
+          if(native&&nav?.offsetHeight)visibleH=Math.max(1,visibleH-60);
           f.style.height=Math.round(visibleH/sc)+'px';
           f.style.transform='scale('+sc+')';
           f.style.transformOrigin='0 0';
@@ -7998,21 +8001,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.587"></script>
-<script src="autosave-merge.js?v=3.587"></script>
-<script src="autosave-runtime.js?v=3.587"></script>
-<script src="autosave-recovery.js?v=3.587"></script>
+<script src="autosave-journal.js?v=3.588"></script>
+<script src="autosave-merge.js?v=3.588"></script>
+<script src="autosave-runtime.js?v=3.588"></script>
+<script src="autosave-recovery.js?v=3.588"></script>
 <script src="roster-outbox.js"></script>
 <script src="items-approved-release.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.587"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.588"></script>
 <script src="team-files.js"></script>
 <link rel="stylesheet" href="player-note-import.css">
 <script src="player-note-file.js"></script><script src="player-note-import.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.587">
+<link rel="stylesheet" href="support.css?v=3.588">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">
@@ -8025,14 +8028,7 @@ if(window.PSSupport)PSSupport.mount({window:window});
 if(window.PSReleaseNotes)PSReleaseNotes.mount({window:window,host:document.getElementById('psReleaseNotes')});
 </script>
 <script>
-/* ══ 2.947 · 업데이트 알림 자리 — 위쪽 띠 둘 → 앱 설정 바로 위 한 칸 ═══════════════════════════════
-   ① 새 판 준비됨(입력 중이라 1분 넘게 못 바뀜 — 예전 검은 띠가 뜨던 바로 그때, psShowUpdBand) → «업데이트 ●»,
-      누르면 팝오버: 새 판의 바뀐 것(새 release-notes.js 첫 항목) · 지금 적용 / 나중에. «나중에»를 눌러도 칸은 남는다(조용히).
-   ② 적용된 뒤 7일(release-notes 항목 날짜 기준) → «새 기능», 안 본 것이 있으면 ●. 누르면 이번 주에 바뀐 것.
-      3.024 — 열 판마다 한 번: 안내 판(끝이 0 · 3.020 부터)의 묶음(PSReleaseNotes.announced)만, 안내 판 날짜로 7일. 그 사이 판은 조용하다.
-   폰(≤767): 사이드바가 없으니 더보기에 ● + 시트 맨 위 줄. 사이드바도 더보기도 없는 «선수 전용 폰»만 예전 띠(body.ps-upd-band).
-   ⚠ 띠·상태 문구 로직(psAutoReloadWhenSafe·psUpdateStatus·release-notes mount)은 그대로 두고 **보이는 자리만** 바꾼다.
-      상태 문구는 psUpdateStatus 가 [data-upd-msg]·[data-upd-now] 에도 같이 쓴다. */
+/* 업데이트와 새 기능은 같은 메뉴를 사용한다. 선수 전용 폰은 기존 안내 띠를 유지한다. */
 (function(){
   var SEEN='ps_release_notes_seen_v1';
   var st={ready:false,next:null,fetching:false,open:'',from:null,raf:0};
@@ -8291,5 +8287,6 @@ html.ps-page-app body.ps-team-open nav#teamNav .tn-seg button:not(#_):not(#__):n
 <link rel="stylesheet" href="player-preview.css"><script defer src="player-preview.js"></script>
 <link rel="stylesheet" href="coach-start.css"><script defer src="coach-start.js"></script><script defer src="work-tabs.js"></script>
 <link rel="stylesheet" href="team-chat.css"><link rel="stylesheet" href="channels.css"><script defer src="channels.js"></script>
+<script src="mobile-editor-shell.js"></script>
 </body>
 </html>

@@ -24,7 +24,14 @@
   function expandedInfo(info){
     return info.phone===true&&Math.min(+info.screenWidth||0,+info.screenHeight||0)>=600&&(+info.windowWidth||0)>=600;
   }
+  // Editing requires the full Studio shell and its existing board permission.
+  // Embedded viewers, shared documents and standalone boards keep their policy.
+  function mobile(win){
+    try{return !!(win.top&&win.top!==win&&win.top.innerWidth<768&&win.top.PSMobileEditors?.canOpen(win));}
+    catch(_){return false;}
+  }
   function expanded(win){
+    if(mobile(win))return true;
     var host=win;try{if(win.top.document)host=win.top;}catch(_){}
     var s=host.screen||win.screen||{};
     return expandedInfo({phone:phone(win),screenWidth:s.width,screenHeight:s.height,windowWidth:host.innerWidth});
@@ -130,5 +137,5 @@
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot);else boot();
     return win.__psPhoneBoardView={sync:sync,readOnly:win.psPhoneBoardReadOnly};
   }
-  return {isPhone:isPhone,phone:phone,expandedInfo:expandedInfo,expanded:expanded,readOnly:readOnly,install:install,message:MESSAGE};
+  return {mobile:mobile,isPhone:isPhone,phone:phone,expandedInfo:expandedInfo,expanded:expanded,readOnly:readOnly,install:install,message:MESSAGE};
 });

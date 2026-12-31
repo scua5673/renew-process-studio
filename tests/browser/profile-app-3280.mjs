@@ -53,8 +53,8 @@ try{
   const ph=await openApp(fx,'pfPhone',{browsers});
   await ph.page.waitForTimeout(1200);
   const bar=await ph.page.evaluate(()=>[...document.querySelectorAll('#appSeg button')].filter(b=>b.getClientRects().length).map(b=>({t:b.textContent.trim(),x:Math.round(b.getBoundingClientRect().left)})).sort((a,b)=>a.x-b.x).map(b=>b.t));
-  /* 3.320 — 폰(기기)은 «보드» 다음 칸이 «폰보드»라 «프로필»은 «더보기» 안으로 */
-  assert.equal(bar.indexOf('프로필'),-1,'폰 아래 메뉴에는 프로필 칸이 없다 '+bar.join(','));assert.equal(bar[1],'폰보드');
+  /* 모바일 홈은 보드 바로 앞, «프로필»은 «더보기» 안으로 */
+  assert.equal(bar.indexOf('프로필'),-1,'폰 아래 메뉴에는 프로필 칸이 없다 '+bar.join(','));assert.deepEqual(bar.slice(0,2),['홈','보드']);
   const pf=await frameOf(ph.page);
   await pf.locator('#pfAddPlayer').click();await pf.locator('#pf_name').fill('가상 폰선수');
   assert.equal(await pf.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'폰에서 가로로 넘치지 않는다');
