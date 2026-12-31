@@ -106,7 +106,74 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       back.click();
     }
   });
+  // Only bind once the selected text has replaced the loading state.
+  let progress=null;
+  function trackPosition(id){
+    const pane=id<0?bookPane:document.querySelector(id>50?'.podcast-reader':'#csDetail');
+    if(!pane)return;
+    const suffix=encodeURIComponent(key)+':'+id;
+    let timer,body,previous,dirty=false;
+    function save(){
+      clearTimeout(timer);
+      if(!body?.childElementCount || !pane.contains(body) || !pane.clientHeight || pane.scrollHeight<=pane.clientHeight)return;
+      const top=Math.max(0,pane.scrollTop);
+      if(!dirty && top===previous)return;
+      const edge=pane.getBoundingClientRect().top;
+      const blocks=body.children;
+      let low=0,high=blocks.length;
+      while(low<high){
+        const mid=(low+high)>>1;
+        if(blocks[mid].getBoundingClientRect().bottom<=edge)low=mid+1;
+        else high=mid;
+      }
+      const rect=blocks[low]?.getBoundingClientRect();
+      const offset=rect?(edge-rect.top)/Math.max(1,rect.height):0;
+      try{
+        if(top<2)localStorage.removeItem('ps_reading_scroll_v1:'+suffix);
+        else localStorage.setItem('ps_reading_scroll_v1:'+suffix,JSON.stringify({top,index:low,offset,width:pane.clientWidth,height:pane.scrollHeight}));
+        previous=top;
+        dirty=false;
+      }catch(error){console.warn('Reading position unavailable',error.name);}
+    }
+    function scroll(){
+      dirty=true;
+      clearTimeout(timer);
+      timer=setTimeout(save,180);
+    }
+    function restore(){
+      body=pane.querySelector(id>50?'.podcast-read-body':'.pl-body');
+      if(!body?.childElementCount || !pane.clientHeight)return;
+      observer.disconnect();
+      let point;
+      try{point=JSON.parse(localStorage.getItem('ps_reading_scroll_v1:'+suffix));}
+      catch(error){console.warn('Invalid reading position',error.name);}
+      if(Number.isFinite(point?.top)){
+        let target=point.top;
+        const block=body.children[point.index];
+        if(block && Number.isFinite(point.offset) && (point.width!==pane.clientWidth || point.height!==pane.scrollHeight)){
+          const rect=block.getBoundingClientRect();
+          target=pane.scrollTop+rect.top-pane.getBoundingClientRect().top+rect.height*point.offset;
+        }
+        pane.scrollTop=target;
+      }
+      previous=pane.scrollTop;
+      pane.addEventListener('scroll',scroll,{passive:true});
+    }
+    const observer=new MutationObserver(restore);
+    observer.observe(pane,{childList:true,subtree:true});
+    restore();
+    progress={save,stop(){
+      observer.disconnect();
+      pane.removeEventListener('scroll',scroll);
+      save();
+      progress=null;
+    }};
+  }
+  window.addEventListener('pagehide',()=>progress?.save());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)progress?.save();});
+  back.addEventListener('click',()=>progress?.stop(),true);
   function openSource(id,play){
+    progress?.stop();
     if(!reading){
       listTop=$('list').scrollTop;
       moved=false;
@@ -121,6 +188,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
           try{history.pushState({psReader:true},'');}catch(error){console.warn('Reader history unavailable',error.name);}
         }
         focusReader(true);
+        trackPosition(id);
         back.focus({preventScroll:true});
       }
     }
@@ -184,6 +252,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   function toggle(t){
     const home=t==='read', returning=home&&reading;
     if(reading && !choosing){
+      progress?.stop();
       leaveBook();
       focusReader(false);
       if(history.state?.psReader)history.back();
@@ -208,6 +277,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   function refresh(){
     const next=owner()||'guest';
     if(key!==next){
+      progress?.stop();
       key=next;
       try{saved=new Set(JSON.parse(localStorage.getItem('ps_reading_stars_v1:'+key)||'[]'));}catch(_){saved=new Set();}
       mode='all';onlySaved=false;$('q').value='';
