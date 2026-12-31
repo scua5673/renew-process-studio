@@ -38,7 +38,11 @@ function makePlan(page,natural,recovery=0){
     const distance=d2(v,ball)
     if(present[j]&&distance<near){near=distance;player=j}
   })
-  if(near>3)player=-1
+  // In corrected playback the ball may be drawn a stride or two ahead
+  // of its receiver. Do not pull an unclaimed stationary ball to a player.
+  const waiting=f.b&&frames[i+1]?.b&&d2(ball,point(...frames[i+1].b))<.015
+  const radius=natural?(waiting?4.1:5.15):3
+  if(near>radius)player=-1
   return {i,f,body,present,ball,goal:false,player,near,c:f.curves}
  })
  const last=keys.length-1

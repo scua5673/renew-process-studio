@@ -108,6 +108,7 @@ function info(f){
   $('press').textContent=j<0?seg.dur.toFixed(2)+' s':Number.isFinite(near)?near.toFixed(1)+' m':'—'
   $('note').textContent=!natural?'작전판에 지정된 위치와 시간입니다.':
     b.backpass?'같은 팀의 패스입니다. 골키퍼가 발로 받습니다.':
+    b.player>=0&&b.near>3?'그린 공에서 '+b.near.toFixed(1)+' m 떨어진 선수가 받는 것으로 추정했습니다. 원본 시간에서 위치를 비교하세요.':
     plan.recovery?'멈춰 있던 상대가 첫 패스 후 '+delay+'초 뒤에 복귀한다고 가정했습니다.':
     a.shot?b.save?'슈팅 궤적에 맞춰 골키퍼의 반응을 추정했습니다.':'골문으로 향하는 슈팅입니다.':
     seg.still?'공 이동 없이 선수들의 위치 변화를 확인하세요.':

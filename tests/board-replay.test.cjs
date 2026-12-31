@@ -55,3 +55,14 @@ test('No ball, substitutions, curves, timing, no roster or board writes',()=>{
   assert.equal(JSON.stringify(page),before);
   assert.equal(project({anim:{frames:[a]}},0,null,-1,pitch),null)
 });
+test('A pass drawn ahead can be cushioned only in corrected playback',()=>{
+  const players=[player(9,'red',765,230),player(1,'red',1050,370,'GK')];
+  const a=frame(players,{x:765,y:230}),b=frame(players,{x:1002,y:370});
+  const p=film([a,b]),raw=film([a,b],false);
+  assert.ok(p.keys[1].backpass&&p.keys[1].incoming);
+  assert.equal(p.saves.length,0);
+  assert.ok(p.keys[1].fix.distanceTo(p.keys[1].body[1])<.5);
+  assert.equal(raw.keys[1].fix.x,(1002-555)/10);
+  assert.equal(film([a,b,b]).keys[1].player,-1);
+  assert.equal(film([a,frame(players,{x:990,y:370})]).keys[1].player,-1)
+});
