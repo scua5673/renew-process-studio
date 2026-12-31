@@ -299,7 +299,7 @@ body.reading-focus #wrap #csList::before,
 body.reading-focus #wrap :is(.reading-links,.pl-toc,.pl-bottom),
 #readingPager{display:none}
 body.reading-home:not(:has([data-feature-play] [data-icon-pause]:not([hidden]))) #wrap #readingLibrary{
-  grid-column:1/-1;width:min(100%,840px);justify-self:center;border:0;border-radius:0
+  grid-column:1/-1;width:min(100%,1120px);justify-self:center;border:0;border-radius:0
 }
 html.ps-page-community body.reading-focus #wrap#wrap#wrap{grid-template-rows:auto auto minmax(0,1fr) auto}
 body.reading-focus #wrap #readingPager{
@@ -314,3 +314,8 @@ body.reading-book #wrap#wrap#wrap #commPodcast:not([hidden]){display:none}
 #coachReader{grid-area:3/1;overflow:auto;overscroll-behavior:contain;min-height:0;padding:clamp(24px,5vh,58px) clamp(21px,5vw,64px) 0}
 #coachReader small,#coachReader details{display:block;color:var(--c-muted);line-height:1.7;margin-block:1em}
 #coachReader summary{cursor:pointer}
+
+body.reading-side #wrap#wrap#wrap #commHeader .cl-heading h1{
+  font-family:"Iowan Old Style","AppleMyungjo","Batang",serif;font-size:clamp(1.4rem,2.4vw,2rem);font-weight:600;letter-spacing:-.04em
+}
+body.reading-side #clTitle span{display:none}

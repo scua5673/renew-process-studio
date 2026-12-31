@@ -48,6 +48,13 @@ try {
   const shelf=community.locator('#readingLibrary');
   await shelf.locator('[data-play="51"]').waitFor();
   assert.equal(await shelf.locator('article').count(),18);
+  assert.equal(await community.locator('#clTitle').innerText(),'프로세스 도서관');
+  assert.equal(await shelf.locator('.cover').count(),7);
+  assert.equal(await shelf.locator('.spine').count(),11);
+  assert.ok(await shelf.locator('article').evaluateAll(rows=>rows.every(row=>{
+    const title=row.querySelector('.title');
+    return row.scrollWidth<=row.clientWidth+2 && title.scrollHeight<=title.clientHeight+2;
+  })));
   await shelf.locator('input').fill('스캐닝');
   assert.equal(await shelf.locator('article').count(),1);
   await shelf.locator('input').fill('');
@@ -268,6 +275,7 @@ try {
   await community.locator('#csList').click();
   await shelf.waitFor();
   assert.equal(await shelf.locator('input').inputValue(),'감독 논문');
+  await shelf.locator('[data-id="-10"] .progress').waitFor();
   await shelf.locator('.title[data-open="-10"]').click();
   await book.locator('h1').waitFor();
   assert.ok(Math.abs(await book.evaluate(el=>el.scrollTop)-2000)<2);
