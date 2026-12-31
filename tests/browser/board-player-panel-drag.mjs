@@ -10,15 +10,18 @@ fs.mkdirSync(out,{recursive:true});
 const fx=await startFixture(),browsers={},results=[];
 let step='open';
 try{
- for(const width of [1280,768,375,393]){
+ for(const [width,classicMobile=false] of [[1280],[768],[375,true],[393,true],[375],[393]]){
   if(process.env.PS_PANEL_WIDTH&&!process.env.PS_PANEL_WIDTH.split(',').map(Number).includes(width))continue;
   const touch=width<=768;
   SIZES.panel={engine,ctx:{...(width<600?SIZES.phone.ctx:touch?SIZES.ipad.ctx:{}),viewport:{width,height:860},deviceScaleFactor:1,hasTouch:touch,isMobile:touch}};
-  const {page,context,logs}=await openApp(fx,'panel',{browsers});page.setDefaultTimeout(15000);
+  const {page,context,logs}=await openApp(fx,'panel',{browsers,classicMobile});page.setDefaultTimeout(15000);
   let f;
   const mark=s=>{step=s;console.log(JSON.stringify({engine,width,step}));};
   try{
-   if(width<600){await page.locator('#teamBottom [data-tb="more"]').click();await page.locator('#teamMoreSheet [data-tb-app="board"]').click();}
+   if(width<600&&!classicMobile){
+     await page.locator('#coachHome [data-kind="board"]').first().tap();
+     await page.locator('#studioFab').waitFor();
+   }else if(width<600){await page.locator('#teamBottom [data-tb="more"]').click();await page.locator('#teamMoreSheet [data-tb-app="board"]').click();}
    else await page.locator('#appSeg button[data-app="board"]:not([data-train])').click();
    f=await (await page.waitForSelector('#fBoard')).contentFrame();
    await f.waitForFunction(()=>window.__boardReady&&window.__boardRestoreDone&&window._boardPrivateLoaded&&boardPrivateCurrent(window._boardPrivateOwner)&&window.__psPlayerPanelDrag);
@@ -50,12 +53,22 @@ try{
     if(finger)await page.touchscreen.tap(p.x,p.y);else await page.mouse.click(p.x,p.y,{button});
    };
    const close=async options=>{await click(f.locator('.ps-in-x'),options);await ctl.waitFor({state:'hidden'});};
+   if(width<600&&!classicMobile){
+    mark('phone-editor');
+    await f.waitForFunction(()=>window.PSHand?.gridContext()&&window.__getBoardOrient()==='v');
+    await player.locator('.tok-c').tap();
+    const input=f.locator('#numInput');
+    await input.fill('17');await input.blur();
+    assert.equal(await f.evaluate(()=>String(state.players.find(p=>p.id==='panel-feedback-player').num)),'17');
+    assert.equal(await f.locator('#psPhoneBoardNotice').isVisible(),false);
+    results.push({width,phoneReadOnly:false});continue;
+   }
    if(width<600){
     // Phone layout uses the native viewport. Keep Playwright's actionability
     // checks here: fitting the pitch may replace the token between separate
     // hit-test/bounding-box reads in the iPad coordinate adapter above.
     mark('phone-view-only');await player.locator('.tok-c').tap();await stable();
-    assert.equal(await ctl.isVisible(),false,'a phone cannot open a player editing panel');
+    assert.equal(await ctl.isVisible(),false,'the classic phone viewer cannot open a player editing panel');
     assert.equal(await f.locator('#psPhoneBoardNotice').isVisible(),true);
     results.push({width,phoneReadOnly:true});continue;
    }

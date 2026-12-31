@@ -6,7 +6,8 @@ let step='',lastPage,lastWidth;
 SIZES.compactDesktop={engine,ctx:{viewport:{width:375,height:900},deviceScaleFactor:1,hasTouch:false}};
 try{for(const width of (process.env.PS_WIDTHS||'375,393,768,1280').split(',').map(Number)){
  const size=width<700?'compactDesktop':width<1000?'ipad':'desktop';SIZES[size].ctx.viewport={width,height:900};SIZES[size].ctx.screen={width,height:900};
- const {page,context,logs}=await openApp(fx,size,{browsers,tilt3d:false});
+// Keep the full desktop controls active while resizing this keyboard/toolbar scenario.
+ const {page,context,logs}=await openApp(fx,size,{classicMobile:true,browsers,tilt3d:false});
  lastPage=page;lastWidth=width;
  async function board(){await page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());const f=await(await page.waitForSelector('#fBoard')).contentFrame();await f.waitForFunction(()=>window.__boardReady&&_boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner)&&!!(_boardPrivateRecord?_boardPrivateRecord.base:_boardPrivateBase)&&window.__psShapeMenu&&window.PSMeetForm);return f;}
  let f=await board();

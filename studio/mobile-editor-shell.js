@@ -92,13 +92,15 @@ if(vv){
  vv.addEventListener('resize',syncKeyboard);vv.addEventListener('scroll',syncKeyboard);syncKeyboard()
 }
 const design=document.createElement('style');design.textContent=`
+html body.psHandFocus{--handFooter:calc(24px + env(safe-area-inset-bottom))}
+html body.psHandFocus #psSyncStrip#psSyncStrip{position:fixed!important;bottom:env(safe-area-inset-bottom)!important;margin:0!important;left:0!important;right:0!important;z-index:1091}
 html body.psHandFocus #appSeg#appSeg{visibility:hidden!important;pointer-events:none!important}
-html body.psHandFocus .frames:has(#fBoard){position:fixed!important;inset:var(--handTop,60px) 0 0!important;height:auto!important;max-height:none!important;min-height:0!important;padding:0!important;margin:0!important}
-html body.psHandFocus #fBoard#fBoard{height:calc(100dvh - var(--handTop,60px) - var(--handKeyboard,0px) - env(safe-area-inset-bottom))!important;max-height:none!important;top:0!important;bottom:auto!important}
-html body.psHandFocus.psHandTools #fBoard#fBoard{height:calc(100dvh - var(--handTop,60px) - var(--handKeyboard,0px) - 60px - env(safe-area-inset-bottom))!important}
-#studioFab:not([hidden]){position:fixed;z-index:1090;bottom:calc(18px + env(safe-area-inset-bottom));left:16px;border:0;border-radius:50%;width:54px;height:54px;display:grid;place-items:center;background:#14213d;color:white;box-shadow:0 5px 17px  #08143044,0 0 0 1px #ffffff70}
+html body.psHandFocus .frames:has(#fBoard){position:fixed!important;inset:var(--handTop,60px) 0 var(--handFooter)!important;height:auto!important;max-height:none!important;min-height:0!important;padding:0!important;margin:0!important}
+html body.psHandFocus #fBoard#fBoard{height:calc(100dvh - var(--handTop,60px) - var(--handKeyboard,0px) - var(--handFooter))!important;max-height:none!important;top:0!important;bottom:auto!important}
+html body.psHandFocus.psHandTools #fBoard#fBoard{height:calc(100dvh - var(--handTop,60px) - var(--handKeyboard,0px) - 60px - var(--handFooter))!important}
+#studioFab:not([hidden]){position:fixed;z-index:1090;bottom:calc(10px + var(--handFooter));left:16px;border:0;border-radius:50%;width:54px;height:54px;display:grid;place-items:center;background:#14213d;color:white;box-shadow:0 5px 17px  #08143044,0 0 0 1px #ffffff70}
 #studioFab svg{width:27px;height:27px}
-html body.psHandFocus #mobileStudioTools{bottom:calc(env(safe-area-inset-bottom) + var(--handKeyboard,0px))!important}
+html body.psHandFocus #mobileStudioTools{bottom:calc(var(--handFooter) + var(--handKeyboard,0px))!important}
 #mobileStudioTools:not([hidden]){background:#fff;height:60px;padding:3px 6px;box-shadow:0 -2px 14px #11234512}
 #mobileStudioTools button.active{background:#e4ebf5;color:#14213d}
 #mobileStudioTools button[data-id=add]{color:white;background:#14213d;border-radius:17px;box-shadow:0 3px 10px #14213d22}
@@ -128,7 +130,15 @@ if(k==='add'){
 }
 
 const w=doc.defaultView
-if(k==='save'){if(mode==='edit')w.PSHand?.suggest();close();q(mode==='edit'?'editorDone':'boardManualSave')?.click();refresh();return}
+if(k==='save'){
+  if(mode==='edit')w.PSHand?.suggest()
+  close()
+  if(mode==='edit')q('editorDone')?.click()
+  else if(doc.body.classList.contains('vcreating')){
+    if(w.PSPhoneBoardView.editingSavedBoard(w))q('vCreateSaveOnly')?.click()
+  }else q('boardManualSave')?.click()
+  refresh();return
+}
 if(k==='undo'){w.PSHand?.undo();return}
 if(k==='move'){doc.querySelector('#toolSeg [data-tool=move]')?.click();k=''}
 if(k===sheet)k=''
@@ -138,6 +148,11 @@ if(q('floatBar'))q('floatBar').dataset.heading='그리기'
 if(k==='more'){
 extra.dataset.heading='편집 도구'
 extra.hidden=false;extra.replaceChildren()
+if(typeof w.__openToolShortcutSettings==='function'){
+ const keys=doc.createElement('button');keys.type='button';keys.textContent='도구 단축키'
+ keys.onclick=event=>{event.stopPropagation();panel('');w.__openToolShortcutSettings()}
+ extra.append(keys)
+}
 for(let [id,text] of [['redoBtn','다시 실행'],['animToggle','애니메이션'],['viewBtn','보기 설정'],['moreBtn','추가 도구'],['ehDoor','포메이션'],['psEditToolsToggle','배치 도구'],...(mode==='edit'?[['editorPdf','PDF 저장'],['editorPrint','인쇄'],['editorCancel','나가기']]:[['bpImportBoard','보드 가져오기'],['bpAddPage','페이지 추가'],['bpNewBoard','새 보드']])]){
 let target=q(id);if(!target||target.disabled||(target.style.display==='none'&&id!=='boardManualSave'))continue
 let b=doc.createElement('button');b.textContent=text;b.onclick=event=>{event.stopPropagation();panel(['viewBtn','moreBtn'].includes(id)?'draw':'');setTimeout(()=>target.click(),30)};extra.append(b)
@@ -146,9 +161,15 @@ if(!['team','gear','draw','more','sessions','actions','quick'].includes(k))w.dis
 }
 function refresh(){
 const f=document.querySelector('#fBoard'),nav=document.querySelector('#appSeg'),w=f?.contentWindow
-if(!f?.offsetWidth||!window.PSMobileEditors.canOpen(w)||innerWidth>=768||!nav?.offsetHeight||!w?.PSPhoneBoardView||w.psPhoneBoardReadOnly?.()||!['board','design'].includes(document.body.dataset.psApp)){if(mode)release();return}
+if(!f?.offsetWidth||document.body.classList.contains('ps-team-open')||!w?.PSPhoneBoardView?.mobile(w)||!nav?.offsetHeight||w.psPhoneBoardReadOnly?.()||!['board','design'].includes(document.body.dataset.psApp)){if(mode)release();return}
 if(!dock)init()
-if(!w.document.body)return;if(doc!==w.document){release();doc=w.document;style=doc.createElement('style');style.textContent=css+`html body.hand #psEditToolsToggle:not([aria-expanded=true]){visibility:hidden!important}
+if(!w.document.body)return;if(doc!==w.document){release();doc=w.document;style=doc.createElement('style');style.textContent=css+`@media(max-width:767px){
+html body.vcreating #vCreateBar.on{flex-wrap:nowrap!important;gap:4px!important;padding:6px!important;overflow-x:auto}
+html body.vcreating #vCreateBar :is(.vcb-flow,.vcb-sp,.vcb-sub){display:none!important}
+html body.vcreating #vCreateBar :is(#vCreateTitle,#vCreateCrumb){flex:1 1 auto!important;min-width:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body.vcreating #vCreateBar .btn{padding:7px!important;flex:none!important;white-space:nowrap}
+}
+html body.hand #psEditToolsToggle:not([aria-expanded=true]){visibility:hidden!important}
 html body.hand:not(.ph-edit) #editorModal.on #trainingStrip.on{display:flex!important;flex-flow:row nowrap!important;max-width:100%!important;min-height:50px!important;overflow-x:auto!important;overflow-y:hidden!important;box-sizing:border-box}
 html body.hand #editorModal.on #trainingStrip>*{flex:0 0 auto!important;white-space:nowrap!important}
 @media(max-width:399px){
@@ -197,12 +218,13 @@ if(!b||!q('boardStage'))return
 if(next==='board'&&w.__boardReady&&b.classList.contains('bc-tilt3d')&&!w.__narrowTilt&&w.__setTilt){w.__narrowTilt=true;w.__setTilt(false,{transient:true,quiet:true})}
 if(next!==mode){w.__psPhoneBoardView?.sync();window.dispatchEvent(new Event('resize'));focus=true;close();mode=next;b.classList.add('hand');setTimeout(()=>{if(w.document===doc){w.dispatchEvent(new w.Event('resize'));w.__autoOrient?.()}},140)}
 if(rail&&rail.parentNode!==b)rail=null
-if(!rail&&q('railLanes')&&next!=='library'&&!b.classList.contains('comm-viewing')&&!b.classList.contains('meet-mode')&&!w.__vaultReadOnly&&!b.classList.contains('vcreating')&&!q('editorModal')?.classList.contains('ep-ro')){rail=q('railLanes');railHome=rail.parentNode;b.append(rail);borrowTools()
+const otherVault=b.classList.contains('vcreating')&&!w.PSPhoneBoardView.editingSavedBoard(w)
+if(!rail&&q('railLanes')&&next!=='library'&&!b.classList.contains('comm-viewing')&&!b.classList.contains('meet-mode')&&!w.__vaultReadOnly&&!otherVault&&!q('editorModal')?.classList.contains('ep-ro')){rail=q('railLanes');railHome=rail.parentNode;b.append(rail);borrowTools()
 const labels={move:'이동',run:'침투',pass:'패스',dribble:'드리블',line:'직선',dashline:'점선',link:'연결',poly:'다각형',free:'자유선',rect:'구역',rectline:'사각형',ellipse:'원형',rectdash:'점선칸',text:'글자',eraser:'지우개'}
 doc.querySelectorAll('#toolSeg [data-tool]').forEach(el=>el.dataset.caption=labels[el.dataset.tool]||'')
 }
 dock.style.bottom=Math.max(0,innerHeight-nav.getBoundingClientRect().top)+'px'
-dock.hidden=next==='library'||!!q('psRoHide')||!!w.__vaultReadOnly||b.classList.contains('comm-viewing')||b.classList.contains('meet-mode')||b.classList.contains('vcreating')||q('editorModal')?.classList.contains('ep-ro')
+dock.hidden=next==='library'||!!q('psRoHide')||!!w.__vaultReadOnly||b.classList.contains('comm-viewing')||b.classList.contains('meet-mode')||otherVault||q('editorModal')?.classList.contains('ep-ro')
 if(dock.hidden&&next!=='library'){b.classList.remove('hand');close();recoverTools();if(railHome&&rail){railHome.append(rail);railHome=rail=null}}else b.classList.add('hand')
 
 ribbon.hidden=dock.hidden||!['board','edit'].includes(mode)
@@ -234,5 +256,6 @@ if(sheet==='quick')opts=[['pitch','전술판'],['notes','상세 설정']]
 if(sheet==='actions'||sheet==='sessions')opts=[['pitch','전술판'],['quick','내용'],['notes','상세 설정']]
 for(let [id,label] of opts){let btn=document.createElement('button');btn.dataset.id=id;btn.className=id===active?'active':'';btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[id]+'"/></svg>'+label;btn.onclick=()=>panel(id==='pitch'?'':id);dock.append(btn)}
 }
-window.addEventListener('resize',()=>{if(innerWidth>=768&&mode)release()},true);setInterval(refresh,250)
+window.addEventListener('resize',()=>{if(innerWidth>=768&&mode)release()},true);new MutationObserver(refresh).observe(document.body,{attributes:true,attributeFilter:['data-ps-app']})
+setInterval(refresh,250)
 })();

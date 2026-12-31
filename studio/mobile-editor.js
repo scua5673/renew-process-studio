@@ -137,7 +137,7 @@ window.PSHand = (()=>{
  let mode='',sheet='',open,stamp=null,from=null,focused=false,barKey='',listKey='',formOwner=null,actions=null,undoDelete=null
  let currentTraining=null,session=null,suggested='',manualName=false
  function allowed(){
-   return !!mode&&document.body.classList.contains('hand')&&!id('psRoHide')&&window.PSPhoneBoardView.mobile(window)&&!window.__vaultReadOnly&&!window.__animExport&&!window.psPhoneBoardReadOnly?.()&&!document.body.matches('.comm-viewing,.meet-mode,.vcreating')&&!id('editorModal')?.classList.contains('ep-ro')&&!(mode==='edit'&&editorReadOnly)
+   return !!mode&&document.body.classList.contains('hand')&&!id('psRoHide')&&window.PSPhoneBoardView.mobile(window)&&!window.__vaultReadOnly&&!window.__animExport&&!window.psPhoneBoardReadOnly?.()&&!document.body.matches('.comm-viewing,.meet-mode')&&(!document.body.matches('.vcreating')||window.PSPhoneBoardView.editingSavedBoard(window))&&!id('editorModal')?.classList.contains('ep-ro')&&!(mode==='edit'&&editorReadOnly)
  }
   // No guide is part of state, snapshots or exports. The pitch's existing guide
  // layer rotates and zooms together with the ball, players and equipment.

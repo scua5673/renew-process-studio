@@ -21,6 +21,19 @@ try {
     assert.equal(await page.locator('#appSeg').isVisible(),false);
     const before=await frame.evaluate(()=>state.players.length);
     await tap(fab);
+    // Keyboard and placement controls are reached from More on small screens.
+    await tap(dock('more'));
+    const extra=frame.locator('#handExtra');
+    if(kind==='board'){
+      await tap(extra.getByText('도구 단축키',{exact:true}));
+      await tap(frame.locator('#psToolKeyOv #dkClose'));
+    }else{
+      for(const label of ['PDF 저장','인쇄','나가기'])assert.ok(await extra.getByText(label,{exact:true}).isVisible(),label);
+      await tap(extra.getByText('배치 도구',{exact:true}));
+      await frame.locator('#psEditTools').waitFor();
+      await tap(frame.getByRole('button',{name:'배치 도구 닫기',exact:true}));
+    }
+    await tap(fab);
     const toggle=frame.locator('#phGridToggle');
     assert.equal(await toggle.getAttribute('aria-pressed'),'true');
     await tap(dock('team'));
@@ -53,6 +66,12 @@ try {
       await frame.waitForFunction(async n=>(await libGet()).length>n,count);
       assert.deepEqual(await positions(),expected);
       await tap(ribbon.first());
+      await tap(page.locator('#psTrainBtn'));
+      await tap(frame.locator('.vc-act.edit:visible').first());
+      await frame.waitForFunction(()=>window.PSPhoneBoardView.editingSavedBoard(window)&&window.PSHand.gridContext()&&window.__getBoardOrient()==='v');
+      await fab.waitFor();
+      assert.deepEqual(await positions(),expected);
+      await tap(frame.locator('#vCreateCancel'));
       await tap(page.locator('#appSeg [data-app=home]'));
       await home.waitFor();
     }else{

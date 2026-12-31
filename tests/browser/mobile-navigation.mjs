@@ -88,6 +88,10 @@ try{
     await nav(selector).click();
     await page.waitForFunction(name=>document.body.dataset.psApp===name,appName);
     assert.equal(await nav(selector).getAttribute('aria-current'),'page',appName+' selection');
+    if(appName==='board'){
+      await page.locator('#studioRibbon button[aria-label="뒤로가기"]').click();
+      await page.locator('#appSeg').waitFor({state:'visible'});
+    }
     await verifyBar(page,appName);
   }
   await team.click();

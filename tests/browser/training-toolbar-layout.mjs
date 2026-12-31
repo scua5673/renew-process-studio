@@ -6,7 +6,8 @@ fs.mkdirSync(output,{recursive:true});
 for(const size of Object.values(SIZES))size.engine=engine;
 const fx=await startFixture(),browsers={},results=[];
 try{
- const {page,logs}=await openApp(fx,'desktop',{browsers});
+// Keep the full desktop controls active while resizing this keyboard/toolbar scenario.
+ const {page,logs}=await openApp(fx,'desktop',{classicMobile:true,browsers});
  await page.evaluate(()=>document.querySelector('#appSeg [data-app="design"]').click());
  const f=await (await page.waitForSelector('#fBoard')).contentFrame();
  await f.locator('#dfNew').click();

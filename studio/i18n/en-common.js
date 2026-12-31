@@ -1655,6 +1655,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
   "펜 색과 선 스타일": "Pen color and line style",
   "선 굵기와 모양": "Line width and style",
   "선수 팀": "Player team",
+  "도구 단축키": "Tool shortcuts",
   "배치 도구": "Placement tools",
   "선 설정": "Line settings",
   "선수와 장비": "Players and equipment",
