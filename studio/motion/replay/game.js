@@ -22,8 +22,8 @@ function ramp(u,r){
 function makePlan(page,natural,recovery=0){
  const {pitch,frames}=page,roster=new Map()
  for(const f of frames)for(const p of f.p)if(!roster.has(p[0]))roster.set(p[0],p)
- const rows=Array.from(roster.values(),([id,team,num,pos,x,z,color,height,weight])=>
-   ({id,team,num,pos,blue:team==='blue',keeper:pos==='GK',color,height,weight,initial:point(x,z)}))
+ const rows=Array.from(roster.values(),([id,team,num,pos,x,z,uniform,height,weight])=>
+   ({id,team,num,pos,blue:team==='blue',keeper:pos==='GK',uniform,color:uniform.color,height,weight,initial:point(x,z)}))
  const previous=rows.map(r=>r.initial)
  const keys=frames.map((f,i)=>{
   const map=new Map(f.p.map(p=>[p[0],p])),present=rows.map(r=>map.has(r.id))

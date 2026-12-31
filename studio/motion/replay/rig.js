@@ -6,9 +6,7 @@ const profiles={
 function profile(r){
  let [height,weight,build,leg]=profiles[r.pos]||profiles.LCM
  const n=r.num+(r.blue?0:5)
- return {kit:r.keeper?r.blue?3:4:r.blue?5:1,color:r.color||(r.keeper?r.blue?'#0092ac':'#f8b512':r.blue?'#112d51':'#ce2134'),
- shorts:r.keeper?r.blue?'#075379':'#ea9314':r.blue?'#e8eefb':'#fafafa',
- sock:r.keeper?r.blue?'#077ca2':'#f8b512':r.blue?'#132d53':'#b8092d',
+ return {kit:r.keeper?r.blue?3:4:r.blue?5:1,...r.uniform,
  hair:[0,1,0,2,0,1,0,1][n%8],skin:[1,2,1,2,3,1,0,2][n%8],boot:[1,1,2,3,0,4][n%6],height:r.height||height+(r.blue?0:n%6-3),weight:r.weight||weight+(r.blue?0:n%4-2),build,leg}
 }
 const seq=p=>[p.body,p.hip,p.torso,p.head,...p.arms.flatMap(a=>[a.upper,a.fore]),...p.legs.flatMap(l=>[l.thigh,l.shin,l.foot])]

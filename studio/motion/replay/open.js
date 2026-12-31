@@ -5,7 +5,7 @@
 'use strict';
 const number=(v,lo,hi,fallback)=>Number.isFinite(+v)?Math.max(lo,Math.min(hi,+v)):fallback;
 const xy=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
-const color=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:null;
+const uniforms=win?win.PSUniform3D:require('../uniform.js');
 function pageData(page,index,live,active,specs){
   const source=page.anim?.frames;
   if(!Array.isArray(source)||source.length<2)return null;
@@ -31,8 +31,8 @@ function pageData(page,index,live,active,specs){
       const n=id(a.id),num=Math.trunc(number(a.num,0,999,n));
       const keeper=a.pos?/^(GK|골키퍼|G K|GOALKEEPER)$/i.test(a.pos):num===1;
       const pos=keeper?'GK':/^[A-Z]{1,5}$/.test(a.pos)?a.pos:'';
-      const team=['blue','red','green','yellow','neutral','target'].includes(a.team)?a.team:'other';
-      const kit=color(a.color)||color((keeper?snap.gkColors:snap.teamColors)?.[team]);
+      const team=uniforms.teamKey(a.team);
+      const kit=uniforms.resolve(live||snap,a,keeper);
       p.push([n,team,num,pos,...coords(a),kit,number(a.motionBody?.height,140,215,0),number(a.motionBody?.weight,40,130,0)]);
       if(Array.isArray(f.hl)&&f.hl.includes(a.id))hl.push(n);
       bend(a.id,n);

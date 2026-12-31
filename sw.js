@@ -63,7 +63,7 @@ const OPTIONAL = [
   '/studio/', '/studio/index.html',
   '/studio/board.html', '/studio/board-player-eye.js', '/studio/player-eye.css',
   '/studio/motion/plant.js','/studio/motion/runners.js',
-  '/studio/motion/models.js','/studio/motion/field.js',
+  '/studio/motion/uniform.js','/studio/motion/models.js','/studio/motion/field.js',
   '/studio/motion/match.js','/studio/motion/venue.js','/studio/motion/stream.js','/studio/motion/pace.js',
   '/studio/motion/replay/game.js',
   '/studio/motion/replay/index.html',
