@@ -8,6 +8,10 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+  "현재 장면의 선수 자리를 먼저 사용합니다.":"Existing player positions in this scene are used first.",
+  "보드에 바로 배치":"Place on board",
+  "재생을 멈추고 다시 시도하세요.":"Stop playback and try again.",
+  "현재 장면에 배치했습니다. 훈련을 저장해 주세요.":"Placed in the current scene. Save the drill.",
   "팀을 다시 확인해 주세요.": "Please check your team again.",
   "명단 구성": "Set lineup",
   "균등 배분": "Even split",
@@ -931,6 +935,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "팀 자료는 로그인한 뒤에 보입니다.":"Team data appears after you sign in.",
 "로그인하러 가기":"Go to sign in"
 },{
+  "기존 선수 자리 {}개가 줄어듭니다. 현재 장면에 적용할까요?":"Remove {} existing player slots and apply to this scene?",
   "{}번째 훈련 · {}": "Drill {} · {}",
   "가용 {}명 · 배치 {}명 · 교대 {}명": "Available {} · Assigned {} · Subs {}",
   "{}조": "Group {}",

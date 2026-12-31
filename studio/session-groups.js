@@ -20,7 +20,7 @@ window.psTrainingSearch=function(sh,list,items){
     none.hidden=!items.length||visible>0;
   };
   items.sort((a,b)=>used(b)-used(a));
-  return {norm,remember:d=>recentTrainingImports.set(recentKey(d),Date.now())};
+  return {norm:(name,d)=>[name,...(Array.isArray(d.trainings)?d.trainings:[]).map(t=>t?.name)].map(norm).join("|"),remember:d=>recentTrainingImports.set(recentKey(d),Date.now())};
 };
 
   const today=()=>{const d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
@@ -47,6 +47,86 @@ window.psTrainingSearch=function(sh,list,items){
     }
     return [...teams,bench];
   }
+  // Resolve name tags only in the active workspace. Snapshots carry opaque references.
+  let cache;
+  window.psGroupLabel=p=>({...p,name:groupName(p)});
+  function groupName(p){
+    if(!p.pgId)return p.name;
+    const sync=parent.PSSync,ws=sync?.activeWsObj?.()?.id;
+    if(!ws||!sync.dataUnlocked()||localStorage.ps_active_ws!==ws||localStorage.ps_ws_switch_guard_v1)return '';
+    if(cache?.ws!==ws){
+      const next=cache={ws,names:new Map()};
+      Promise.resolve().then(async()=>{
+        const raw=JSON.parse(localStorage.getItem('scout_tool_v1')||'{}');
+        const entries=await Promise.all((raw.players||[]).filter(x=>x.id&&!x.grad&&x.type!=='target')
+          .map(async x=>[await key(ws,String(x.id)),x.name]));
+        if(cache===next){next.names=new Map(entries);renderTokens()}
+      }).catch(()=>{if(cache===next)console.warn('Lineup labels unavailable')});
+    }
+    return cache.names.get(p.pgId)||'';
+  };
+  function place(plan,people,palette,ws){
+    const slots=state.players.filter(p=>!p.coach&&(PSTeams.has(p.team)||['home','away'].includes(p.team)));
+    const active=plan.groups.slice(0,-1),bench=plan.groups.at(-1);
+    const used=new Set(slots.map(p=>String(p.id)));
+    const partial=pitchViewKey()!=='full'&&(state.pitchN||1)===1;
+    const span=partial?pitchViewSpan(pitchViewKey()):W;
+    const start=partial&&pvWorldRight()?W-span:0;
+    const bounds=worldBounds();
+    const left=Math.max(start,L,bounds.minX),right=Math.min(start+span,R,bounds.maxX);
+    const top=Math.max(T,bounds.minY),bottom=Math.min(B,bounds.maxY);
+    const width=right-left,height=bottom-top;
+    const assigned=[],free=new Set(slots.filter(p=>!p.pgBench));
+    const cols=Math.min(active.length,Math.ceil(Math.sqrt(active.length*width/height)));
+    const rows=Math.ceil(active.length/cols);
+    const taken=[...state.equipment,...state.players.filter(p=>!slots.includes(p)),state.ball].filter(Boolean);
+    const newId=()=>{while(used.has(String(uid)))uid++;return uid++};
+    const teamKeys=[...new Set(slots.filter(p=>!p.pgBench).map(p=>p.team).concat(PSTeams.KEYS))];
+    active.forEach((ids,i)=>{
+      const team=teamKeys[i%teamKeys.length],col=i%cols,row=Math.floor(i/cols);
+      const cx=left+width*(col+.5)/Math.min(cols,active.length-row*cols);
+      const cy=top+height*(row+.5)/rows;
+      ids.forEach((id,j)=>{
+        const theta=-Math.PI/2+j*2*Math.PI/ids.length;
+        assigned.push({id,i,team,x:cx+(ids.length>1?Math.cos(theta)*width*.32/cols:0),
+          y:cy+(ids.length>1?Math.sin(theta)*height*.29/rows:0)});
+      });
+    });
+    for(const match of [(p,a)=>p.pgId===a.id,(p,a)=>p.team===a.team,()=>true]){
+      for(const a of assigned)if(!a.slot){
+        const slot=[...free].find(p=>match(p,a));
+        if(slot){free.delete(slot);a.slot=slot;taken.push(slot)}
+      }
+    }
+    const gap=Math.max(72,110*(state.tokenScale||1));
+    for(const a of assigned)if(!a.slot){
+      const x=a.x,y=a.y;
+      for(let k=0;k<180;k++){
+        const r=gap*.55*Math.sqrt(k),px=x+r*Math.cos(k*2.4),py=y+r*Math.sin(k*2.4);
+        if(px>left+22&&px<right-22&&py>top+22&&py<bottom-35&&taken.every(p=>Math.hypot(px-p.x,py-p.y)>gap)){
+          a.x=px;a.y=py;break;
+        }
+      }
+      taken.push(a);
+    }
+    bench.forEach((id,j)=>assigned.push({id,i:-1,team:'black',slot:slots.find(p=>p.pgBench&&p.pgId===id),
+      x:left+width*(j+1)/(bench.length+1),y:Math.max(bounds.minY+12,T-23)}));
+    const fieldScale=Math.min(1.8,Math.max(1,.63/(state.tokenScale||1)));
+    const firstField=assigned.find(a=>a.i>=0);
+    const benchScale=firstField?.slot ? firstField.slot.scale||1 : fieldScale;
+    const next=assigned.map(a=>{
+      const p=people.get(a.id),base=a.slot||{id:newId(),x:a.x,y:a.y,scale:fieldScale};
+      const token={...base,team:a.team,num:p.no,pos:p.code,color:a.i<0?'#52647e':palette[plan.colors[a.i]][1],
+        pgId:a.id,pgBench:a.i<0};
+      if(token.pgBench)token.scale=benchScale;
+      for(const k of ['name','img','poolId','pid','playerId','shaper'])delete token[k];
+      return token;
+    });
+    cache={ws,names:new Map([...people].map(([id,p])=>[id,p.name]))};
+    pushUndo();sel=null;multiSel=[];
+    state.players=state.players.filter(p=>!slots.includes(p)).concat(next);
+    renderTokens();updateDelUI();editorCaptureScene();
+  }
   window.PSOpenGroups=async function(){
     const sync=parent.PSSync,workspace=sync.activeWsObj()?.id;
     const owner=_boardPrivateOwner,draft=editorDraft,index=editorTrainIdx;
@@ -64,7 +144,7 @@ window.psTrainingSearch=function(sh,list,items){
       <label>조 수<input type="number" min="1" max="26"></label><label>조별 최대 인원<input type="number" min="1" max="999" placeholder="균등 배분"></label></div>
       <div class="pg-tools"><button data-auto>자동 조 편성</button><button data-prev>이전 훈련 명단 사용</button><button data-keep>기존 조 유지하며 재배정</button></div>
       <p role="status"></p><div class="pg-grid"></div>
-      <footer><span>선수를 끌거나 선택한 뒤 이동할 조 또는 맞바꿀 선수를 누르세요.</span><button data-apply>명단 적용</button></footer>`;
+      <footer><span>현재 장면의 선수 자리를 먼저 사용합니다.</span><div><button data-apply>명단 적용</button> <button data-pg-place>보드에 바로 배치</button></div></footer>`;
     const el=s=>dialog.querySelector(s),[date,count,size]=dialog.querySelectorAll('input'),slot=el('select');
     el('small').textContent=(index+1)+'번째 훈련 · '+draft.name;
     date.value=saved?.date||meta.date||today();
@@ -128,7 +208,7 @@ window.psTrainingSearch=function(sh,list,items){
     }
     async function refresh(old,exact=false){
       const seq=++revision;
-      el('[data-apply]').disabled=true;
+      el('[data-pg-place]').disabled=el('[data-apply]').disabled=true;
       if(!date.value||!count.value||!count.checkValidity()||!size.checkValidity()){
         el('p').textContent='훈련일과 조 수(1~26), 조별 인원(1~999)을 확인하세요.';return;
       }
@@ -140,7 +220,7 @@ window.psTrainingSearch=function(sh,list,items){
       const ids=old.flat();
       groups=exact&&old.length===+count.value+1&&ids.length===people.size&&new Set(ids).size===ids.length&&ids.every(id=>people.has(id))
         ?old.map(g=>g.slice()):arrange(people,+count.value,+size.value,old.slice(0,-1));
-      paint();el('[data-apply]').disabled=!people.size;
+      paint();el('[data-pg-place]').disabled=el('[data-apply]').disabled=!people.size;
       if(!people.size)el('p').textContent='해당 날짜와 시간대에 가용 선수가 없습니다.';
     }
     const update=(...args)=>refresh(...args).catch(()=>{el('p').textContent='명단을 읽지 못했습니다. 다시 열어 주세요.'});
@@ -150,11 +230,21 @@ window.psTrainingSearch=function(sh,list,items){
     el('[data-prev]').disabled=prior?.scope!==scope;
     el('[data-prev]').onclick=()=>{settings(prior);update(prior.groups,true)};
     el('[data-close]').onclick=()=>dialog.close();
-    el('[data-apply]').onclick=()=>{
+    el('[data-pg-place]').onclick=el('[data-apply]').onclick=e=>{
+      const board=e.currentTarget===el('[data-pg-place]');
       if(!valid())return dialog.close();
       if(signature!==raw()){update(groups);return toast('선수 상태가 변경됐습니다. 다시 확인하세요.')}
-      draft.sessionGroups={scope,date:date.value,slot:slot.value,count:+count.value,size:+size.value,colors:colors.slice(0,+count.value),groups};
-      saveEditorDraft();dialog.close();toast('명단을 적용했습니다. 훈련을 저장해 주세요.');
+      if(board&&typeof animPlaying!=='undefined'&&animPlaying){el('p').textContent='재생을 멈추고 다시 시도하세요.';return}
+      const plan={scope,date:date.value,slot:slot.value,count:+count.value,size:+size.value,colors:colors.slice(0,+count.value),groups};
+      if(board){
+        const existing=state.players.filter(p=>!p.coach&&(PSTeams.has(p.team)||['home','away'].includes(p.team)));
+        const surplus=existing.filter(p=>!p.pgBench).length-(people.size-groups.at(-1).length);
+        if(surplus>0&&!confirm('기존 선수 자리 '+surplus+'개가 줄어듭니다. 현재 장면에 적용할까요?'))return;
+        if(!valid())return dialog.close();
+        place(plan,people,palette,workspace);
+      }
+      draft.sessionGroups=plan;
+      saveEditorDraft();dialog.close();toast(board?'현재 장면에 배치했습니다. 훈련을 저장해 주세요.':'명단을 적용했습니다. 훈련을 저장해 주세요.');
     };
     if(!valid())return;
     document.body.append(dialog);dialog.showModal();
