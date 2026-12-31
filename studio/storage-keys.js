@@ -16,6 +16,7 @@
   var ROLE={data:'자료',recovery:'복구 사본',queue:'보낼 것 · 대기',draft:'작성 중 초안',pref:'화면 설정',seen:'안내 본 표시',session:'계정 · 공간 상태',cache:'다시 만들 수 있는 사본',diag:'진단 기록',probe:'저장 확인용 임시'};
   var ROWS=[
     ['ps_reading_position_v1:','device','ls','pref','community-podcast.js',{prefix:1}],
+    ['ps_reading_scroll_v1:','device','ls','pref','community-reading.js',{prefix:1}],
     ['ps_reading_stars_v1:','device','ls','pref','community-reading.js',{prefix:1}],
     ['ps_coach_layout_v1:','device','ls','pref','coach-layout.js',{prefix:1}],
     ['ps_coach_start_v1:','device','ls','pref','coach-start.js',{prefix:1}],
