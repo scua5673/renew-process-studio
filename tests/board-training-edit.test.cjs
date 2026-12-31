@@ -107,7 +107,8 @@ test('the editor default lives in its own device key and leaves line ends and th
   assert.match(src,/function editCtx\(\)\{return body\.classList\.contains\('editing'\)&&!!grid\(\);\}/);
   assert.match(src,/getItem\(EDIT_SNAP\)!=='0'/);
   // 보드 설정 줄 · 배치 도구가 읽는 값은 문맥의 값, 작전판 키는 편집기 안에서 쓰지 않는다
-  assert.match(src,/win\._dragSnapOn=function\(\)\{return editCtx\(\)\?editPref\(\):deviceSnap\(\);\};/);
+  assert.match(src,/function desktopMagnet\(\)\{return editCtx\(\)\?editPref\(\):deviceSnap\(\);\}/);
+  assert.match(src,/win\._dragSnapOn=function\(\)\{return hand\(\)\?handOn:desktopMagnet\(\);\};/);
   assert.equal((src.match(/cs_drag_snap_v1/g)||[]).length,2,'the board key is only named in the comment and the no-button fallback');
   assert.match(src,/if\(!editCtx\(\)\)\{var b=doc\.querySelector\('#dragSnapSeg \[data-ds=/,'outside the editor the board row keeps its own handler');
   // 선 끝(2.719 선수에 묶기)은 작전판 자석 · ⌘/Ctrl 에만 — 편집기 기본값이 끌어들이지 않는다

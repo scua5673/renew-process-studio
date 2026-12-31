@@ -6,7 +6,8 @@ import {startFixture,openApp,SHOTS} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium';
 const fx=await startFixture(),browsers={};
 try{
-  const {page,logs}=await openApp(fx,engine==='webkit'?'ipad':'desktop',{browsers,tilt3d:false});
+// Keep the full desktop controls active while resizing this keyboard/toolbar scenario.
+  const {page,logs}=await openApp(fx,engine==='webkit'?'ipad':'desktop',{classicMobile:true,browsers,tilt3d:false});
   async function board(){
     await page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());
     const f=await (await page.waitForSelector('#fBoard')).contentFrame();

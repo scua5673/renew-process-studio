@@ -10,7 +10,8 @@ const engine=process.env.PS_BROWSER_ENGINE||'chromium',fx=await startFixture(),b
 for(const s of Object.values(SIZES))s.engine=engine;
 const NAME='다시 고칠 훈련 3395',SRC='src3395',SP='sp3395',results=[];
 try{for(const size of ['desktop','ipad','phone']){
-  const {page,logs}=await openApp(fx,size,{browsers});
+// The read-only phone scenario uses the previous viewer. Editing is tested in mobile-editors.
+  const {page,logs}=await openApp(fx,size,{classicMobile:size==='phone',browsers});
   await page.evaluate(()=>document.querySelector('#appSeg [data-app="design"]').click());
   const f=await(await page.waitForSelector('#fBoard')).contentFrame();
   await f.waitForFunction(()=>window.__boardReady&&window.__boardRestoreDone&&window._boardPrivateLoaded&&typeof boardPrivateCurrent==='function'&&boardPrivateCurrent(window._boardPrivateOwner),null,{timeout:30000});

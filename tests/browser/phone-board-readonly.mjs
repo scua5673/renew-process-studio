@@ -5,7 +5,7 @@ import {startFixture,openApp,SIZES,OUT,SHOTS,ready} from '../fixtures/team-app.m
 const engine=process.env.PS_BROWSER_ENGINE||'chromium',fx=await startFixture(),browsers={};
 for(const s of Object.values(SIZES))s.engine=engine;
 try{for(const size of ['phone','ipad','desktop']){
- const {page,context,logs}=await openApp(fx,size,{browsers,examples:true,tilt3d:false});
+ const {page,context,logs}=await openApp(fx,size,{browsers,classicMobile:size==='phone',examples:true,tilt3d:false});
  await ready(page);
  await page.locator('#appSeg [data-app="board"]:not([data-train])').click();
  const f=await(await page.waitForSelector('#fBoard')).contentFrame();

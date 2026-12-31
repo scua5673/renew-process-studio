@@ -4242,11 +4242,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.588"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.589"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.588"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.589"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -4448,12 +4448,20 @@ const isDraw=()=>DRAW_TOOLS.includes(state.tool);
 /* 처음 사용하는 보드는 네이비 + 15존. 저장된 보드는 loadSnap의 배경·그리드 설정을 복원한다. */
 const state={orientation:"h",area:"full",pitchView:"full",pvSide:"own",fieldMode:"standard",pitchN:1,analysis:null,tool:"move",color:"#1c1c1e",tokenScale:0.46,grid:true,lines:true,gridType:"grid15",pitchImg:null,label:"num",   /* 2.459 — 기본 표시=번호(사용자). 저장본은 제 값(6188)을 그대로 쓴다 */drawLw:1,drawOp:1,boardLocked:false,
   players:[],equipment:[],ball:{x:CX,y:CY},drawings:[],teamColors:{},customImages:[]};
+// Keep the original orientation for saves and animation snapshots.
+let documentPitchOrientation=state.orientation,mobilePitchMode="",mobilePitchManual=false;
+window.__manualPitch=()=>{if(mobilePitchMode)mobilePitchManual=true;};
+Object.defineProperty(state,'orientation',{
+  enumerable:true,configurable:true,
+  get(){return mobilePitchMode&&!mobilePitchManual?"v":documentPitchOrientation},
+  set(value){documentPitchOrientation=value}
+});
 function normPitchView(v){return (v==="q1"||v==="half"||v==="q3")?v:"full";}
 function pitchViewKey(){return normPitchView(state.pitchView||((state.area||"full")==="half"?"half":"full"));}
 /* ══ 2.975 · 운동장 범위를 상대 쪽으로도(사용자 "전체 1/4 2/4 3/4 를 반대쪽도 확대 · 지금은 우리편만") ══
    state.pvSide = "own"(기본) | "opp". 1/4·2/4·3/4 를 우리 골대 쪽이 아니라 상대 골대 쪽에서 자른다. 보이는 판·라인 자르기·골대·내보내기 테두리가 모두 이 판정을 따른다.
    세트피스·하프 미니(fieldMode)는 우리 쪽 그대로. 180° 돌린 판(halfSide R)은 예전처럼 오른쪽이 우리 쪽이다. */
-function pvWorldRight(){ var opp=(state.pvSide==="opp")&&((state.fieldMode||"standard")==="standard"); if(state.orientation==="h")return (state.halfSide==="R")!==opp; return opp; }
+function pvWorldRight(){ var opp=(state.pvSide==="opp")&&((state.fieldMode||"standard")==="standard"); if(documentPitchOrientation==="h")return (state.halfSide==="R")!==opp; return opp; }
 function pitchViewSpan(v){v=normPitchView(v);
   if(state.fieldMode==="setpiece")return M2U(40);
   if(state.fieldMode==="halfmini")return CX+M2U(14);
@@ -4886,7 +4894,7 @@ function applyView(){
   } }catch(_){}
   /* 레거시 레이아웃은 보관함 열람 바(vCreateBar) 자리도 미리 예약한다. Command Dock v5는
      실측된 stage content box를 그대로 써야 중복 예약 없이 최대 크기가 되므로 이 보정을 건너뛴다. */
-  try{ if(!_dockOwnsStageReserve&&psBoardDevice()!=="phone"&&!document.body.classList.contains("vcreating") && !document.body.classList.contains("meet-mode") && !document.body.classList.contains("editing")) _abH+=56; }catch(_){}   /* 2.800 — 폰은 도크·열람 바가 없는데 56px 을 늘 예약해 운동장을 세로로 눌렀다(폭 375 에 여유가 있는데도 좌우로 퍼짐). 폰은 예약하지 않는다. */
+  try{ if(!_dockOwnsStageReserve&&!document.body.classList.contains("hand")&&psBoardDevice()!=="phone"&&!document.body.classList.contains("vcreating") && !document.body.classList.contains("meet-mode") && !document.body.classList.contains("editing")) _abH+=56; }catch(_){}   /* 2.800 — 폰은 도크·열람 바가 없는데 56px 을 늘 예약해 운동장을 세로로 눌렀다(폭 375 에 여유가 있는데도 좌우로 퍼짐). 폰은 예약하지 않는다. */
   /* 2.903 — 폰 저장 띠(#psSaveBar)는 평소 운동장 밑 빈 칸에 선다. 애니메이션 막대가 그 칸을 쓰면 띠가 운동장을 가리므로 그때만 띠 높이만큼 더 비운다. */
   try{ var __abx=document.getElementById("animBar"); if(__abx&&__abx.classList.contains("on")&&document.body.classList.contains("ps-savebar")&&(function(){var b=document.getElementById("psSaveBar");return !!b&&getComputedStyle(b).display!=="none";})()&&!document.body.classList.contains("meet-mode")&&!document.body.classList.contains("editing")&&window.matchMedia&&window.matchMedia("(max-width:639px)").matches){ _abH+=58; _sbExtra=58; } }catch(_){}
   const _spSmall=(pitchSpec()!==PITCH_SPECS.fifa)&&!pitchSpec().blank&&a==="full"&&(state.fieldMode||"standard")==="standard"&&(state.pitchN||1)<=1,_pr=PR();   /* 2.233 — 작은 규격은 규격 경계+런오프로 맞춤 */
@@ -4956,7 +4964,7 @@ function applyView(){
     if(ratio>0){fw=Math.max(w,h*ratio);fh=Math.max(h,w/ratio);fx=x+(w-fw)/2;fy=y+(h-fh)/2;}
   }
   const _vb=Math.round(fx)+" "+Math.round(fy)+" "+Math.round(fw)+" "+Math.round(fh);
-  if(_vb!==_lastVB){svg.setAttribute("viewBox",_vb);_lastVB=_vb;}
+  if(_vb!==_lastVB){svg.setAttribute("viewBox",window.PSHand?.project(_vb)||_vb);_lastVB=_vb;}
   if(svg.style.width)svg.style.width="";
   /* 확장 모드에서는 SVG와 viewBox 모두 가운데 정렬 — 잔디 카드와 축구 라인의 중심을 일치시킨다. */
   try{ var _stg=svg&&svg.parentElement; if(_abH>0){ if(_vbExt){ if(svg.style.height)svg.style.height=""; svg.setAttribute("preserveAspectRatio","xMidYMid meet"); } else { svg.style.height="calc(100% - "+_abH+"px)"; svg.setAttribute("preserveAspectRatio","xMidYMax meet"); } svg.style.background="var(--pitchbg,#1b8044)"; if(_stg){_stg.style.alignItems="flex-start";_stg.style.background="var(--pitchbg,#1b8044)";} } else { if(svg.style.height)svg.style.height=""; if(svg.style.background)svg.style.background=""; var _par=svg.getAttribute("preserveAspectRatio"); if(_par==="xMidYMax meet"||_par==="xMidYMin meet"||_par==="xMidYMid meet")svg.removeAttribute("preserveAspectRatio"); if(_stg){if(_stg.style.alignItems==="flex-start")_stg.style.alignItems="";if(_stg.style.background)_stg.style.background="";} } }catch(_){ if(svg.style.height)svg.style.height=""; }   /* 확장 모드: SVG 전체 높이 + 대칭 viewBox → 위·아래 잔디 여백도 작업 가능 */
@@ -5013,7 +5021,15 @@ function clientToUnit(cx,cy){
 function toUnit(evt){return clientToUnit(evt.clientX,evt.clientY);}
 
 var PHONE_PLAYER_TOK=0.754;   /* 2.801 — 폰 선수 토큰: 2.800 전 크기(345/366)로 되돌리고 크기 사다리 한 단계(÷1.25) 더 작게(사용자). 공·장비·그림은 그대로 */
-function phoneTokFactor(p){try{return (psBoardDevice()==="phone"&&p&&(p.team==="ball"||!equipKey(p.team))&&p.team!=="img")?PHONE_PLAYER_TOK:1;}catch(_){return 1;}}   /* 2.977 — 공도(선수보다 한 칸 큰 관계를 폰에서도) */
+function phoneTokFactor(p){const token=p&&(p.team==="ball"||!equipKey(p.team))&&p.team!=="img";
+ if(!token)return 1;
+ if(document.body.classList.contains("hand")){
+   const scale=state.tokenScale||.6;
+   return Math.max(1,Math.min(2.15,Math.pow(1.18/scale,.85)));
+ }
+ // During startup the device adapter is loaded after the first token paint.
+ return typeof psBoardDevice==="function"&&psBoardDevice()==="phone"?PHONE_PLAYER_TOK:1;
+}
 /* 공 기본 지름은 선수의 1.18배, 개별 scale은 저장값을 따른다. */
 function ballBaseScale(){return 1.18*42/(28*226/240);}   /* 함수 선언 — 스크립트가 이 줄에 닿기 전에 그려도 안전(const 는 그 전엔 못 읽는다) */
 /* 3.039 — 잡히는 원의 반지름(토큰 자기 좌표): 화면에서 지름 46px. 판 좌표 → 화면 배율은 renderTokens 한 번에 한 번만 잰다(_tokHitPx) */
@@ -5475,6 +5491,7 @@ function enableDrag(g,p,removable,kind){
     });
   function applyDragMove(e){if(!mode)return;
     if(Math.hypot(e.clientX-sx,e.clientY-sy)>4)moved=true;
+    if(mode==="move"&&!moved&&document.body.classList.contains("hand"))return;
     if(mode==="draw"){_inkMove(e);}   /* 3.025 — 펜의 중간 점까지 */
     else if(grp){if(!grpUndo){pushUndo();grpUndo=true;}const u=toUnit(e);let dx=u.x-gu0.x,dy=u.y-gu0.y;const ds=PSBoardEdit.snapDelta(grp,p,dx,dy,e);dx=ds.x;dy=ds.y;
       if(e.shiftKey){ if(!_mvAxis&&(Math.abs(dx)>6||Math.abs(dy)>6))_mvAxis=Math.abs(dx)>=Math.abs(dy)?"x":"y"; if(_mvAxis==="x")dy=0; else if(_mvAxis==="y")dx=0; } else _mvAxis=null;
@@ -5493,9 +5510,9 @@ function enableDrag(g,p,removable,kind){
          그래서 뒤집는다: **기본은 자유 이동**, ⌘/Ctrl 을 누르고 끌면 붙는다.
          ⚠ 예전과 반대다. 되돌리려면 이 삼항의 참·거짓만 바꾸면 된다. */
       /* 2.469 — '끌기 자석' 토글이 켜져 있으면 맨손 끌기도 붙는다(⌘/Ctrl 은 언제나). 붙은 선은 안내선으로 보여준다 */
-      const _snapOn=PSBoardEdit.snapEnabled(e);
+      const _snapOn=PSBoardEdit.snapEnabled(e,kind);
       const s=_snapOn?snapDrag(p,kind,u):u;
-      if(_snapOn&&(s.gx!=null||s.gy!=null))drawSnapGuides(s.gx,s.gy); else drawSnapGuides(null,null);
+      if(_snapOn&&(s.gx!=null||s.gy!=null))drawSnapGuides(s.gx,s.gy,s); else drawSnapGuides(null,null);
       if(e.shiftKey&&_mvP0){ if(!_mvAxis&&(Math.abs(s.x-_mvP0.x)>6||Math.abs(s.y-_mvP0.y)>6))_mvAxis=Math.abs(s.x-_mvP0.x)>=Math.abs(s.y-_mvP0.y)?"x":"y"; if(_mvAxis==="x")s.y=_mvP0.y; else if(_mvAxis==="y")s.x=_mvP0.x; } else _mvAxis=null;
       PSBoardBounds.clampTo(s,21*_tokScaleOf(p));   /* 3.320 — 판 밖으로는 안 간다 */
       p.x=s.x;p.y=s.y;if(kind==="ball"){state.ball.x=s.x;state.ball.y=s.y;}g.setAttribute("transform",tokenTransform(p));try{if(window.psMeasDrag)psMeasDrag(p);}catch(_){}if((kind==="player"&&(p.vis||p.shaper||tokShape==="shaper"))||_dirLive()){renderVisionRAF();}}}   /* 2.986 — 볼을 끌면 쉐이퍼가 따라 돈다 */
@@ -5531,7 +5548,10 @@ function enableDrag(g,p,removable,kind){
         renderTokens(); renderDrawings(); toast("복제됨"); }catch(_){} }
     _mvAlt=false;
     if(m==="move"){g.style.cursor="grab";const c=g.querySelector("circle,path,rect");if(c)c.setAttribute("opacity","1");if(moved&&sel&&sel.ref===p)positionSelCtl();if(moved){try{boardSaveLive();}catch(_){}}if(wasGrp&&moved){try{renderDrawings();}catch(_){}try{save();}catch(_){}}else if(moved&&_hasAnchored(p.id)){try{renderDrawings();}catch(_){}}}   /* 2.719 — 묶인 선이 따라오게 */
-    else if(e.pointerId===_drawPid){endDraw();}   /* 3.025 — 펜슬이 넘겨받은 선은 그 펜슬이 끝낸다 */
+    else if(e.pointerId===_drawPid&&!moved&&e.type==="pointerup"&&window.PSHand?.pass(p)){return;}
+    else if(e.pointerId===_drawPid){endDraw();}
+    if(m==="draw")window.PSHand?.clearPass();
+    if(document.body.classList.contains("hand")&&(e.type==="pointercancel"||window.PSHand?.interrupted()))return;   /* 3.025 — 펜슬이 넘겨받은 선은 그 펜슬이 끝낸다 */
     if(!moved){const now=Date.now();
       if(g._t&&now-g._t<360){g._t=0;
         if(kind==="player"&&!p.coach){selPanelOpen=true;selectItem(kind,p);try{var _ni=document.getElementById("nameInput");if(_ni){_ni.focus();if(_ni.select)_ni.select();}}catch(_){}return;}   // 더블클릭 = 이름 바로 편집
@@ -5734,7 +5754,9 @@ function ensureGuideLayer(){let gl=document.getElementById("guideLayer");if(!gl)
    4759 주석이 걱정한 DOM 생성 비용을 피한다. 토글: 보기 메뉴 '끌기 자석'(기기 설정). */
 function _dragSnapOn(){ try{ return localStorage.getItem("cs_drag_snap_v1")==="1"; }catch(_){ return false; } }
 let _sgX=null,_sgY=null;
-function drawSnapGuides(gx,gy){
+function drawSnapGuides(gx,gy,meta){
+  if(meta&&meta.hand){window.PSHand.showGrid(meta);return;}
+  if(document.body.classList.contains('hand'))window.PSHand?.clearGrid();
   const gl=document.getElementById("snapGuideLayer"); if(!gl)return;
   const A={stroke:"#3a6df0","stroke-width":1.2,"stroke-dasharray":"7 7",opacity:.7};
   if(gx!=null){ if(!_sgX){_sgX=el("line",A);gl.appendChild(_sgX);} _sgX.setAttribute("x1",gx);_sgX.setAttribute("x2",gx);_sgX.setAttribute("y1",-1600);_sgX.setAttribute("y2",2600);_sgX.style.display=""; }
@@ -6175,6 +6197,7 @@ function psSelBarLayout(){
      ⚠ 예약값은 «한 줄(50px)» 기준이다 — 좁은 화면에서 띠가 두 줄로 접히면 그만큼만
         더 줄어든다(예전 52 → 38). 접힘까지 예약하면 안 접히는 화면이 늘 손해다. */
   var PS_SEL_ROW=50, _reserve=below+8+PS_SEL_ROW+6+4;
+  if(document.body.classList.contains('hand')&&!bars.length)_reserve=below+6;
   if(!bars.length){
     stage.style.removeProperty("padding-top");
     stage.style.setProperty("padding-bottom",_reserve+"px","important");
@@ -7037,10 +7060,17 @@ function drawingEl(d){const g=el("g");const isSel=(sel&&sel.ref===d)||(typeof mu
       /* 2.681 — 선 모양: 둥근 점선(dot)은 어느 선에도, 점선(dash)은 실선 계열에 */
       if(d.dot){at["stroke-dasharray"]="0.1 "+(12*LW).toFixed(1);at["stroke-linecap"]="round";}
       else if(d.dash&&type!=="dashline"&&type!=="run"){at["stroke-dasharray"]=(11*LW)+" "+(8*LW);}
+      if(document.body.classList.contains("hand")&&["train","white"].includes(document.documentElement.dataset.pitch)&&/^(#fff|#ffffff|#f2f4f7|#ffd60a)$/i.test(C)){
+        G.appendChild(el("path",{...at,stroke:"#263654","stroke-width":4.5*LW+3.6,"pointer-events":"none"}))
+      }
       G.appendChild(el("path",at));}
     /* 화살촉 크기·각도를 선 굵기와 분리한다. 굵기를 바꾸거나 길게 그려도 같은 모양을 유지한다. */
+    const headIndex=G.childElementCount
     _drawHeadAt(G,_hd,b,_tan,C,LW);
     if(d.head2)_drawHeadAt(G,_hd,a,cpt||b,C,LW);   /* 2.980 — 양쪽: 시작 쪽에도 같은 모양(↔ · ├─┤) */
+    if(document.body.classList.contains("hand")&&["train","white"].includes(document.documentElement.dataset.pitch)&&/^(#fff|#ffffff|#f2f4f7|#ffd60a)$/i.test(C)){
+      Array.from(G.children).slice(headIndex).forEach(n=>{if(n.getAttribute('fill')===C){n.setAttribute('stroke','#263654');n.setAttribute('stroke-width','2.4')}})
+    }
     if(G!==g)g.appendChild(G);
     g.appendChild(el("path",{d:_pd,fill:"none",stroke:"#000","stroke-width":22,opacity:"0","pointer-events":"stroke"}));
     if(isSel){                                   // 끝점 핸들 — 끌어서 기울기·길이 조절
@@ -7479,6 +7509,7 @@ try{ window.addEventListener("keydown",function(e){   /* Enter = 다각형으로
   else if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();polyCancel();toast("다각형 취소");}
 },true); }catch(_){}
 function beginDraw(u){
+  if(document.body.classList.contains("hand"))window.PSHand?.restoreInk()
   _draw={type:state.tool,color:state.color,lw:(state.drawLw||1),op:(state.drawOp==null?1:state.drawOp),pts:state.tool==="free"?[u]:[u,{x:u.x,y:u.y}],
     dot:(state.drawLineStyle==="dot")||undefined,dash:(state.drawLineStyle==="dash")||undefined,fillStyle:(state.drawFillStyle&&state.drawFillStyle!=="solid")?state.drawFillStyle:undefined,
     lob:(state.tool==="pass"&&state.drawLob)||undefined,head:(/^(pass|run|dribble|shot|line|dashline)$/.test(state.tool)&&window.PSShapeMenu)?PSShapeMenu.headDefault(state,state.tool):undefined,   /* 3.311 — 화살표 · 선 집안 따로(b2007df6) */
@@ -7537,7 +7568,7 @@ function attachDraw(){
     if(_inkFingerOnly(e)){e.stopPropagation();_inkFingerHint();return;}   /* 3.025 — 안내 + «손가락도 그리기» 단추 */
     if(!_inkTakeOver(e))return;   /* 3.025 — 긋는 중 둘째 손가락은 받지 않는다 */
     if(sel)deselect();
-    try{drawCatch.setPointerCapture(e.pointerId)}catch(_){};_inkBegin(e,toUnit(e));});
+    window.PSHand?.clearPass();try{drawCatch.setPointerCapture(e.pointerId)}catch(_){if(!drawCatch.isConnected)return};_inkBegin(e,toUnit(e));});
   drawCatch.addEventListener("pointermove",e=>{if(_poly&&state.tool==="poly"){if(e.pointerType==="mouse")polyPreview(toUnit(e));return;}   /* 2.980 — 마우스를 따라오는 다음 변 */
     if(!_draw)return;_inkMove(e);});
   const end=e=>{if(!_draw||e.pointerId!==_drawPid)return;try{drawCatch.releasePointerCapture(e.pointerId);}catch(_){}endDraw();};
@@ -7699,7 +7730,7 @@ function dropToken(cat,val,u,color,extra){
   else if(cat==="coach")state.players.push({id:uid++,team:val,coach:true,x:u.x,y:u.y});
   else if(extra&&extra.gk){state.players.push({id:uid++,team:cat,num:"1",pos:"GK",x:u.x,y:u.y,color:null});}   /* 1.997 — GK 토큰 */
   else {const isAuto=!!(extra&&extra.auto),isPos=isPosLabel()&&!isAuto,_rc=roleColor(val);state.players.push({id:uid++,team:cat,num:isPos?"":val,pos:isPos?val:"",x:u.x,y:u.y,color:_rc||null});}
-  renderTokens();updateDelUI();try{autoSaveAnimFrame();}catch(_){}try{if(window.__syncCommandStamps)window.__syncCommandStamps();}catch(_){}toast("필드에 배치됨");}
+  renderTokens();updateDelUI();try{autoSaveAnimFrame();}catch(_){}try{if(window.__syncCommandStamps)window.__syncCommandStamps();}catch(_){}if(!document.body.classList.contains("hand"))toast("필드에 배치됨");}
 /* ── 2.245 · 장비 연속 찍기(사용자 "장비들도 클릭 후 보드에 찍으면 연속으로") ──
    역할 도장(stampKind)과 같은 문법: 칩을 '클릭'(6px 미만 이동)하면 연속 모드 —
    보드를 탭할 때마다 그 장비가 놓인다. 같은 칩 다시 클릭·다른 도구·우클릭이 종료.
@@ -7735,10 +7766,14 @@ function attachChipDrag(chip,cat,val,color,extra){
         ghost=document.createElement("div");ghost.className="bench-ghost";
         const g2=chip.cloneNode(true);g2.style.margin="0";ghost.appendChild(g2);
         document.body.appendChild(ghost);}
-      if(ghost){ghost.style.left=ev.clientX+"px";ghost.style.top=ev.clientY+"px";}};
-    const fin=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",cancel);if(ghost)ghost.remove();};
+      if(ghost){if(document.body.classList.contains('hand'))window.PSHand?.preview(ev.clientX,ev.clientY,cat,val,ev);ghost.style.left=ev.clientX+"px";ghost.style.top=ev.clientY+"px";}};
+    const fin=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",cancel);if(ghost)ghost.remove();if(document.body.classList.contains("hand"))window.PSHand?.clearGrid();};
     const up=ev=>{fin();
-      if(!moved){if(cat==="equip")equipStampSelect(chip,cat,val,color,extra);return;}   /* 2.245 — 장비만: 클릭 = 연속 찍기 토글(선수·역할 칩 클릭은 예전대로 무동작) */
+      if(!moved){
+ if(document.body.classList.contains('hand')&&window.mobilePlaceChip){
+   window.mobilePlaceChip(chip,cat,val,color,extra);return;
+ }
+ if(cat==="equip")equipStampSelect(chip,cat,val,color,extra);return;}   /* 2.245 — 장비만: 클릭 = 연속 찍기 토글(선수·역할 칩 클릭은 예전대로 무동작) */
       const r=svg.getBoundingClientRect();
       if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom)
         dropToken(cat,val,clientToUnit(ev.clientX,ev.clientY),color,extra);};
@@ -7945,7 +7980,7 @@ function _boardThumbSVGRaw(){
    어차피 localStorage(loadCustomEquipLib)에서 다시 합친다(6358행). 그래서 뺀다.
    ⚠ 남는 값: 다른 기기에서 카드를 열면 «내 장비» 팔레트에 그 이미지가 안 뜬다 — 토큰은 그대로 그려진다. */
 function captureSnap(){var __cs={pitchSpec:state.pitchSpec||"fifa",players:dc(state.players),equipment:dc(state.equipment),
-	  ball:state.ball?{...state.ball}:null,drawings:dc(state.drawings),teamColors:dc(state.teamColors||{}),gkColors:dc(state.gkColors||{}),teamColor2:dc(state.teamColor2||{}),teamPattern:dc(state.teamPattern||{}),teamStrokeC:dc(state.teamStrokeC||{}),teamTxtC:dc(state.teamTxtC||{}),teamKit:dc(state.teamKit||{}),gkColor2:dc(state.gkColor2||{}),gkPattern:dc(state.gkPattern||{}),gkStrokeC:dc(state.gkStrokeC||{}),gkTxtC:dc(state.gkTxtC||{}),orientation:state.orientation,area:state.area,pitchView:pitchViewKey(),pvSide:state.pvSide==="opp"?"opp":"own",fieldMode:state.fieldMode||"standard",halfSide:state.halfSide||"L",gridType:state.gridType,label:state.label,lines:state.lines,boardLocked:!!state.boardLocked,spFlip:!!state.spFlip,tokenScale:state.tokenScale,pitchN:state.pitchN||1,analysis:anNorm(state.analysis),/* 3.029 — 분석 그래픽 켬 상태(보드에) */ /* 2.559 — customImages 를 스냅에 안 넣는다(아래 설명) */press:(state.press&&state.press.on)?{...state.press}:null,spMarks:(function(){var sm=state.spMarks;if(!sm||!sm.on)return null;var pts=Array.isArray(sm.pts)?sm.pts.slice():[];if(!pts.length){if(sm.m1)pts.push(sm.m1);if(sm.m2)pts.push(sm.m2);}if(!pts.length)return null;return {on:true,pts:pts.map(function(p){return {x:p.x,y:p.y};})};})(),spMark:(state.spMark&&state.spMark!=="none")?state.spMark:null,pitchImg:state.pitchImg||null,matchNote:state.matchNote||"",
+	  ball:state.ball?{...state.ball}:null,drawings:dc(state.drawings),teamColors:dc(state.teamColors||{}),gkColors:dc(state.gkColors||{}),teamColor2:dc(state.teamColor2||{}),teamPattern:dc(state.teamPattern||{}),teamStrokeC:dc(state.teamStrokeC||{}),teamTxtC:dc(state.teamTxtC||{}),teamKit:dc(state.teamKit||{}),gkColor2:dc(state.gkColor2||{}),gkPattern:dc(state.gkPattern||{}),gkStrokeC:dc(state.gkStrokeC||{}),gkTxtC:dc(state.gkTxtC||{}),orientation:documentPitchOrientation,area:state.area,pitchView:pitchViewKey(),pvSide:state.pvSide==="opp"?"opp":"own",fieldMode:state.fieldMode||"standard",halfSide:state.halfSide||"L",gridType:state.gridType,label:state.label,lines:state.lines,boardLocked:!!state.boardLocked,spFlip:!!state.spFlip,tokenScale:state.tokenScale,pitchN:state.pitchN||1,analysis:anNorm(state.analysis),/* 3.029 — 분석 그래픽 켬 상태(보드에) */ /* 2.559 — customImages 를 스냅에 안 넣는다(아래 설명) */press:(state.press&&state.press.on)?{...state.press}:null,spMarks:(function(){var sm=state.spMarks;if(!sm||!sm.on)return null;var pts=Array.isArray(sm.pts)?sm.pts.slice():[];if(!pts.length){if(sm.m1)pts.push(sm.m1);if(sm.m2)pts.push(sm.m2);}if(!pts.length)return null;return {on:true,pts:pts.map(function(p){return {x:p.x,y:p.y};})};})(),spMark:(state.spMark&&state.spMark!=="none")?state.spMark:null,pitchImg:state.pitchImg||null,matchNote:state.matchNote||"",
   pitchTheme:(function(){try{return document.documentElement.dataset.pitch||"";}catch(_){return "";}})(),
   pitchCustom:(function(){try{return (document.documentElement.dataset.pitch==="custom")?((document.documentElement.style.getPropertyValue("--pitchbg")||"").trim()||null):null;}catch(_){return null;}})()};
   try{var __lk=lookNow();for(var __k in __lk)__cs[__k]=__lk[__k];}catch(_){}   /* 2.929 — 보드 설정은 그 보드에 */
@@ -8274,6 +8309,7 @@ window.__rotateHalf=function(){   /* 전체·하프 공통 — 90°씩 회전(�
   try{ if(typeof animPlaying!=="undefined"&&animPlaying)stopAnim(); }catch(_){}   /* 2.982 — 재생 중에 돌리면 재생 전 판으로 되돌아온 뒤 돌린다(안 그러면 끝날 때 방향만 되돌아갔다) */
   try{pushUndo();}catch(_){}
   var o=state.orientation, fl=!!state.spFlip, side=state.halfSide||"L", mir=false;
+  window.__manualPitch?.();
   if(o==="h"&&side!=="R"){ state.orientation="v"; state.spFlip=true; }                     /* 0°→90° 골대 위 */
   else if(o==="v"&&fl){ state.orientation="h"; state.spFlip=false; state.halfSide="R"; mir=true; }  /* 90°→180° 골대 오른쪽 */
   else if(o==="h"&&side==="R"){ state.orientation="v"; state.spFlip=false; state.halfSide="L"; mir=true; } /* 180°→270° 골대 아래 */
@@ -8285,13 +8321,32 @@ window.__rotateHalf=function(){   /* 전체·하프 공통 — 90°씩 회전(�
 };
 /* 2.982 — 가로·세로를 바로 고른다(보드 설정 › 운동장 › 운동장 방향). 세로 = 우리 골대가 아래(폰·미팅의 세로와 같은 쪽), 가로 = 우리 골대가 왼쪽.
    이미 그 방향이어도 장면들이 어긋나 있으면 맞춘다 — «세로»를 누르면 모든 장면이 세로다. */
+// Only the editor shell enables this. Leave read-only, community and meeting
+// views to their own orientation logic. No history entry or save on resize.
+window.__setMobilePitchMode=function(mode){
+  if(mode===mobilePitchMode)return;
+  const was=state.orientation;
+  mobilePitchMode=mode;
+  mobilePitchManual=false;
+  if(was===state.orientation)return;
+  // renderTokens also schedules saves. Presentation changes must never
+  // create a draft or interrupt a pending private-board restore.
+  const lock=window.__capLock;
+  window.__capLock=1;
+  try{
+    _rotRedraw();
+    window.__syncOrient?.();
+    window.__syncPitchViewSettings?.();
+  }finally{window.__capLock=lock;}
+};
 window.__getBoardOrient=function(){ try{ return state.orientation==="v"?"v":"h"; }catch(_){ return "h"; } };
 window.__setBoardOrient=function(o){ o=(o==="v")?"v":"h";
   try{ if(typeof animPlaying!=="undefined"&&animPlaying)stopAnim(); }catch(_){}
-  var change=((state.orientation==="v")?"v":"h")!==o;
+  var change=state.orientation!==o||(typeof documentPitchOrientation!=="undefined"&&documentPitchOrientation!==o);
   if(!change&&!_rotScenesMatch(false,true).n){ try{window.__syncPitchViewSettings&&window.__syncPitchViewSettings();}catch(_){} return {n:0,total:0}; }
   try{pushUndo();}catch(_){}
   var mir=false;
+  window.__manualPitch?.();
   if(change){ mir=_rotIsMir(state); state.orientation=o; state.spFlip=false; state.halfSide="L"; if(mir)_mir180(); }   /* 180°(뒤집힌 가로)에서 세로로 갈 때만 좌표를 되돌린다 */
   autoOrient=false;
   if(change)_rotRedraw();
@@ -11108,7 +11163,7 @@ function hintText(){const t=state.tool;
   :t==="rectdash"?"끌어서 사각형(점선 테두리)을 그리세요"
   :t==="shot"?"끌어서 슛을 그리세요 · 이중선 화살표"
   :"끌어서 선을 그리세요";}
-function toast(msg){if(!msg)return;const h=$("hint");if(h){h.textContent=msg;clearTimeout(toastT);
+function toast(msg){if(!msg||(document.body.classList.contains('hand')&&msg===hintText()))return;const h=$("hint");if(h){h.textContent=msg;clearTimeout(toastT);
   toastT=setTimeout(()=>{h.textContent=hintText();},1700);}
   try{var t=document.getElementById("cs-ftoast");
     if(!t){t=document.createElement("div");t.id="cs-ftoast";
@@ -13051,7 +13106,7 @@ function _activateTraining(i){editorTrainIdx=i;var t=editorTrainings[i];editorDr
 function captureActiveTraining(){if(!editorTrainings)return;editorCaptureScene();var t=editorTrainings[editorTrainIdx];if(t){if(editorDraft.roster){var r=syncEpRosterUI({});editorDraft.roster={gk:r.gk,field:r.field,rehab:r.rehab,out:r.out};}t.draft=editorDraft;t.scenes=editorScenes;t.sceneIdx=editorSceneIdx;_trainAnimCapture(t);}}   /* 2.613 — 애니메이션도 훈련에 */
 function switchTraining(i){if(!editorTrainings||i===editorTrainIdx||!editorTrainings[i])return;captureActiveTraining();_activateTraining(i);fillEditorPanel();renderSceneStrip();renderTrainingTabs();try{renderTokens();}catch(_){}}
 function addTraining(){if(!editorTrainings)return;if(editorTrainings.length>=TRAIN_MAX){toast("훈련은 최대 "+TRAIN_MAX+"개까지");return;}captureActiveTraining();var _t=(editorDraft&&editorDraft.type==="setpiece")?"setpiece":"train";var pfx=(_t==="setpiece")?"세트피스 ":"훈련 ";var __lk=null;try{__lk=lookNow();}catch(_){}editorTrainings.push(_blankTraining(pfx+(editorTrainings.length+1),_t));_activateTraining(editorTrainings.length-1);try{if(__lk){var __c=lookApply(__lk);try{buildLines();buildGrid();}catch(_){}lookRebuild(__c);lookSyncUI();}}catch(_){}   /* 2.929 — 같은 카드의 새 훈련은 지금 훈련 설정으로(페이지 추가와 같은 규칙) */fillEditorPanel();renderSceneStrip();renderTrainingTabs();try{renderTokens();}catch(_){}toast("훈련 "+editorTrainings.length+" 추가됨");}
-function delTraining(i){if(!editorTrainings||editorTrainings.length<=1)return;psConfirm("이 훈련을 파일에서 삭제할까요?",function(){if(i!==editorTrainIdx)captureActiveTraining();editorTrainings.splice(i,1);if(editorTrainIdx>i)editorTrainIdx--;else if(editorTrainIdx===i)editorTrainIdx=Math.max(0,i-1);_activateTraining(editorTrainIdx);fillEditorPanel();renderSceneStrip();renderTrainingTabs();try{renderTokens();}catch(_){}});}
+function delTraining(i){if(!editorTrainings||editorTrainings.length<=1)return;psConfirm("이 훈련을 파일에서 삭제할까요?",function(){window.PSHand?.beforeDelete(i);if(i!==editorTrainIdx)captureActiveTraining();editorTrainings.splice(i,1);if(editorTrainIdx>i)editorTrainIdx--;else if(editorTrainIdx===i)editorTrainIdx=Math.max(0,i-1);_activateTraining(editorTrainIdx);fillEditorPanel();renderSceneStrip();renderTrainingTabs();try{renderTokens();}catch(_){}});}
 function dupTraining(i){if(!editorTrainings||!editorTrainings[i])return;   // 이 훈련(작전판·메모·장면 전체)을 통째로 복제
   if(editorTrainings.length>=TRAIN_MAX){toast("훈련은 최대 "+TRAIN_MAX+"개까지");return;}
   captureActiveTraining();                                                 // 편집 중 변경분 보존 후 복제
@@ -15424,7 +15479,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     return a;}
   function applyPenColor(hex,withUndo){
     hex=String(hex||"").toLowerCase();if(!/^#[0-9a-f]{6}$/i.test(hex))return false;
-    state.color=hex;try{localStorage.setItem("cs_pen_color_v1",hex);}catch(_){}
+    window.PSHand?.manualInk();state.color=hex;try{localStorage.setItem("cs_pen_color_v1",hex);}catch(_){}
     var ds=selectedDrawsForPen(),changed=ds.some(function(d){return String(d.color||"").toLowerCase()!==hex;});
     if(changed){if(withUndo)try{pushUndo();}catch(_){}ds.forEach(function(d){d.color=hex;});
       if(!_penPaintRAF)_penPaintRAF=requestAnimationFrame(function(){_penPaintRAF=0;try{renderDrawings();}catch(_){}try{updateDelUI();}catch(_){}try{autoSaveAnimFrame();}catch(_){}});}
@@ -15579,13 +15634,13 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
 
   seg("toolSeg","data-tool",t=>{try{if(_poly&&t!=="poly")polyFinish(true,true);}catch(_){}   /* 2.980 — 도구 버튼으로 바꿀 때도 만들던 다각형을 마무리 */
     state.tool=t;document.body.dataset.tool=t;
-    navyPen(t);
+    if(navy02()&&["run","pass"].includes(t))window.PSHand?.rememberInk();navyPen(t);
     document.body.classList.toggle("drawmode",DRAW_TOOLS.includes(t)||t==="text");
     syncColorModeTitle(t);
     if(t!=="move")deselect();
     /* 텍스트 도크에는 입력칸이 이미 보이므로 '필드 탭' 안내 토스트를 중복 표시하지 않는다. */
     if(t!=="text")toast(hintText());});
-  seg("orientSeg","data-o",o=>{if(o==="sp"){setSpField(true);return;}state.orientation=o;autoOrient=false;state.spFlip=false;applyView();renderTokens();renderDrawings();syncPreset();syncOrient();});
+  seg("orientSeg","data-o",o=>{if(o==="sp"){setSpField(true);return;}window.__manualPitch?.();state.orientation=o;autoOrient=false;state.spFlip=false;applyView();renderTokens();renderDrawings();syncPreset();syncOrient();});
   function syncPreset(){try{var zp=document.getElementById("zonePreset");if(!zp)return;var gt=(state.gridType||"off");[].forEach.call(zp.querySelectorAll("button[data-ps]"),function(b){b.classList.toggle("on",(b.getAttribute("data-ps")||"").split("|")[1]===gt);});}catch(_){}}
   window.__syncPreset=syncPreset;
   function syncOrient(){try{var os=document.getElementById("orientSeg");if(!os)return;[].forEach.call(os.querySelectorAll("button"),function(b){var o=b.dataset.o;b.classList.toggle("on",state.spFlip?(o==="sp"):(o===state.orientation));});}catch(_){}}
@@ -15829,7 +15884,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
       try{if(state.tool==="link"&&t!=="link")linkFinish(false);}catch(_){}   /* 2.679 — 도구를 바꾸면 만들던 연결선을 마무리 */
       try{if(_poly&&t!=="poly")polyFinish(true,true);}catch(_){}   /* 2.980 — 만들던 다각형도 */
       state.tool=t;document.body.dataset.tool=t;
-    navyPen(t);document.body.classList.toggle("drawmode",DRAW_TOOLS.includes(t)||t==="text");
+    if(navy02()&&["run","pass"].includes(t))window.PSHand?.rememberInk();navyPen(t);document.body.classList.toggle("drawmode",DRAW_TOOLS.includes(t)||t==="text");
       try{window.__syncColorModeTitle(t);}catch(_){}
       if(t!=="move")deselect();if(t!=="text"&&typeof hintText==="function")toast(hintText());}
     const TOOLS=["move","run","pass","dribble","line","dashline","link","poly","free","rect","ellipse","rectline","rectdash","text","eraser"];
@@ -17013,6 +17068,7 @@ try{PSBoardGuest.mount(window)}catch(_){}try{Promise.resolve(restoreLiveBoard())
       var aw=st.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);
       var ah=st.clientHeight-(parseFloat(cs.paddingTop)||0)-(parseFloat(cs.paddingBottom)||0);
       if(!(aw>0&&ah>0))return null;
+      if(document.body.classList.contains('hand')&&innerWidth<768&&innerHeight>innerWidth)return 'v';
       var fh=Math.min(aw/W,ah/H);   /* 가로로 놓을 때 배율 */
       var fv=Math.min(aw/H,ah/W);   /* 세로로 놓을 때 배율 */
       return (fv>fh*1.06)?"v":"h";  /* 6% 이상 이득일 때만 세운다 — 경계에서 덜컥거리지 않게 */
@@ -17020,7 +17076,7 @@ try{PSBoardGuest.mount(window)}catch(_){}try{Promise.resolve(restoreLiveBoard())
   }
   function apply(){
     if(state.livePitch==="set"&&pitchViewKey()==="half")return;
-    if(!autoOrient||window.__boardReady===false||document.getElementById("psEyeDialog"))return; /* 복원·선수 시점 중에는 원본 방향 유지 */
+    if(mobilePitchMode||!autoOrient||window.__boardReady===false||document.getElementById("psEyeDialog"))return; /* 복원·선수 시점 중에는 원본 방향 유지 */
     var want=wantOrient(); if(!want||state.orientation===want)return;
     state.orientation=want;
     try{document.querySelectorAll("#orientSeg button").forEach(function(b){b.classList.toggle("on",b.dataset.o===want);});}catch(_){}
@@ -20457,158 +20513,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
 })();
 </script>
 
-<script>
-/* ===== 시작 포메이션 팝업 (우리 + 상대) ===== */
-(function(){
-  if(window.__startFormInit)return; window.__startFormInit=1;
-  var FOPTS=[["","빈 페이지"],["442","4-4-2"],["433","4-3-3"],["4231","4-2-3-1"],["352","3-5-2"],["343","3-4-3"],["4321","4-3-2-1"],["232","8인제 2-3-2"],["331","8인제 3-3-1"],["322","8인제 3-2-2"],["241","8인제 2-4-1"],["f121","풋살 1-2-1"],["f22","풋살 2-2"],["f31","풋살 3-1"]];
-  var ourKey="433", oppKey="442";
-  var st=document.createElement("style");
-  st.textContent=
-   "#startForm{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(8,12,18,.62);}"
-  +"#startForm.on{display:flex;}"
-  +"#startForm .sf-card{width:min(94vw,440px);max-height:92vh;overflow:auto;background:var(--panel,#141a22);border:1px solid var(--line,#26303c);border-radius:18px;box-shadow:0 22px 64px rgba(0,0,0,.42);padding:22px 22px 18px;}"
-  +"#startForm h3{font-size:20px;font-weight:800;margin:0 0 3px;color:var(--txt,#e7ebf1);}"
-  +"#startForm p.sf-sub{font-size:12px;color:var(--txt-dim,#9aa4b3);margin:0 0 8px;}"
-  +"#startForm .sf-lab{font-size:12px;font-weight:800;letter-spacing:.03em;margin:16px 0 9px;display:flex;align-items:center;gap:8px;color:var(--txt,#e7ebf1);}"
-  +"#startForm .sf-lab i{width:10px;height:10px;border-radius:50%;display:inline-block;}"
-  +"#startForm .sf-grid{display:flex;flex-wrap:wrap;gap:7px;}"
-  +"#startForm .sf-opt{font-family:inherit;font-size:12px;font-weight:600;padding:8px 12px;border-radius:10px;border:1px solid var(--line,#26303c);background:var(--panel2,#1b232e);color:var(--txt,#e7ebf1);cursor:pointer;}"
-  +"#startForm .sf-opt.on{background:var(--blue,var(--ps-navy,#14213D));border-color:var(--blue,var(--ps-navy,#14213D));color:#fff;}"
-  +"#startForm .sf-go{margin-top:22px;width:100%;height:46px;border:none;border-radius:12px;background:var(--blue,var(--ps-navy,#14213D));color:#fff;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;}";
-  document.head.appendChild(st);
-
-  /* ══ 2.518 · 보관함을 파인더처럼 ══════════════════════════════════════════════
-     사용자: "맥 파인더처럼 만들고 싶어" + 목업 승인(기본 목록 · 분류/주제는 태그 · 아이패드는 글자를 줄여 세 칸 유지).
-     기존 거대 스타일 문자열은 건드리지 않고 뒤에 얹는다 — 특이도는 #drillFiles:not(#_) 로 확실히 이긴다. */
-  (function(){
-    var st2=document.createElement("style"); st2.id="vaultFinderCss";
-    st2.textContent=
-    /* ── 사이드바: 즐겨찾기 · 위치(트리) · 태그 ── */
-     "#drillFiles:not(#_) .vx-tree .vx-tw{flex:0 0 13px;width:13px;height:13px;display:inline-flex;align-items:center;justify-content:center;"
-    +"border:0;background:transparent;color:var(--txt-dim,#8a9099);font-size:10px;line-height:1;cursor:pointer;padding:0;border-radius:4px;transition:transform .12s;}"
-    +"#drillFiles:not(#_) .vx-tree .vx-tw:hover{background:rgba(128,128,138,.2);color:var(--txt,#14161A);}"
-    +"#drillFiles:not(#_) .vx-tree .vx-tw.open{transform:rotate(90deg);}"
-    +"#drillFiles:not(#_) .vx-tree .vx-tw.leaf{visibility:hidden;cursor:default;}"
-    /* 폴더 줄의 ☁ 는 표시가 아니라 **스위치**다(2.518 — 공유가 메뉴 깊은 곳에 숨어 있었다) */
-    +"#drillFiles:not(#_) .vx-share{flex:0 0 auto;border:0;background:transparent;padding:0 3px;margin:0;line-height:1;"
-    +"font-size:12px;cursor:pointer;border-radius:6px;color:var(--txt-dim,#8a9099);opacity:.42;}"
-    +"#drillFiles:not(#_) .vx-share.on{color:#25855A;opacity:1;}"
-    +"#drillFiles:not(#_) .vx-share.inherited{color:#25855A;opacity:.5;cursor:default;}"
-    +"#drillFiles:not(#_) .vx-share:hover{opacity:1;background:rgba(37,133,90,.14);}"
-    +"#drillFiles:not(#_) .vx-folder:hover .vx-share{opacity:1;}"
-    /* ── 툴바: 뒤로·앞으로 · 제목 · 보기 4종 ── */
-    +"#drillFiles:not(#_) .vx-toolbar{display:flex;align-items:center;gap:8px;padding:0 0 9px;flex-wrap:wrap;}"
-    +"#drillFiles:not(#_) .vx-nav2{display:flex;gap:2px;}"
-    +"#drillFiles:not(#_) .vx-navb{width:27px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;"
-    +"color:var(--txt-dim,#8a9099);border-radius:7px;cursor:pointer;font-family:inherit;}"
-    +"#drillFiles:not(#_) .vx-navb:hover:not(:disabled){background:rgba(128,128,138,.16);color:var(--txt,#14161A);}"
-    +"#drillFiles:not(#_) .vx-navb:disabled{opacity:.3;cursor:default;}"
-    +"#drillFiles:not(#_) .vx-vseg{display:inline-flex;background:var(--panel2,#F1F2F4);border:1px solid var(--line,#E3E6EA);border-radius:9px;padding:2px;gap:2px;}"
-    +"#drillFiles:not(#_) .vx-vseg button{border:0;background:transparent;color:var(--txt-dim,#8a9099);cursor:pointer;font-family:inherit;"
-    +"width:30px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;}"
-    +"#drillFiles:not(#_) .vx-vseg button.on{background:var(--panel,#fff);color:var(--txt,#14161A);box-shadow:0 1px 2px var(--sh14,rgba(16,24,40,.14));}"
-    +"#drillFiles:not(#_) .vx-vseg button:hover:not(.on){color:var(--txt,#14161A);}"
-    /* ── 경로 표시줄 ── */
-    +"#drillFiles:not(#_) .vx-path{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:6px 12px;border-top:1px solid var(--line,#E3E6EA);"
-    +"background:var(--panel2,#F1F2F4);font-size:11px;color:var(--txt-dim,#8a9099);overflow-x:auto;white-space:nowrap;}"
-    +"#drillFiles:not(#_) .vx-path .p{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:var(--txt,#14161A);border:0;background:transparent;"
-    +"font-family:inherit;font-size:11px;cursor:pointer;padding:2px 5px;border-radius:6px;}"
-    +"#drillFiles:not(#_) .vx-path .p:hover{background:rgba(128,128,138,.18);}"
-    +"#drillFiles:not(#_) .vx-path .sep{color:var(--txt-dim,#8a9099);opacity:.7;}"
-    +"#drillFiles:not(#_) .vx-path .st{margin-left:auto;padding-left:12px;opacity:.85;font-variant-numeric:tabular-nums;}"
-    /* ── 목록에서 썸네일을 걷는다(2.521, 사용자 "썸네일은 안 보이게 해도 돼 — 미리보기에 나오니까")
-          그림은 오른쪽 미리보기와 갤러리 보기가 맡는다. 목록은 이름·분류·시간으로 빠르게 훑는 자리. ── */
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-th{display:none!important;}"
-    /* ⚠ 2.523 — 여기서 3열로 바꾸면 안 된다. 목록 행의 원래 구조는 **2열**이고 본문(.vc-bd)이
-       `grid-column:2` 로 못 박혀 있다(12351·12362). 3열을 얹으면 본문이 가운데 20px 칸에 들어가
-       **이름이 한 글자씩 세로로 쪼개진다** — 2.521 에서 실제로 그렇게 나갔다(사용자 "목록보기가 이상하게 떠").
-       열 개수는 건드리지 않고, 폭만 줄이는 아래 한 줄로 충분하다. */
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard:has(.vc-th) .vc-badge{position:static!important;margin:0!important;width:auto!important;height:auto!important;}"
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard::before,#drillFiles:not(#_) .vx-items.vx-list .vcard.no-th::before{content:none!important;display:none!important;width:0!important;height:0!important;margin:0!important;border:0!important;}"
-    /* 썸네일이 사라졌으니 그 자리를 **비워 두지도 않는다** — 옛 층이 썸네일 열 112px 를 잡고 있어
-       이름 앞이 텅 비어 보였다(2.522 실측: 112px 544px).
-       ⚠ 열 **개수**는 건드리지 않는다: 목록에서 즐겨찾기(.vc-pin)가 숨겨져 있어, 세 열로 바꾸면
-         본문이 20px 열에 들어가 이름이 한 글자씩 세로로 쪼개진다(실측에서 그렇게 깨졌다).
-         두 열 구조를 그대로 두고 **첫 열 폭만** 분류 점 크기로 줄인다. */
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard{grid-template-columns:28px minmax(0,1fr)!important;column-gap:8px!important;}"
-    /* 두 줄 행(2.524) — 각 줄은 한 줄로 자르고(말줄임), 행 높이는 그만큼 낮아진다 */
-    /* 두 줄을 **넘지 못하게** 천장을 둔다 — 폭이 좁아 한 줄이 접히면 행 키가 48/64 로 들쭉날쭉해진다(실측) */
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-txt.two{display:block!important;min-width:0;max-height:38px;overflow:hidden;}"
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-txt.two .vc-nm{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35;margin:0!important;}"
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-txt.two .vc-mt{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;margin:2px 0 0!important;}"
-    /* 행 높이는 **본문(.vc-bd)의 min-height 76px** 이 잡고 있었다(12362) — 썸네일 시절의 키다.
-       두 줄이 됐으니 그 키도 같이 내린다(사용자 "세로 더 얇게"). 실측 93px → 50px 안팎. */
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard{min-height:0!important;padding:5px 6px!important;align-items:center!important;}"
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-bd{min-height:0!important;padding-left:10px!important;}"
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-acts{gap:4px!important;flex-wrap:nowrap!important;}"   /* 좁은 폭에서 단추가 두 줄로 접히면 행만 높아진다 */
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-acts .vc-act,#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-more{min-height:26px!important;height:26px!important;padding:0 9px!important;}"
-    +"#drillFiles:not(#_) .vx-items.vx-list .vcard .vc-pin{min-height:0!important;height:20px!important;}"
-    /* ── 미리보기의 공유 스위치 ── */
-    +"#drillFiles:not(#_) .vx-sharerow{display:flex;align-items:center;gap:9px;margin:10px 0 2px;padding:9px 11px;border:1px solid var(--line,#E3E6EA);"
-    +"border-radius:11px;background:var(--panel2,#F1F2F4);}"
-    +"#drillFiles:not(#_) .vx-sharerow.on{border-color:rgba(37,133,90,.4);background:rgba(37,133,90,.09);}"
-    +"#drillFiles:not(#_) .vx-sharerow .t{flex:1 1 auto;min-width:0;font-size:12px;font-weight:600;color:var(--txt,#14161A);}"
-    +"#drillFiles:not(#_) .vx-sharerow .t small{display:block;font-weight:600;font-size:11px;color:var(--txt-dim,#8a9099);margin-top:1px;white-space:normal;}"
-    +"#drillFiles:not(#_) .vx-sw{flex:0 0 auto;width:40px;height:23px;border-radius:999px;border:1px solid var(--line2,#D3D7DD);background:var(--panel,#fff);"
-    +"position:relative;cursor:pointer;padding:0;transition:background .14s,border-color .14s;}"
-    +"#drillFiles:not(#_) .vx-sw::after{content:'';position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--txt-dim,#8a9099);transition:transform .14s,background .14s;}"
-    +"#drillFiles:not(#_) .vx-sw.on{background:#25855A;border-color:#25855A;}"
-    +"#drillFiles:not(#_) .vx-sw.on::after{transform:translateX(17px);background:#fff;}"
-    /* ── 아이패드: 세 칸을 지키고 **글자를 줄인다**(사용자) ── */
-    /* ── 폰: 트리는 가로 줄로 눕는다. 삼각형·⋯ 이 붙으면서 줄이 화면 밖으로 밀렸다(2.518 실측) ── */
-    +"@media (max-width:700px){"
-    +"#drillFiles:not(#_) .vx-tree .vx-folder,#drillFiles:not(#_) .vx-tree .vx-nav button{max-width:100%!important;min-width:0!important;}"
-    +"#drillFiles:not(#_) .vx-tree .vx-folder-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}"
-    +"#drillFiles:not(#_) .vx-tree .vx-tw{display:none!important;}"
-    +"#drillFiles:not(#_) .vx-path{font-size:11px;padding:6px 10px;}"
-    +"}"
-    +"@media (min-width:821px) and (max-width:1180px){"
-    +"#drillFiles:not(#_) .vault-explorer{grid-template-columns:164px minmax(0,1fr) 280px!important;}"
-    +"#drillFiles:not(#_) .vx-tree,#drillFiles:not(#_) .vx-preview{padding:10px 8px!important;}"
-    +"#drillFiles:not(#_) .vx-tree .vx-nav button,#drillFiles:not(#_) .vx-tree .vx-folder,#drillFiles:not(#_) .vx-tree .vx-cat{font-size:11px!important;min-height:28px!important;}"
-    +"#drillFiles:not(#_) .vx-tree .vx-count{font-size:10px!important;}"
-    +"#drillFiles:not(#_) .vx-tree .vx-title{font-size:10px!important;}"
-    +"#drillFiles:not(#_) .vx-preview-name{font-size:13px!important;}"
-    +"#drillFiles:not(#_) .vx-chip{font-size:10px!important;}"
-    +"}";
-    document.head.appendChild(st2);
-  })();
-
-  function grid(team,sel){
-    return '<div class="sf-grid" data-team="'+team+'">'+FOPTS.map(function(o){
-      return '<button class="sf-opt'+(o[0]===sel?' on':'')+'" data-k="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>';
-  }
-  var ov=document.createElement("div");ov.id="startForm";
-  ov.innerHTML='<div class="sf-card">'
-   +'<h3>포메이션으로 시작</h3><p class="sf-sub">우리 팀과 상대 팀 포메이션을 골라 바로 배치합니다. 비워두려면 ‘빈 페이지’.</p>'
-   +'<div class="sf-lab"><i style="background:#4d7dff"></i>우리 팀</div>'+grid("blue",ourKey)
-   +'<div class="sf-lab"><i style="background:#C24A46"></i>상대 팀</div>'+grid("red",oppKey)
-   +'<button class="sf-go" id="sfGo">시작</button>'
-   +'</div>';
-  function mount(){if(!document.getElementById("startForm"))document.body.appendChild(ov);}
-
-  ov.addEventListener("click",function(e){
-    var b=e.target.closest(".sf-opt");
-    if(b){var g=b.parentNode,team=g.getAttribute("data-team");
-      var ks=g.querySelectorAll(".sf-opt");for(var i=0;i<ks.length;i++)ks[i].classList.remove("on");
-      b.classList.add("on");
-      if(team==="blue")ourKey=b.getAttribute("data-k");else oppKey=b.getAttribute("data-k");
-      return;}
-    if(e.target.id==="sfGo"){applyStart();}
-  });
-  function applyStart(){
-    try{state.players=[];}catch(_){}
-    try{if(ourKey)applyFormationTo("blue",ourKey);}catch(_){}
-    try{if(oppKey)applyFormationTo("red",oppKey);}catch(_){}
-    try{renderTokens();}catch(_){}
-    ov.classList.remove("on");
-  }
-  window.showStartFormation=function(){mount();ov.classList.add("on");};
-
-  /* 시작 시 자동 표시 제거 — 빈 보드로 조용히 시작(사용자 요청: 처음에 묻지 않기) */
-})();
-</script>
+<script src="board-start-formation.js"></script>
 
 <script>
 /* ===== 미팅 키노트 모드 ===== */
@@ -23890,5 +23795,6 @@ body.bk-map-on #ps-command-dock{visibility:hidden!important}
 </style>
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 <link rel="stylesheet" href="training-lineup.css"><script defer src="training-lineup.js"></script><script defer src="training-pool.js"></script>
+<script src="mobile-editor.js"></script>
 </body>
 </html>

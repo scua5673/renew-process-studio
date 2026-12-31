@@ -18,6 +18,8 @@ put('cs_scout_targets_v1',depthCandidates());put('cs_gamemodel_v1',gm);
 async function tapSize(loc,label){let b=null;const end=Date.now()+5000;while(!b&&Date.now()<end){b=await loc.boundingBox({timeout:2000}).catch(()=>null);if(!b)await new Promise(r=>setTimeout(r,100));}assert.ok(b&&b.width>=43.5&&b.height>=43.5,label+' '+JSON.stringify(b));}
 try{
  const {page,logs}=await openApp(fx,'phone',{browsers,phoneStart:true,dark:engine==='webkit'});
+ await page.locator('#coachHome').waitFor({state:'visible'});
+ await page.locator('#appSeg [data-team-hub]').click();
  async function go(key){
   if(key==='avail'){await go('players');await page.locator('#teamSub [data-team-key="avail"]').click();}
   else if(['playbook','attrs'].includes(key)){await page.locator('#teamBottom [data-tb="more"]').click();await page.locator('#teamMoreSheet [data-tb="'+key+'"]').click();}

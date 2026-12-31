@@ -97,5 +97,33 @@ try{
   await f.locator('#psBoardReplay').waitFor({state:'detached'});
   assert.deepEqual(logs.filter(l=>l.type==='pageerror').map(l=>l.text.slice(0,125)),[]);
   await context.close();
-  console.log(engine,'board replay passed')
+  SIZES.phone.engine=engine;
+  const phone=await openApp(fx,'phone',{browsers,phoneStart:true,tilt3d:true});
+  const mobile=phone.page,board=await (await mobile.locator('#fBoard').elementHandle()).contentFrame();
+  await board.waitForFunction(()=>window.__boardReady&&window.__boardRestoreDone);
+  await mobile.locator('#coachHome [data-kind=board]').first().tap();
+  const tools=mobile.locator('#studioFab');
+  await tools.waitFor();
+  await board.waitForFunction(()=>window._boardPrivateLoaded&&window.PSHand?.gridContext()&&window.__getBoardOrient()==='v');
+  await board.evaluate(()=>{
+    applyFormationTo('blue','433');applyFormationTo('red','442');
+    anim.frames=[state.players[1],state.players[0]].map(p=>({
+      snap:{...captureSnap(),ball:{x:p.x+3,y:p.y}},dur:1.4
+    }));
+    state.ball={...anim.frames[0].snap.ball};animActive=0;
+    document.querySelector('#animBar').classList.add('on');renderTokens()
+  });
+  await board.waitForFunction(()=>document.querySelector('#animBar .anim-frame, #animBar .anim-thumb, #animBar.on')&&state.players.length===22);
+  await mobile.waitForTimeout(700);
+  await board.locator('#motionBroadcast').tap();
+  const screen=await (await board.locator('#psBoardReplay iframe').elementHandle()).contentFrame();
+  await screen.waitForFunction(()=>typeof plan!=='undefined'&&!!plan,null,{timeout:15000});
+  await tools.waitFor({state:'hidden'});
+  assert.ok(await screen.evaluate(()=>document.body.scrollWidth<=innerWidth));
+  await mobile.screenshot({path:SHOTS+'/phone-replay-'+engine+'.png'});
+  await screen.locator('#receive').tap();
+  await screen.locator('#exit').tap();
+  await tools.waitFor();
+  await phone.context.close();
+  console.log(engine,'desktop and phone board replay passed')
 }finally{for(const b of Object.values(browsers))await b.close();await fx.close()}

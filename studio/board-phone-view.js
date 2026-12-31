@@ -24,7 +24,26 @@
   function expandedInfo(info){
     return info.phone===true&&Math.min(+info.screenWidth||0,+info.screenHeight||0)>=600&&(+info.windowWidth||0)>=600;
   }
+  // Editing requires the full Studio shell and its existing board permission.
+  // Embedded viewers, shared documents and standalone boards keep their policy.
+  function mobile(win){
+    try{
+      if(win.__csView==='meeting'||win.document?.body?.classList.contains('meet-mode'))return false;
+      return !!(win.top&&win.top!==win&&win.top.innerWidth<768&&win.top.PSMobileEditors?.canOpen(win));
+    }
+    catch(_){return false;}
+  }
+  // A library viewer and a saved board opened with Edit share vcreating.
+  // Only the latter may use editing controls, with its own save target.
+  function editingSavedBoard(win){
+    try{
+      return !!(mobile(win)&&win.__vaultEdit&&win.__curVaultId&&win.__csView==='board'&&
+        !win.__vaultReadOnly&&!win.__vaultBook&&!win.__vaultFromMatch&&!win.__vaultHydrating&&
+        win.document.body.classList.contains('vcreating')&&!win.document.body.classList.contains('comm-viewing'));
+    }catch(_){return false;}
+  }
   function expanded(win){
+    if(mobile(win))return true;
     var host=win;try{if(win.top.document)host=win.top;}catch(_){}
     var s=host.screen||win.screen||{};
     return expandedInfo({phone:phone(win),screenWidth:s.width,screenHeight:s.height,windowWidth:host.innerWidth});
@@ -120,6 +139,12 @@
         'html.ps-page-board body.ps-phone-board-readonly #boardPageStrip.on.bp-multi:not(#_){position:relative!important;z-index:6!important}'+
         'html.ps-page-board body.ps-phone-board-readonly #boardPageStrip.on:not(.bp-multi) .bp-tab{pointer-events:none!important}'+
         '#psPhoneBoardNotice button{flex:none;min-height:40px;padding:0 var(--sp-3);font-size:14px}';
+      // A saved board opened for playback keeps its whole pitch. Only
+      // hide editing tools, leaving the owner's edit action and page tabs.
+      const viewer='html.ps-page-board body.ps-vv-phone'+priority;
+      style.textContent+=EDITORS.concat(['#ps-df-tray','#ps-df-opts','#ps-command-dock','#cmd-dock-handle'])
+        .filter(s=>s!=='#vvEdit'&&s!=='#vCreateEdit').map(s=>viewer+' '+s).join(',')+'{display:none!important}'+
+        viewer+' #boardStage{padding-bottom:0!important;--cmd-stage-reserve:0px!important}';
       doc.head.appendChild(style);sync();
       new win.MutationObserver(schedule).observe(doc.body,{attributes:true,attributeFilter:['class']});
       new win.MutationObserver(schedule).observe(doc.documentElement,{attributes:true,attributeFilter:['data-csview']});
@@ -130,5 +155,5 @@
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot);else boot();
     return win.__psPhoneBoardView={sync:sync,readOnly:win.psPhoneBoardReadOnly};
   }
-  return {isPhone:isPhone,phone:phone,expandedInfo:expandedInfo,expanded:expanded,readOnly:readOnly,install:install,message:MESSAGE};
+  return {mobile:mobile,editingSavedBoard:editingSavedBoard,isPhone:isPhone,phone:phone,expandedInfo:expandedInfo,expanded:expanded,readOnly:readOnly,install:install,message:MESSAGE};
 });

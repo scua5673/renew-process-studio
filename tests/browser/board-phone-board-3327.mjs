@@ -30,7 +30,7 @@ const toastText=f=>f.evaluate(()=>{const t=document.getElementById('phbToast');r
 let savedId='';
 try{
  /* ── 폰 ── */
- {const {page,logs}=await openApp(fx,'phone',{browsers,examples:false,tilt3d:false});
+ {const {page,logs}=await openApp(fx,'phone',{browsers,classicMobile:true,examples:false,tilt3d:false});
   await ready(page);
   const f=await frameOf(page);
   const tab=page.locator('#psPhoneBoardBtn');

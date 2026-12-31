@@ -10,6 +10,7 @@ try{
   for(const width of [360,390,430]){
     SIZES.phone.ctx={...SIZES.phone.ctx,viewport:{width,height:844}};
     const {page,context}=await openApp(fx,'phone',{browsers,phoneStart:true});
+    await page.locator('#appSeg [data-team-hub]').click();
     await page.waitForFunction(()=>document.body.classList.contains('ps-team-open'));
     await page.locator('#teamBottom [data-tb="training"]').click();
     const f=await (await page.waitForSelector('#fProcess')).contentFrame();

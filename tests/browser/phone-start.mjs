@@ -8,7 +8,7 @@ const state=page=>page.evaluate(()=>({app:document.body.dataset.psApp,team:docum
   today:!!document.querySelector('#teamBottom [data-tb="today"].on,#teamNav [data-team-key="today"].on'),
   lock:(()=>{const l=document.getElementById('psDataLock');return !!(l&&getComputedStyle(l).display!=='none'&&l.getBoundingClientRect().height>0);})()}));
 try{
-  const {page,logs}=await openApp(fx,size,{browsers,phoneStart:true});
+  const {page,logs}=await openApp(fx,size,{browsers,phoneStart:true,classicMobile:size==='phone'});
   await page.waitForTimeout(1200);
   const team=await state(page);
   if(size==='phone'){
