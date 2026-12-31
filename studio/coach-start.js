@@ -29,7 +29,9 @@
  remember.type='checkbox';
  const option=make('label','시작 화면으로 설정');
  option.prepend(remember);
- header.append(make('h1','홈'),option);
+ const community=make('button','커뮤니티','pc-community');
+ community.onclick=()=>menu.querySelector('button[data-app="community"]')?.click();
+ header.append(make('h1','홈'),community,option);
  const choices=make('section','','pc-choices'),list=make('section','','pc-recent');
  const recent=make('div','','pc-recent-head'),all=make('button','보관함 전체 ›');
  recent.append(make('h2','보관함 최근 자료'),all);

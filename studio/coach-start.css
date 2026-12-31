@@ -81,3 +81,7 @@ body.ps-player-idp-only #appSeg .pc-link,body.ps-mobile-six #appSeg .pc-link{dis
 }
 @media(max-width:960px){.pc-tiles button:after{display:none}.pc-home .pc-tiles button{justify-content:center}}
 @media(max-height:760px) and (min-width:1140px){.pc-home .pc-content:not(.pc-start-page){max-width:1080px}.pc-home .pc-choices{margin:12px 0 14px}.pc-home .pc-create{margin-bottom:14px}}
+
+.pc-home .pc-community{display:inline-flex;align-items:center;gap:12px;margin-left:6px;min-height:44px}
+.pc-home .pc-community::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.pc-home .pc-community:hover{border-color:var(--c-act);color:var(--c-act)}

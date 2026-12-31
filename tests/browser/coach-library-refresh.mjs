@@ -45,6 +45,11 @@ try{
   await nav;
   await home.locator('.pc-recent:visible').getByText('가상 압박',{exact:true}).waitFor();
   assert.deepEqual(await page.evaluate(async()=>JSON.parse((await storage.get('cs_drill_lib_v1')).value).map(f=>f.libId).sort()),retained);
+  await home.getByRole('button',{name:'커뮤니티',exact:true}).click();
+  await page.frameLocator('#fComm').locator('#prTabRead').waitFor();
+  assert.equal(await home.isVisible(),false);
+  await page.locator('#appSeg [data-app="home"]').click();
+  await home.locator('.pc-recent:visible').getByText('가상 압박',{exact:true}).waitFor();
   assert.equal(fx.writes.filter(w=>w.k.startsWith('ps_library:')).length,0);
   assert.deepEqual(logs.filter(l=>l.type==='pageerror'&&!/ResizeObserver loop/.test(l.text)),[]);
   console.log(JSON.stringify({engine,ok:true,test:'coach-library-refresh'}));
