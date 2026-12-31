@@ -34,31 +34,21 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     section{margin:28px 0 44px}
     h2{font:600 1.14rem/1.5 var(--print);letter-spacing:-.03em;margin:0 0 4px}
     h2 span{font:400 .85rem/1.5 Pretendard,sans-serif;color:var(--c-muted);margin-left:10px}
-    .rail{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:20px 8px 0;
+    .rail{display:flex;align-items:stretch;gap:3px;overflow-x:auto;padding:20px 8px 0;
       scroll-snap-type:x proximity;scroll-padding:8px;scrollbar-width:thin;border-bottom:1px solid var(--c-line);
       box-shadow:0 5px 0 var(--c-surface-2),0 8px 6px -6px var(--c-line)}
     article{position:relative;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:0;cursor:pointer;
       scroll-snap-align:start;border:1px solid var(--c-line);border-bottom:0;background:var(--c-surface);min-width:46px}
-    article:nth-child(3n+1){background:color-mix(in srgb,var(--c-ink) 4%,var(--c-surface))}
-    article:nth-child(4n+2){background:color-mix(in srgb,var(--c-ink) 7%,var(--c-surface))}
-    article:nth-child(3n){min-width:53px}
     .title{font:500 1rem/1.45 var(--print);letter-spacing:-.02em;text-align:left;justify-content:flex-start;
       padding:14px 8px 10px;flex:1;flex-direction:column}
-    .spine .title{writing-mode:vertical-rl;flex-direction:row;align-self:center;word-break:break-all;overflow-wrap:anywhere;letter-spacing:.025em;line-height:1.35}
-    .spine{--height:244px;height:var(--height)}
-    .spine .title{flex:none;height:calc(var(--height) - 1px)}
-    .spine:has([data-play]) .title{height:calc(var(--height) - 45px)}
-    .spine [data-play]{height:44px}
-    .spine:nth-child(3n+2){--height:260px}
-    .spine:nth-child(3n){--height:230px}
-    .spine:nth-child(5n){--height:252px}
     .covers{gap:clamp(9px,1.25cqi,16px)}
-    .covers article{width:clamp(135px,12.8cqi,165px);height:clamp(202px,19cqi,234px);
+    .covers article{width:clamp(135px,12.8cqi,165px);min-height:clamp(216px,20cqi,240px);
       background:var(--c-surface);border-color:var(--c-muted);border-left:4px solid var(--c-ink);box-shadow:2px 0 0 var(--c-surface-2)}
     .covers .title{align-items:flex-start;padding:20px 12px 13px;line-height:1.55;font-size:1.04rem;overflow-wrap:anywhere;text-wrap:pretty}
-    .by{margin-top:auto;font-size:.84rem;color:var(--c-muted)}
+    .by{margin-top:auto;padding-top:10px;font-size:.84rem;color:var(--c-muted)}
+    .cover:has([data-play]) .title{padding-block:14px 7px;line-height:1.4}
     .progress{font:400 .78rem/1.6 Pretendard,sans-serif;color:var(--c-muted)}
-    [data-play]{padding:2px 4px;min-height:44px;font-size:.8rem;flex-direction:column;line-height:1.3;border-top:1px solid var(--c-line)}
+    [data-play]{padding:2px 10px;min-height:44px;font-size:.8rem;justify-content:space-between;gap:4px;line-height:1.3;border-top:1px solid var(--c-line)}
     [data-play] span{font-size:.7rem;color:var(--c-muted);font-variant-numeric:tabular-nums}
     .star{position:absolute;top:-14px;right:-3px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:50%;min-height:32px;width:32px}
     .star svg{width:15px}
@@ -66,7 +56,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     @media(hover:hover){article:hover{border-color:var(--c-ink);box-shadow:2px 0 0 var(--c-line)}}
     @container(max-width:540px){
       header{gap:4px;padding-top:4px}input{width:100%}nav{margin:0 auto 0 0}
-      section{margin:15px 0 36px}.rail{padding-top:16px}.covers article{width:134px;height:195px}
+      section{margin:15px 0 36px}.rail{padding-top:16px}.covers article{width:134px;min-height:212px}
       .covers .title{font-size:1rem;padding:16px 10px 10px}
     }
     #notice{color:var(--c-muted);text-align:center}
@@ -307,7 +297,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       focusReader(false);
       if(history.state?.psReader)history.back();
     }
-    heading.firstChild.textContent=home||choosing?'프로세스 도서관':originalTitle;
+    heading.firstChild.textContent=home||choosing?'라파우사':originalTitle;
     document.body.classList.toggle('reading-side',home||choosing);
     document.body.classList.toggle('reading-home',home);
     document.body.classList.remove('reading-more');
@@ -361,13 +351,16 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
         progressLabel='<span class="progress">'+percent+'% 읽음</span>';
       }
     }catch(error){console.warn('Reading position unavailable',error.name);}
-    return '<span>'+escape(title.split(' · ').pop())+'</span><span class="by">'+escape(author)+'</span>'+progressLabel;
+    return '<span>'+escape(title)+'</span><span class="by">'+escape(author)+'</span>'+progressLabel;
   }
-  function card([id,title,,,,author,,audio,,,readable=true]){
+  function card([id,title,,series,,author,,audio,,,readable=true]){
+    const split=title.indexOf(' · ');
+    const name=split>0?title.slice(split+3):title;
+    const credit=id<0?author:split>0?title.slice(0,split):series;
     const label=escape(title), canRead=mode!=='listen'&&readable, canPlay=mode!=='read'&&audio;
     const resume=canPlay?podcast().resumeTime(id-50):'';
-    return `<article class="${id<0?'cover':'spine'}" data-id="${id}"${selectedId===id?' aria-current="true"':''}>
-      <button class="title" aria-label="${label}" ${canRead?'data-open':'data-start'}="${id}">${id<0?coverText(id,title,author):label}</button>
+    return `<article class="cover" data-id="${id}"${selectedId===id?' aria-current="true"':''}>
+      <button class="title" aria-label="${label}" ${canRead?'data-open':'data-start'}="${id}">${coverText(id,name,credit)}</button>
       ${canPlay?`<button data-play="${id}">${resume?'이어 듣기':'듣기'} <span>${escape(resume||(audio===true?'':audio))}</span></button>`:''}
       <button class="star" aria-label="${label} 책갈피" aria-pressed="${saved.has(id)}" data-star="${id}">${bookmark}</button></article>`;
   }
@@ -392,7 +385,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }
     for(const rail of $('list').querySelectorAll('.rail'))if(!reading && rail.clientWidth)offsets.set(rail.dataset.shelf,rail.scrollLeft);
     $('list').innerHTML=Array.from(shelves,([group,items])=>
-      `<section><h2>${escape(group)}<span>${items.length}</span></h2><div data-shelf="${escape(group)}" class="rail${items[0][0]<0?' covers':''}">${items.map(card).join('')}</div></section>`).join('');
+      `<section><h2>${escape(group)}<span>${items.length}</span></h2><div data-shelf="${escape(group)}" class="rail covers">${items.map(card).join('')}</div></section>`).join('');
     for(const rail of $('list').querySelectorAll('.rail'))rail.scrollLeft=offsets.get(rail.dataset.shelf)||0;
     $('notice').textContent=rows.length?'':'조건에 맞는 자료가 없습니다.';
     lockPreview();
