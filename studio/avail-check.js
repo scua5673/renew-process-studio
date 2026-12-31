@@ -7,9 +7,49 @@ const boxes=svg('<rect x="3" y="3" width="17" height="17" rx="4"/><path d="m7 11
 const tone=k=>'style="--tone:'+colors[k]+';--wash:'+wash[k]+';--ink:'+ink[k]+'"';
 function actions(attr,on=-1,disabled=false){return '<div class="actions">'+labels.map((v,k)=>'<button '+tone(k)+' '+attr+'="'+k+'" class="'+(on===k?'active':'')+'" '+(disabled?'disabled':'')+'>'+v+'</button>').join('')+'</div>'}
 const escapeText=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-window.avCheckStart=function(){
+const choices=[['num','등번호'],['name','이름'],['group','조'],['pos','포지션'],['status','상태']];
+const collator=new Intl.Collator('ko',{numeric:true});
+function prefKey(){
+ const sync=psSync();
+ return JSON.stringify([sync?.session?.()?.uid,localStorage.getItem('ps_active_ws')]);
+}
+function order(){
+ try{return localStorage.getItem('ps_status_order_v1:'+ prefKey())||''}catch(e){return ''}
+}
+function selector(){
+ const menu=document.createElement('select');
+ menu.className='av-order';menu.setAttribute('aria-label','선수 정렬');
+ menu.add(new Option('선수 정렬 · 기본순',''));
+ for(const [key,title] of choices){
+   menu.add(new Option(title+' ↑ 오름차순',key));
+   menu.add(new Option(title+' ↓ 내림차순','-'+key));
+ }
+ menu.value=order();
+ return menu;
+}
+function bind(host,render){
+ const menu=selector();host.append(menu);
+ menu.onchange=()=>{
+   try{localStorage.setItem('ps_status_order_v1:'+ prefKey(),menu.value)}catch(e){toast('정렬 설정을 저장할 수 없습니다.');return}
+   render();
+ };
+}
+function ordered(list,person,status){
+ const sort=order(),key=sort.replace(/^-/,'');
+ if(!choices.some(([k])=>k===key))return list;
+ const value=i=>{
+   const p=person(i);
+   return String(({name:p.name,num:p.num,group:p.grp,pos:avPosition(p),status:status(i)})[key]??'').trim();
+ };
+ return list.slice().sort((a,b)=>{
+   const x=value(a),y=value(b);
+   return Number(!x)-Number(!y)||(sort.startsWith('-')?-1:1)*collator.compare(x,y)||collator.compare(person(a).name,person(b).name);
+ });
+}
+window.PSStatusOrder={bind,order,ordered};
+window.avCheckStart=function(target){
  if(!avTeamEnabled()||!avCanEdit()||avSending||avEditing)return;
- const day=availDay||stYmd(),slot=availMode==='days'?availSlot:'';
+ const day=target?.day||availDay||stYmd(),slot=target?target.slot:(availMode==='days'?availSlot:'');
  avEditing={owner:avOwnerContext(),day,slot,original:new Map(),pick:new Set(),filter:'전체',q:''};
  renderAvail();
 };
@@ -34,7 +74,7 @@ window.avCheckRender=function(root){
    draft.n[i]=x?x.note:b.note;
  });
  function diff(){return ids.filter(i=>pending.has(pid(i)))}
- function visible(){return ids.filter(i=>(filter<=0||(filter===filters.length-1?pending.has(pid(i)):filter===filters.length-2?avIsGk(players[i]):groups[i]===edit.filter))&&
+ function visible(){return ordered(ids,i=>players[i],i=>labels[draft.s[i]]).filter(i=>(filter<=0||(filter===filters.length-1?pending.has(pid(i)):filter===filters.length-2?avIsGk(players[i]):groups[i]===edit.filter))&&
    [players[i].name,players[i].num,positions[i]].join(' ').toLowerCase().includes(q.trim().toLowerCase()))}
  function set(i,k){
    const id=pid(i),x=pending.get(id),b=edit.original.get(id),st=states[k];
@@ -68,6 +108,7 @@ function draw(reset=false){
  '<aside class="right"><div class="rowhead"><strong>변경 내역　<span class="blue">'+changes+'명</span></strong>'+(changes?'<button data-review class="undo">전체 보기 '+right+'</button>':'')+'</div><div class="reviewlist">'+reviews()+'</div><div class="tip">선수 이름을 눌러 메모를 남길 수 있습니다.<br>상단 인원수는 선택 즉시 바뀌며, 완료를 눌러야 저장됩니다.</div></aside></div>'+
  (multi?'<div class="bulk"><div class="nline"><b>'+pick.size+'명 선택 중</b><button class="minor" data-all>목록 전체 선택</button><button data-clear>해제</button></div>'+actions('data-bulk',-1,!pick.size)+'</div>':'')+
  '<div class="footer">'+'<button class="summary" data-av-pending data-review>변경 <b>'+avBatch.length+'명</b>'+right+'</button><span class="fine">완료 전까지 확정 명단은 유지됩니다.</span><button class="ghost" data-cancel>'+(submitted?'확인 닫기':'취소')+'</button><button class="primary" data-av-team-save data-save>'+(submitted?'공유 재확인':'완료')+'</button>'+'</div></div>';
+ bind(app.querySelector('.tools'),()=>{renderAvail();root.querySelector('.av-order')?.focus({preventScroll:true})});
  const el=app.querySelector('.roster');el.scrollTop=reset?0:scroll;
  let field=app.querySelector('input');if(field)field.oninput=()=>{edit.q=q=field.value;el.innerHTML=rows();el.scrollTop=0;app.querySelector('.cols div').textContent='선수 · '+visible().length+'명'};
 }
@@ -105,7 +146,11 @@ function sheet(title,html){
    if('all' in d)visible().forEach(i=>pick.add(pid(i)));
    if('clear' in d)pick.clear();
    if('bulk' in d){ids.filter(i=>pick.has(pid(i))).forEach(i=>set(i,+d.bulk));pick.clear();edit.multi=false}
-   if('set' in d)set(...d.set.split('-').map(Number));
+   if('set' in d){
+     const [i,k]=d.set.split('-').map(Number);
+     if(draft.s[i]===k&&k>0){el.closest('.row').querySelector('[data-detail]').click();return}
+     set(i,k);
+   }
    renderAvail();
    if('search' in d)root.querySelector('.searchbox')?.focus();
  };

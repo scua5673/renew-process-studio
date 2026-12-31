@@ -27,6 +27,10 @@ export async function teamCheck({makeContext,browser,base,ready,fixture,flush,WI
     await f.evaluate(()=>renderAvail());
     return f;
   }
+  if(process.env.PREVIEW){
+    fixture=structuredClone(fixture);
+    fixture.players.forEach((p,i)=>p.name=['강민','김도윤','박시우','이준서','최유진'][i]||'선수 '+i);
+  }
   const a=await coach('A',1280),b=await coach('B',393),other=await coach('C',1280,'other');
   const raw=f=>f.evaluate(()=>localStorage.getItem(KEY));
   server=await raw(a);
@@ -39,7 +43,32 @@ export async function teamCheck({makeContext,browser,base,ready,fixture,flush,WI
     if(await frame.locator('[data-av-start]').count())await frame.locator('[data-av-start]').click();
     await frame.locator('[data-av-status="'+pid+'"][data-state="'+status+'"]').click();
   }
-  assert.equal(await a.locator('[data-av-st="p2"]').first().isDisabled(),true);
+  await a.locator('[data-av-st="p2"]').first().click();
+  const dateButton=a.locator('.av-pick [data-ret]').first();
+  const until=await dateButton.getAttribute('data-ret');
+  await dateButton.click();
+  await a.locator('.av-pick [data-av-note]').fill('개별 회복 훈련');
+  await a.locator('.av-pick [data-av-cancel]').last().click();
+  await choose(a,'p2','injury');
+  assert.equal(await a.locator('.av-pick [data-av-note]').inputValue(),'개별 회복 훈련');
+  assert.equal(await a.evaluate(()=>avBatch[0].until),until);
+  if(process.env.PREVIEW){
+    await a.page().screenshot({path:process.env.PREVIEW+'/edit.png'});
+  }
+  await a.locator('.av-pick [data-k="rest"]').click();
+  await a.locator('.av-pick [data-av-cancel]').last().click();
+  const menu=a.locator('select.av-order:visible');
+  for(const key of ['name','group','pos','status','-num']){
+    await menu.selectOption(key);
+    assert.equal(await menu.inputValue(),key);
+  }
+  assert.equal(await a.locator('.roster [data-av-st]').first().getAttribute('data-av-st'),'p5');
+  await menu.blur();
+  if(process.env.PREVIEW)await a.page().screenshot({path:process.env.PREVIEW+'/status.png'});
+  await menu.selectOption('');
+  assert.equal(await a.evaluate(()=>avBatch[0].st),'rest');
+  await a.locator('[data-cancel]').click();
+  assert.equal(await raw(a),initial);
   await b.locator('[data-av-start]').click();
   await b.locator('[data-multi]').click();
   for(const id of ['p2','p3'])await b.locator('[data-av-st="'+id+'"]').click();

@@ -52,7 +52,8 @@ test('sharing publishes only the kit onto the latest roster metadata',async()=>{
   const a=app();
   await a.publish();
   assert.deepEqual(a.writes,['kit']);
-  assert.deepEqual(a.meta.kit,{main:pair.field.main,gk:pair.gk.main,other:'preserved',uniformV1:pair});
+  assert.ok(a.meta.kit.homeUniformAt);
+  assert.deepEqual(a.meta.kit,{homeUniformAt:a.meta.kit.homeUniformAt,main:pair.field.main,gk:pair.gk.main,other:'preserved',uniformV1:pair});
   assert.equal(a.meta.headline,'team name');
   assert.deepEqual(Kit.read(a.w).value,pair);
 });

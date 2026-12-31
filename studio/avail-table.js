@@ -394,13 +394,6 @@ function avTeamControls(root){
   if(avEditing&&!avEditCurrent(avEditing))avEditReset();
   if(!avCanEdit())return;
   avWatchLeave();
-  root.querySelectorAll('[data-av-st],[data-st-ret],.av-memo-edit').forEach(function(b){
-    b.disabled=true;
-    if(b.hasAttribute('data-av-st')){
-      b.textContent=b.textContent.replace(/\s*⌄\s*$/,'');
-      b.setAttribute('aria-label',b.getAttribute('aria-label').replace('기록 수정','기록 조회'));
-    }
-  });
   if(!avEditing){
     var start=document.createElement('button');start.type='button';start.className='btn primary';
     start.textContent='가용인원 체크';start.setAttribute('data-av-start','');

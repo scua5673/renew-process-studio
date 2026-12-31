@@ -400,7 +400,7 @@ for (const entry of ['stSet', 'tmStatusApply']) {
       data: { players: [{ id: pid, status: 'injury' }], meta },
       stYmd: () => today,
       stAddDays: (d, n) => { const date = new Date(d + 'T00:00:00Z'); date.setUTCDate(date.getUTCDate() + n); return date.toISOString().slice(0, 10); },
-      plStatusOf: p => p.status, tmCanApprove: () => true, tmProposalOf: () => null,
+      avCanEdit: () => true, plStatusOf: p => p.status, tmCanApprove: () => true, tmProposalOf: () => null,
       save: () => { writes++; }, renderTeam() {}, renderTeamHome() {}, renderStatusView() {}, toast() {}
     });
     vm.runInContext('var ST_DAILY={rest:1,out:1},ST_SPAN={injury:1,rehab:1};' + block('function stApplyUntil(', 'function stMD(') + '\n' + block('function stRuns(){', 'function stStampToday(') + '\n' + block('function avUpdateTodayRecord(', 'function avCurrentStatus(') + '\n' +

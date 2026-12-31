@@ -248,3 +248,11 @@
 #availRoot .avm .left{gap:0}
 
 }
+#availRoot .avm .tools .av-order,#stFilter .av-order{border:1px solid var(--av-line,var(--line));border-radius:9px;background:var(--panel,white);color:inherit;font:inherit;font-size:var(--t-3);font-weight:650;padding:6px 8px;min-height:34px;max-width:148px}
+#availRoot .avm .tools .av-order{order:1;color:var(--av-ink);background:white}
+#availRoot .avm .tools .filter{flex:1}
+@container(max-width:650px){#availRoot .avm .tools .av-order{max-width:96px;padding:4px}}
+
+.av-pick{position:fixed;z-index:1200;display:flex;gap:6px;padding:8px;border:1px solid var(--line,#E3E6EA);border-radius:12px;background:var(--panel,#fff);box-shadow:var(--sh18,0 8px 24px rgba(16,24,40,.18))}
+.av-pick button{font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--line,#E3E6EA);background:var(--panel2,#F1F3F5);color:var(--ink,#14161A);cursor:pointer}
+.av-pick button.on{outline:2px solid var(--accent,var(--ps-navy,#14213D));outline-offset:1px}

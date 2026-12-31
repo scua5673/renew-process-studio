@@ -178,6 +178,8 @@
     ['ps_board_pen_seen_v1','device','ls','seen','board.html'],
     ['ps_board_settings_cat','device','ls','pref','app.html'],
     ['ps_board_settings_tab_v1','device','ls','pref','board.html'],
+    ['ps_status_order_v1:','device','ls','pref','avail-check.js',{prefix:1}],
+    ['ps_kit_draft_v1:','device','ls','pref','board-kit.js',{prefix:1}],
     ['ps_board_team_kit_v1:','device','ls','pref','team-uniform.js',{prefix:1}],
     ['ps_board_tilt3d','device','ls','pref','board.html'],
     ['ps_boot_alive_v1','device','ls','session','app.html'],
