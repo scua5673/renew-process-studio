@@ -25,22 +25,56 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     header>button,.star{width:36px;flex-shrink:0;fill:none;color:var(--c-muted)}
     button[aria-pressed=true]{fill:currentColor;color:var(--c-act)}
     main:not(:has(#more[aria-expanded=true])) :is(.star,#saved[aria-pressed=false]){display:none}
-    input{cursor:text;font-size:1rem;padding:9px 12px;border-radius:8px;background:var(--c-bg);width:200px}
-    @container(max-width:480px){input{width:100%;order:4}}
-    #list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0;padding-bottom:48px}
-    article{padding:5px 14px;cursor:pointer;border-bottom:1px solid var(--c-line)}
-    article:hover,article[aria-current=true]{background:var(--c-bg)}
-    .title{flex:1;justify-content:flex-start;font-size:1.05rem;line-height:1.5;letter-spacing:-.022em;
-      font-weight:550;text-align:left;padding:9px 0;overflow-wrap:anywhere}
-    [data-play]{font-size:var(--t-4);font-weight:600;flex:none;gap:6px}
-    [data-play] span{color:var(--c-muted);font-weight:400;font-variant-numeric:tabular-nums}
-    @container(max-width:440px){[data-play] span{display:none}}
+    :host{--print:"Iowan Old Style","AppleMyungjo","AppleMyungjo Regular","Nanum Myeongjo","Batang",serif}
+    header{border:0;padding:10px 8px 4px;gap:10px}
+    nav{order:1;margin:0 0 0 auto}
+    header>button{order:2}
+    input{cursor:text;font-size:1rem;padding:10px 0;border-bottom:1px solid var(--c-muted);width:min(45%,380px);border-radius:0}
+    #list{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0;padding:0 8px 60px}
+    section{margin:28px 0 44px}
+    h2{font:600 1.14rem/1.5 var(--print);letter-spacing:-.03em;margin:0 0 4px}
+    h2 span{font:400 .85rem/1.5 Pretendard,sans-serif;color:var(--c-muted);margin-left:10px}
+    .rail{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:20px 8px 0;
+      scroll-snap-type:x proximity;scroll-padding:8px;scrollbar-width:thin;border-bottom:1px solid var(--c-line);
+      box-shadow:0 5px 0 var(--c-surface-2),0 8px 6px -6px var(--c-line)}
+    article{position:relative;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:0;cursor:pointer;
+      scroll-snap-align:start;border:1px solid var(--c-line);border-bottom:0;background:var(--c-surface);min-width:46px}
+    article:nth-child(3n+1){background:color-mix(in srgb,var(--c-ink) 4%,var(--c-surface))}
+    article:nth-child(4n+2){background:color-mix(in srgb,var(--c-ink) 7%,var(--c-surface))}
+    article:nth-child(3n){min-width:53px}
+    .title{font:500 1rem/1.45 var(--print);letter-spacing:-.02em;text-align:left;justify-content:flex-start;
+      padding:14px 8px 10px;flex:1;flex-direction:column}
+    .spine .title{writing-mode:vertical-rl;flex-direction:row;align-self:center;word-break:break-all;overflow-wrap:anywhere;letter-spacing:.025em;line-height:1.35}
+    .spine{--height:244px;height:var(--height)}
+    .spine .title{flex:none;height:calc(var(--height) - 1px)}
+    .spine:has([data-play]) .title{height:calc(var(--height) - 45px)}
+    .spine [data-play]{height:44px}
+    .spine:nth-child(3n+2){--height:260px}
+    .spine:nth-child(3n){--height:230px}
+    .spine:nth-child(5n){--height:252px}
+    .covers{gap:clamp(9px,1.25cqi,16px)}
+    .covers article{width:clamp(135px,12.8cqi,165px);height:clamp(202px,19cqi,234px);
+      background:var(--c-surface);border-color:var(--c-muted);border-left:4px solid var(--c-ink);box-shadow:2px 0 0 var(--c-surface-2)}
+    .covers .title{align-items:flex-start;padding:20px 12px 13px;line-height:1.55;font-size:1.04rem;overflow-wrap:anywhere;text-wrap:pretty}
+    .by{margin-top:auto;font-size:.84rem;color:var(--c-muted)}
+    .progress{font:400 .78rem/1.6 Pretendard,sans-serif;color:var(--c-muted)}
+    [data-play]{padding:2px 4px;min-height:44px;font-size:.8rem;flex-direction:column;line-height:1.3;border-top:1px solid var(--c-line)}
+    [data-play] span{font-size:.7rem;color:var(--c-muted);font-variant-numeric:tabular-nums}
+    .star{position:absolute;top:-14px;right:-3px;background:var(--c-surface);border:1px solid var(--c-line);border-radius:50%;min-height:32px;width:32px}
+    .star svg{width:15px}
+    article[aria-current=true]{box-shadow:inset 0 3px var(--c-ink)}
+    @media(hover:hover){article:hover{border-color:var(--c-ink);box-shadow:2px 0 0 var(--c-line)}}
+    @container(max-width:540px){
+      header{gap:4px;padding-top:4px}input{width:100%}nav{margin:0 auto 0 0}
+      section{margin:15px 0 36px}.rail{padding-top:16px}.covers article{width:134px;height:195px}
+      .covers .title{font-size:1rem;padding:16px 10px 10px}
+    }
     #notice{color:var(--c-muted);text-align:center}
     #notice:empty{display:none}
   </style><main>
     <header>
       <nav><button data-mode="all">전체</button><button data-mode="read">읽기</button><button data-mode="listen">듣기</button></nav>
-      <input id="q" type="search" placeholder="검색" aria-label="콘텐츠 검색">
+      <input id="q" type="search" placeholder="제목, 저자, 주제 검색" aria-label="콘텐츠 검색">
       <button id="saved" aria-label="책갈피" title="책갈피">${bookmark}</button>
       <button id="more" aria-label="더보기" aria-expanded="false" title="더보기">•••</button>
     </header>
@@ -130,12 +164,17 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       const offset=rect?(edge-rect.top)/Math.max(1,rect.height):0;
       try{
         if(top<2)localStorage.removeItem('ps_reading_scroll_v1:'+suffix);
-        else localStorage.setItem('ps_reading_scroll_v1:'+suffix,JSON.stringify({top,index:low,offset,width:pane.clientWidth,height:pane.scrollHeight}));
+        else localStorage.setItem('ps_reading_scroll_v1:'+suffix,JSON.stringify({top,index:low,offset,width:pane.clientWidth,height:pane.scrollHeight,viewport:pane.clientHeight}));
         previous=top;
         dirty=false;
       }catch(error){console.warn('Reading position unavailable',error.name);}
     }
+    // Keep the original paragraph through delayed font and viewport changes,
+    // until the reader deliberately moves away from the restored position.
+    let layout;
     function scroll(){
+      if(pane.scrollTop===previous && !dirty)return;
+      layout?.disconnect();
       dirty=true;
       clearTimeout(timer);
       timer=setTimeout(save,180);
@@ -148,13 +187,20 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       try{point=JSON.parse(localStorage.getItem('ps_reading_scroll_v1:'+suffix));}
       catch(error){console.warn('Invalid reading position',error.name);}
       if(Number.isFinite(point?.top)){
-        let target=point.top;
-        const block=body.children[point.index];
-        if(block && Number.isFinite(point.offset) && (point.width!==pane.clientWidth || point.height!==pane.scrollHeight)){
-          const rect=block.getBoundingClientRect();
-          target=pane.scrollTop+rect.top-pane.getBoundingClientRect().top+rect.height*point.offset;
+        function align(){
+          if(!pane.clientHeight || !pane.contains(body))return;
+          let target=point.top;
+          const block=body.children[point.index];
+          if(block && Number.isFinite(point.offset) && (point.width!==pane.clientWidth || point.height!==pane.scrollHeight)){
+            const rect=block.getBoundingClientRect();
+            target=pane.scrollTop+rect.top-pane.getBoundingClientRect().top+rect.height*point.offset;
+          }
+          pane.scrollTop=target;
+          previous=pane.scrollTop;
         }
-        pane.scrollTop=target;
+        align();
+        layout=new ResizeObserver(()=>{if(pane.scrollTop===previous)align();});
+        layout.observe(body);
       }
       previous=pane.scrollTop;
       pane.addEventListener('scroll',scroll,{passive:true});
@@ -164,6 +210,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     restore();
     progress={save,stop(){
       observer.disconnect();
+      layout?.disconnect();
       pane.removeEventListener('scroll',scroll);
       save();
       progress=null;
@@ -176,6 +223,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     progress?.stop();
     if(!reading){
       listTop=$('list').scrollTop;
+      for(const rail of $('list').querySelectorAll('.rail'))offsets.set(rail.dataset.shelf,rail.scrollLeft);
       moved=false;
       order=Array.from($('list').querySelectorAll('.title[data-open]'),el=>Number(el.dataset.open));
     }
@@ -249,6 +297,8 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     document.getElementById('commArticleKinds').querySelector('[data-article-kind="'+kind+'"]').click();
     articles().openById(['small-sided-games-pitch-size','pressing-triggers','scanning-before-receiving','questions-and-waiting'][id-47]);
   }
+  const heading=document.getElementById('clTitle');
+  const originalTitle=heading.firstChild.textContent;
   function toggle(t){
     const home=t==='read', returning=home&&reading;
     if(reading && !choosing){
@@ -257,6 +307,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       focusReader(false);
       if(history.state?.psReader)history.back();
     }
+    heading.firstChild.textContent=home||choosing?'프로세스 도서관':originalTitle;
     document.body.classList.toggle('reading-side',home||choosing);
     document.body.classList.toggle('reading-home',home);
     document.body.classList.remove('reading-more');
@@ -269,7 +320,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
         $('list').scrollTop=listTop;
         const current=$('list').querySelector('[aria-current] .title');
         current?.focus({preventScroll:true});
-        if(moved)current?.scrollIntoView({block:'nearest'});
+        if(moved)current?.scrollIntoView({block:'nearest',inline:'nearest'});
       }
     }
     return home;
@@ -295,23 +346,28 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
       row[10]=post.readable;
       return row;
     });
-    // Give both formats space at the start without inventing publication dates.
+    // Keep the displayed shelf order and the reader navigation in sync.
     episodes.sort((a,b)=>b[0]-a[0]);
-    const firstAudio=episodes.findIndex(row=>row[7]);
-    if(firstAudio>1)episodes.splice(1,0,episodes.splice(firstAudio,1)[0]);
-    data=books.slice();
-    for(let i=0;i<Math.max(episodes.length,articlesOnly.length);i++){
-      if(episodes[i])data.push(episodes[i]);
-      if(articlesOnly[i])data.push(articlesOnly[i]);
-    }
+    data=books.concat(articlesOnly,episodes);
     refresh();
 
   }
-  function card([id,title,,,,,,audio,,,readable=true]){
+  function coverText(id,title,author){
+    let progressLabel='';
+    try{
+      const point=JSON.parse(localStorage.getItem('ps_reading_scroll_v1:'+encodeURIComponent(key)+':'+id));
+      if(point?.top>0 && point.height>0){
+        const percent=Math.min(100,Math.max(1,Math.round(100*point.top/Math.max(1,point.height-(point.viewport||innerHeight-102)))));
+        progressLabel='<span class="progress">'+percent+'% 읽음</span>';
+      }
+    }catch(error){console.warn('Reading position unavailable',error.name);}
+    return '<span>'+escape(title.split(' · ').pop())+'</span><span class="by">'+escape(author)+'</span>'+progressLabel;
+  }
+  function card([id,title,,,,author,,audio,,,readable=true]){
     const label=escape(title), canRead=mode!=='listen'&&readable, canPlay=mode!=='read'&&audio;
     const resume=canPlay?podcast().resumeTime(id-50):'';
-    return `<article data-id="${id}"${selectedId===id?' aria-current="true"':''}>
-      <button class="title" ${canRead?'data-open':'data-start'}="${id}">${label}</button>
+    return `<article class="${id<0?'cover':'spine'}" data-id="${id}"${selectedId===id?' aria-current="true"':''}>
+      <button class="title" aria-label="${label}" ${canRead?'data-open':'data-start'}="${id}">${id<0?coverText(id,title,author):label}</button>
       ${canPlay?`<button data-play="${id}">${resume?'이어 듣기':'듣기'} <span>${escape(resume||(audio===true?'':audio))}</span></button>`:''}
       <button class="star" aria-label="${label} 책갈피" aria-pressed="${saved.has(id)}" data-star="${id}">${bookmark}</button></article>`;
   }
@@ -321,13 +377,23 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }
   }
   window.addEventListener('DOMContentLoaded',lockPreview,{once:true});
+  const offsets=new Map();
   function render(){
     const query=norm($('q').value);
     root.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
     $('saved').setAttribute('aria-pressed',String(onlySaved));
     const rows=data.filter(d=>(!onlySaved||saved.has(d[0]))&&(mode!=='listen'||d[7])&&(mode!=='read'||d[10]!==false)
       &&norm(d.slice(1,8).join(' ')).includes(query));
-    $('list').innerHTML=rows.map(card).join('');
+    const shelves=new Map();
+    for(const row of rows){
+      const group=row[0]<0?'감독 논문':row[0]<=50?'아티클':row[3]==='지도자의 말'?row[3]:'축구 이야기';
+      if(!shelves.has(group))shelves.set(group,[]);
+      shelves.get(group).push(row);
+    }
+    for(const rail of $('list').querySelectorAll('.rail'))if(!reading && rail.clientWidth)offsets.set(rail.dataset.shelf,rail.scrollLeft);
+    $('list').innerHTML=Array.from(shelves,([group,items])=>
+      `<section><h2>${escape(group)}<span>${items.length}</span></h2><div data-shelf="${escape(group)}" class="rail${items[0][0]<0?' covers':''}">${items.map(card).join('')}</div></section>`).join('');
+    for(const rail of $('list').querySelectorAll('.rail'))rail.scrollLeft=offsets.get(rail.dataset.shelf)||0;
     $('notice').textContent=rows.length?'':'조건에 맞는 자료가 없습니다.';
     lockPreview();
   }
@@ -361,10 +427,12 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     render();
   });
   root.addEventListener('keydown',event=>{
-    if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+    if(!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(event.key))return;
     const row=event.target.closest('article');
     if(!row && event.target!==$('q'))return;
-    const next=row?(event.key==='ArrowDown'?row.nextElementSibling:row.previousElementSibling):$('list').firstElementChild;
+    if(!row && event.key!=='ArrowDown')return;
+    const rows=Array.from($('list').querySelectorAll('article'));
+    const next=rows[rows.indexOf(row)+(['ArrowDown','ArrowRight'].includes(event.key)?1:-1)];
     if(!next)return;
     event.preventDefault();
     next.querySelector('.title').focus();
