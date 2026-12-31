@@ -195,32 +195,58 @@
       try { shownKit = win.PSTeamUniform.read(win); } catch (_) { shownKit = null; }
       wrap.hidden = !shownKit || !(shownKit.edit || shownKit.value || shownKit.away);
       if (wrap.hidden) return;
-      var picker = wrap.querySelector('.ke-slot');
-      picker.disabled = kitBusy;
-      var kit = picker.value === 'away' ? shownKit.away : shownKit.value;
-      wrap.querySelector('.ke-publish').hidden = !shownKit.edit;
-      wrap.querySelector('.ke-load').hidden = !kit;
-      wrap.querySelector('.ke-publish').disabled = wrap.querySelector('.ke-load').disabled = kitBusy;
-      wrap.querySelector('b').textContent = kit ? '공유 유니폼' : '팀 유니폼 공유';
-      wrap.querySelector('small').textContent = (shownKit.name || '') + (kit ? '' : ' · 아직 공유되지 않음');
-      wrap.querySelector('.ke-pair').hidden = !kit;
-      if (kit) [kit.field, kit.gk].forEach(function(s, i) {
-        paintFig(wrap.querySelectorAll('.ke-mini')[i], s.main, s.accent, s.pat, s.shorts || auto('shorts', s.main),
-          s.socks || auto('socks', s.main), '', true, s);
+      wrap.querySelector('.ke-owner').textContent=shownKit.name;
+      var meta=JSON.parse(shownKit.raw)||{};
+      wrap.querySelectorAll('.ke-card').forEach(function(card){
+        var slot=card.dataset.slot, shared=slot==='away'?shownKit.away:shownKit.value;
+        var local=readLocal(slot), personal=local && (!shared || card.dataset.mode==='local');
+        var kit=personal?local:shared, at=personal?local.at:meta[slot+'UniformAt'];
+        card.querySelector('.ke-switch').hidden=!(local && shared);
+        card.querySelector('.ke-switch').textContent=personal?'팀 보기':'기기 보기';
+        card.querySelector('small').textContent=kit?(personal?'이 기기':'팀 공유')+(at?' · '+new Date(at).toLocaleDateString('ko-KR',{month:'short',day:'numeric'}):''):'저장 전';
+        card.querySelector('.ke-publish').hidden=!shownKit.edit;
+        card.querySelector('.ke-load').hidden=!kit;
+        card.querySelectorAll('button').forEach(function(btn){btn.disabled=kitBusy});
+        card.querySelector('.ke-pair').hidden=!kit;
+        card.querySelector('.ke-empty').hidden=!!kit;
+        if(kit)[kit.field,kit.gk].forEach(function(s,i){
+          paintFig(card.querySelectorAll('.ke-mini')[i],s.main,s.accent,s.pat,s.shorts||auto('shorts',s.main),s.socks||auto('socks',s.main),'',true,s);
+        });
       });
     }
-    async function useShared(publish) {
+    function localKey(slot){
+      var scope=win.PSTeamUniform.preferenceScope(win);
+      if(!scope)throw Error('팀 설정을 확인해 주세요.');
+      return scope+':'+slot;
+    }
+    function readLocal(slot){
+      try{
+        var data=JSON.parse(win.localStorage.getItem('ps_kit_draft_v1:'+ localKey(slot)));
+        if(data)return Object.assign(win.PSTeamUniform.pair(data.field,data.gk),{at:data.at});
+      }catch(_){return null}
+    }
+    async function useShared(action,card) {
       if (kitBusy || !shownKit) return;
       var api = win.PSTeamUniform, before = shownKit, status = box.querySelector('.ke-msg');
       try {
         kitBusy = true;
         showShared();
         if (!api.current(win, before)) throw Error('팀이 변경됐습니다. 다시 확인해 주세요.');
-        var side = sharedSource().side, slot = box.querySelector('.ke-slot').value;
+        var side = sharedSource().side, slot = card.dataset.slot;
         var kit = slot === 'away' ? before.away : before.value;
-        if (publish) {
+        var local=readLocal(slot), personal=local && (!kit || card.dataset.mode==='local');
+        if(action==='switch'){card.dataset.mode=personal?'team':'local';status.textContent='';return;}
+        if(action==='save'){
+          win.localStorage.setItem('ps_kit_draft_v1:'+ localKey(slot),JSON.stringify(Object.assign(sharedSource(),{at:Date.now()})));
+          card.dataset.mode='local';
+          status.textContent='현재 필드와 GK를 이 기기에 저장했습니다.';
+          return;
+        }
+        if(personal)kit=local;
+        if (action==='publish') {
           status.textContent = '공유 확인 중…';
           status.textContent = await api.share(win, sharedSource, before, slot);
+          if(status.textContent)card.dataset.mode="team";
         } else if (kit) {
           armed = false; undoOnce();
           api.apply(state, side, kit);
@@ -229,7 +255,8 @@
           after(true);
           status.textContent = PT.name(side) + ' 필드와 GK에 입혔습니다.';
         }
-        if (status.textContent && !api.remember(win,side,win._boardPrivateBase?.cupd,true,slot))
+        if (personal && action==="load")api.remember(win,side,null,false,slot);
+        else if (status.textContent && !api.remember(win,side,win._boardPrivateBase?.cupd,true,slot))
           status.textContent += ' 이 기기에서 다음 실행에 쓸 설정을 저장하지 못했습니다.';
       } catch (err) { status.textContent = err.message || '팀 유니폼을 확인하지 못했습니다.'; }
       finally { kitBusy = false; showShared(); }
@@ -240,9 +267,10 @@
       box.innerHTML = '<div class="ke-hd"><b>팀 유니폼</b><button type="button" class="ke-x" aria-label="닫기">×</button></div>' +
         '<div class="ke-teams" role="tablist">' + TEAMS.map(function (t) { return '<button type="button" data-team="' + t[0] + '" role="tab"><i></i>' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="ke-who" role="tablist"><button type="button" data-gk="0">필드 선수</button><button type="button" data-gk="1">골키퍼</button></div>' +
-        '<div class="ke-shared" hidden><div class="ke-bar"><div><b></b><small></small></div>' +
-        '<select class="ke-slot" aria-label="공유 유니폼 종류"><option value="home">홈</option><option value="away">어웨이</option></select><span class="ke-pair" aria-label="필드와 GK 유니폼">' + kitHTML('ke-mini') + kitHTML('ke-mini') + '</span>' +
-        '<button type="button" class="ke-load">입히기</button><button type="button" class="ke-publish">팀에 공유</button></div>' +
+        '<div class="ke-shared" hidden><b class="ke-owner"></b> · 현재 필드와 GK를 저장하거나 공유하세요<div class="ke-bar">' +
+        ['home','away'].map(function(slot){return '<article class="ke-card" data-slot="'+slot+'"><strong>'+(slot==='home'?'홈':'어웨이')+'</strong><small></small><button type="button" class="ke-switch" data-kit-action="switch"></button>'+
+        '<div class="ke-empty">필드 + GK</div><div class="ke-pair"><div>'+kitHTML('ke-mini')+'필드</div><div>'+kitHTML('ke-mini')+'GK</div></div>'+
+        '<div class="ke-actions"><button type="button" data-kit-action="save">기기 저장</button><button type="button" class="ke-publish" data-kit-action="publish">팀에 공유</button><button type="button" class="ke-load" data-kit-action="load">입히기</button></div></article>';}).join('')+'</div>' +
         '<div role="status" class="ke-msg"></div></div>' +
         '<div class="ke-main">' + kitHTML('ke-fig') +
         '<div class="ke-side"><div class="ke-parts">' + ['shirt', 'shorts', 'socks', 'num'].map(function (p) { return '<button type="button" data-part="' + p + '">' + LABEL[p] + '</button>'; }).join('') + '</div>' +
@@ -260,7 +288,6 @@
         '<div class="ke-h">빠른 조합</div><div class="ke-combos">' + COMBOS.map(function (c, i) { return '<button type="button" data-combo="' + i + '" title="' + c[5] + '" aria-label="' + c[5] + '">' + kitHTML('ke-mini') + '</button>'; }).join('') + '</div>' +
         '<div class="ke-ft"><span class="ke-hint">그림을 눌러 고르고, 색을 눌러 입힙니다 · 하의 · 스타킹은 3D «사람»에 보입니다</span><button type="button" class="ke-reset">기본으로</button></div>';
       doc.body.appendChild(box);
-      box.querySelector('.ke-slot').onchange = function () { box.querySelector('.ke-msg').textContent = ''; showShared(); };
       // 빠른 조합 그림은 한 번만 칠한다
       [].forEach.call(box.querySelectorAll('[data-combo]'), function (b) { var c = COMBOS[+b.getAttribute('data-combo')]; paintFig(b.querySelector('.ke-mini'), c[0], c[1], c[2], c[3], c[4], '', true, c[6]); });
       box.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
@@ -268,8 +295,7 @@
         var t = e.target, b;
         e.stopPropagation();
         if (t.closest('.ke-x')) { close(); return; }
-        if (t.closest('.ke-load')) { useShared(false); return; }
-        if (t.closest('.ke-publish')) { useShared(true); return; }
+        if ((b=t.closest('[data-kit-action]'))) { useShared(b.dataset.kitAction,b.closest('.ke-card')); return; }
         if ((b = t.closest('[data-team]'))) { ed.team = b.getAttribute('data-team'); paint(); return; }
         if ((b = t.closest('[data-gk]'))) { ed.gk = b.getAttribute('data-gk') === '1'; paint(); return; }
         if ((b = t.closest('[data-combo]'))) { combo(COMBOS[+b.getAttribute('data-combo')]); return; }
@@ -432,16 +458,18 @@
     var st = doc.createElement('style'); st.id = 'ps-kit-css';
     var F = 'font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;';
     st.textContent = [
-      '#psKitEd{position:fixed;z-index:10060;width:404px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:14px 16px 12px;border-radius:18px;background:#fff;color:#14161A;border:1px solid rgba(20,33,61,.08);box-shadow:0 18px 44px rgba(15,23,42,.26);display:none;' + F + 'font-size:12.5px;box-sizing:border-box}',
+      '#psKitEd{position:fixed;z-index:10060;width:536px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:14px 16px 12px;border-radius:18px;background:#fff;color:#14161A;border:1px solid rgba(20,33,61,.08);box-shadow:0 18px 44px rgba(15,23,42,.26);display:none;' + F + 'font-size:12.5px;box-sizing:border-box}',
       '#psKitEd.on{display:block}',
       'body.fmdark #psKitEd,body.ps-skin-glass #psKitEd{background:#1f2430;color:#E8ECF4;border-color:rgba(255,255,255,.08)}',
       '#psKitEd button{' + F + 'cursor:pointer;color:inherit}',
       '#psKitEd .ke-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}',
-      '#psKitEd .ke-shared{padding:7px 9px;border-radius:10px;background:rgba(78,139,208,.10);margin-top:7px}',
-      '#psKitEd .ke-bar,#psKitEd .ke-pair:not([hidden]){display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
-      '#psKitEd .ke-bar>div{margin-right:auto;min-width:72px;flex:1}',
-      '#psKitEd .ke-bar small{display:block;opacity:.8;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
-      '#psKitEd .ke-bar button{font-size:var(--t-3);font-weight:700;padding:8px;border:0;border-radius:8px;background:rgba(120,130,148,.17)}',
+      '#psKitEd .ke-shared{margin-top:10px;color:#4e5d70;font-size:.75rem}',
+      '#psKitEd .ke-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}',
+      '#psKitEd .ke-card{border:1px solid rgba(78,139,208,.24);background:rgba(78,139,208,.06);padding:9px;border-radius:12px}',
+      '#psKitEd .ke-card strong{font-size:.94rem;color:#14161A;margin-right:6px}#psKitEd .ke-card small{font-size:.7rem}',
+      '#psKitEd .ke-pair:not([hidden]),#psKitEd .ke-empty:not([hidden]){display:flex;align-items:center;justify-content:center;gap:28px;text-align:center;height:78px}',
+      '#psKitEd .ke-actions{display:flex;gap:4px;flex-wrap:wrap}#psKitEd .ke-bar button{flex:1;white-space:nowrap;font-size:.73rem;font-weight:700;padding:8px 4px;border:0;border-radius:8px;background:rgba(120,130,148,.14)}',
+      '#psKitEd .ke-bar .ke-switch{float:right;padding:3px;background:transparent;color:#285da4}',
       '#psKitEd .ke-bar .ke-load{background:#285da4;color:#fff}',
       '#psKitEd .ke-msg:not(:empty){font-size:var(--t-3);margin-top:5px}',
       '#psKitEd .ke-hd b{font-size:15px;font-weight:800}',

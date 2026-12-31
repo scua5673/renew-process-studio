@@ -1861,9 +1861,6 @@ html.ps-page-scout #availView .av-chip.rest,html.ps-page-scout #availView .av-ch
 html.ps-page-scout #availView .av-chip.injury{background:#d4403a;color:#fff;border-color:transparent}
 html.ps-page-scout #availView .av-chip.out{background:#8a9099;color:#fff;border-color:transparent}
 html.ps-page-scout #availView .av-off{font-size:13px;color:var(--gray,#646A73);padding:6px 0}
-.av-pick{position:fixed;z-index:1200;display:flex;gap:6px;padding:8px;border:1px solid var(--line,#E3E6EA);border-radius:12px;background:var(--panel,#fff);box-shadow:var(--sh18,0 8px 24px rgba(16,24,40,.18))}
-.av-pick button{font:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--line,#E3E6EA);background:var(--panel2,#F1F3F5);color:var(--ink,#14161A);cursor:pointer}
-.av-pick button.on{outline:2px solid var(--accent,var(--ps-navy,#14213D));outline-offset:1px}
 html.ps-page-scout #availView .av-kpi{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;padding:0!important;border:0!important;margin-bottom:14px!important}
 html.ps-page-scout #availView .av-kpi>div{padding:12px 14px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--surface)!important;position:relative;min-width:0}
 html.ps-page-scout #availView .av-kpi>div:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--team-c,#15305a)}
@@ -16298,7 +16295,10 @@ function avOpenPicker(button){
   var pid=button.dataset.avSt,day=button.dataset.avEditDay||availDay||stYmd(),slot=button.dataset.avSlot||'',ctx;
   try{ctx=avEditContext(pid,day,slot);ctx.plan=day>stYmd();}catch(_){avClosePicker();renderAvail();return;}
   if(!ctx||!avEditCurrent(ctx))return;
-  if(avTeamEnabled()&&!avEditing)return;
+  if(avTeamEnabled()&&!avEditing){
+    avCheckStart({day:day,slot:slot});
+    if(!avEditing||!avEditCurrent(ctx)||avEditing.day!==day||avEditing.slot!==slot)return;
+  }
   if(avSending||avBatch.some(function(x){return x.submitted;})){
     var retry=document.querySelector('[data-av-team-save]');if(retry)retry.focus();return;
   }
@@ -17083,8 +17083,9 @@ function stTotalsOf(pid,fromYmd){
   return {c:c,tot:tot,first:first};
 }
 function stSet(pid,k){
+  if(!avCanEdit()){toast("가용인원 기록을 편집할 권한이 없습니다.");return;}
   var pl=data.players.find(function(x){return x.id===pid;}); if(!pl)return;
-  var _pv=plStatusOf(pl); pl.status=k; stApplyUntil(pl,_pv,k);
+  var _pv=plStatusOf(pl); if(k!=="ok"&&_pv===k)return stNoteModal(pid); pl.status=k; stApplyUntil(pl,_pv,k);
   stRuns(); stRunStamp(pid,k,stYmd());avUpdateTodayRecord(pid,k);
   save();
   renderStatusView();
@@ -18673,7 +18674,10 @@ function renderStatusView(){
   }
   var html="";
   var groups=stAllGroups();
-  if(groups.length){
+  if(flt)PSStatusOrder.bind(flt,renderStatusView);
+  if(PSStatusOrder.order()){
+    html=PSStatusOrder.ordered(shown,p=>p,p=>avStateLabel({s:plStatusOf(p)})).map(row).join("");
+  }else if(groups.length){
     /* 그룹이 있으면 그룹이 섹션 — 학년별·1군/2군 등. 행은 포지션순 그대로 */
     var byG={}; groups.concat([""]).forEach(function(g){byG[g]=[];});
     shown.forEach(function(p){var g=(p.grp||"").trim();(byG[g]!=null?byG[g]:byG[""]).push(p);});

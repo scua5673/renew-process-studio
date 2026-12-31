@@ -150,6 +150,7 @@
     await w.PSTeamEmblem.synchronize(w, 'team-kit-check');
     await f.PSStorage.sharedReady(KEY);
     const kit = {...JSON.parse(before.raw)};
+    kit[slot === "away" ? "awayUniformAt" : "homeUniformAt"] = Date.now();
     if (slot === 'away') kit.awayUniformV1 = styles;
     else Object.assign(kit,{main:styles.field.main, gk:styles.gk.main, uniformV1:styles});
     if (!current(w, before) || !read(w).edit || JSON.stringify(source()) !== JSON.stringify(saved) ||
@@ -162,5 +163,5 @@
     if (!now || now.seal !== before.seal || JSON.stringify(slot === 'away' ? now.away : now.value) !== JSON.stringify(styles)) throw Error(changed);
     return '필드와 GK 유니폼을 팀에 공유했습니다.';
   }
-  return {pair, library, unpack, apply, read, current, share, remember, restore, finishBoot};
+  return {preferenceScope, pair, library, unpack, apply, read, current, share, remember, restore, finishBoot};
 });

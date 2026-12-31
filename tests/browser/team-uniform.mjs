@@ -54,7 +54,8 @@ try{
   await f.waitForFunction(()=>!document.querySelector('.ke-publish').disabled);
   assert.match(await f.locator('.ke-msg').innerText(),/공유했습니다/);
   const saved=doc('scout_tool_v1').meta;
-  assert.deepEqual(saved.kit,{main:expected.field.main,gk:expected.gk.main,uniformV1:expected});
+  assert.ok(saved.kit.homeUniformAt);
+  assert.deepEqual(saved.kit,{homeUniformAt:saved.kit.homeUniformAt,main:expected.field.main,gk:expected.gk.main,uniformV1:expected});
   assert.equal(saved.headline,roster.meta.headline);
   phase='second account reads, then applies to red only';
   active=owner;
@@ -96,21 +97,25 @@ try{
   phase='publish away, preserve home, apply either kit to either side';
   const board=owner.f;
   await board.click('#psKitEd [data-team="blue"]');
-  await board.selectOption('.ke-slot','away');
-  assert.equal(await board.locator('.ke-load').isVisible(),false);
+  const awayCard=board.locator('[data-slot=away]');
+  assert.equal(await awayCard.locator('.ke-load').isVisible(),false);
   await board.click('#psKitEd [data-combo="2"]');
   owner.page.removeAllListeners('dialog');
   owner.page.once('dialog',dialog=>dialog.accept());
-  await board.click('.ke-publish');
+  await awayCard.locator('.ke-publish').click();
   await board.waitForFunction(()=>!document.querySelector('.ke-publish').disabled);
   const away=doc('scout_tool_v1').meta.kit.awayUniformV1;
   assert.ok(away);
+  if(process.env.PREVIEW)await board.locator('#psKitEd').screenshot({path:process.env.PREVIEW+'/kit.png'});
   assert.notEqual(away.field.main,expected.field.main);
   assert.deepEqual(doc('scout_tool_v1').meta.kit.uniformV1,expected);
+  await awayCard.locator('[data-kit-action=save]').click();
+  assert.match(await awayCard.locator('small').innerText(),/이 기기/);
+  await awayCard.locator('.ke-switch').click();
+  assert.match(await awayCard.locator('small').innerText(),/팀 공유/);
   for(const [side,slot,kit] of [['red','away',away],['blue','home',expected]]){
     await board.click('#psKitEd [data-team="'+side+'"]');
-    await board.selectOption('.ke-slot',slot);
-    await board.click('.ke-load');
+    await board.click('[data-slot='+slot+'] .ke-load');
     assert.equal(await board.evaluate(s=>__getTeamStyle(s).main,side),kit.field.main);
     assert.equal(await board.evaluate(s=>__getGkStyle(s).main,side),kit.gk.main);
   }
