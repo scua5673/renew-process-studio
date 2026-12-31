@@ -78,9 +78,30 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
     $('list').querySelector('[data-id="'+id+'"]')?.setAttribute('aria-current','true');
   }
+  const back=document.getElementById('csList');
+  let reading=false, listTop=0;
+  function focusReader(on){
+    reading=on;
+    document.body.classList.toggle('reading-focus',on);
+    if(window.frameElement?.id==='fComm')window.frameElement.classList.toggle('reading-focus',on);
+  }
+  document.addEventListener('keydown',event=>{
+    if(reading && event.key==='Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')){
+      event.preventDefault();
+      back.click();
+    }
+  });
   function openSource(id,play){
+    listTop=$('list').scrollTop;
     choosing=true;
-    try{openReader(id,play);mark(id);}
+    try{
+      openReader(id,play);
+      mark(id);
+      if(!play){
+        focusReader(true);
+        back.focus({preventScroll:true});
+      }
+    }
     finally{choosing=false;}
   }
   function openReader(id,play){
@@ -97,7 +118,8 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     else articles().openById(['small-sided-games-pitch-size','pressing-triggers','scanning-before-receiving','questions-and-waiting'][id-47]);
   }
   function toggle(t){
-    const home=t==='read';
+    const home=t==='read', returning=home&&reading;
+    if(reading)focusReader(false);
     document.body.classList.toggle('reading-side',home||choosing);
     document.body.classList.toggle('reading-home',home);
     document.body.classList.remove('reading-more');
@@ -106,7 +128,10 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     if(home){
       refresh();
       window.communitySplit.list();
-      queueMicrotask(()=>{if(document.body.classList.contains('reading-home'))mark(podcast().currentNumber()+50);});
+      if(returning){
+        $('list').scrollTop=listTop;
+        $('list').querySelector('[aria-current] .title')?.focus({preventScroll:true});
+      }else queueMicrotask(()=>{if(document.body.classList.contains('reading-home'))mark(podcast().currentNumber()+50);});
     }
     return home;
   }

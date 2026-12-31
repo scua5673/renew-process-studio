@@ -239,18 +239,16 @@ try {
   const letterPane=community.locator('[data-letter-reader="45"]');
   await letterPane.waitFor();
   assert.equal(await letterPane.locator('.pl-intro video').count(),0);
-  if(mobile){
-    assert.equal(await shelf.isVisible(),false);
-    await community.locator('#csList').click();
-    await shelf.waitFor();
-  }else{
-    const left=await shelf.boundingBox(),right=await letterPane.boundingBox();
-    assert.ok(left && right && left.x+left.width<=right.x);
-    assert.equal(await shelf.locator('article[aria-current=true]').getAttribute('data-id'),'45');
-  }
+  assert.equal(await shelf.isVisible(),false);
+  assert.equal(await community.locator('#prSeg').isVisible(),false);
+  const full=await page.locator('#fComm').boundingBox();
+  assert.ok(full.y===0 && full.height>=page.viewportSize().height-1,JSON.stringify(full));
+  await community.locator('#csList').click();
+  await shelf.waitFor();
   await shelf.locator('.title[data-open="49"]').click();
   await community.locator('[data-resource-reader]').getByText('받기 전에 몇 번을 보는가',{exact:true}).first().waitFor();
-  await community.locator('#prTabRead').click();
+  await page.keyboard.press('Escape');
+  await shelf.waitFor();
   await shelf.locator('[data-play="52"]').click();
   await sharedFrame.waitForFunction(()=>document.querySelector('[data-audio-episode="2"]').currentTime>0 && !document.querySelector('[data-audio-episode="2"]').paused);
   await sharedFrame.waitForFunction(()=>document.querySelector('[data-audio-episode="2"]').currentTime>=3);
