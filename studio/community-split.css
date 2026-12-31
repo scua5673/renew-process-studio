@@ -292,3 +292,21 @@ body.reading-focus #wrap#wrap :is(.pl-body,.podcast-read-body) :is(h2,h3,h4){
   font-size:clamp(1.25rem,1.8vw,1.5rem);line-height:1.5;margin:1.6em 0 .5em;
   word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em
 }
+
+body.reading-home:not(:has([data-feature-play] [data-icon-pause]:not([hidden]))) #wrap#wrap#wrap #commPodcast:not([hidden]),
+body.reading-side #commHeader .cl-heading-copy p,
+body.reading-focus #wrap #csList::before,
+body.reading-focus #wrap :is(.reading-links,.pl-toc,.pl-bottom),
+#readingPager{display:none}
+body.reading-home:not(:has([data-feature-play] [data-icon-pause]:not([hidden]))) #wrap #readingLibrary{
+  grid-column:1/-1;width:min(100%,840px);justify-self:center;border:0;border-radius:0
+}
+html.ps-page-community body.reading-focus #wrap#wrap#wrap{grid-template-rows:auto auto minmax(0,1fr) auto}
+body.reading-focus #wrap #readingPager{
+  display:flex;grid-area:4/1;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--c-line);padding:2px 12px calc(2px + env(safe-area-inset-bottom));
+  background:var(--c-surface);font-variant-numeric:tabular-nums;color:var(--c-muted)
+}
+#readingPager button{border:0;background:transparent;color:var(--c-ink);font:inherit;font-weight:600;min-height:46px;padding:0 12px;cursor:pointer}
+#readingPager button:disabled{opacity:.35;cursor:default}
+body.reading-focus #wrap#wrap#wrap #csList{margin-left:auto}

@@ -235,6 +235,7 @@ try {
   await mini.waitFor();
   assert.deepEqual(logs.filter(log => log.type === 'pageerror'), []);
   await community.locator('#prTabRead').click();
+  await shelf.locator('input').fill('프로세스 레터');
   await shelf.locator('.title[data-open="45"]').click();
   const letterPane=community.locator('[data-letter-reader="45"]');
   await letterPane.waitFor();
@@ -243,8 +244,16 @@ try {
   assert.equal(await community.locator('#prSeg').isVisible(),false);
   const full=await page.locator('#fComm').boundingBox();
   assert.ok(full.y===0 && full.height>=page.viewportSize().height-1,JSON.stringify(full));
+  const pages=community.locator('#readingPager button');
+  await pages.first().click();
+  await community.locator('[data-letter-reader="46"]').waitFor();
+  assert.ok(await pages.first().isDisabled());
+  await pages.last().click();
+  await letterPane.waitFor();
   await community.locator('#csList').click();
   await shelf.waitFor();
+  assert.equal(await shelf.locator('input').inputValue(),'프로세스 레터');
+  await shelf.locator('input').fill('');
   await shelf.locator('.title[data-open="49"]').click();
   await community.locator('[data-resource-reader]').getByText('받기 전에 몇 번을 보는가',{exact:true}).first().waitFor();
   await page.keyboard.press('Escape');
