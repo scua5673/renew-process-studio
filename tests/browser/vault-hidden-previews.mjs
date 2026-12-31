@@ -52,7 +52,8 @@ try{for(const width of [375,393,768,1280]){
  const size=width<700?'phone':width<1000?'ipad':'desktop';SIZES[size].ctx.viewport={width,height:850};
  const {page,context,logs}=await openApp(fx,size,{browsers});let f,lifecycle;
  try{
- f=await(await page.waitForSelector('#fBoard')).contentFrame();await f.waitForFunction(()=>window.__boardReady&&typeof renderDrillFiles==='function');
+ // The coach home keeps the board mounted but hidden until a destination opens.
+ f=await(await page.waitForSelector('#fBoard',{state:'attached'})).contentFrame();await f.waitForFunction(()=>window.__boardReady&&typeof renderDrillFiles==='function');
  await f.evaluate(()=>{window.__thumbProbeCalls=0;const svg=PSSafe.svg;PSSafe.svg=function(s){if(String(s).includes('rich-fixture-'))window.__thumbProbeCalls++;return svg.apply(this,arguments);};});
  await page.evaluate(()=>document.querySelector('#appSeg [data-app="design"]:not([data-train])').click());await f.waitForFunction(n=>document.getElementById('dfCount')?.textContent.trim()===n+'개',N);
  await f.waitForFunction(()=>document.querySelector('.vx-preview-thumb svg path'));

@@ -8,8 +8,8 @@ const engine=process.env.PS_BROWSER_ENGINE||'chromium';
 SIZES.phone.engine=engine;
 SIZES.phone.ctx={...SIZES.phone.ctx,viewport:{width:390,height:844},deviceScaleFactor:1};
 const fx=await startFixture(),browsers={},results=[];
-// «학습»은 뺐다(사용자 «학습은 빼자» — studio/learning-off.js PS_LEARNING_ENABLED=false). 폰 하단은 다섯 칸, 넓은 화면에는 홈과 훈련 설계 바로가기도 둔다.
-const expected=['보드','폰보드','보관함','커뮤니티','팀 운영','더보기'];   /* 3.320 — 폰(기기)은 «보드» 다음 칸이 «폰보드», «프로필»은 «더보기» 안(3.280 의 프로필 칸은 폰보드 단추가 없는 창에서만) */
+// The coach home is first. Quick boards remain accessible in the classic layout.
+const expected=['홈','보드','보관함','커뮤니티','팀 운영','더보기'];
 let app;
 async function bar(page){
   return page.locator('#appSeg button').evaluateAll(es=>es.filter(e=>e.getClientRects().length&&getComputedStyle(e).display!=='none').map(e=>{
@@ -81,12 +81,17 @@ try{
   // An old deep link or resume record still lands on the board without an error.
   await page.evaluate(()=>window.__psShowApp('learning'));
   await page.waitForFunction(()=>document.body.dataset.psApp==='board');
+  await page.locator('#studioRibbon button').first().click();
   const widths=(await bar(page)).map(b=>Math.round(b.width));
   assert.ok(Math.max(...widths)-Math.min(...widths)<=1,'five equal columns '+JSON.stringify(widths));
   for(const [selector,appName] of [['#psTrainBtn','design'],['[data-app="board"]:not([data-train])','board']]){
     await nav(selector).click();
     await page.waitForFunction(name=>document.body.dataset.psApp===name,appName);
     assert.equal(await nav(selector).getAttribute('aria-current'),'page',appName+' selection');
+    if(appName==='board'){
+      await page.locator('#studioRibbon button[aria-label="뒤로가기"]').click();
+      await page.locator('#appSeg').waitFor({state:'visible'});
+    }
     await verifyBar(page,appName);
   }
   await team.click();

@@ -82,6 +82,58 @@
       if(dx<tx){r.x=q.x;r.gx=q.x;tx=dx;}if(dy<ty){r.y=q.y;r.gy=q.y;ty=dy;}
     });return r;
   }
+  // All math stays in pitch coordinates, including when a saved landscape file
+  // is viewed vertically. A hint can only select a valid lattice intersection.
+  function handPoint(u,g,peers,scale,box,radius){
+    var r=snapPoint(u,g),epsilon=.001;
+    var hint=null,score=Infinity;
+    for(const axis of ['x','y']){
+      const row=axis==='x'?'y':'x', step=g['s'+axis], cross=g['s'+row];
+      const tolerance=Math.min(10/scale,.86*cross);
+      // Prefer an existing row if a finger landed just beyond a cell midpoint.
+      let near=tolerance, target=r[row];
+      for(const pt of peers){
+        const d=Math.abs(pt[row]-u[row]);
+        if(d>=near || Math.abs(pt[axis]-r[axis])<step*1.5)continue;
+        const idx=Math.round((pt[row]-g[row+'0'])/cross);
+        const line=g[row+'0']+idx*cross;
+        if(Math.abs(pt[row]-line)<epsilon){near=d;target=line}
+      }
+      r[row]=target;
+    }
+    // Look for an equal next gap or the centre of two neighbours. Avoid pulling
+    // a player onto an occupied point, and never redistribute existing objects.
+    for(const axis of ['x','y']){
+      const row=axis==='x'?'y':'x', step=g['s'+axis], origin=g[axis+'0'];
+      const line=peers.filter(p=>Math.abs(p[row]-r[row])<epsilon)
+        .map(p=>p[axis]).filter(v=>Math.abs(origin+Math.round((v-origin)/step)*step-v)<epsilon)
+        .sort((a,b)=>a-b);
+      if(line.length<2)continue;
+      const right=line.findIndex(v=>v>=u[axis]), i=right<0?line.length:right;
+      const candidate=(a,b,c)=>{
+        if(a==null||b==null||Math.abs(a-b)<1.99*step)return;
+        const v=origin+Math.round((c-origin)/step)*step, d=Math.abs(v-u[axis]);
+        if(Math.abs(v-c)>epsilon||d>Math.min(13/scale,1.22*step)||d>=score)return;
+        if(line.some(x=>Math.abs(x-v)<1.99*step))return;
+        hint={axis,values:[a,b,v].sort((x,y)=>x-y),v};score=d;
+      };
+      if(i>=2)candidate(line[i-2],line[i-1],2*line[i-1]-line[i-2]);
+      if(i>0&&i<line.length)candidate(line[i-1],line[i],(line[i-1]+line[i])/2);
+      if(i+1<line.length)candidate(line[i],line[i+1],2*line[i]-line[i+1]);
+    }
+    if(hint)r[hint.axis]=hint.v;
+    if(box)for(const [axis,i] of [['x',0],['y',1]]){
+      const step=g['s'+axis], origin=g[axis+'0'];
+      const lo=Math.ceil((box[i]+radius-origin)/step-epsilon);
+      const hi=Math.floor((box[i]+box[i+2]-radius-origin)/step+epsilon);
+      if(lo<=hi){
+        const old=r[axis];
+        r[axis]=Math.min(origin+hi*step,Math.max(origin+lo*step,old));
+        if(Math.abs(old-r[axis])>epsilon)hint=null;
+      }
+    }
+    return {x:r.x,y:r.y,gx:r.x,gy:r.y,hand:true,gap:hint,scale};
+  }
   function textStyle(d) {
     d=d||{};return {textWeight:[400,700,900].includes(+d.textWeight)?+d.textWeight:700,
       textItalic:d.textItalic===true,textAngle:Number.isFinite(+d.textAngle)?Math.max(-180,Math.min(180,+d.textAngle)):0,
@@ -106,6 +158,37 @@
       /* 3.338 — 운동장이 여럿이면 훈련 격자는 카드마다(board-train-grid.js) — 놓는 자리(u)의 카드 칸으로 */
       var g=win.__trainGridSpec;return u&&g&&g.cards&&win.PSTrainGrid?win.PSTrainGrid.pick(g,u):g;
     }
+    // Mobile placement is a device preference. Keep the desktop magnet,
+    // saved grid intervals, pen snapping and ball movement independent.
+    var handOn=true;
+    try{handOn=win.localStorage.getItem('ps_hand_grid_v1')!=='0';}catch(_){handOn=true;}
+    function hand(){return !!(win.PSHand&&win.PSHand.gridContext&&win.PSHand.gridContext());}
+    function handGrid(u){
+      var native=grid(u);
+      if(native&&native.sx>0&&native.sy>0)return native;
+      var q=win.PR(),sp=win.pitchSpec(),tg=win.PSTrainGrid;
+      if(sp.blank||!tg)return {x0:q.L,y0:q.T,sx:win.mppNow(),sy:win.mppNow()};
+      var rects=win.__psPitchRects, multi=S().pitchN>1&&Array.isArray(rects)&&rects.length&&doc.getElementById('ps-multipitch');
+      var plan=tg.plan({pitch:'train',spec:sp,pr:q,gap:'def',multi:multi,rects:rects});
+      return tg.pick(tg.spec(plan),u);
+    }
+    function handSnap(u,o,kind,skip){
+      var s=S(),g=handGrid(u),m=doc.getElementById('tokenLayer').getScreenCTM();
+      var scale=m&&Math.hypot(m.a,m.b)||1;
+      var peers=(kind==='equip'?s.equipment:s.players).filter(p=>p!==o&&!skip.includes(p)&&p.team===o.team);
+      return handPoint(u,g,peers,scale,win.PSBoardBounds.box(),21*win._tokScaleOf(o));
+    }
+    function handDrop(cat,val,u,e){
+      if(!hand()||!u||!editable()||!api.snapEnabled(e))return null;
+      var obj={team:cat==='equip'||cat==='coach'?val:cat};
+      return handSnap(u,obj,cat==='equip'?'equip':'player',[]);
+    }
+    api.handDrop=handDrop;
+    api.handEnabled=()=>handOn;
+    api.toggleHand=function(){
+      if(!hand()||!editable())return;
+      setSnap(!handOn);sync();
+    };
     function paintGrid(){
       var layer=doc.getElementById('snapGuideLayer'),n=doc.getElementById('psEditGrid');
       if(!layer)return;if(n)n.remove();if(!(win.__editGrid>0))return;
@@ -126,7 +209,8 @@
     var EDIT_SNAP='ps_edit_snap_v1',deviceSnap=win._dragSnapOn,memPref=null,told=false,snapBase=null;
     function editCtx(){return body.classList.contains('editing')&&!!grid();}
     function editPref(){if(memPref!==null)return memPref;try{return win.localStorage.getItem(EDIT_SNAP)!=='0';}catch(_){return true;}}
-    win._dragSnapOn=function(){return editCtx()?editPref():deviceSnap();};
+    function desktopMagnet(){return editCtx()?editPref():deviceSnap();}
+    win._dragSnapOn=function(){return hand()?handOn:desktopMagnet();};
     function pointSnap(e){return snapAllowed(e,deviceSnap()&&(!editCtx()||editPref()),freeOnce);}
     /* 손가락 기기(아이패드)는 ⌘/Ctrl 이 없다 — 그 말을 뺀 문장으로 */
     function keysHere(){try{return !(win.matchMedia&&win.matchMedia('(pointer:coarse)').matches);}catch(_){return true;}}
@@ -138,26 +222,40 @@
     function syncSnapUI(){
       var on=win._dragSnapOn(),seg=doc.getElementById('dragSnapSeg'),hint=doc.getElementById('bsSnapHint');
       if(seg)Array.from(seg.children).forEach(function(b){b.classList.toggle('on',(b.dataset.ds==='1')===on);});
-      if(hint){if(snapBase===null)snapBase=hint.textContent;var t=editCtx()?(keysHere()?'훈련 편집기는 격자 칸에 붙는 것이 기본입니다 · ⌘/Ctrl 을 누르면 잠깐 풀립니다':'훈련 편집기는 격자 칸에 붙는 것이 기본입니다'):snapBase;if(hint.textContent!==t)hint.textContent=t;}
+      if(hint){if(snapBase===null)snapBase=hint.textContent;var t=hand()?'선수와 장비를 이동하거나 놓을 때 격자에 맞춥니다':editCtx()?(keysHere()?'훈련 편집기는 격자 칸에 붙는 것이 기본입니다 · ⌘/Ctrl 을 누르면 잠깐 풀립니다':'훈련 편집기는 격자 칸에 붙는 것이 기본입니다'):snapBase;if(hint.textContent!==t)hint.textContent=t;}
     }
     function setSnap(on){
+      if(hand()){
+        handOn=!!on;resetFree();
+        try{win.localStorage.setItem('ps_hand_grid_v1',on?'1':'0');}catch(_){win.toast('격자 설정은 이번에만 적용됩니다');}
+        syncSnapUI();return;
+      }
       if(!editCtx()){var b=doc.querySelector('#dragSnapSeg [data-ds="'+(on?'1':'0')+'"]');if(b)b.click();else try{win.localStorage.setItem('cs_drag_snap_v1',on?'1':'0');}catch(_){}return;}
       told=true;memPref=null;try{win.localStorage.setItem(EDIT_SNAP,on?'1':'0');}catch(_){memPref=on;}
       syncSnapUI();win.toast(on?'훈련 편집기 자석 켬':keysHere()?'훈련 편집기 자석 끔':'훈련 편집기 자석 끔');
     }
-    api.snapEnabled=function(e){var auto=editCtx(),on=moveSnap(e,auto?editPref():deviceSnap(),freeOnce,auto);if(on&&auto&&!told&&editPref())tell();return on;};
+    api.snapEnabled=function(e,kind){
+      if(kind!=='ball'&&hand())return moveSnap(e,handOn,freeOnce,true);
+      var auto=editCtx(),on=moveSnap(e,auto?editPref():deviceSnap(),freeOnce,auto);if(on&&auto&&!told&&editPref())tell();return on;};
     api.pointGridActive=function(e){return !!grid()&&pointSnap(e||pointEvent);};
     api.snapEditPoint=function(u,e){var g=grid(u);if(!g||!pointSnap(e||pointEvent))return u;var p=snapPoint(u,g,[],null,7);return {x:p.x,y:p.y};};
     var anchorEnds=win._anchorEnds;win._anchorEnds=function(d){return grid()&&pointSnap(pointEvent)?false:anchorEnds(d);};
     /* 대기 줄에서 끌어 놓기 · 장비 연속 찍기 · 역할 도장은 모두 dropToken 을 지난다 — 편집기 격자에서는 놓는 자리도 교차점으로(작전판은 그대로) */
     var dropToken=win.dropToken;
     if(typeof dropToken==='function')win.dropToken=function(cat,val,u){
-      var a=Array.prototype.slice.call(arguments),g=u&&Number.isFinite(u.x)&&Number.isFinite(u.y)&&editCtx()&&editable()&&api.snapEnabled(pointEvent)?grid(u):null;
+      var a=Array.prototype.slice.call(arguments);
+      if(hand()){
+        var snap=handDrop(cat,val,u,pointEvent);
+        if(snap)a[2]=Object.assign({},u,{x:snap.x,y:snap.y});
+        if(freeOnce)resetFree();
+        return dropToken.apply(this,a);
+      }
+      var g=u&&Number.isFinite(u.x)&&Number.isFinite(u.y)&&editCtx()&&editable()&&api.snapEnabled(pointEvent)?grid(u):null;
       if(g){var p=snapPoint(u,g,[],null,7);a[2]=Object.assign({},u,{x:p.x,y:p.y});}
       return dropToken.apply(this,a);
     };
     var snapSeg=doc.getElementById('dragSnapSeg');
-    if(snapSeg)snapSeg.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button[data-ds]');if(!b||!editCtx())return;e.stopPropagation();setSnap(b.dataset.ds==='1');sync();},true);
+    if(snapSeg)snapSeg.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('button[data-ds]');if(!b||(!editCtx()&&!hand()))return;e.stopPropagation();setSnap(b.dataset.ds==='1');sync();},true);
     ['beginDraw','moveDraw','polyTap','polyPreview'].forEach(function(name){
       var original=win[name];win[name]=function(u){
         var type=name==='moveDraw'&&typeof _draw!=='undefined'&&_draw?_draw.type:S().tool;
@@ -175,6 +273,9 @@
     win.addEventListener('blur',resetFree);
     win.snapDrag=function(p,kind,u){
       var s=S(),skip=selected();if(!skip.includes(p))skip=[p];
+      if(hand()&&kind!=='ball'&&(s.players.includes(p)||s.equipment.includes(p))){
+        return handSnap(u,p,s.equipment.includes(p)?'equip':'player',skip);
+      }
       var others=[].concat(s.players,s.equipment,s.drawings,s.ball?[s.ball]:[]).filter(o=>!skip.includes(o)).map(center).filter(Boolean),q=win.PR();
       return snapPoint(u,grid(u),others,{x:q.CX,y:q.CY},7);
     };
@@ -184,7 +285,7 @@
          그림은 테두리가 아니라 가운데가 교차점으로 당겨져 포인터를 벗어난다(CI rondo-grid «the grid moves with the pointer»). */
       if(!(item&&item.draw?pointSnap(e):api.snapEnabled(e))){win.drawSnapGuides(null,null);return {x:dx,y:dy};}
       var c=item&&(item.draw?center({pts:item.pts0}):{x:item.x0,y:item.y0});
-      if(!c)return {x:dx,y:dy};var p=win.snapDrag(anchor,'group',{x:c.x+dx,y:c.y+dy});win.drawSnapGuides(p.gx,p.gy);return {x:p.x-c.x,y:p.y-c.y};
+      if(!c)return {x:dx,y:dy};var p=win.snapDrag(anchor,'group',{x:c.x+dx,y:c.y+dy});win.drawSnapGuides(p.gx,p.gy,p);return {x:p.x-c.x,y:p.y-c.y};
     };
     win.alignMulti=function(mode){
       if(!editable())return;var items=selected(),plan=alignPlan(items,mode,S().orientation==='v',!!S().spFlip);
@@ -331,6 +432,6 @@
     (S().drawings||[]).forEach(function(d){if(d.type!=='text')return;var g=win.PSBoardText.node(d);if(g)g.replaceWith(win.drawingEl(d));});
     mount();paintGrid();sync();
   }
-  var api={center:center,translate:translate,alignPlan:alignPlan,snapAllowed:snapAllowed,moveSnap:moveSnap,snapPoint:snapPoint,textStyle:textStyle,textFamily:textFamily,textPoint:textPoint,bibColor:bibColor,bibPath:bibPath,install:install};
+  var api={center:center,translate:translate,alignPlan:alignPlan,snapAllowed:snapAllowed,moveSnap:moveSnap,snapPoint:snapPoint,handPoint:handPoint,textStyle:textStyle,textFamily:textFamily,textPoint:textPoint,bibColor:bibColor,bibPath:bibPath,install:install};
   return api;
 });

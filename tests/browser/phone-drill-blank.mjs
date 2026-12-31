@@ -63,7 +63,7 @@ function seen(v,label){
 const out=[];
 try{
   for(const w of [360,390,430]){
-    const {page,logs}=await openApp(fx,'phone'+w,{browsers});
+    const {page,logs}=await openApp(fx,'phone'+w,{browsers,classicMobile:true});
     const f=await boardFrame(page);
     await seed(page,f);
     const shot=n=>page.screenshot({path:path.join(SHOTS,`phone-drill-blank-${engine}-${w}-${n}.png`)});

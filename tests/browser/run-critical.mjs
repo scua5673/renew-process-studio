@@ -66,6 +66,7 @@ suites.board.push('team-load-team34-3288');   /* 3.288 — 저장 팀을 팀 3 �
 suites.selection.push('board-more-teams-3294');   /* 3.294 — 팀 추가: 팀 넷 + «팀 추가» → 팀 10까지 두 줄 · 쓰는 만큼만(저장 → 새로고침) · 새 팀 색 · 유니폼 · 그림 · 저장 팀 불러오기 · «한 번에 놓기»가 겹치지 않는다 */
 suites.selection.push('team-library-delete-3446');   /* 3.446 — 보관함 «팀 등록»의 «이 팀 삭제»: 확인 → 그 팀만 · 기기 저장 둘 다 · 취소는 그대로 */
 suites.selection.push('board-team-clear-3446');   /* 3.446 — 팀 지우기: 보드 설정 › 지우기·초기화 의 팀 칩 → 이 장면과 뒤 장면 · 되돌리기 한 번 */
+suites.selection.push('mobile-editors');
 suites.selection.push('board-quick-depth-3300');   /* 3.300 — 휴대폰 빠른 보드: 포메이션 · 선수단 순서 · 자리 시트 · 붙여넣기 → 보관함 작전판(뒤 순번 depth) → 보기 · 이름 고치기 · 쓰던 보드 이어서 · 아이패드 같은 판 */
 suites.selection.push('phone-board-roster-3393');   /* 3.393 — 폰보드 선수 불러오기(가용인원) */
 suites.selection.push('board-phone-board-3327');   /* 3.320 — 폰보드: 폰 아래 메뉴 탭 · 세로 편집기 · 보관함 작전판(phone 표시 · «폰보드» 칩) · 다시 고치기 · 아이패드엔 탭 없음 */

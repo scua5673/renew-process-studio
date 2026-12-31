@@ -15,7 +15,7 @@ for(let i=0;i<N;i++){
 }
 try{
  for(const size of (process.env.PS_SIZE?[process.env.PS_SIZE]:engine==='webkit'?['phone','ipad']:['desktop'])){
-  const {page,context,logs}=await openApp(fx,size,{browsers,phoneStart:true});
+  const {page,context,logs}=await openApp(fx,size,{browsers,phoneStart:true,classicMobile:size==='phone'});
   // 다시 여는 부팅을 센다 — 프레임마다 window.storage.get(보관함) 횟수
   await context.addInitScript(key=>{
     const who=()=>{ try{ return (window.frameElement&&window.frameElement.id)||'shell'; }catch(_){ return '?'; } };

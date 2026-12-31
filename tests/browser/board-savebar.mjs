@@ -5,7 +5,8 @@ import {startFixture,openApp} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium',size=engine==='webkit'?'phone':'desktop';
 const fx=await startFixture(),browsers={};
 try{
-  const {page,logs}=await openApp(fx,size,{browsers});
+  // Keep playback without editing in the previous phone viewer.
+  const {page,logs}=await openApp(fx,size,{browsers,classicMobile:size==='phone'});
   await page.waitForTimeout(3000);
   await page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());
   const f=await (await page.waitForSelector('#fBoard')).contentFrame();

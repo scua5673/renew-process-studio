@@ -9,7 +9,7 @@ SIZES.compactDesktop={engine,ctx:{viewport:{width:393,height:900},screen:{width:
 const step=s=>{try{fx.setStep(s);}catch(_){}console.log('board-position-direct-3271 '+s);};
 try{for(const size of ['desktop','compactDesktop','ipad','phone']){
   step(size);
-  const {page,context,logs}=await openApp(fx,size,{browsers,tilt3d:false});
+  const {page,context,logs}=await openApp(fx,size,{browsers,classicMobile:size==='phone',tilt3d:false});
   await page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());
   const f=await (await page.waitForSelector('#fBoard',{state:'attached'})).contentFrame();
   await f.waitForFunction(()=>window.__boardReady&&window.__boardRestoreDone&&window._boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner)&&window.__psSelectionMenu,null,{timeout:30000});
