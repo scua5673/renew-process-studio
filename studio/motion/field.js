@@ -61,7 +61,11 @@ function transition(row,mode,dt,runningHeader){
   }
 }
 function joints(row,item,active,view,ball,m,dt,clock,api,focus){
-  const {actor,keeper,pivot}=row,saved=item.motion3d,clip=engine.byId(saved?.clip);
+  const {actor,keeper,pivot}=row,saved=item.motion3d,pass=active?.plan.pass;
+  row.distributing=keeper&&!!pass&&(pass.backpass&&pass.receiver===item.id||pass.kicker===item.id);
+  const assigned=engine.byId(saved?.clip);
+  // A saved save loop is still available in the motion editor.
+  const clip=keeper&&active&&(row.distributing||assigned?.kind==='save'&&pass?.kp?.team===item.team)?null:assigned;
   const mv=active?.moves?.[item.id],u=active?.u;
   const look=ball&&win.PSBroadcast.screenVec(ball.x-item.x,ball.y-item.y,view);
   const range=look?Math.hypot(look.x,look.y)/m:Infinity;

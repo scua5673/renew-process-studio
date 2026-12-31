@@ -73,3 +73,15 @@ body.bc-tilt3d:not(.comm-viewing):not(.meet-mode):not(.match-mode) #motionDock{d
 }
 body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete]:not([data-edit-disc]) > :is(.ps-depth-face,.ps-depth-decoration){opacity:0}
 @media print{#psFieldPeople{display:none}body.bc-tilt3d #boardStage.ps-field-ready #board .token[data-athlete] > :is(.ps-depth-face,.ps-depth-decoration){opacity:1}}
+/* The replay is a read-only view. Leave the existing transport untouched. */
+#motionDock #motionBroadcast{background:#fff;color:#112749;border-radius:9px;font-weight:750;white-space:nowrap}
+#motionDock #motionBroadcast:hover{background:#dbeafe}
+body.editing #motionDock #motionBroadcast,body:not(:has(#animBar.on)) #motionDock #motionBroadcast{display:none}
+@media screen{
+ body:has(#animBar.on):not(.editing,.bc-tilt3d,.comm-viewing,.meet-mode,.match-mode) #motionDock{display:flex}
+ body:not(.bc-tilt3d) #motionDock>:not(#motionBroadcast){display:none!important}
+}
+#motionDock{max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:flex-end}
+#psBoardReplay{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;margin:0;border:0;background:#f1f4f8;overflow:hidden}
+#psBoardReplay iframe{display:block;border:0;width:100%;height:100%}
+@media print{#psBoardReplay{display:none!important}}

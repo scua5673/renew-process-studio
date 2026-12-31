@@ -276,7 +276,7 @@ function plan(prev,a,b,curves,duration,units,curve,pass,routes,next,profileOf){
   }
   let height=0;
   if(b.ball)for(const p of b.players){
-    const move=acts[p.id]||(p.id===pass?.receiver&&pass.air?'headin':null);
+    const move=pass?.backpass&&pass.receiver===p.id?'recv':acts[p.id]||(p.id===pass?.receiver&&pass.air?'headin':null);
     if(!move||hypot(b.ball.x-p.x,b.ball.y-p.y)>3*units)continue;
     const h=clamp(Number(p.motionBody?.height)||178,140,215)/100;
     if(move==='chest')height=.748*h-.11;
@@ -565,7 +565,8 @@ function planted(row,leg,step,stance,x,z,lift,roll,speed,dt,contact){
   return [((wx-ox)*c-(wz-oz)*s)/width-.097*leg.s,((wx-ox)*s+(wz-oz)*c)/width,lift,roll]
 }
 function place(row,params){
-  const {actor:p,keeper,offset}=row;
+  const {actor:p,offset}=row;
+  const keeper=row.keeper&&!row.distributing;
   const {mv,track,u,clock,dt,bearing,range,opponent,event}=params;
   const gait=track?.gait;
   const targetSpeed=gait?at(gait.speed,u)*(1-ease((params.after||0)/.22)):(params.pace||0);
