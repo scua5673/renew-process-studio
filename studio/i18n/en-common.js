@@ -8,14 +8,6 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
-  "공의 가치":"The Value of the Ball",
-  "티아고 모타":"Thiago Motta",
-  "내가 원하는":"The Football I Want",
-  "축구":"Football",
-  "안드레아 피를로":"Andrea Pirlo",
-  "선수에서":"From Player",
-  "감독으로":"to Coach",
-  "빈첸초 이탈리아노":"Vincenzo Italiano",
   "현재 장면의 선수 자리를 먼저 사용합니다.":"Existing player positions in this scene are used first.",
   "보드에 바로 배치":"Place on board",
   "재생을 멈추고 다시 시도하세요.":"Stop playback and try again.",
