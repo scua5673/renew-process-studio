@@ -14,7 +14,7 @@ try{
   const shot=name=>page.screenshot({path:SHOTS+'/'+engine+'-'+name+'.png'});
   await home();
   assert.deepEqual(await page.locator('.pc-choices button,.pc-tiles button').evaluateAll(a=>a.map(b=>b.dataset.kind)),
-    ['board','train','book','setpiece','meeting','opp','analysis']);
+    ['board','train','community','book','setpiece','meeting','opp','analysis']);
   await shot('home');
   await launch('train');
   const frame=await (await page.locator('iframe[data-work-slot]:visible').elementHandle()).contentFrame();

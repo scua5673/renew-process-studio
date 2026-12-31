@@ -114,7 +114,7 @@
       host.innerHTML = `
         <div class="podcast-list">
           <header class="podcast-heading">
-            <h2 id="podcastTitle"><span>읽고 듣기</span></h2>
+            <h2 id="podcastTitle"><span>라파우사</span></h2>
             <button type="button" class="ps-btn-primary" data-write hidden>글쓰기</button>
             <button class="podcast-icon" type="button" data-share-toggle aria-label="팟캐스트 공유" aria-expanded="false" aria-controls="podcastShare">${icon('share')}</button>
           </header>

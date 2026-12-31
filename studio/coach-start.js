@@ -85,6 +85,31 @@
    choices.append(b);
  }
  choose('작전판',false);choose('훈련 설계',true);
+ const community=make('button','','pc-community');
+ community.dataset.kind='community';
+ community.append(make('span','커뮤니티'));
+ community.onclick=()=>menu.querySelector('button[data-app="community"]')?.click();
+ community.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 480 300" aria-hidden="true" class="pc-conversation">
+   <defs>
+     <linearGradient id="pcSky" x2="1" y2="1"><stop stop-color="#eff5fc"/><stop offset="1" stop-color="#dce9f8"/></linearGradient>
+     <linearGradient id="pcInk" x2="0" y2="1"><stop stop-color="#304d78"/><stop offset="1" stop-color="#172d50"/></linearGradient>
+   </defs>
+   <rect width="480" height="300" fill="url(#pcSky)"/>
+   <g fill="none" stroke="white" stroke-width="2.4" opacity=".85">
+     <rect x="30" y="15" width="420" height="270"/>
+     <path d="M240 15V285M30 70h66v160H30m420 0h-66V70h66M30 114h20v72H30m420 0h-20v-72h20"/>
+     <circle cx="240" cy="150" r="37"/>
+   </g>
+   <path fill="url(#pcInk)" d="M237 118h110a29 29 0 0 1 29 29v51a29 29 0 0 1-29 29h-2v29l-37-29h-71a29 29 0 0 1-29-29v-51a29 29 0 0 1 29-29Z"/>
+   <g fill="white"><circle cx="277" cy="178" r="7"/><circle cx="303" cy="178" r="7"/><circle cx="329" cy="178" r="7"/></g>
+   <path fill="white" stroke="#203858" stroke-width="4" stroke-linejoin="round" d="M136 48h114a32 32 0 0 1 32 32v54a32 32 0 0 1-32 32h-72l-43 33v-33a32 32 0 0 1-31-32V80a32 32 0 0 1 32-32Z"/>
+   <g transform="translate(193 107)" stroke="#203858" stroke-width="3" stroke-linejoin="round" fill="#203858">
+     <circle r="37" fill="white"/>
+     <path d="M0-15 15-5 9 12H-9L-15-5Z"/>
+     ${[0,72,144,216,288].map(a=>`<path transform="rotate(${a})" d="M0-15V-28L-9-35Q0-38 9-35L0-28Z"/>`).join('')}
+   </g>
+ </svg>`);
+ choices.append(community);
  // Reuse the bundled grass tile already loaded by the board. Never read the user's pitch or photos.
  const grass=choices.querySelector('#pcGrass image');
  function loadGrass(){

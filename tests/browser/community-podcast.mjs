@@ -48,9 +48,15 @@ try {
   const shelf=community.locator('#readingLibrary');
   await shelf.locator('[data-play="51"]').waitFor();
   assert.equal(await shelf.locator('article').count(),18);
-  assert.equal(await community.locator('#clTitle').innerText(),'프로세스 도서관');
-  assert.equal(await shelf.locator('.cover').count(),7);
-  assert.equal(await shelf.locator('.spine').count(),11);
+  assert.equal(await community.locator('#clTitle').innerText(),'라파우사');
+  assert.equal(await shelf.locator('.cover').count(),18);
+  assert.equal(await shelf.locator('.spine').count(),0);
+  assert.equal(await shelf.locator('.cover [lang=ko]').count(),18);
+  assert.equal(await shelf.locator('.cover [lang=en]').count()>=11,true);
+  if(mobile)assert.equal(await shelf.locator('.rail').first().evaluate(el=>{
+    const boxes=Array.from(el.children,b=>b.getBoundingClientRect());
+    return boxes.filter(b=>b.top===boxes[0].top).length;
+  }),3);
   assert.ok(await shelf.locator('article').evaluateAll(rows=>rows.every(row=>{
     const title=row.querySelector('.title');
     return row.scrollWidth<=row.clientWidth+2 && title.scrollHeight<=title.clientHeight+2;
@@ -92,7 +98,7 @@ try {
       tabRows: new Set([...item.children].map(el => el.offsetTop)).size
     }));
     assert.equal(layout.docWidth, layout.viewport);
-    assert.deepEqual(layout.labels, ['훈련', '읽고 듣기', '전술노트', '자료실', '참여']);
+    assert.deepEqual(layout.labels, ['훈련', '라파우사', '전술노트', '자료실', '참여']);
     assert.equal(layout.tabRows, 1);
     const sources = await community.locator('#commReadSource button').evaluateAll(buttons => buttons.map(button => {
       const rect = button.getBoundingClientRect();

@@ -372,7 +372,7 @@
     </div>
     <nav class="pr-seg" id="prSeg" aria-label="커뮤니티 메뉴">
       <button type="button" id="prTabField" data-pr-tab="field" aria-pressed="true">훈련</button>
-      <button type="button" id="prTabRead" data-pr-tab="read" aria-pressed="false">읽고 듣기</button>
+      <button type="button" id="prTabRead" data-pr-tab="read" aria-pressed="false">라파우사</button>
       <button type="button" id="prTabElm" data-pr-tab="elmiha" aria-pressed="false">전술노트</button>
       <button type="button" id="prTabFiles" data-pr-tab="files" aria-pressed="false">자료실</button>
       <button type="button" id="prTabJoin" data-pr-tab="join" aria-pressed="false">참여</button>
@@ -393,7 +393,7 @@
       </div>
     </div>
     <div class="comm-section-tools" data-pr-group="read" hidden>
-      <button type="button" id="readHome" class="ps-btn-text" data-pr-tab="read">모아보기</button><nav id="commReadSource" class="comm-source-nav" aria-label="읽고 듣기 모아보기">
+      <button type="button" id="readHome" class="ps-btn-text" data-pr-tab="read">모아보기</button><nav id="commReadSource" class="comm-source-nav" aria-label="라파우사 모아보기">
         <button type="button" id="prTabPodcast" data-pr-tab="podcast" aria-pressed="false">팟캐스트</button>
         <button type="button" id="prTabProc" data-pr-tab="proc" aria-pressed="false">아티클</button>
       </nav>
@@ -1982,7 +1982,7 @@ function elmWait(grid){
   grid.innerHTML='<div class="empty"><b>아직 올라온 전술노트가 없어요</b>'
     +(elmIsOwner()?'＋ 올리기로 보관함의 작전판 · 애니메이션을 올리면 여기에 모여요.':'엘미하가 만든 전술 애니메이션이 곧 여기에 모여요. 그동안 유튜브 채널에서 영상을 볼 수 있어요.')+'</div>';
 }
-/* ══ 2.999 · 커뮤니티 안의 «프로세스» 칸 ══ 읽고 듣기에서 여는 레터의 세션 팩과 보관함 가져오기. */
+/* ══ 2.999 · 커뮤니티 안의 «프로세스» 칸 ══ 라파우사에서 여는 레터의 세션 팩과 보관함 가져오기. */
 /* ── 2.999 · 프로세스 칸 순수 구간 시작(단위 테스트가 잘라 쓴다) ── */
 var PROC_BASE='https://process-letter-sessions.netlify.app/packs/',PROC_SRC='review';
 /* 3.003 — 앱에 실어 둔 사본(studio/packs/ · scripts/proc-snapshot.mjs 가 만든다). 훈련 세션 사이트가 닫혀 있거나 닿지 않으면 여기서 읽는다.

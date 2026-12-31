@@ -86,5 +86,40 @@ window.PSReadingCatalog=(()=>{
     [-10, "모타 · 공의 가치", "축구 철학 볼 소유", "감독 논문", "10", "티아고 모타", "한국어 FIGC", ""],
     [-11, "사리 · 경기 준비를 위한 일주일", "주간 훈련 경기 준비", "감독 논문", "11", "마우리치오 사리", "한국어 FIGC", ""]
   ];
-  return {topics,entries,minutes,books};
+  const englishTitles=new Map([
+    ["4-4-2에서의 측면 연계", "Wide Combinations in a 4-4-2"],
+    ["선수에서 감독으로", "From Player to Coach"],
+    ["감독과 선수단 사이의 역학 관계", "The Coach and the Squad"],
+    ["내가 원하는 축구", "The Football I Want"],
+    ["3인 미드필드에서 세 미드필더의 특성", "Three Roles in a Midfield Three"],
+    ["공의 가치", "The Value of the Ball"],
+    ["경기 준비를 위한 일주일", "A Week of Match Preparation"],
+    ["소규모 게임에서 경기장을 언제 좁히고 언제 넓힐까?", "When to Narrow or Widen the Pitch in Small-Sided Games"],
+    ["언제 나가고 언제 참는가", "When to Step Out or Hold"],
+    ["받기 전에 몇 번을 보는가", "How Often Do Players Scan Before Receiving?"],
+    ["질문을 던졌다면 기다린다", "Ask a Question, Then Wait"],
+    ["압박을 끌어들여 전진하는 빌드업", "Drawing Pressure to Build Through the Lines"],
+    ["세 감독, 세 가지 미드필더 역할", "Three Coaches, Three Midfield Roles"],
+    ["풀백은 왜 중앙으로 들어갈까", "Why Fullbacks Move Inside"],
+    ["바르셀로나의 두 시대", "Two Eras at Barcelona"],
+    ["브렌트퍼드는 어떻게 팀을 키웠나", "How Brentford Grew"],
+    ["세비야는 결승에서 어떻게 흐름을 바꿨나", "How Sevilla Turned the Final Around"],
+    ["부드러움보다 강한 것은 없다", "Nothing Is Stronger Than Gentleness"],
+    ["리버 플레이트에서 보낸 2주", "Two Weeks at River Plate"],
+    ["한국 축구 경합 지표와 훈련 전략", "Duels and Training in Korean Football"],
+    ["데이터로 본 2026 FIFA 월드컵", "The 2026 World Cup in Numbers"],
+    ["팀과 신념", "The Team and Its Beliefs"],
+    ["팀은 어떻게 만들어지는가", "How a Team Is Built"],
+    ["전술은 선수의 재능을 돕는 도구다", "Tactics in Service of Talent"],
+    ["배움을 멈추지 않는 지도자", "A Coach Who Never Stops Learning"],
+    ["사람과 에너지", "People and Energy"],
+    ["신뢰와 관계", "Trust and Relationships"],
+    ["용기와 주도권", "Courage and Initiative"],
+    ["팀을 만드는 과정", "Building a Team"],
+    ["전술과 적응", "Tactics and Adaptation"],
+    ["선수의 성장", "Player Development"],
+    ["관찰하고, 판단하고, 연결하는 축구", "Observe, Decide, Connect"],
+    ["디테일은 선수의 판단을 돕는 도구다", "Details That Help Players Decide"]
+  ]);
+  return {topics,entries,minutes,books,englishTitles};
 })();

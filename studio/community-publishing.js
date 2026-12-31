@@ -1,4 +1,4 @@
-/* 읽고 듣기 · The server grants read and write access. No HTML from the editor is trusted. */
+/* 라파우사 · The server grants read and write access. No HTML from the editor is trusted. */
 (function (root) {
   'use strict';
   const bucket = 'ps-reading-audio';
@@ -88,7 +88,7 @@
       const form = find('form'), fields = form.elements, audio = find('audio');
       const main = find('.reading-fields'), preview = find('.reading-preview');
       const status = find('[role=status]'), submit = find('[type=submit]');
-      find('h2').textContent = post ? '글 수정' : '읽고 듣기 글쓰기';
+      find('h2').textContent = post ? '글 수정' : '라파우사 글쓰기';
       const label = post ? '수정 저장' : '게시하기';
       submit.textContent = label;
       for (const k of ['title','speaker','topic','source_url']) fields[k].value = post?.[k] || '';
