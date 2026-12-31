@@ -32,3 +32,6 @@ dialog.ps-groups{width:min(840px,94vw);max-height:94vh;box-sizing:border-box;mar
 .ps-groups p[role=status]{font-size:0.875rem;font-weight:700;margin:16px 0 10px}
 .ps-groups h2{font-size:1.4375rem}
 .ps-groups .pg-tools label{font-weight:650;gap:7px}
+.ps-groups footer>div{display:flex;gap:6px;margin-left:auto}
+.ps-groups footer button[data-apply]{background:transparent;color:inherit;padding:10px}
+.ps-groups button[data-pg-place]{background:var(--ps-navy,rgb(23 47 87));color:white;padding:11px 16px}
