@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>작전판 3D 중계 · PROCESS STUDIO</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="wrap row"><div class="brand"><i></i>PROCESS <span>STUDIO</span></div><span class="crumb"><b>작전판 3D 중계</b></span><button class="movie" id="exit">작전판으로 돌아가기　×</button></div></header>
+<main class="wrap">
+<div class="heading row"><div><small id="chapter">REPLAY</small><h1 id="pageName">작전판</h1></div>
+<nav id="pages" aria-label="재생 가능한 페이지"></nav>
+<div class="seg" id="clock"><button data-clock="0">원본 시간</button><button data-clock="1" class="on">동작 보정</button></div></div>
+<div class="layout"><section id="screen">
+<div id="image"><canvas id="field"></canvas><canvas id="ink"></canvas>
+<div id="status">작전판 애니메이션에서 3D 중계를 열어 주세요.</div>
+<div class="cam"><strong id="shot">중계</strong><span id="who"></span></div>
+<button id="full" aria-label="크게 보기" title="크게 보기">⛶</button></div>
+<div class="playbar"><div id="rail"><input id="seek" type="range" min="0" max="10000" step="1" aria-label="재생 위치"><div id="ticks"></div></div>
+<div class="row"><button id="restart" title="처음으로" aria-label="처음으로">↺</button><button id="play" aria-label="재생">▶</button><span id="stamp"></span><span class="grow"></span>
+<button id="cycle" title="반복 재생">반복</button>
+<div id="rates"><button data-speed=".25">0.25×</button><button data-speed=".5">0.5×</button><button data-speed="1" class="on">1×</button></div></div></div>
+</section>
+<aside>
+<div class="asideTop"><small id="segment">01 → 02</small><strong id="phase"></strong></div>
+<h2 id="route"></h2>
+<canvas id="map" width="540" height="330" aria-label="양 팀의 위치와 현재 경로"></canvas>
+<div class="stats">
+<div><span id="dlabel">패스 거리</span><strong id="dist"></strong></div>
+<div><span>공 이동</span><strong id="flight"></strong></div>
+<div><span id="rlabel">받는 선수 이동</span><strong id="run"></strong></div>
+<div><span id="nearlabel">수신 시 상대 간격</span><strong id="press"></strong></div></div>
+<p id="note"></p><button id="receive">받는 순간 보기　↗</button>
+</aside></div>
+<div class="settings row">
+<div class="seg" id="views"><button data-view="live" class="on">중계</button><button data-view="wide">와이드</button><button data-view="tactic">전술</button><button data-view="all">전체</button><button data-view="close">근접</button><button data-view="study">몸 동작</button><button data-view="eye">선수 시점</button></div>
+<select id="follow" aria-label="추적 선수"></select><span class="grow"></span>
+<label><input type="checkbox" id="nums">등번호</label><label><input type="checkbox" id="line">패스 경로</label><label><input type="checkbox" id="pause">받을 때 정지</label></div>
+<div id="strip"></div>
+<div id="scenario"><b>수비 복귀 가정</b><div class="seg"><button data-delay="0" class="on">원본 배치</button><button data-delay="0.2">0.2초 뒤</button><button data-delay="1">1초 뒤</button></div><span id="comp"></span><button id="break">복귀 시점 보기　↗</button></div>
+<footer><span id="hint">선수를 눌러 추적하거나 화면을 끌어 시점 회전　·　Space 재생　← → 한 프레임</span><span><b id="dimensions"></b>　 /　 신체 및 보정 시간은 추정값입니다</span></footer>
+</main>
+<script src="../../../vendor/three/three.min.js"></script><script src="models.js"></script><script src="../match.js"></script><script src="venue.js"></script><script src="pose.js"></script><script src="motion.js"></script><script src="game.js"></script><script src="rig.js"></script><script src="stadium.js"></script><script src="ui.js"></script>
+</body></html>

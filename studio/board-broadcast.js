@@ -46,7 +46,7 @@
       if (act(starter) === 'headout') e0.head = u / KICK.win; else e0.kick = u / KICK.win;
       e0.bx = dxB || 1; e0.by = dyB; e0.foot = foot(sp);
     }
-    // 장면 끝: 고른 받기 · 골키퍼 동작, 아니면 자동(가까운 받는 사람 · 8m 안의 골키퍼)
+    // 같은 팀 패스를 받는 골키퍼는 장면 전체에서 필드 선수처럼 처리한다.
     var ENDS = { recv: 1, chest: 1, headin: 1, catch: 1, punch: 1, dive: 1, dive_l: 1, dive_r: 1, dive_hl: 1, dive_hr: 1 };
     var ended = {};
     function endAct(id, type, p) {
@@ -56,9 +56,15 @@
       if (type === 'recv') e.recv = t; else if (type === 'headin') e.head = t; else if (type === 'chest') e.chest = t; else if (type === 'catch') e.catch = t; else if (type === 'punch') e.punch = t;
       else { e.dive = t; e.dx = B ? B.x - p.x : 0; e.dy = B ? B.y - p.y : 0; e.reach = Math.max(.5, Math.min(1, Math.hypot(e.dx, e.dy) / (5 * m))); e.high = type === 'dive_hl' || type === 'dive_hr'; e.side = /_(h?)l$/.test(type) ? -1 : /_(h?)r$/.test(type) ? 1 : 0; }
     }
-    Object.keys(acts).forEach(function (id) { var t = acts[id], p = byB[id] || byB[+id]; if (ENDS[t] && p && A && B) endAct(p.id, t, p); });
+    Object.keys(acts).forEach(function (id) {
+      var t = acts[id], p = byB[id] || byB[+id];
+      if (k && k.backpass && p && p.id === k.receiver) return;
+      if (ENDS[t] && p && A && B) endAct(p.id, t, p);
+    });
     if (k) {
-      if (k.receiver != null && !ended[k.receiver] && !act(k.receiver)) endAct(k.receiver, k.air ? 'headin' : 'recv', k.rp);
+      if (k.backpass) ent(k.receiver).distributing = true;
+      if (isGK(k.kp)) ent(k.kicker).distributing = true;
+      if (k.receiver != null && !ended[k.receiver] && (!act(k.receiver) || k.backpass && act(k.receiver) !== 'none')) endAct(k.receiver, k.air && !k.backpass ? 'headin' : 'recv', k.rp);
       k.gks.forEach(function (g) { if (!ended[g.id] && !act(g.id)) { if (out[g.id]) { delete out[g.id].recv; delete out[g.id].head; } endAct(g.id, 'dive', g); } });
     }
     return out;
@@ -68,9 +74,9 @@
   // 공이 닿는 자리에서 가장 가까운 선수(3m 안)는 받는 사람 — 끝 무렵 공 쪽을 보고 발을 내민다.
   var KICK = { win: 0.2, contact: 0.11, near: 2.5, recvNear: 3, recvFrom: 0.8 };
   // 3.075 — 헤딩: 공중볼(장면 곡선의 높이 air 1~3)이면 받는 선수가 점프해 머리로 받는다.
-  //          다이빙: 공이 골키퍼(포지션 GK 또는 1번) 8m 안으로 가면 장면 뒤쪽 절반 동안 공 쪽으로 몸을 날린다.
+  //          자동 다이빙은 상대의 골문 안쪽 슈팅에만 적용한다. 팀 패스는 양쪽 모두 발로 처리한다.
   var DIVE = { near: 8, from: 0.5 };
-  function isGK(p) { return !!p && !p.coach && (p.pos === 'GK' || String(p.num) === '1'); }
+  function isGK(p) { return !!p && !p.coach && (p.pos ? /^(GK|골키퍼|G K|GOALKEEPER)$/i.test(p.pos) : String(p.num) === '1'); }
   function ballOf(s) {
     if (s && s.ball && isFinite(s.ball.x)) return s.ball;
     var e = s && (s.equipment || []).filter(function (o) { return o && o.team === 'ball'; })[0];
@@ -83,8 +89,16 @@
     var k = nearest(a.players, A, KICK.near), r = nearest(b.players, B, KICK.recvNear);
     if (!k) return null;
     var key = a.ball && A === a.ball ? 'ball' : A.id, air = curves && curves[key] && +curves[key].air > 0;
-    var gks = (b.players || []).filter(function (o) { return isGK(o) && o.id !== k.id && Math.hypot(o.x - B.x, o.y - B.y) < DIVE.near * m; });
-    return { kicker: k.id, receiver: r && r.id !== k.id ? r.id : null, dx: B.x - A.x, dy: B.y - A.y, kp: k, rp: r, air: !!air, A: { x: A.x, y: A.y }, B: { x: B.x, y: B.y }, gks: gks, m: m };
+    var backpass = !!(r && r.id !== k.id && isGK(r) && k.team && k.team === r.team);
+    var pitch = { fifa: [105, 7.32], u12: [65, 5.7], futsal: [40, 3] }[a.pitchSpec || 'fifa'];
+    var target = pitch && Math.abs(B.x - 555) >= (pitch[0] / 2 - .1) * m &&
+      Math.abs(B.y - 370) <= pitch[1] / 2 * m && (B.x - A.x) * (B.x - 555) > 0;
+    var gks = (b.players || []).filter(function (o) {
+      if (!isGK(o) || o.id === k.id || backpass) return false;
+      if (k.team && o.team && (o.team === k.team || !target || (r && r.team === k.team))) return false;
+      return Math.hypot(o.x - B.x, o.y - B.y) < DIVE.near * m;
+    });
+    return { backpass: backpass, kicker: k.id, receiver: r && r.id !== k.id ? r.id : null, dx: B.x - A.x, dy: B.y - A.y, kp: k, rp: r, air: !!air, A: { x: A.x, y: A.y }, B: { x: B.x, y: B.y }, gks: gks, m: m };
   }
   // 공이 움직이는 몫: 찰 사람이 있으면 발이 닿을 때까지 제자리, 그 뒤 끝까지.
   function ballU(a, b, u, mpp, curves) {
@@ -303,7 +317,7 @@
       try {
         var v = win._bcView(), r = pose(win.__psMotion && win.__psMotion[p.id], v, p.coach ? null : ballYaw(p, v)), kit = win.__kitOf ? win.__kitOf(p) : null;
         if (kit) { r = r || {}; r.kit = kit; }   // 3.083 — 하의 · 스타킹(board-kit.js)
-        if (personLive() && !p.coach && win.PSBoardMotion) r = win.PSBoardMotion.pose(p, r);
+        if (personLive() && !p.coach && win.PSBoardMotion && !win.__psMotion?.[p.id]?.distributing) r = win.PSBoardMotion.pose(p, r);
         return r;
       } catch (_) { return null; }
     };
