@@ -4,9 +4,30 @@
  const menu=byId('appSeg'),home=byId('coachHome'),board=()=>byId('fBoard')?.contentWindow;
  if(!menu||!home)return;
  const scope=()=>window.PSSync?.dataUnlocked?.()&&window.PSSync.session()?.uid+'|'+window.PSSync.activeWs();
+ const mobileStyle=document.createElement('style');
+ mobileStyle.textContent=`@media(max-width:767px){
+ html.ps-page-app body.ps-mobile-six #appSeg#appSeg:not(#_):has([data-app=home]){grid-template-columns:repeat(calc(var(--ps-mnav-n,5) + 1),minmax(0,1fr))!important}
+ html.ps-page-app body.ps-mobile-six #appSeg#appSeg button[data-app=home].pc-link:not(#_):not(#__):not(#___){display:flex!important;order:-4!important}
+ #coachHome .pc-content{padding:18px 15px 118px}
+ #coachHome header label{display:none}
+ #coachHome h1{font-size:23px!important;font-weight:800!important}
+ #coachHome .pc-choices button,#coachHome .pc-tiles button{background:var(--c-surface,#fff)!important;border:1px solid var(--c-line,#dce2eb)!important;border-radius:14px!important;justify-content:flex-start!important}
+ #coachHome .pc-choices span{font-weight:700!important}
+ #coachHome .pc-tiles button{padding-left:13px!important}
+ #coachHome .pc-choices button:active,#coachHome .pc-tiles button:active{transform:scale(.98)}
+ #coachHome h2{font-size:17px}
+ #coachHome .pc-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:15px 0 24px}
+ #coachHome .pc-choices button{min-width:0;padding:10px;gap:8px;font-size:15px}
+ #coachHome .pc-choices span{font-size:15px}
+ #coachHome .pc-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #coachHome .pc-tiles button{min-height:56px;padding:9px;gap:7px}
+ #coachHome .pc-tiles strong{font-size:14px}
+ #coachHome .pc-create-utils button{font-size:12px;padding:4px}
+ #coachHome .pc-start-page{padding:15px 15px 120px}
+ }`;document.head.append(mobileStyle)
  const wide=matchMedia('(min-width:768px)');
  // Match the live breakpoint used by mobile-navigation.js, including after rotation.
- const eligible=()=>wide.matches&&!document.body.matches('.ps-player-idp-only,.ps-mobile-six');
+ const eligible=()=>(wide.matches||window.PSMobileEditors?.enabled)&&!document.body.matches('.ps-player-idp-only');
  const goBoard=()=>menu.querySelector('[data-app=board]:not([data-train])')?.click();
  const goVault=()=>byId('psTrainBtn')?.click();
  const make=(tag,name,cls)=>{
@@ -81,7 +102,7 @@
      <g transform="translate(${train?'124 159':'223 141'})"><circle r="6.6" fill="white" stroke="#203040"/><path fill="#152130" d="M0-3 3-1 2 2.5H-2L-3-1ZM-3-5H3L0-6ZM4-3 6 1 6-3ZM-4-3-6 1-6-3ZM-4 3-4 5-1 6ZM4 3 4 5 1 6Z"/></g>
    </svg>`);
    b.dataset.kind=train?'train':'board';
-   b.onclick=()=>launch(b.dataset.kind);
+   b.onclick=()=>!wide.matches&&!train?goBoard():launch(b.dataset.kind);
    choices.append(b);
  }
  choose('작전판',false);choose('훈련 설계',true);
@@ -198,7 +219,7 @@
    const pitch=menu.querySelector('[data-app=board]:not([data-train])');
    if(!pitch)return;
    if(open.nextElementSibling!==pitch)pitch.before(open);
-   if(pitch.nextElementSibling!==train)pitch.after(train);
+   if(wide.matches){if(pitch.nextElementSibling!==train)pitch.after(train)}else train.remove();
  }
  function mountRail(){
    wide.addEventListener('change',syncRail);
@@ -491,7 +512,7 @@
    title.tabIndex=-1;title.focus();
  }
  menu.addEventListener('click',event=>{
-   if(!event.isTrusted||!eligible()||!scope()||!event.target.closest('[data-app=board]:not([data-train])'))return;
+   if(!wide.matches||!event.isTrusted||!eligible()||!scope()||!event.target.closest('[data-app=board]:not([data-train])'))return;
    if(home.hidden&&!startsAtHome(scope()))return;
    event.preventDefault();event.stopImmediatePropagation();startChoice(false);
  },true);
@@ -545,7 +566,7 @@
    if(!key)return;
    startPending=false;
    const w=board();
-   if(!startsAtHome(key)||document.body.dataset.psApp!=='board'||window.__psSafeBoot||
+   if((wide.matches&&!startsAtHome(key))||document.body.dataset.psApp!=='board'||window.__psSafeBoot||
       document.querySelector('dialog[open]')||w?.__editorDraft||w?.document.querySelector('#editorModal.on'))return;
    open.click();
  }

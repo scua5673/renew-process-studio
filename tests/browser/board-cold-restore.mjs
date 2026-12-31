@@ -10,10 +10,11 @@ try{
  await f.evaluate(()=>{pushUndo();state.players=[{id:701,team:'blue',num:7,name:'합성 복원 선수',x:500,y:300}];setTokShape('shirt');state.gridType='none';renderTokens();});
  assert.equal(await f.evaluate(()=>__boardSaveExplicit()),true);await seed.context.close();
  for(const width of (process.env.PS_WIDTHS||'375,393,768,1280').split(',').map(Number)){
+  for(const classicMobile of width<700?[true,false]:[false]){
   release=fx.holdKvPull(WP,'cs_private_board_v1');
   // Hold the actual private GET through shell/dock initialization, as on a slow cold start.
   const size=width<700?'phone':width<1000?'ipad':'desktop';SIZES[size].ctx.viewport={width,height:850};
-  const start=fx.calls.length,opening=openApp(fx,size,{browsers,init:{fn:()=>{
+  const start=fx.calls.length,opening=openApp(fx,size,{browsers,classicMobile,init:{fn:()=>{
    if(window!==top){
     if(!location.pathname.endsWith('/board.html'))return;let dirty=false;window.__coldDirtyTrace=[];
     Object.defineProperty(window,'_boardManualDirty',{configurable:true,get:()=>dirty,set:value=>{if(value&&!dirty)window.__coldDirtyTrace.push({ready:window.__boardReady,done:window.__boardRestoreDone,stack:new Error().stack});dirty=value;}});
@@ -46,7 +47,8 @@ try{
   clearTimeout(timer);release?.();release=null;
   const restored=await f.evaluate(()=>({name:state.players.find(p=>p.id===701).name,shape:tokShape,grid:state.gridType,baseHasPlayer:JSON.parse(_boardPrivateRecord.base.raw).snap.players.some(p=>p.id===701)}));
   assert.deepEqual(restored,{name:'합성 복원 선수',shape:'shirt',grid:'none',baseHasPlayer:true});
-  assert.equal(await f.evaluate(()=>__boardSaveExplicit({quiet:true})),size!=='phone','restored phone boards remain read-only; iPad and desktop can save');
-  console.log(JSON.stringify({engine,width,restored:true,lookPreserved:true,save:size!=='phone'}));await context.close();
+  assert.equal(await f.evaluate(()=>__boardSaveExplicit({quiet:true})),!classicMobile,'only the previous phone viewer is read-only after restore');
+  console.log(JSON.stringify({engine,width,restored:true,lookPreserved:true,save:!classicMobile}));await context.close();
+  }
  }
 }finally{release?.();for(const b of Object.values(browsers))await b.close().catch(()=>{});await fx.close();}

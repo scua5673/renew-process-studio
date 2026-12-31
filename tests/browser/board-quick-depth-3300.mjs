@@ -47,7 +47,7 @@ const near=(a,b,d,label)=>assert.ok(a&&Math.abs(a[0]-b[0])<=d&&Math.abs(a[1]-b[1
 const depthText=f=>f.evaluate(()=>[...document.querySelectorAll('#tokenLayer .ps-depth')].map(g=>[...g.querySelectorAll('text')].map(t=>t.textContent)));
 try{
  /* ── 폰 ── */
- {const {page,context,logs}=await openApp(fx,'phone',{browsers,examples:false,tilt3d:false});
+ {const {page,context,logs}=await openApp(fx,'phone',{browsers,classicMobile:true,examples:false,tilt3d:false});
   await ready(page);
   const f=await boardFrame(page);
   await f.locator('#psPhoneBoardNotice').waitFor({state:'visible'});

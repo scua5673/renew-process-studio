@@ -3,7 +3,7 @@ import {startFixture,openApp,SIZES,ready} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium',fx=await startFixture(),browsers={};
 SIZES.fold={engine,ctx:{...SIZES.phone.ctx,viewport:{width:400,height:900},userAgent:'Mozilla/5.0 (Linux; Android 16; Fold) AppleWebKit/537.36 Chrome/156.0.0.0 Mobile Safari/537.36'}};
 try{
- const {page,context,logs}=await openApp(fx,'fold',{browsers,tilt3d:false,init:{fn:()=>{
+ const {page,context,logs}=await openApp(fx,'fold',{browsers,classicMobile:true,tilt3d:false,init:{fn:()=>{
   Object.defineProperty(screen,'width',{get:()=>top.innerWidth>=600?1088:400});
   Object.defineProperty(screen,'height',{get:()=>top.innerWidth>=600?759:900});
  }}});

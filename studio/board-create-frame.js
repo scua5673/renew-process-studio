@@ -142,6 +142,8 @@
       tools + ' #boardPageStrip.ps-tb>.tb-l{flex:1 1 140px!important;max-width:100%!important}',
       // 훈련의 설정·내보내기는 하단 한 곳에 둔다. 일반 보드/보기 전용은 그대로.
       'html.ps-page-board body.editing.cf-training-session' + NN + NN + ' :is(#boardPageStrip,#psEditToolsToggle,#psEditTools){display:none!important}',
+      // The hand editor invokes placement from More, without the desktop trigger.
+      'html.ps-page-board body.editing.cf-training-session.hand' + NN + NN + ' #psEditTools:not([hidden]){display:block!important;z-index:1500!important}',
       'html.ps-page-board body.cf-training-tools' + NN + ' #boardPageStrip :is(#tbExport,#bpBoardSettings){display:none!important}',
       'html.ps-page-board body.cf-training-tools' + NN + ' #cmd-export-pop #editorPdf{display:flex!important;width:100%!important;justify-content:flex-start!important;gap:10px!important}',
       'html.ps-page-board body.cf-training-tools' + NN + ' #cmd-export-pop #editorPdf .ep-pdf-lb{display:inline!important}',

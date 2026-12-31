@@ -4,7 +4,7 @@ import {startFixture,openApp,SIZES,ready} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium',fx=await startFixture(),browsers={};
 for(const s of Object.values(SIZES))s.engine=engine;
 try{for(const size of ['desktop','ipad','phone']){
- const {page,context,logs}=await openApp(fx,size,{browsers,tilt3d:false});
+ const {page,context,logs}=await openApp(fx,size,{browsers,classicMobile:size==='phone',tilt3d:false});
  async function board(){await page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());const f=await(await page.waitForSelector('#fBoard')).contentFrame();await f.waitForFunction(()=>window.__boardReady&&window.__boardRestoreDone&&window._boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner)&&window.__psSelectionMenu);return f;}
  let f=await board();
  if(size==='phone'){assert.equal(await f.evaluate(()=>psPhoneBoardReadOnly()),true);assert.equal(await f.locator('.sel-ctl').isVisible(),false);await context.close();continue;}

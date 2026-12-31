@@ -9,7 +9,8 @@ for(const size of sizes)await run(size);
 async function run(size){
 const fx=await startFixture(),browsers={};
 try{
-  const {page,logs}=await openApp(fx,size,{browsers});
+  // Keep playback without editing in the previous phone viewer.
+  const {page,logs}=await openApp(fx,size,{browsers,classicMobile:size==='phone'});
   await page.waitForTimeout(1500);
   const bf=await (await page.waitForSelector('#fBoard',{state:'attached'})).contentFrame();
   await bf.waitForFunction(()=>typeof anim==='object'&&typeof renderTokens==='function');

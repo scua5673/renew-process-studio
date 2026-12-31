@@ -41,7 +41,7 @@
       set(true);send('open');
     }
     function button(seg){
-      if(!isPhone(win)||!seg)return null;
+      if(win.PSMobileEditors?.enabled||!isPhone(win)||!seg)return null;
       if(btn)return btn;
       btn=doc.createElement('button');btn.type='button';btn.id='psPhoneBoardBtn';btn.setAttribute('data-scope','personal');btn.setAttribute('data-phoneboard','1');
       btn.innerHTML=ICON+'<span>폰보드</span>';
