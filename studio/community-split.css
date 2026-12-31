@@ -310,3 +310,7 @@ body.reading-focus #wrap #readingPager{
 #readingPager button{border:0;background:transparent;color:var(--c-ink);font:inherit;font-weight:600;min-height:46px;padding:0 12px;cursor:pointer}
 #readingPager button:disabled{opacity:.35;cursor:default}
 body.reading-focus #wrap#wrap#wrap #csList{margin-left:auto}
+body.reading-book #wrap#wrap#wrap #commPodcast:not([hidden]){display:none}
+#coachReader{grid-area:3/1;overflow:auto;overscroll-behavior:contain;min-height:0;padding:clamp(24px,5vh,58px) clamp(21px,5vw,64px) 0}
+#coachReader small,#coachReader details{display:block;color:var(--c-muted);line-height:1.7;margin-block:1em}
+#coachReader summary{cursor:pointer}

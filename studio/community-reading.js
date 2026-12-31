@@ -3,12 +3,11 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   'use strict';
   const root=host.attachShadow({mode:'open'});
   const $=id=>root.getElementById(id);
-  const {entries}=window.PSReadingCatalog;
+  const {entries,books}=window.PSReadingCatalog;
   const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const norm=s=>s.toLowerCase().replace(/[\s#·]/g,'');
-  const articlesOnly=entries.slice(0,46).reverse();
-  articlesOnly.splice(2,0,...entries.slice(46,50));
-  let data=articlesOnly, mode='all', saved=new Set(), key, onlySaved=false;
+  const articlesOnly=entries.slice(46,50);
+  let data=books.concat(articlesOnly), mode='all', saved=new Set(), key, onlySaved=false;
   const bookmark='<svg width="19" height="21" viewBox="0 0 20 22" aria-hidden="true"><path d="M4 3Q4 2 5 2H15Q16 2 16 3V19L10 15L4 19Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6"/></svg>';
   root.innerHTML=`<style>
     *{box-sizing:border-box}
@@ -69,7 +68,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
   document.addEventListener('touchstart',event=>{
     const t=event.touches[0];
     swipe=reading && event.touches.length===1 && t.clientX>28 && t.clientX<innerWidth-28 &&
-      event.target.closest('#csDetail,.podcast-reader') && !event.target.closest('button,a,input,video,textarea')
+      event.target.closest('#csDetail,.podcast-reader,#coachReader') && !event.target.closest('button,a,input,video,textarea')
       ? {x:t.clientX,y:t.clientY,time:event.timeStamp} : null;
   },{passive:true});
   document.addEventListener('touchcancel',()=>{swipe=null;});
@@ -127,7 +126,50 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }
     finally{choosing=false;}
   }
+  const bookPane=document.createElement('section');
+  bookPane.id='coachReader';
+  bookPane.hidden=true;
+  pager.before(bookPane);
+  let request=0;
+  function leaveBook(){
+    request++;
+    document.body.classList.remove('reading-book');
+    bookPane.hidden=true;
+    bookPane.replaceChildren();
+  }
+  async function showBook(row){
+    const ticket=++request;
+    document.body.classList.add('reading-book');
+    bookPane.hidden=false;
+    bookPane.scrollTop=0;
+    bookPane.textContent=row[1];
+    try{
+      const response=await fetch('articles/coaches/'+row[4]+'.json');
+      if(!response.ok)throw new Error('Missing article');
+      const {title,author,parts,front}=await response.json();
+      if(ticket!==request)return;
+      const blocks=parts.slice(front).map(([kind,text])=>{
+        const tag=kind==='h'?'h2':kind==='n'?'small':'p';
+        return '<'+tag+'>'+escape(text)+'</'+tag+'>';
+      });
+      bookPane.innerHTML='<article class="pl-reader"><header class="pl-title"><span class="pl-kicker">'+escape(author)+'</span><h1 tabindex="-1">'+escape(title)+'</h1></header>'+
+        '<div class="pl-body">'+blocks.join('')+'</div><details><summary>원문 정보</summary>'+
+        parts.slice(0,front).map(([,text])=>'<div>'+escape(text)+'</div>').join('')+'</details></article>';
+      bookPane.scrollTop=0;
+      bookPane.querySelector('h1').focus({preventScroll:true});
+    }catch(error){
+      if(ticket!==request)return;
+      bookPane.innerHTML='<button type="button">다시 시도</button>';
+      bookPane.firstChild.onclick=()=>showBook(row);
+    }
+  }
   function openReader(id,play){
+    leaveBook();
+    if(id<0){
+      procSetTab('podcast');
+      showBook(books.find(row=>row[0]===id));
+      return;
+    }
     if(id>50){
       procSetTab('podcast');
       podcast().openPublished(id-50,play);
@@ -135,14 +177,14 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     }
     clearSearch();
     procSetTab('proc');
-    const kind=id<=46?'letter':id===47?'translation':'summary';
+    const kind=id===47?'translation':'summary';
     document.getElementById('commArticleKinds').querySelector('[data-article-kind="'+kind+'"]').click();
-    if(kind==='letter')letters().open(id);
-    else articles().openById(['small-sided-games-pitch-size','pressing-triggers','scanning-before-receiving','questions-and-waiting'][id-47]);
+    articles().openById(['small-sided-games-pitch-size','pressing-triggers','scanning-before-receiving','questions-and-waiting'][id-47]);
   }
   function toggle(t){
     const home=t==='read', returning=home&&reading;
     if(reading && !choosing){
+      leaveBook();
       focusReader(false);
       if(history.state?.psReader)history.back();
     }
@@ -187,7 +229,7 @@ window.PSReadingLibrary = function(host, owner, procSetTab, podcast, letters, ar
     episodes.sort((a,b)=>b[0]-a[0]);
     const firstAudio=episodes.findIndex(row=>row[7]);
     if(firstAudio>1)episodes.splice(1,0,episodes.splice(firstAudio,1)[0]);
-    data=[];
+    data=books.slice();
     for(let i=0;i<Math.max(episodes.length,articlesOnly.length);i++){
       if(episodes[i])data.push(episodes[i]);
       if(articlesOnly[i])data.push(articlesOnly[i]);
