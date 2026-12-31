@@ -72,6 +72,19 @@
 
   /* ── 로그인 / 권한없음 ── */
   .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .gate.recovery{background:radial-gradient(ellipse at center,rgba(58,109,240,.09),transparent 65%);padding:16px}
+  .recovery .gate-card{max-width:430px;padding:clamp(22px,5vw,34px);text-align:left;word-break:keep-all}
+  .recovery header{position:static;background:transparent;border:0;height:auto;padding:0 4px;display:flex;align-items:center;gap:9px;color:var(--dim);font-size:.7rem;font-weight:750;letter-spacing:.1em}
+  .recovery header:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 4px color-mix(in srgb,var(--signal) 14%,transparent)}
+  .recovery{--signal:rgb(255,186,93)}
+  .recovery.busy{--signal:var(--blue2)}
+  .recovery .gate-card h1{font-size:1.38rem;letter-spacing:-.04em;margin:24px 0 10px;line-height:1.35}
+  .gate-card p{word-break:keep-all;text-wrap:balance}
+  .recovery .gate-card p{white-space:pre-line;text-wrap:pretty;font-size:.9rem;line-height:1.7;color:rgb(185,197,212)}
+  .recovery small{display:block;padding:14px 0;border-top:1px solid var(--line);font-size:.78rem;color:var(--dim)}
+  .recovery button{width:100%;min-height:46px;border:0;border-radius:11px;background:rgb(49,97,221);color:white;font:inherit;font-weight:700;cursor:pointer}
+  .recovery button:hover{background:var(--blue)}
+  .recovery button:focus-visible{outline:3px solid white;outline-offset:3px}
   .gate-card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:18px;
     padding:30px 26px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);}
   .gate-card .badge{display:inline-flex;align-items:center;gap:7px;font-weight:800;letter-spacing:.04em;
@@ -657,7 +670,27 @@ var BASE=CFG.url.replace(/\/+$/,''), SKEY='ps_sync_session';
 /* ===== 인증(앱 sync.js와 동일한 세션 재사용) ===== */
 var adminBoundUid=null,adminAuthEpoch=0,adminSessionLocked=false,adminRefreshFlight=null;
 function getSess(){ try{ var s=JSON.parse(localStorage.getItem(SKEY)||'null'); return (s&&s.at&&s.rt)?s:null; }catch(_){ return null; } }
-function adminLockSession(message){
+function adminNotice(heading,message,hint,busy){
+  var gate=document.createElement('div'),card=document.createElement('section');
+  gate.id=busy?'adminRetry':'adminSessionLock';
+  gate.className='gate recovery'+(busy?' busy':'');
+  gate.setAttribute('role',busy?'status':'alert');
+  card.className='gate-card';
+  function line(tag,text){
+    var el=document.createElement(tag);el.textContent=text;card.append(el);return el;
+  }
+  line('header','PROCESS STUDIO  /  ADMIN');
+  line('h1',heading);
+  line('p',message);
+  if(hint)line('small',hint);
+  if(!busy){
+    var button=line('button','로그인 상태 다시 확인');
+    button.type='button';button.onclick=function(){location.reload();};
+  }
+  gate.append(card);document.body.append(gate);
+  return gate;
+}
+function adminLockSession(message,heading,hint){
   if(adminSessionLocked)return;
   adminSessionLocked=true;adminAuthEpoch++;
   try{if(window.PSAdminUserDetail)PSAdminUserDetail.close();}catch(_){}
@@ -669,11 +702,7 @@ function adminLockSession(message){
   ['app','modalRoot'].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.add('hide');el.replaceChildren();}});
   try{WS=[];USERS=[];ALL_LIB=[];HOME=null;WHOLOG=null;IDP_CACHE={};IDP_USERS=null;ERR=null;USE=null;ADMIN_SOURCES={};ADMIN_PEOPLE=[];ADMIN_HUB_STATE={};adminHub=null;}catch(_){}
   ['gateLogin','gateDenied'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('hide');});
-  var gate=document.createElement('div');gate.id='adminSessionLock';gate.className='gate';gate.setAttribute('role','alert');
-  var title=document.createElement('h1');title.textContent='관리자 화면을 다시 확인해 주세요';
-  var detail=document.createElement('p');detail.textContent=message||'로그인 상태가 바뀌어 관리자 정보를 닫았습니다. 다시 확인한 뒤 이용해 주세요.';
-  var button=document.createElement('button');button.className='hbtn';button.type='button';button.textContent='로그인 상태 다시 확인';button.onclick=function(){location.reload();};
-  gate.append(title,detail,button);document.body.append(gate);
+  adminNotice(heading||'관리자 화면을 다시 확인해 주세요',message||'로그인 상태가 바뀌어 관리자 정보를 닫았습니다. 다시 확인한 뒤 이용해 주세요.',hint,false);
 }
 function adminCheckSession(s){
   if(adminBoundUid&&(!s||s.uid!==adminBoundUid)){adminLockSession();return false;}
@@ -701,7 +730,7 @@ function ensureToken(){
   function current(){return !adminSessionLocked&&epoch===adminAuthEpoch&&adminSameSession(getSess(),s);}
   flight.promise=Promise.resolve().then(function(){
     if(!current())throw new Error('session changed');
-    return fetch(BASE+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:hj(),body:JSON.stringify({refresh_token:s.rt})});
+    return fetch(BASE+'/auth/v1/token?grant_type=refresh_token',{signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(10000):undefined,method:'POST',headers:hj(),body:JSON.stringify({refresh_token:s.rt})});
   }).then(function(r){return r.json().catch(function(){return null;}).then(function(j){
     if(!r.ok){
       var code=j&&(j.code||j.error_code||j.error),error=new Error('refresh unavailable');error.status=r.status;
@@ -715,6 +744,7 @@ function ensureToken(){
     if(j.user&&j.user.id){ns.uid=j.user.id;ns.email=j.user.email||ns.email;}
     if(!setSess(ns))throw new Error('session storage unavailable');return ns.at;
   });}).catch(function(e){
+    if(e)e.adminStage="로그인 갱신";
     if(e&&e.invalidAuth&&current())setSess(null);
     throw e;
   }).finally(function(){if(adminRefreshFlight===flight)adminRefreshFlight=null;});
@@ -732,9 +762,10 @@ function adminRequest(path,options,bootstrap){
       (bootstrap?adminSameSession(s,sent):s&&s.uid===owner&&adminBoundUid===owner);}
     var o=Object.assign({},options||{});o.headers=Object.assign({},o.headers||{},hj(at));
     if(!current())throw new Error('session changed');
+    if(bootstrap&&typeof AbortSignal!=='undefined'&&AbortSignal.timeout)o.signal=AbortSignal.timeout(10000);
     return fetch(BASE+'/rest/v1/'+String(path).replace(/^\//,''),o).then(function(r){return r.text().then(function(t){
       if(!current())throw new Error('session changed');
-      var j=null;try{j=t?JSON.parse(t):null;}catch(_){throw new Error('invalid response');}
+      var j=null;try{j=t?JSON.parse(t):null;}catch(_){if(r.ok)throw new Error('invalid response');}
       if(!r.ok){var e=new Error((j&&j.message)||('request '+r.status));e.status=r.status;e.code=j&&j.code;throw e;}return j;
     });});
   });
@@ -964,6 +995,39 @@ consumeHash();
 (function boot(){
   var epoch=adminAuthEpoch;
   if(!getSess()){show('gateLogin');return;}
+  var delays=[1000,3000],attempt=0;
+  function failed(e){
+    if(adminSessionLocked||epoch!==adminAuthEpoch)return;
+    var saved=getSess(),status=e&&e.status,stage=e&&e.adminStage||'관리자 권한 확인';
+    if(!saved||status===401){
+      if((e&&e.invalidAuth)||status===401){
+        var login=$('gateLogin');
+        login.querySelector('h1').textContent=e.invalidAuth?'로그인이 만료됐습니다':'다시 로그인해 주세요';
+        login.querySelector('p').textContent='관리자 계정으로 다시 로그인해 주세요.';
+      }
+      show('gateLogin');return;
+    }
+    var timeout=e.name==='TimeoutError',network=e.name==='TypeError'&&!status;
+    var temporary=network||timeout||[408,500,502,503,504].includes(status);
+    var hint=stage+'  ·  '+(status?'HTTP '+status:timeout?'응답 시간 초과':network?'연결 오류':'응답 확인 실패');
+    if(temporary&&attempt<delays.length){
+      var delay=delays[attempt++];
+      var notice=adminNotice('연결을 다시 확인하고 있어요','잠시만 기다려 주세요. 연결되면 관리자 화면이 자동으로 열립니다.',hint+'  ·  자동 재시도 '+attempt+' / '+delays.length,true);
+      setTimeout(function(){
+        notice.remove();
+        if(adminSessionLocked||epoch!==adminAuthEpoch)return;
+        if(!adminSameSession(saved,getSess())){adminLockSession();return;}
+        check();
+      },delay);
+      return;
+    }
+    if(e.message==='session changed'){adminLockSession();return;}
+    if(status===403){adminLockSession('현재 계정의 접근 요청이 거부됐습니다. 관리자 계정인지 확인해 주세요.','관리자 접근이 제한됐습니다',hint);return;}
+    var title=network?'서버에 연결할 수 없습니다':timeout?'서버 응답이 늦어지고 있습니다':temporary?'서버를 잠시 이용할 수 없습니다':'관리자 확인을 마치지 못했습니다';
+    var next=network?'인터넷 연결을 확인한 뒤 다시 시도해 주세요.':'잠시 후 다시 시도해 주세요.';
+    adminLockSession('로그인 정보는 유지했습니다.\n'+next,title,hint+(attempt?'  ·  자동 재시도 '+attempt+'회 완료':''));
+  }
+  function check(){
   rpc('ps_whoami').then(function(rows){
     if(adminSessionLocked||epoch!==adminAuthEpoch)return;
     var me=(rows&&rows[0])||{},s=getSess();
@@ -974,10 +1038,11 @@ consumeHash();
     adminBoundUid=me.uid;s.uid=me.uid;s.email=me.email||s.email;
     if(!setSess(s)){adminLockSession('로그인 정보를 기기에 보관하지 못했습니다.');return;}
     $('meChip').textContent=me.email||me.uid||'관리자';show('app');reloadAll();
-  }).catch(function(){
-    if(adminSessionLocked||epoch!==adminAuthEpoch)return;
-    if(!getSess())show('gateLogin');else adminLockSession('연결 또는 관리자 권한을 확인하지 못했습니다. 로그인 정보는 유지했습니다.');
+  },failed).catch(function(){
+    adminLockSession('화면을 새로 열어 주세요. 문제가 계속되면 운영 담당자에게 알려 주세요.','관리자 화면을 열지 못했습니다','화면 초기화 오류');
   });
+  }
+  check();
 })();
 function showDenied(uid){
   uid=uid||'(알 수 없음)';
