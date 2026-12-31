@@ -75,5 +75,7 @@ window.PSReadingCatalog=(()=>{
     [13, "사비 알론소 · 관찰하고, 판단하고, 연결하는 축구", "선수 육성", "지도자의 말", "11 · 13화", "팟캐스트", "관찰 판단 연결", "", ""],
     [12, "토마스 투헬 · 디테일은 선수의 판단을 돕는 도구다", "코칭과 리더십", "지도자의 말", "12 · 12화", "팟캐스트", "판단 디테일 코칭방법", "", ""]
   ];
-  return {topics,entries};
+  // Published letter estimates, then article and archive text at 500 characters per minute.
+  const minutes=[5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 2, 3, 3, 2, 8, 3, 2, 2, 2, 2, 3];
+  return {topics,entries,minutes};
 })();

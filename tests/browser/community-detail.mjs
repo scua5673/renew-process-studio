@@ -10,7 +10,7 @@ try{
   const {page,context,logs}=await openApp(fx,mode.size,{browsers,dark:mode.dark});await page.setViewportSize({width:mode.width,height:mode.height});
   await page.evaluate(()=>window.__psShowApp('community'));
   const c=await(await page.waitForSelector('#fComm',{state:'attached'})).contentFrame();
-  await c.click('#prTabRead');await c.click('#prTabProc');await c.waitForSelector('.pl-row');
+  await c.click('#prTabRead');await c.click('#readingLibrary #more');await c.click('#prTabProc');await c.waitForSelector('.pl-row');
   await page.screenshot({path:path.join(out,mode.size+'-'+mode.width+'-library.png')});
   // This viewer test needs a training-bearing letter, independent of the catalog order.
   await c.locator('[data-letter="46"]').click();

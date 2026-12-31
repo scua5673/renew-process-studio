@@ -102,7 +102,7 @@
         +'<div class="pl-list">'+(shown.length?shown.map(function(d){var read=seen.has(d.number);return '<button type="button" class="pl-row'+(read?' is-read':'')+'" data-letter="'+d.number+'" aria-label="'+esc(d.number+'호 · '+d.title)+(read?' · 읽음':'')+'"><span class="pl-card-head"><span class="pl-number">'+nn(d.number)+'호</span>'+(read?'<span class="pl-read"><span aria-hidden="true">✓</span> 읽음</span>':'')+'</span><span class="pl-row-copy"><strong>'+esc(d.title)+'</strong><span>'+esc(d.sub)+'</span></span><span class="pl-row-meta">읽은 사람 <b data-letter-readers="'+d.number+'">—</b> · 좋았어요 <b data-letter-likes="'+d.number+'">—</b></span><span class="pl-card-foot"><span>글 '+array(d.pieces).length+'편'+(d.training?' · 훈련 '+array(d.training.exercises).length+'개':'')+'</span><span class="pl-card-action">레터 읽기 <span aria-hidden="true">→</span></span></span></button>';}).join(''):'<div class="pl-status"><p>검색에 맞는 레터가 없어요.</p><button type="button" data-letter-clear>검색 지우기</button></div>')+'</div></div>';
       if(social&&!selected)social.mount(scope,null);
       host.querySelector('#plOrder').onchange=function(){order=this.value;paint(true);};
-      var n=selected||(!split.phone.matches&&shown.length?shown[0].number:null);
+      var n=selected||(!doc.body.classList.contains('reading-side')&&!split.phone.matches&&shown.length?shown[0].number:null);
       if(!n){pane.replaceChildren();split.select(null,false);return;}
       if(pane.querySelector('[data-letter-reader="'+n+'"]')){
         split.select(host.querySelector('[data-letter="'+n+'"]'),false);
@@ -125,7 +125,7 @@
         if(who!==history.owner()){paint(true);return;}
         pane.innerHTML=article(d,{social:win.PSLetterSocial,relatedEpisode:options.relatedEpisode&&options.relatedEpisode(n)});
         var intro=pane.querySelector('.pl-intro');
-        if(intro){
+        if(intro&&!doc.body.classList.contains('reading-side')){
           win.PSCommunitySplit.exercises(intro,d);
           if(intro.querySelector('video')){
             var actions=pane.querySelector('.pl-title .pl-social');

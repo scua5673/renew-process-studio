@@ -98,7 +98,7 @@
       const target = requested && shown.find(item => item.id === requested);
       if (target) { requested = null; open(target); }
       else if (reading) paintReader();
-      else if (!split.phone.matches) open(shown[0],false);
+      else if (!split.phone.matches && !doc.body.classList.contains('reading-side')) open(shown[0],false);
     }
 
     async function bodyFor(item) {

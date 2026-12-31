@@ -31,7 +31,7 @@ try{
     await context.route('https://www.fifatrainingcentre.com/**',r=>r.fulfill({contentType:'text/html',body:'<p>Test source destination</p>'}));
     await page.evaluate(()=>window.__psShowApp('community'));
     const c=await(await page.waitForSelector('#fComm')).contentFrame();
-    await c.click('#prTabRead');await c.click('#prTabProc');
+    await c.click('#prTabRead');await c.click('#readingLibrary #more');await c.click('#prTabProc');
     await c.waitForSelector('.pl-row');
     const shot=async name=>{await c.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(out,`${mode.width}-${mode.dark?'dark':'light'}-${name}.png`)});};
     const scrollCard=async selector=>c.evaluate(selector=>{

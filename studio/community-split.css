@@ -199,10 +199,66 @@ html.ps-page-community body #wrap#wrap#wrap .top {
 
 
 #readingLibrary{flex:1 1 auto;overflow:auto;min-height:0;scrollbar-width:thin}
-body.reading-home #wrap#wrap#wrap #commPodcast{display:none}
-body.reading-home #csSteps{display:none}
+
+body.reading-side #csSteps{display:none}
 #wrap#wrap#wrap .top #readHome{min-height:44px;border-radius:var(--r-control);padding-inline:var(--sp-3);font-size:var(--t-3)}
 #wrap#wrap#wrap .top #readHome[aria-pressed=true]{background:var(--c-act);color:var(--c-surface)}
 @media(max-width:639px){
   #wrap#wrap#wrap .top #commReadSource{flex:1 1 0;min-width:0;width:auto}
 }
+html.ps-page-community body.reading-side:not(.reading-more) #wrap#wrap#wrap .top,
+body.reading-home #wrap #readHome{display:none}
+
+/* Keep the same shelf mounted while the existing source readers change. */
+html.ps-page-community body.reading-side #wrap#wrap#wrap{
+  display:grid;grid-template-columns:clamp(274px,32%,386px) minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr);column-gap:var(--cs-gap)
+}
+body.reading-side #wrap #commHeader{grid-area:1/1/2/-1;margin-bottom:var(--sp-2)}
+body.reading-side #wrap .top{grid-area:2/1/3/-1}
+body.reading-side #readingLibrary{grid-area:3/1;min-width:0;overflow:hidden;background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card)}
+body.reading-side #wrap#wrap#wrap :is(.comm-shell,#commPodcast):not([hidden]){
+  grid-area:3/2;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)
+}
+body.reading-side #wrap#wrap#wrap #csCatalog,
+body.reading-side #csDetail .pl-reader-bar,
+body.reading-side #commPodcast .podcast-list>:not(.podcast-feature),
+body.reading-side #commPodcast .podcast-feature :is(.podcast-wave,.podcast-feature-meta,h3,[data-podcast-read]),
+body.reading-side #commPodcast .podcast-feature:has([data-feature-play][hidden]),
+body.reading-side #commPodcast .reading-links button{display:none}
+body.reading-side #wrap#wrap#wrap #commPodcast:not([hidden]){
+  grid-template-rows:auto minmax(0,1fr);gap:0;
+  background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-card);overflow:hidden
+}
+body.reading-side #commPodcast .podcast-list{display:contents}
+body.reading-side #commPodcast .podcast-feature{
+  grid-row:1;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3);border-radius:0;
+  background:var(--c-surface);color:var(--c-ink);margin:0;border-bottom:1px solid var(--c-line);
+  --podcast-cover-muted:var(--c-muted);--podcast-cover-ink:var(--c-ink)
+}
+body.reading-side #commPodcast .podcast-feature .podcast-actions{margin:0;flex:none}
+body.reading-side #commPodcast .podcast-play{background:var(--c-ink);color:var(--c-surface);border:0}
+body.reading-side #commPodcast .podcast-seek{flex:1;min-width:0;margin:0;color:var(--c-muted)}
+body.reading-side #commPodcast .podcast-reader{grid-row:2;border:0;display:block;min-height:0;overflow:auto}
+body.reading-side #wrap :is(#csDetail,.podcast-reader){padding:clamp(18px,3.5vw,48px);scroll-padding-top:var(--sp-4)}
+body.reading-side #wrap :is(.pl-reader,.podcast-article){max-width:660px;margin:0 auto;padding:0 0 90px}
+body.reading-side #wrap :is(.pl-title h1,#podcastReadTitle){font-size:clamp(1.35rem,2.2vw,1.95rem);line-height:1.42;letter-spacing:-.035em;word-break:keep-all}
+body.reading-side #wrap :is(.pl-body,.podcast-read-body) p{
+  font-size:clamp(1rem,1.3vw,1.1rem);line-height:1.88;color:var(--c-ink);margin:0 0 1.2em;overflow-wrap:anywhere
+}
+@media(max-width:639px){
+  html.ps-page-community body.reading-side #wrap#wrap#wrap{grid-template-columns:minmax(0,1fr)}
+  body.reading-side:not(.reading-home) #readingLibrary,
+  body.reading-home #wrap#wrap#wrap #commPodcast:not([hidden]){display:none}
+  body.reading-side #wrap#wrap#wrap :is(.comm-shell,#commPodcast):not([hidden]){grid-column:1}
+  body.reading-side:not(.reading-home) #wrap #csList{display:inline-flex}
+}
+body.reading-side #commPodcast #podcastReadTitle{
+  position:static;clip-path:none;height:auto;width:auto;overflow:visible;
+  margin:0 0 1em;font-weight:700
+}
+body.reading-side #commPodcast .podcast-article{display:flex;flex-direction:column}
+body.reading-side #commPodcast .reading-links{order:2;margin-top:var(--sp-4)}
+body.reading-side #csDetail :is(.pl-title .pl-social,.pl-bottom .pl-back){display:none}
+body.reading-side #wrap .pl-intro{font-weight:400}
+body.reading-side #wrap .pl-body p{font-weight:400}

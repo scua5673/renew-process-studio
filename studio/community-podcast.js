@@ -91,6 +91,25 @@
     let openArticle;
     let inView = true;
 
+    function positionKey(post) {
+      return (board.account()||'guest')+':'+post.number+':'+(post.revision||0);
+    }
+    function position(post) {
+      try {
+        const value=Number(localStorage.getItem('ps_reading_position_v1:'+positionKey(post)));
+        return Number.isFinite(value) && value>0 ? value : 0;
+      } catch (_) {return 0;}
+    }
+    function remember(post,audio) {
+      if(!audio || who!==board.account() || !players.has(post) || !Number.isFinite(audio.duration))return;
+      const value=audio.ended || audio.duration-audio.currentTime<2 ? 0 : Math.floor(audio.currentTime);
+      if(value===audio.lastPosition || (!audio.currentTime && !audio.ended))return;
+      try {
+        localStorage.setItem('ps_reading_position_v1:'+positionKey(post),String(value));
+        audio.lastPosition=value;
+      } catch (_) {audio.lastPosition=null;}
+    }
+    root.addEventListener('pagehide',()=>{if(active)remember(active,players.get(active));});
     function mount() {
       host.innerHTML = `
         <div class="podcast-list">
@@ -171,7 +190,10 @@
           players.forEach(other => { if (other !== audio) other.pause(); });
           refreshPlayback();
         });
-        audio.addEventListener('pause', refreshPlayback);
+        audio.addEventListener('pause',()=>{remember(episode,audio);refreshPlayback();});
+        audio.addEventListener('timeupdate',()=>{
+          if(!audio.paused && Math.floor(audio.currentTime)%5===0)remember(episode,audio);
+        });
         audio.addEventListener('playing', () => {
           failed.delete(episode);
           refreshPlayback();
@@ -181,6 +203,7 @@
           refreshPlayback();
         });
         audio.addEventListener('ended', () => {
+          remember(episode,audio);
           if (active === episode) active = null;
           refreshPlayback();
         });
@@ -246,7 +269,7 @@
         audio.remove();
       }
       episodes=list;
-      api.onCatalog?.(list.filter(post=>!post.hidden).map(({number,label,hasAudio,duration})=>({number,label,hasAudio,duration})));
+      api.onCatalog?.(list.filter(post=>!post.hidden).map(({number,label,hasAudio,duration,minutes,written,slug})=>({number,label,hasAudio,duration,minutes,readable:!!(written||slug)})));
       ui.rows=list.map(row);
       select('#podcastEpisodes').replaceChildren(...ui.rows);
       select('[data-write]').hidden=select('[data-trash]').hidden=!admin;
@@ -294,7 +317,17 @@
       if(!ui || board.account()===who) return;
       ++epoch;
       requestPlay++;
+      if(active)remember(active,players.get(active));
       who=board.account();
+      for(const audio of players.values()){
+        audio.pause();
+        if(audio.readyState)audio.currentTime=0;
+        audio.lastPosition=null;
+        audio.resumeChecked=false;
+      }
+      active=null;
+      updateMini();
+      bodies=new WeakMap();
       board.close();
       admin=false;
       lastFetch=0;
@@ -365,7 +398,18 @@
           audio.validUntil=Date.now()+3500000;
           if(position) audio.currentTime=position;
         }
+        if(!audio.resumeChecked && !audio.currentTime){
+          const saved=position(episode);
+          if(saved>0){
+            const restore=()=>{
+              if(players.get(episode)===audio && saved<audio.duration-1 && position(episode)===saved)audio.currentTime=saved;
+            };
+            if(audio.readyState>=1)restore();
+            else audio.addEventListener('loadedmetadata',restore,{once:true});
+          }
+        }
         await audio.play();
+        audio.resumeChecked=true;
       } catch (error) {
         if (error.name === 'AbortError') return;
         failed.add(episode);
@@ -417,7 +461,7 @@
     }
 
     function updateMini() {
-      const featureVisible = active && !host.hidden && !document.body.classList.contains("reading-home") && inView && active === selected &&
+      const featureVisible = active && !host.hidden && inView && active === selected &&
         (!shellFrame || shell.document.body.dataset.psApp === 'community');
       if (!active || featureVisible) {
         if (mini) mini.hidden = true;
@@ -488,6 +532,17 @@
       return readings;
     }
 
+    // Coalesce duplicate reads of the same revision while the catalog is current.
+    let bodies=new WeakMap();
+    function episodeText(episode){
+      if(episode.hidden)return board.article(episode);
+      const prior=bodies.get(episode);
+      if(prior && prior.account===who && Date.now()-prior.time<30000)return prior.request;
+      const request=board.article(episode);
+      bodies.set(episode,{account:who,time:Date.now(),request});
+      request.catch(()=>{if(bodies.get(episode)?.request===request)bodies.delete(episode);});
+      return request;
+    }
     async function showReader() {
       const episode = selected;
       openArticle = episode;
@@ -507,7 +562,7 @@
       status.textContent = '글을 불러오는 중이에요.';
       updateMini();
       try {
-        const article = episode.written ? {text:await board.article(episode)} : (await readCatalog())[episode.slug];
+        const article = episode.written ? {text:await episodeText(episode)} : (await readCatalog())[episode.slug];
         if (openArticle !== episode || host.hidden) return;
         if(episode.written) publishing.renderText(content,article.text);
         else {
@@ -585,6 +640,14 @@
           select('.podcast-film').replaceChildren();
         }
         updateMini();
+      },
+      currentNumber(){return selected?.number||0;},
+      resumeTime(number){
+        const post=episodes.find(item=>item.number===number&&!item.hidden);
+        if(!post)return '';
+        const audio=players.get(post);
+        const seconds=audio?.ended?0:Math.floor(audio?.currentTime||position(post));
+        return seconds>0?time(seconds):'';
       },
       refreshMini:updateMini,
       openPublished(number,play) {
