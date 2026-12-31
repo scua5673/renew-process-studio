@@ -25,6 +25,10 @@ function paintNavySurface(){
   if(navy02()){
    const n=el("g",{id:"navySurface","pointer-events":"none"});
    n.innerHTML='<defs><radialGradient id="navyLight" cx=".48" cy=".42" r=".72"><stop stop-color="#354e7e"/><stop offset=".64" stop-color="#20345c"/><stop offset="1" stop-color="#0e1b39"/></radialGradient><pattern id="navyStripe" width="175" height="12" patternUnits="userSpaceOnUse"><rect width="87.5" height="12" fill="#c7dfff" opacity=".032"/><path d="M0 0H175M0 6H175" stroke="#fff" opacity=".022"/></pattern><radialGradient id="navyGloss" cx=".34" cy=".2" r=".84"><stop stop-color="white" stop-opacity=".49"/><stop offset=".55" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#092553" stop-opacity=".32"/></radialGradient><radialGradient id="navyShadow"><stop stop-color="#05091c" stop-opacity=".95"/><stop offset=".7" stop-color="#02091c" stop-opacity=".62"/><stop offset="1" stop-color="#02091c" stop-opacity="0"/></radialGradient></defs>';
+   // Keep the same light on the pitch when the mobile surface extends past the goals.
+   const light=n.querySelector("#navyLight");
+   light.setAttribute("gradientUnits","userSpaceOnUse");
+   light.setAttribute("gradientTransform",`scale(${W} ${H})`);
    for(const fill of ["url(#navyLight)","url(#navyStripe)"])n.appendChild(el("rect",{x:0,y:0,width:W,height:H,fill}));
    world.appendChild(n)
   }

@@ -11,6 +11,10 @@
 .ph-ui button:disabled{opacity:.4}
 .ph-ui .ph-primary,.ph-ui .ph-current,.ph-ui .ph-active{background:#152442;color:white}
 .ph-ui .ph-danger{color:#b02939;background:#fff0ee}
+/* Extend only the live navy background. Keep the lines, hit targets and export bounds intact. */
+body.hand:not(.editing):not(.bc-tilt3d) #boardStage #board #navySurface>rect{
+ x:-1600px;y:-1600px;width:${W+3200}px;height:${H+3200}px
+}
 body.hand.ph-edit #editorModal.on #editorBoardWrap #trainingStrip.on{display:none!important}
 body.hand #phTrain{display:flex;align-items:center;flex:0 0 auto;gap:6px;background:#f4f6fa;padding:7px 8px;width:100%;min-width:0}
 #phTrain button{background:white;border:1px solid #e3e7ef;padding:0 10px;font-size:13px}

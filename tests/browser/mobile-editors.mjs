@@ -19,6 +19,21 @@ try {
     await fab.waitFor();
     await frame.waitForFunction(()=>window.PSHand?.gridContext()&&window.__getBoardOrient()==='v');
     assert.equal(await page.locator('#appSeg').isVisible(),false);
+    if(kind==='board'){
+      // The vertical pitch must fit inside the phone, with no bare strips behind either goal.
+      await frame.waitForFunction(()=>{
+        const field=document.querySelector('#board').getBoundingClientRect();
+        const layers=Array.from(document.querySelectorAll('#navySurface>rect'));
+        const r=PR(),m=document.querySelector('#world').getScreenCTM();
+        const a=new DOMPoint(r.L,r.T).matrixTransform(m),b=new DOMPoint(r.R,r.B).matrixTransform(m);
+        const inset=Math.min(a.x,b.x)-field.left;
+        return inset>=4&&inset<11&&Math.min(a.y,b.y)>field.top&&Math.max(a.y,b.y)<field.bottom&&
+          layers.length===2&&layers.every(layer=>{
+            const rect=layer.getBoundingClientRect();
+            return rect.top<=field.top&&rect.bottom>=field.bottom;
+          });
+      });
+    }
     const before=await frame.evaluate(()=>state.players.length);
     await tap(fab);
     // Keyboard and placement controls are reached from More on small screens.
@@ -38,13 +53,13 @@ try {
     assert.equal(await toggle.getAttribute('aria-pressed'),'true');
     await tap(dock('team'));
     await tap(frame.locator('#benchItems .chip:visible').nth(4));
-    const add=async y=>{
+    const add=async (y,x=16.2)=>{
       const rect=await page.locator('#fBoard').boundingBox();
-      const [u,v]=await frame.evaluate(y=>{
+      const [u,v]=await frame.evaluate(([x,y])=>{
         const r=PR();
-        const p=new DOMPoint(r.L+r.PW*16.2/50,r.T+r.PH*y/34).matrixTransform(document.querySelector('#world').getScreenCTM());
+        const p=new DOMPoint(r.L+r.PW*x/50,r.T+r.PH*y/34).matrixTransform(document.querySelector('#world').getScreenCTM());
         return [p.x,p.y];
-      },y);
+      },[x,y]);
       await page.touchscreen.tap(Math.round(rect.x+u),Math.round(rect.y+v));
       await page.waitForTimeout(220);
     };
@@ -58,6 +73,15 @@ try {
     assert.deepEqual(await positions(),expected);
     assert.equal(await frame.locator('#phGridGuide').count(),0);
     await tap(frame.locator('#phTools .ph-primary'));
+    await tap(fab);
+    await tap(dock('gear'));
+    await tap(frame.locator('#railEquip .chip:visible').first());
+    await add(9,32);
+    await add(25,32);
+    await tap(frame.locator('#phTools .ph-primary'));
+    const sizes=()=>frame.evaluate(()=>state.equipment.slice(-2).map(e=>e.scale??1));
+    const defaults=kind==='train'?[1.39,1.39]:[1,1];
+    assert.deepEqual(await sizes(),defaults);
     if(kind==='board'){
       const count=await frame.evaluate(async()=>(await libGet()).length);
       await tap(ribbon.last());
@@ -71,6 +95,7 @@ try {
       await frame.waitForFunction(()=>window.PSPhoneBoardView.editingSavedBoard(window)&&window.PSHand.gridContext()&&window.__getBoardOrient()==='v');
       await fab.waitFor();
       assert.deepEqual(await positions(),expected);
+      assert.deepEqual(await sizes(),defaults);
       await tap(frame.locator('#vCreateCancel'));
       await tap(page.locator('#appSeg [data-app=home]'));
       await home.waitFor();
@@ -86,6 +111,7 @@ try {
       await fab.waitFor();
       await frame.waitForFunction(()=>state.players.length>=3);
       assert.deepEqual(await positions(),expected);
+      assert.deepEqual(await sizes(),defaults);
     }
   }
   // Selecting the former viewer is reversible and never replaces an open draft.
