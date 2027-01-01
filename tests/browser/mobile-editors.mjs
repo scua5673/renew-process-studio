@@ -28,6 +28,18 @@ try {
     await frame.waitForFunction(()=>window.PSHand?.gridContext()&&window.__getBoardOrient()==='v');
     assert.equal(await page.locator('#appSeg').isVisible(),false);
     if(kind==='board'){
+      // Both the left and right add-button positions must clear the pitch on short phones.
+      const viewport=page.viewportSize();
+      await page.setViewportSize({width:320,height:568});
+      await frame.waitForFunction(()=>innerWidth===320&&innerHeight<500);
+      const add=await fab.boundingBox(),host=await page.locator('#fBoard').boundingBox();
+      await frame.waitForFunction(buttonTop=>{
+        const r=PR(),m=document.querySelector('#world').getScreenCTM();
+        const a=new DOMPoint(r.L,r.T).matrixTransform(m),b=new DOMPoint(r.R,r.B).matrixTransform(m);
+        return Math.min(a.y,b.y)>0&&Math.max(a.y,b.y)<buttonTop-4&&Math.abs(a.x-b.x)>235;
+      },add.y-host.y);
+      await page.setViewportSize(viewport);
+      await frame.waitForFunction(width=>innerWidth===width,viewport.width);
       // The vertical pitch must fit inside the phone, with no bare strips behind either goal.
       await frame.waitForFunction(()=>{
         const field=document.querySelector('#board').getBoundingClientRect();

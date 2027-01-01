@@ -4947,6 +4947,11 @@ function applyView(){
     if(trainFit&&_ahExp>0&&!_abH){
       [fx,fy,fw,fh]=PSHand.trainingBox(bx,by,bw,bh,fw,fh,_ahExp);
     }else{fx=bx;fy=by;fw=bw;fh=bh;}
+  }else if(_ahExp>0&&!_abH&&o==="v"&&a==="full"&&!_live&&!_spSmall&&(state.pitchN||1)===1&&
+      state.fieldMode==="standard"&&document.body.matches(".hand.board-view:not(.bc-tilt3d):not(.ps-selection-open)[data-hand='']")&&
+      window.PSHand?.trainingBox&&(by+bh-M-fy)*_ahExp/fh>_ahExp-72){
+    // On short phones the add button and the active tool bar would cover the goal line.
+    [fx,fy,fw,fh]=PSHand.trainingBox(bx,by,bw,bh,fw,fh,_ahExp);
   }
   /* 하단 도크 예약분도 잔디 작업영역으로 쓰되 위·아래에 절반씩 나눈다.
      아래쪽으로만 늘리면 축구 라인·선수·그림 전체가 카드 위로 치우쳐 보인다. */
