@@ -279,3 +279,13 @@ test('both-store failure during an explicit receipt and retry remains pending wi
  const saving=h.c.boardSaveExplicit({quiet:true});await ticks();assert.equal(held,true);const retry=h.c.boardApplyServerLive();await ticks();d.resolve();const result=await boundedPrivate(Promise.all([saving,retry]));
  assert.deepEqual(result,[false,false]);assert.equal(h.saves.length,0);assert.equal(h.c._boardPrivateRecord.pending,true);assert.notEqual(h.c._boardPrivateDurableToken,h.c._boardPrivateRecord.token);assert.equal(h.c._boardManualDirty,true);assert.ok(!h.messages.some(m=>m&&m.type==='boardLiveSaved'));assert.equal(h.idb.has(h.key()),false);assert.equal(h.ls.has(h.key()),false);
 });
+test('two startup frames receiving the same server revision converge without replacing the winning head',async()=>{
+ const h=harness();h.setServer({raw:payload(88),cupd:42});
+ let winner;const cas=h.c.storage.replaceIfValue;
+ h.c.storage.replaceIfValue=async(k,b,v,current)=>{
+  if(k===h.key()&&!winner){winner=JSON.stringify({...JSON.parse(v),token:'first-frame'});h.idb.set(k,winner);}
+  return cas(k,b,v,current);
+ };
+ await h.boot();assert.equal(h.idb.get(h.key()),winner);assert.equal(h.c._boardPrivateDurableToken,'first-frame');assert.equal(keptKeys(h).length,0);
+ await h.boot();assert.equal(h.idb.get(h.key()),winner);assert.equal(h.saves.length,0);
+});
