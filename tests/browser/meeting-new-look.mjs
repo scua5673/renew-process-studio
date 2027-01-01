@@ -20,8 +20,10 @@ try{
   await f.waitForSelector('.vcc-item');
   await f.evaluate(()=>[...document.querySelectorAll('.vcc-item')].find(b=>/미팅 자료/.test(b.textContent)).click());
   await f.waitForFunction(()=>document.body.classList.contains('meet-mode')&&anim.slides&&anim.slides.length===10,null,{timeout:15000});
-  // 포메이션 고르기 창은 «기본 그대로»
-  await f.waitForFunction(()=>{const o=document.getElementById('psMeetForm');return o&&o.classList.contains('on');},null,{timeout:10000}).then(()=>f.click('#psMeetForm .mf-skip')).catch(()=>{});
+  await f.waitForSelector('#psMeetForm.on');
+  assert.equal(await f.locator('#psMeetForm [data-start=filled]').getAttribute('aria-pressed'),'true');
+  await f.click('#psMeetForm .mf-go');
+  await f.waitForFunction(()=>!document.querySelector('#psMeetForm.on')&&document.body.classList.contains('meet-mode')&&anim.slides.length===10);
   await f.waitForFunction(()=>!document.body.classList.contains('bc-tilt3d'),null,{timeout:5000});
   const st=await f.evaluate(()=>({tilt:document.body.classList.contains('bc-tilt3d'),dev:localStorage.getItem('ps_board_tilt3d'),pitch:document.documentElement.dataset.pitch||'',grid:state.gridType,
     slides:anim.slides.map(s=>(s.snap.pitchTheme||'')+'|'+s.snap.gridType)}));

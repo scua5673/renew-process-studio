@@ -38,8 +38,12 @@ test('cover cuts into the video but the following slide still plays its internal
   const start=source.indexOf('async function exportMeetingVideo(opts){'),end=source.indexOf('function animPagesForExport()',start),code=source.slice(start,end);
   const snap={players:[],drawings:[],ball:null},slides=[{snap,cover:cover.create('landscape'),title:'표지'},{snap,title:'공격',frames:[{snap:{...snap,step:1},dur:1},{snap:{...snap,step:2},dur:2}]}],before=JSON.stringify(slides),old=[{snap:{old:true}}];
   let exported;
-  const c={anim:{slides,frames:old},animActive:0,animHold:.6,window:{},toast(){},renderAnimFrames(){},renderOnion(){},updateMotionPaths(){},exportVideo:async opts=>{exported={opts,seq:JSON.parse(JSON.stringify(c.anim.frames))};}};
-  vm.createContext(c);vm.runInContext(code,c);await c.exportMeetingVideo({hold:2});
+  const c={psPhoneBoardReadOnly:()=>false,anim:{slides,frames:old},animActive:0,animHold:.6,window:{},toast(){},renderAnimFrames(){},renderOnion(){},updateMotionPaths(){},exportVideo:async opts=>{exported={opts,seq:JSON.parse(JSON.stringify(c.anim.frames))};}};
+  vm.createContext(c);vm.runInContext(code,c);
+  c.psPhoneBoardReadOnly=()=>true;
+  await c.exportMeetingVideo({hold:2});assert.equal(exported,undefined,'read-only phone cannot encode a mixed deck');
+  c.psPhoneBoardReadOnly=()=>false;
+  await c.exportMeetingVideo({hold:2});
   assert.equal(exported.seq[0].cover.v,1);assert.equal(exported.seq[0].cut,true);assert.equal(exported.seq[1].cut,true);assert.equal(exported.seq[2].cut,false,'only the first frame after a cover cuts');
   assert.equal(exported.opts.capN,2);assert.equal(c.anim.frames,old);assert.equal(c.window.__meetVideoBusy,0);assert.equal(JSON.stringify(slides),before);
   c.exportVideo=async()=>{throw Error('encoder failed');};await assert.rejects(c.exportMeetingVideo({hold:2}),/encoder failed/);assert.equal(c.anim.frames,old);assert.equal(c.window.__meetVideoBusy,0);assert.equal(JSON.stringify(slides),before);

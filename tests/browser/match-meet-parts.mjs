@@ -33,7 +33,9 @@ try{
   await bf.evaluate(()=>document.querySelector('.vcc-item.vcc-opp').click());
   await bf.waitForFunction(()=>document.body.classList.contains('meet-mode')&&anim.slides&&anim.slides.length===10,null,{timeout:15000});
   await bf.waitForFunction(()=>{const o=document.getElementById('psMeetForm');return o&&o.classList.contains('on')&&o.getBoundingClientRect().width>0;},null,{timeout:10000});
-  await bf.click('#psMeetForm [data-start=filled]'); // 상대 분석의 기본 배치 경로도 계속 검증
+  assert.equal(await bf.locator('#psMeetForm .mf-box').count(),1);
+  assert.ok(await bf.locator('#psMeetForm [data-start=filled][aria-pressed=true]').isVisible(),'상대 분석은 기본 자료 포함으로 바로 열린다');
+  assert.equal(await bf.locator('#psMeetForm .mf-categories input:checked').count(),14);
 
   let st=await bf.evaluate(()=>({title:document.querySelector('#psMeetForm .mf-hd b').textContent,kinds:[...document.querySelectorAll('#psMeetForm .mf-kind button')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')),tags:(window.__vaultPending||{}).tags}));
   assert.deepEqual(st,{title:'상대 분석 자료 만들기',kinds:['경기 준비','상대 분석*'],tags:['상대 분석']},'«상대 분석» 카드로 들어오면 처음부터 상대 분석 — 저장 창에 #상대 분석');

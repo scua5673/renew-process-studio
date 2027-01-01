@@ -13,7 +13,11 @@
     window.__openCreateMenu();
     const chooser=id("vCreateChooser");
     queueMicrotask(()=>{
-      if(chooser?.isConnected&&psVaultUnlocked())chooser.querySelector(selector)?.click();
+      if(!chooser?.isConnected||!psVaultUnlocked())return;
+      const previous=window.__vaultPending;
+      chooser.querySelector(selector)?.click();
+      const pending=window.__vaultPending;
+      if(pending!==previous&&pending?.type==='meeting'&&(kind==='meeting'||kind==='opp'))pending.fromHome=true;
     });
   };
   const copy=o=>JSON.parse(JSON.stringify(o));

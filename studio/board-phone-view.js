@@ -26,6 +26,14 @@
   }
   // Editing requires the full Studio shell and its existing board permission.
   // Embedded viewers, shared documents and standalone boards keep their policy.
+  function editingNewMeeting(win){
+    try{
+      return !!(win.__csView==='meeting'&&win.__vaultEdit&&win.__vaultPending?.type==='meeting'&&
+        !win.__curVaultId&&!win.__vaultReadOnly&&!win.__vaultFromMatch&&!win.__vaultHydrating&&
+        !win.document.body.matches('.comm-viewing,.ps-viewonly')&&win.PSPerms?.canEdit('board')&&
+        win.top&&win.top!==win&&win.top.PSMobileEditors?.canOpen(win));
+    }catch(_){return false;}
+  }
   function mobile(win){
     try{
       if(win.__csView==='meeting'||win.document?.body?.classList.contains('meet-mode'))return false;
@@ -48,7 +56,7 @@
     var s=host.screen||win.screen||{};
     return expandedInfo({phone:phone(win),screenWidth:s.width,screenHeight:s.height,windowWidth:host.innerWidth});
   }
-  function readOnly(win){return phone(win)&&!expanded(win);}
+  function readOnly(win){return phone(win)&&!expanded(win)&&!editingNewMeeting(win);}
   var EDITORS=['#hint','#boardToolbar','#bench','#drawPanel','.sel-ctl','.draw-ctl','#ps-dock','#ps-command-dock','#floatBar','#toolSeg','#cmd-board-settings-pop','#boardManualSave','#vaultSave','#psSaveBar','#emptyHint','#ehDoor','#vCreateSave','#vCreateSaveOnly','#vCreateEdit','#vvEdit','#editorDone','#editorCopy','#bpBoardSettings','#boardPageStrip .bp-head','#boardPageStrip .bpx','#boardPageStrip .bp-add','#bpLinkChip','#animAdd','#animDel','#animDup','#psPhoneHint','#psEditTools','#psEditToolsToggle','#animBar','#ps-tb-menu','#boardPageStrip .tb-mid','#boardPageStrip .tb-right','#boardPageStrip .tb-head'];
   var EDIT_TARGET=EDITORS.concat(['#boardPageStrip input','#ksEd input','#ksEd textarea','#editorPanel input','#editorPanel textarea','#editorPanel select','#epNameTop']).join(',');
   function install(win){
@@ -121,6 +129,7 @@
       }
       if(note.parentNode!==stage.parentNode)stage.parentNode.insertBefore(note,stage);
       note.hidden=doc.body.classList.contains('comm-viewing')||(win.__csView==='session'&&!doc.body.classList.contains('editing'));
+      if(win.MeetingTV)win.MeetingTV.phoneEntry(note);
       var qb=note.querySelector('[data-quick]'),qe=null;try{qe=win.PSQuickDepth&&win.PSQuickDepth.entry(win);}catch(_){}
       qb.hidden=!qe;if(qe&&qb.textContent!==qe.label)qb.textContent=qe.label;
       var p=playback(),b=note.querySelector('[data-play]');b.hidden=p.count<2||doc.body.classList.contains('ps-vv-phone');b.textContent=p.playing?'정지':'재생';b.setAttribute('aria-label',p.playing?'애니메이션 정지':'애니메이션 재생');
@@ -155,5 +164,5 @@
     if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',boot);else boot();
     return win.__psPhoneBoardView={sync:sync,readOnly:win.psPhoneBoardReadOnly};
   }
-  return {mobile:mobile,editingSavedBoard:editingSavedBoard,isPhone:isPhone,phone:phone,expandedInfo:expandedInfo,expanded:expanded,readOnly:readOnly,install:install,message:MESSAGE};
+  return {mobile:mobile,editingNewMeeting:editingNewMeeting,editingSavedBoard:editingSavedBoard,isPhone:isPhone,phone:phone,expandedInfo:expandedInfo,expanded:expanded,readOnly:readOnly,install:install,message:MESSAGE};
 });

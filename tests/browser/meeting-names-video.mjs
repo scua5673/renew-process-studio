@@ -45,7 +45,12 @@ try{
     await bf.evaluate(()=>exportVideoSheet('meeting'));
     await bf.waitForSelector('#evSheet #evGo');
     const sheet=await bf.evaluate(()=>document.getElementById('evSheet').textContent);
-    assert.match(sheet,/슬라이드 영상 내보내기/);assert.match(sheet,/한 장/);
+    assert.match(sheet,/미팅 영상 내보내기/);assert.match(sheet,/한 장/);
+    assert.equal(await bf.locator('#evTV').isChecked(),true);
+    assert.deepEqual(await bf.locator('#tvFormat .tv-tab').allTextContents(),['선발 11','리저브 11']);
+    // 일반 슬라이드 영상에서 전술 장면과 기존 파일명을 계속 검증한다.
+    await bf.locator('#evTV').uncheck();
+    assert.equal(await bf.locator('#tvFormat').isVisible(),false);
     await bf.evaluate(()=>{const pick=t=>[...document.querySelectorAll('#evSheet .ev-b')].find(b=>b.textContent===t).click();pick('720p');pick('15fps');pick('2초');document.querySelector('#evSheet #evGo').click();});
     await bf.waitForFunction(()=>window.__closed===1,null,{timeout:120000});
     const r=await bf.evaluate(()=>({n:window.__pick.suggestedName,wrote:window.__wrote,seen:window.__seen.length,frames:anim.frames.length,meet:document.body.classList.contains('meet-mode'),slides:anim.slides.length}));

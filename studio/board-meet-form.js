@@ -61,10 +61,10 @@
     { k: 'plan', t: '경기 계획', en: 'GAME PLAN', at: 99, body: ['공격 — ', '수비 — ', '공격 전환 — ', '수비 전환 — ', '세트피스 — '] },
     { k: 'three', t: '오늘 세 가지', en: 'KEY MESSAGES', at: 99, n: 1, big: 1, body: ['', '', ''] }
   ];
-  /* 3.409 — 글 장 디자인(사용자 «Ppt 디자인을 더 퀄리티있게» — 자료실 «상대 분석 양식»과 같은 결: 어두운 바탕 · 라임 강조 · 줄 카드).
-     줄 하나 = 카드 하나: 왼쪽 꼬리표(«결론» 같은 이름 또는 번호 — 라임) + 오른쪽 글(흰색). 줄이 길면 글자를 줄여 카드 안에 넣는다(fitSize).
+  /* 3.409 — 글 장 디자인(사용자 «Ppt 디자인을 더 퀄리티있게» — 자료실 «상대 분석 양식»과 같은 결: 네이비 바탕 · 블루 강조 · 줄 카드).
+     줄 하나 = 카드 하나: 왼쪽 꼬리표(«결론» 같은 이름 또는 번호 — 블루) + 오른쪽 글(흰색). 줄이 길면 글자를 줄여 카드 안에 넣는다(fitSize).
      칸 차례: 줄 글(첫 칸 = 첫 줄 — 장을 열면 바로 고친다) → 꼬리표 → 제목 → 영문 머리 → 안내 줄 → 꼬리 글. 도형은 cover.shapes */
-  var TC = { bg: '#0c111c', card: '#141c2c', line: '#232d42', lime: '#c8f25a', ink: '#f1f4f9', sub: '#8b96ab' };
+  var TC = { bg: '#0c111c', card: '#1a2947', line: '#405678', accent: '#aaccff', ink: '#ffffff', sub: '#b4c3db' };
   function textRows(e, lines) {
     var ls = (Array.isArray(lines) ? lines : []).map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean).slice(0, e.big ? 3 : 8);
     var src = ls.length ? ls : e.body;
@@ -87,7 +87,7 @@
     var top = (e.lead ? (P ? 16.2 : 32.5) : (P ? 13.6 : 27)), bot = P ? 93 : 89, gap = P ? 0.9 : 1.9;
     var rh = Math.min(P ? 13 : (e.big ? 17.5 : 16), (bot - top - gap * (n - 1)) / n), tagW = e.n ? (e.big ? (P ? 16 : 9) : (P ? 13 : 6.5)) : (P ? 24 : 15.5);
     var px = P ? 3.6 : 2, tx = X + px + tagW, tw = 100 - X - px - tx, rhPx = rh * H / 100;
-    var vals = [], tags = [], sh = [{ x: X, y: yT + (P ? 0.5 : 1.4), w: 0.55, h: P ? 4.2 : 8, r: 3, fill: TC.lime }];
+    var vals = [], tags = [], sh = [{ x: X, y: yT + (P ? 0.5 : 1.4), w: 0.55, h: P ? 4.2 : 8, r: 3, fill: TC.accent }];
     rows.forEach(function (r, i) {
       var y = top + i * (rh + gap), base = (e.big ? 30 : 22) * k, z = fitSize(r.text || ' ', tw * 10, rhPx - 14 * k, base, 12 * k);
       var nl = rowsAt(r.text || ' ', tw * 10, z), th = nl * z * 1.25;
@@ -95,13 +95,19 @@
       sh.push({ x: X, y: y, w: W, h: rh, r: 14 * (P ? 1.5 : 1), fill: TC.card });
       if (!e.n) sh.push({ x: tx - (P ? 1.6 : 1), y: y + rh * 0.24, w: 0.16, h: rh * 0.52, r: 0, fill: TC.line });
       vals.push({ text: r.text, x: tx, y: y + (rhPx - th) / 2 * 100 / H - (z * 0.08) * 100 / H, width: tw, size: z, weight: e.big ? 800 : 500, color: TC.ink, align: 'left' });
-      tags.push({ text: r.tag, x: X + px, y: y + (rhPx - tz * 1.25) / 2 * 100 / H - (tz * 0.08) * 100 / H, width: tagW - (P ? 2 : 1.4), size: tz, weight: 800, color: TC.lime, align: 'left' });
+      tags.push({ text: r.tag, x: X + px, y: y + (rhPx - tz * 1.25) / 2 * 100 / H - (tz * 0.08) * 100 / H, width: tagW - (P ? 2 : 1.4), size: tz, weight: 800, color: TC.accent, align: 'left' });
+    });
+    // 글 장은 작은 미리보기를 직접 누르지 않아도 항목별로 입력할 수 있게 한다.
+    vals.forEach(function(v,i){
+      var name = e.n || rows[i].tag === '·' ? e.t + ' ' + (i+1) : rows[i].tag;
+      v.field = name;
+      tags[i].field = '항목명 · ' + name;
     });
     var blocks = vals.concat(tags, [
-      { text: e.t, x: X + 1.6, y: yT, width: W - 2, size: 40 * k, weight: 800, color: TC.ink, align: 'left' },
-      { text: e.en || '상대 분석', x: X + 1.6, y: yK, width: W - 2, size: 14 * k, weight: 700, color: TC.lime, align: 'left' }]);
-    if (e.lead) blocks.push({ text: e.lead, x: X, y: yL, width: W, size: 15 * k, weight: 500, color: TC.sub, align: 'left' });
-    blocks.push({ text: '상대 분석 · ' + e.t, x: X, y: P ? 95.2 : 92.6, width: W, size: 12 * k, weight: 500, color: TC.sub, align: 'left' });
+      { field:'제목', text: e.t, x: X + 1.6, y: yT, width: W - 2, size: 40 * k, weight: 800, color: TC.ink, align: 'left' },
+      { field:'영문 제목', text: e.en || '상대 분석', x: X + 1.6, y: yK, width: W - 2, size: 14 * k, weight: 700, color: TC.accent, align: 'left' }]);
+    if (e.lead) blocks.push({ field:'안내 문구', text: e.lead, x: X, y: yL, width: W, size: 15 * k, weight: 500, color: TC.sub, align: 'left' });
+    blocks.push({ field:'하단 문구', text: '상대 분석 · ' + e.t, x: X, y: P ? 95.2 : 92.6, width: W, size: 12 * k, weight: 500, color: TC.sub, align: 'left' });
     return { v: 1, format: P ? 'portrait' : 'landscape', background: TC.bg, shapes: sh, blocks: blocks };
   }
   // 예상 선발(줄 = {num,name}) → 상대 선수 토큰(놓인 차례 = 포메이션 차례 GK → FW)에 이름. 번호는 자리 번호 그대로(장마다 같은 번호 = 같은 선수 — __meetSyncNames). 빈 줄은 건너뛴다
@@ -346,6 +352,55 @@
   }
 
   var CSS = [
+    `html.ps-page-board body.ps-phone-work.meet-mode.meeting-page-mode :is(#boardToolbar,#floatBar,#railLanes,#psEditToolsToggle,#psEditTools,#bench,#drawPanel,#toolSeg,#hint,#boardPageStrip,#animBar,#emptyHint){display:none!important}
+html.ps-page-board body.ps-phone-work.meeting-page-mode #boardStage{min-height:0!important;flex:1 1 0!important}
+html.ps-page-board body.ps-phone-work.meet-mode #psEditToolsToggle.pe-fallback{display:none!important}
+#psSaveOv.meeting-save{box-sizing:border-box;padding:12px!important;z-index:10090!important}
+#psSaveOv.meeting-save>div{max-height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-padding:12px 0 72px}
+#psSaveOv.meeting-save>div>div:last-child{position:sticky;bottom:-18px;background:inherit;padding:10px 0 14px;margin-bottom:-14px}
+#psSaveOv.meeting-save .pss-hint{margin:-6px 0 12px;font-size:12px;font-weight:600;color:var(--txt-dim,#646a73)}
+#psSaveOv.meeting-save input:focus,#psSaveOv.meeting-save select:focus{border-color:#4567ae!important;box-shadow:0 0 0 2px #4567ae26}
+@media(max-width:600px){
+  html.ps-page-board body.meet-mode.vcreating:not(.ps-phone-board-readonly) #vCreateBar.on{padding:6px 12px!important;flex-wrap:nowrap!important;gap:7px!important}
+  html.ps-page-board body.meet-mode.vcreating:not(.ps-phone-board-readonly) #vCreateBar #vCreateSub{display:inline-block!important;flex:1 1 auto!important;font-variant-numeric:tabular-nums}
+  html.ps-page-board body.meet-mode #vCreateBar #vCreateTitle{max-width:38%;white-space:nowrap}
+  html.ps-page-board body.meet-mode #ksStrip .mc-add-cover{white-space:nowrap;width:auto;padding:0 9px;font-size:11px}
+  html.ps-page-board body.meet-mode #ksTop .ksbar #tvPhoneOpen{background:#142342;color:#fff;padding:0 10px}
+  html.ps-page-board body.meet-mode #ksEd.on{max-height:calc(100% - 82px);z-index:60;padding:12px;border-radius:12px;box-shadow:0 6px 24px #14213d30}
+  html.ps-page-board body.meet-mode #ksEd.on .ks-fl{display:block;margin:8px 0 4px}
+  html.ps-page-board body.meet-mode #ksEd.on .ks-pgonly{display:block}
+  html.ps-page-board body.meet-mode #ksEd.on .ks-pgonly :is(.ks-sep,.ks-sep ~ *){display:none}
+  html.ps-page-board body.meet-mode #ksEd.on .kl{display:none}
+  html.ps-page-board body.ps-phone-work.meet-mode:not(.focus-board):not(.meeting-page-mode):not(.ps-phone-board-readonly):not(.ps-meet-cover){
+    & :is(#boardToolbar,#ksStrip,#ksHead,#ksOv,#tvPhoneOpen,#ksProg,#emptyHint){display:none!important}
+    & #boardStage{--meet-edit-top:58px;min-height:0!important;flex:1 1 0!important}
+    & #floatBar{position:relative!important;inset:auto!important;display:flex!important;flex:0 0 54px!important;transform:none!important;align-items:center;flex-wrap:nowrap!important;width:100%!important;box-sizing:border-box;padding:5px 10px;height:54px;overflow-x:auto!important;overflow-y:hidden;background:var(--panel,#fff);border-top:1px solid var(--line,#e3e6ea)}
+    & #floatBar :is(button,#toolSeg,.colorwrap,.menuwrap){flex-shrink:0}
+    & #floatBar #toolSeg{display:flex!important;flex-wrap:nowrap!important;overflow:visible;background:transparent;border:none}
+    & #floatBar button{height:42px;min-width:42px}
+  }
+  html.ps-page-board body.meet-mode #ksPop{max-height:calc(100dvh - 16px);overflow-y:auto}
+  html.ps-page-board body.meet-mode #ksPop button{min-height:44px}
+  html.ps-page-board body.ps-phone-work.meeting-page-mode #ksTop .ksbar:has(#tvPhoneOpen) #psReservePlayersAdd{display:none!important}
+  html.ps-page-board body.ps-phone-work.meet-mode #ksEd.on .ks-pgonly .ks-tip{margin-top:6px}
+  html.ps-page-board body.meet-mode #ksEd.on :is(input,textarea),#psSaveOv.meeting-save :is(input,select){font-size:16px!important;min-height:42px}
+  html.ps-page-board body.meet-mode #ksEd.on textarea{height:78px;margin:0}
+  @media(max-height:500px){
+    html.ps-page-board body.ps-phone-work.meeting-page-mode #ksStrip{height:64px;padding:6px 10px}
+    html.ps-page-board body.ps-phone-work.meeting-page-mode #ksStrip :is(.ksc,.mc-add-cover,.ksadd-ph){height:52px}
+    html.ps-page-board body.ps-phone-work.meeting-page-mode #ksPagePreview{top:116px;height:calc(100% - 180px)}
+    html.ps-page-board body.ps-phone-work.meet-mode #ksEd.on{padding:8px 12px}
+    html.ps-page-board body.ps-phone-work.meet-mode #ksEd.on textarea{height:60px}
+  }
+  #psSaveOv.meeting-save :is(#pssCancel,#pssOk){min-height:44px;white-space:nowrap;padding:10px 12px!important}
+}
+@media(max-height:460px){
+  #psSaveOv.meeting-save{padding:6px 10px!important}
+  #psSaveOv.meeting-save>div{padding:12px 16px!important}
+  #psSaveOv.meeting-save>div>div:first-child{margin-bottom:8px!important}
+  #psSaveOv.meeting-save :is(input,select){margin-bottom:8px!important;padding:8px!important}
+  #psSaveOv.meeting-save>div>div:last-child{bottom:-12px;padding:6px 0;margin:0 0 -6px!important}
+}`,
     '#psMeetForm{position:fixed;inset:0;z-index:10070;display:none;align-items:center;justify-content:center;background:rgba(10,14,24,.42);padding:8px;box-sizing:border-box}',
     '#psMeetForm.on{display:flex}',
     '#psMeetForm [hidden]{display:none!important}',
@@ -370,6 +425,10 @@
     '#psMeetForm .mf-start{display:flex;gap:4px;padding:3px;border-radius:11px;background:rgba(127,127,127,.1);margin:8px 0}',
     '#psMeetForm .mf-start button{flex:1;min-height:44px;border:0;border-radius:8px;background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}',
     '#psMeetForm .mf-start button.on{background:#14213D;color:#fff}',
+    '#psMeetForm .mf-select-row{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin-top:4px}',
+    '#psMeetForm .mf-select-row button{font:inherit;cursor:pointer;color:inherit;background:none;border:0;padding:6px 4px;min-height:32px;text-decoration:underline;text-underline-offset:3px}',
+    '#psMeetForm .mf-box{overscroll-behavior:contain;scroll-padding-bottom:76px}',
+    '#psMeetForm .mf-ft{z-index:1}',
     '#psMeetForm .mf-categories{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin:8px 0}',
     '#psMeetForm .mf-categories label{display:flex;align-items:center;gap:6px;min-height:44px;font-size:12px;cursor:pointer}',
     '#psMeetForm .mf-categories input{width:17px;height:17px;accent-color:#3768cd;flex-shrink:0}',
@@ -418,8 +477,114 @@
     '#psMeetForm .mf-ft button{height:40px;border-radius:11px;font-family:inherit;font-weight:800;font-size:13.5px;cursor:pointer}',
     '#psMeetForm .mf-skip{flex:0 0 auto;padding:0 14px;border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit}',
     '#psMeetForm .mf-go{flex:1 1 auto;border:0;background:#14213D;color:#fff}',
-    'body.fmdark #psMeetForm .mf-go{background:#5b8cff}'
+    'body.fmdark #psMeetForm .mf-go{background:#5b8cff}',
+    '#psMeetForm.mf-setup{background:#eef1f6}',
+    'body.fmdark #psMeetForm.mf-setup,body.ps-skin-glass #psMeetForm.mf-setup{background:#141923}',
+    '#psMeetForm.mf-setup .mf-hd b:focus{outline:none!important}#psMeetForm.mf-setup .mf-box{box-shadow:0 10px 38px rgba(15,23,42,.14)}',
+    '#psMeetForm .mf-panel-title{display:block;margin-bottom:8px;font-weight:800;font-size:13px}',
+    '#psMeetForm .mf-settings,#psMeetForm .mf-preview{margin-top:16px}',
+    '#psMeetForm .mf-preview-empty{display:grid;place-items:center;min-height:110px;background:rgba(127,127,127,.06);border-radius:9px}',
+    '#psMeetForm .mf-preview .mf-pv{margin:0;padding:0;background:transparent}',
+    '#psMeetForm .mf-preview .mf-pic svg{border-radius:8px;margin:auto;max-width:100%}',
+    '#psMeetForm .mf-preview .mf-pv.v svg{height:min(48vh,370px);width:100%}',
+    '#psMeetForm .mf-preview .mf-pvn button{height:34px;width:38px;font-size:19px}',
+    '#psMeetForm .mf-choices .mf-start button{word-break:keep-all;padding:0 2px}',
+    '#psMeetForm .mf-choices .mf-categories label{word-break:keep-all;line-height:1.35;font-weight:600;padding:0 3px}',
+    '#psMeetForm .mf-choices .mf-categories input{margin:0;flex:none}',
+    '#psMeetForm .mf-choices .mf-select-row{margin:12px 0 4px}',
+    '#psMeetForm .mf-choices .mf-select-row button{color:#3865b3;text-decoration:none}',
+    'body.fmdark #psMeetForm .mf-choices .mf-select-row button,body.ps-skin-glass #psMeetForm .mf-choices .mf-select-row button{color:#9dbfff}',
+    '#psMeetForm .mf-choices .mf-categories{margin:0;gap:0 10px}',
+    '#psMeetForm .mf-choices .mf-categories label:nth-child(n+3){border-top:1px solid rgba(127,127,127,.14)}',
+    '@media(max-width:398px){#psMeetForm .mf-lc[data-look="grid"]{grid-template-columns:repeat(3,1fr)!important}}',
+    '#psMeetForm .mf-preview .mf-pvn span{display:flex;align-items:baseline;gap:10px;white-space:pre}',
+    '#psMeetForm .mf-preview .mf-pvn small{font-size:11px;font-weight:500;opacity:.78}',
+    '#psMeetForm .mf-preview .mf-pvn button:disabled{opacity:.4;cursor:default}',
+    '@media(max-width:360px){#psMeetForm.mf-setup .mf-box{padding-left:12px;padding-right:12px}#psMeetForm.mf-setup .mf-ft{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}#psMeetForm .mf-choices .mf-categories{gap:0 4px}#psMeetForm .mf-choices .mf-categories label{padding:0;font-size:11.5px}}',
+    '@media(min-width:850px){',
+    '#psMeetForm.mf-setup .mf-box{width:880px;padding:22px 24px 18px}',
+    '#psMeetForm.mf-setup .mf-hd b{font-size:19px}',
+    '#psMeetForm.mf-setup .mf-sub{font-size:13px;margin:3px 0 18px}',
+    '#psMeetForm .mf-panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px}',
+    '#psMeetForm .mf-panels>div{margin:0;min-width:0}',
+    '#psMeetForm .mf-settings{border-left:1px solid rgba(127,127,127,.18);padding-left:22px}',
+    '#psMeetForm .mf-choices .mf-categories label{font-size:13px;gap:9px}',
+    '#psMeetForm .mf-choices .mf-kind button{height:38px}',
+    '#psMeetForm.mf-setup .mf-ft{bottom:-18px;margin:18px -24px -18px;padding:14px 24px 18px;justify-content:flex-end}',
+    '#psMeetForm.mf-setup .mf-ft button{height:44px;min-width:88px}',
+    '#psMeetForm.mf-setup .mf-go{flex:0 1 246px}',
+    '#psMeetForm .mf-settings .mf-h{margin-top:15px}',
+    '#psMeetForm .mf-settings .mf-chips button{height:36px}',
+    '#psMeetForm .mf-preview{grid-column:1/-1;max-width:410px;width:100%;justify-self:center}',
+    '}',
+    '@media(min-width:1160px){',
+    '#psMeetForm.mf-setup .mf-box{width:1140px}',
+    '#psMeetForm .mf-panels{grid-template-columns:minmax(0,1fr) 420px 268px;min-height:458px}',
+    '#psMeetForm .mf-preview{grid-column:auto;border-left:1px solid rgba(127,127,127,.18);padding-left:22px;box-sizing:border-box}',
+    '#psMeetForm .mf-preview-empty{min-height:370px}',
+    '#psMeetForm .mf-preview .mf-pic{display:flex;align-items:center;height:370px;background:rgba(127,127,127,.05);border-radius:9px;overflow:hidden}',
+    '#psMeetForm .mf-preview .mf-pv.v svg{height:370px}',
+    '}'
+
   ].join('\n');
+
+  function saveDraft(d,validDraft,after){
+    var $id=function(id){return document.getElementById(id);};
+    if(window.__meetingSaving||$id('psSaveOv')||$id('psMeetForm')?.classList.contains('on'))return;
+    if(!validDraft(d)){toast('팀과 편집 권한을 확인해 주세요.');return;}
+    var n=anim.slides.length;
+    if(!n){toast('새 슬라이드를 먼저 추가하세요.');return;}
+    var first=(anim.slides[0].title||'').trim();
+    var def=first&&!/^(BEST (11|8)|RESERVE)$/i.test(first)?first:'미팅 '+new Date().toLocaleDateString('ko-KR');
+    window.__vaultOpenSaveSheet(d.name??def,d.folder??'',d.tags||[],function(res){
+      if(!res){$id('vCreateSave')?.focus();return;}
+      if(!validDraft(d)){toast('팀과 편집 권한을 확인해 주세요.');return;}
+      Object.assign(d,res);
+      var save=$id('vCreateSave'),back=$id('vCreateCancel'),stage=$id('boardStage');
+      function release(){
+        window.__meetingSaving=false;save.removeAttribute('aria-busy');save.disabled=back.disabled=false;save.textContent='저장';stage.inert=false;
+      }
+      function failed(){
+        release();
+        if(d===window.__vaultPending){
+          $id('vCreateSub').textContent='· 저장 실패';
+          toast('저장하지 못했습니다. 내용을 유지했으니 다시 저장해 주세요.');
+        }
+      }
+      window.__meetingSaving=true;save.setAttribute('aria-busy','true');save.disabled=back.disabled=true;save.textContent='저장 중…';stage.inert=true;
+      $id('vCreateSub').textContent='· 보관함에 저장 중';
+      try{
+        window.__vaultSave({skipSheet:true,draft:d,onerror:failed,onskip:failed,after:function(){
+          release();
+          after(n);
+        }});
+      }catch(_){failed();}
+    },{meeting:d,count:n});
+  }
+
+  function prepareSave(ov,card,count,sharedFolder){
+      var nm=card.querySelector('#pssName'),fl=card.querySelector('#pssFolder'),tg=card.querySelector('#pssTags');
+      ov.className='meeting-save';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','미팅 저장');
+      var header=card.firstElementChild;
+      header.firstChild.firstChild.textContent='미팅 저장';
+      header.firstChild.lastChild.textContent='이름과 폴더를 확인한 뒤 보관함에 저장하세요.';
+      header.lastChild.textContent=count+'장';
+      [nm,fl,tg].forEach(function(field){field.previousElementSibling.htmlFor=field.id;});
+      var hint=card.ownerDocument.createElement('div');
+      hint.className='pss-hint';hint.setAttribute('aria-live','polite');fl.after(hint);
+      function shareHint(){
+        var shared=sharedFolder(fl.value);
+        hint.hidden=!shared;hint.textContent=shared?'팀과 공유되는 폴더입니다.':'';
+      }
+      fl.addEventListener('change',shareHint);shareHint();
+      nm.required=true;nm.oninput=function(){nm.setCustomValidity('');};
+      ov.addEventListener('keydown',function(e){
+        if(e.isComposing||e.keyCode===229)return;
+        if(e.key==='Tab'&&((e.target===nm&&e.shiftKey)||(e.target.id==='pssOk'&&!e.shiftKey))){
+          e.preventDefault();(e.shiftKey?card.querySelector('#pssOk'):nm).focus();
+        }
+      });
+  }
 
   function install(win) {
     if (!win || !win.document || win.__psMeetForm) return null;
@@ -427,6 +592,9 @@
     var doc = win.document, cur = null, open = null, importerClose = null;
     // These dialogs own keyboard input, including configured board shortcuts.
     function modalKeys(e){
+      if(e.type==='keydown'&&e.key==='Escape'&&!e.isComposing&&e.keyCode!==229&&doc.querySelector('#psSaveOv.meeting-save')&&!doc.querySelector('[data-ps-ok]')){
+        e.stopImmediatePropagation();e.preventDefault();doc.getElementById('pssCancel').click();return;
+      }
       if(!open&&!importerClose)return;
       if(e.type==='keydown'){
         if(importerClose&&e.key==='Escape'){e.preventDefault();importerClose();}
@@ -523,10 +691,27 @@
       search.focus();
     }
     importLibrary.can=mayImport;win.__meetImportLibrary=importLibrary;
+    function phonePitchTools(bar){
+      if(win.innerWidth>600||win.__meetingPageActive||!win.PSPhoneBoardView?.editingNewMeeting(win))return;
+      var slide=win.__meet.frames()[win.__meet.idx()];
+      if(!slide||slide.cover||win.PSMeetReserve?.isReserve(slide))return;
+      var add=el('button','mf-add-player','＋ 선수 추가');
+      add.type='button';
+      add.onclick=function(){
+        win.psChoice('어느 팀 선수를 추가할까요?',[
+          {label:'우리 팀',value:'blue',primary:true},{label:'상대 팀',value:'red'},{label:'취소'}
+        ],function(team){
+          if(!team||!win.PSPhoneBoardView.editingNewMeeting(win)||win.__meet.frames()[win.__meet.idx()]!==slide)return;
+          win.addPlayers(team,1);win.__meet.saveCur();
+        });
+      };
+      bar.append(add);
+    }
     function wrapToolbar(){
       var render=win.__ksRender;if(typeof render!=='function')return false;if(render.__psImport)return true;
       var wrapped=function(){var r=render.apply(this,arguments);
         doc.querySelectorAll('#ksTop .ksbar').forEach(function(bar,i){
+          phonePitchTools(bar);
           var b=bar.querySelector('.ksimport');
           if(!b){b=el('button','ksimport','보관함에서 가져오기');b.type='button';b.id=i?'ksImportLibraryMobile':'ksImportLibrary';b.onclick=importLibrary;bar.appendChild(b);}
           if(mayImport())b.style.removeProperty('display');else b.style.setProperty('display','none','important');
@@ -536,13 +721,34 @@
     var st = doc.createElement('style'); st.id = 'ps-meet-form-css'; st.textContent = CSS;
     (doc.head || doc.documentElement).appendChild(st);
 
+    // Unsaved meetings do not have a library item or an autosave status yet.
+    win.__meetingDraftStatus=function(){
+      var s=doc.getElementById('vCreateSub'),save=doc.getElementById('vCreateSave');
+      if(!s||win.__vaultPending?.type!=='meeting'||win.__curVaultId||win.__vaultReadOnly||win.__vaultViewMode||save?.getAttribute('aria-busy')==='true')return;
+      var n=A()?.slides?.length||0,i=win.__meet?.idx()??-1;
+      var position=n?Math.max(1,i+1)+' / '+n+'장':'0장';
+      s.textContent=win.innerWidth<=600?position:n?'· '+position+' · 저장 전':'· 새 슬라이드를 추가하세요';
+      if(save)save.disabled=!n;
+    };
+    win.addEventListener('resize',win.__meetingDraftStatus);
+    win.addEventListener('beforeunload',function(e){
+      if(!open&&win.__vaultPending?.type==='meeting'&&win.__vaultEdit&&!win.__vaultReadOnly&&A()?.slides?.length){
+        e.preventDefault();e.returnValue='';
+      }
+    });
     // ── 창 ──
     function el(tag, cls, txt) { var e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
     function close() { doc.body.classList.remove('ps-meet-form-open');var o = doc.getElementById('psMeetForm'); if (o) o.classList.remove('on'); open = null; doc.removeEventListener('keydown', onKey, true); }
     function onKey(e) {
-      if (!open) return;
+      if (!open || e.isComposing || e.keyCode===229) return;
+      if (e.key==='Tab') {
+        var fields=Array.from(doc.querySelectorAll('#psMeetForm button:enabled,#psMeetForm input:enabled')).filter(function(b){return b.getClientRects().length;});
+        var i=fields.indexOf(doc.activeElement);
+        if(fields.length&&(i<0||i===(e.shiftKey?0:fields.length-1))){e.preventDefault();fields[e.shiftKey?fields.length-1:0].focus();}
+        return;
+      }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
-      else if (e.key === 'Enter' && !(e.target && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName))) { e.preventDefault(); e.stopPropagation(); finish(true); }   // 단추 위의 Enter 는 그 단추
+      else if (e.key === 'Enter' && open.path!=='vault' && !(e.target && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName))) { e.preventDefault(); e.stopPropagation(); finish(true); }   // 단추 위의 Enter 는 그 단추
     }
     // go: true = 고른 대로 · 'def' = 기본 그대로(포메이션 · 운동장 기본, 방향은 지금 미팅 방향 — 기억은 바꾸지 않는다) · false = 닫기
     function finish(go) {
@@ -551,7 +757,7 @@
       close();
       var c = go === 'def' ? { us: o.lookOnly ? undefined : DEF[o.fmt].us, op: o.lookOnly ? undefined : DEF[o.fmt].op, look: normLook({}, o.oh), kind: o.kind }
         : go ? { us: o.us, op: o.op, look: { pitch: o.look.pitch, custom: o.look.custom, grid: o.look.grid, oh: o.look.oh }, kind: o.kind } : null;
-      if(o.path==='vault'){if(!c)c={us:DEF[o.fmt].us,op:DEF[o.fmt].op,look:normLook({},o.oh),kind:o.kind};c.start=go?o.start:'categories';c.chosen=go&&o.chosen?o.chosen.slice():null;}
+      if(c&&o.path==='vault'){c.start=o.start;c.chosen=o.chosen?o.chosen.slice():null;}
       if (c && go && go !== 'def') writeMem(ls, o.fmt, c);
       try { o.done(c, o.fmt); } catch (_) {}
     }
@@ -564,37 +770,57 @@
       o.fmt = o.fmt === '8' ? '8' : '11';
       function pick(fmt) { var c = norm(forms(), fmt, mem[fmt]); o.us = c.us; o.op = c.op; o.pv = 2; }
       if (o.lookOnly) { o.us = o.op = undefined; o.pv = 0; } else pick(o.fmt);
-      if (o.kind === 'opp' && o.canKind) o.pv = 2;   // 3.408 — 보관함 «상대 분석»으로 들어오면 상대 BEST 부터(앞 두 장은 글 장)
       o.look = normLook(mem.look, o.oh); o.look.oh = o.oh === 'h' ? 'h' : 'v'; open = o;
       var cust0 = o.look.custom || hex6(mem.look && mem.look.custom) || (function () { try { return hex6(ls && ls.getItem('cs_pitch_custom')); } catch (_) { return null; } })() || '#1b8044';   // 작전판 «직접 색»의 마지막 색
       var ov = doc.getElementById('psMeetForm');
       if (!ov) { ov = el('div'); ov.id = 'psMeetForm'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); doc.body.appendChild(ov); }
       o.kind = o.kind === 'opp' ? 'opp' : 'prep';
-      if(o.path==='vault'){o.start='categories';o.chosen=null;}
+      var selections={}, formations={};
+      function firstPreview() {
+        // 상대 분석의 첫 두 장은 요약과 최근 경기다. 포메이션은 상대 BEST에서 먼저 보여준다.
+        o.pv = o.kind === 'opp' && o.start !== 'empty' ? (o.chosen ? Math.max(0, o.chosen.indexOf(2)) : 2) : 0;
+      }
+      if (o.path === 'vault') { o.start = 'filled'; o.chosen = null; firstPreview(); }
       var ttl = o.lookOnly ? '운동장 고르기' : (o.canKind && o.kind !== 'opp' ? '미팅 자료 만들기' : (o.kind === 'opp' ? '상대 분석 자료 만들기' : '운동장 · 포메이션 고르기')); ov.setAttribute('aria-label', ttl);
       ov.textContent = '';
       var box = el('div', 'mf-box'); ov.appendChild(box);
       var hd = el('div', 'mf-hd'); hd.appendChild(el('b', '', ttl));
-      var x = el('button', 'mf-x', '×'); x.type = 'button'; x.setAttribute('aria-label', o.path === 'match' ? '만들지 않고 닫기' : '카테고리만 두고 닫기'); hd.appendChild(x); box.appendChild(hd);
+      var x = el('button', 'mf-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '만들지 않고 닫기'); hd.appendChild(x); box.appendChild(hd);
       var sub = el('div', 'mf-sub'); box.appendChild(sub);
-      function subText() { if(o.path==='vault')return o.start==='categories'?'카테고리 이름과 빈 운동장으로 시작합니다.':o.start==='empty'?'빈 운동장 한 장에서 시작합니다. 제목과 내용을 직접 넣거나 보관함 자료를 더하세요.':(o.kind==='opp'?'상대 분석 14장 — ':'경기 준비 10장 — ')+'기본 배치가 들어 있는 자료에서 필요한 장만 골라 시작합니다.'; return o.lookOnly ? '고른 운동장을 모든 장에 넣습니다.' : (o.kind === 'opp' ? '상대 분석 14장 — 글 장 다섯(한 장 요약 · 최근 경기 · 핵심 선수 · 경기 계획 · 오늘 세 가지)과 상대 BEST · 국면 여덟을 양식 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.' : '운동장과 우리 팀 · 상대 팀 포메이션으로 10장을 채웁니다. 장마다(블록 · 빌드업 · 코너킥) 자리를 맞춰 놓습니다.'); }
+      function subText() {
+        if (o.path === 'vault') {
+          if (o.start === 'empty') return '빈 운동장 한 장에서 시작합니다.';
+          if (o.start === 'categories') return o.kind === 'opp' ? '분석 양식과 선수가 없는 운동장으로 시작합니다.' : '카테고리 이름과 빈 운동장으로 시작합니다.';
+          return o.kind === 'opp' ? '상대 분석 14장 · 요약, 예상 선발, 전술과 경기 계획' : '경기 준비 10장 · 선발, 리저브, 전술과 세트피스';
+        }
+        return o.lookOnly ? '고른 운동장을 모든 장에 넣습니다.' : (o.kind === 'opp' ? '상대 분석 14장 — 글 장 다섯(한 장 요약 · 최근 경기 · 핵심 선수 · 경기 계획 · 오늘 세 가지)과 상대 BEST · 국면 여덟을 양식 차례로 채웁니다. 팀 운영 › 경기 › 상대 분석에 붙입니다.' : '운동장과 우리 팀 · 상대 팀 포메이션으로 10장을 채웁니다. 장마다(블록 · 빌드업 · 코너킥) 자리를 맞춰 놓습니다.'); }
       var kseg = null;
+      var choices = box, settings = box;
+      if (o.path === 'vault') {
+        var panels = el('div', 'mf-panels');
+        choices = el('div', 'mf-choices'); settings = el('div', 'mf-settings');
+        panels.append(choices, settings); box.appendChild(panels);
+        settings.appendChild(el('b','mf-panel-title','경기 인원'));
+      }
       if (o.canKind) {   // 3.133 — 자료 종류(팀 운영 › 경기의 어느 칸에 붙일 자료인가)
         kseg = el('div', 'mf-kind'); kseg.setAttribute('role', 'group'); kseg.setAttribute('aria-label', '자료 종류');
         KINDS.forEach(function (k) { var b = el('button', '', k[1]); b.type = 'button'; b.setAttribute('data-kind', k[0]); kseg.appendChild(b); });
-        box.appendChild(kseg);
+        choices.appendChild(kseg);
       }
-      var startSeg=null,categories=null;
+      var startSeg=null,categories=null,selectRow,count,all;
       if(o.path==='vault'){
         startSeg=el('div','mf-start');startSeg.setAttribute('role','group');startSeg.setAttribute('aria-label','시작 구성');
-        [['categories','카테고리만'],['filled','기본 자료 포함'],['empty','빈 한 장']].forEach(function(k){var b=el('button','',k[1]);b.type='button';b.dataset.start=k[0];startSeg.appendChild(b);});
-        box.appendChild(startSeg);categories=el('div','mf-categories');categories.setAttribute('role','group');categories.setAttribute('aria-label','시작할 카테고리');box.appendChild(categories);
+        [['filled','기본 자료 포함'],['categories','카테고리만'],['empty','빈 한 장']].forEach(function(k){var b=el('button','',k[1]);b.type='button';b.dataset.start=k[0];startSeg.appendChild(b);});
+        choices.appendChild(startSeg);
+        selectRow=el('div','mf-select-row');count=el('span');count.setAttribute('aria-live','polite');
+        all=el('button');all.type='button';selectRow.append(count,all);choices.appendChild(selectRow);
+        categories=el('div','mf-categories');categories.setAttribute('role','group');categories.setAttribute('aria-label','시작할 카테고리');choices.appendChild(categories);
       }
       var seg = null;
       if (o.canFmt) {
         seg = el('div', 'mf-fmt');
         [['11', '11 대 11'], ['8', '8 대 8']].forEach(function (f) { var b = el('button', '', f[1]); b.type = 'button'; b.setAttribute('data-fmt', f[0]); seg.appendChild(b); });
-        box.appendChild(seg);
+        settings.appendChild(seg);
       }
       // 3.132 운동장 — 피치 · 전술 구역 · 방향
       var lookBox = el('div', 'mf-look'), lrows = {}; lookBox.appendChild(el('b', '', '운동장'));
@@ -617,25 +843,30 @@
         }
         row.appendChild(lc); lookBox.appendChild(row); lrows[r[0]] = lc;
       });
-      box.appendChild(lookBox);
+      settings.appendChild(lookBox);
       var col = kit(), rows = {};
       var formParts=[];
       if (!o.lookOnly) [['us', '우리 팀', hex(col.blue, '#1e5bc6')], ['op', '상대 팀', hex(col.red, '#d71920')]].forEach(function (r) {
-        var h = el('div', 'mf-h'); var i = el('i'); i.style.background = r[2]; h.appendChild(i); h.appendChild(doc.createTextNode(r[1])); box.appendChild(h);
-        var ch = el('div', 'mf-chips'); ch.setAttribute('data-team', r[0]); box.appendChild(ch); rows[r[0]] = ch;formParts.push(h,ch);
+        var h = el('div', 'mf-h'); var i = el('i'); i.style.background = r[2]; h.appendChild(i); h.appendChild(doc.createTextNode(r[1])); settings.appendChild(h);
+        var ch = el('div', 'mf-chips'); ch.setAttribute('data-team', r[0]); settings.appendChild(ch); rows[r[0]] = ch;formParts.push(h,ch);
       });
       var pv = el('div', 'mf-pv'), pic = el('div', 'mf-pic'), nav = el('div', 'mf-pvn');
       var prev = el('button', '', '‹'), next = el('button', '', '›'), cap = el('span');
       prev.type = next.type = 'button'; prev.setAttribute('aria-label', '앞 장'); next.setAttribute('aria-label', '다음 장');
-      nav.appendChild(prev); nav.appendChild(cap); nav.appendChild(next); pv.appendChild(pic); pv.appendChild(nav); if (!o.lookOnly) box.appendChild(pv);
+      nav.appendChild(prev); nav.appendChild(cap); nav.appendChild(next); pv.appendChild(pic); pv.appendChild(nav); if (panels) {
+        var preview = el('div','mf-preview');
+        var emptyPreview = el('div','mf-preview-empty','미리볼 슬라이드를 선택하세요.');
+        preview.append(el('b','mf-panel-title','미리보기'),pv,emptyPreview);
+        panels.appendChild(preview);
+      } else if (!o.lookOnly) box.appendChild(pv);
       var ft = el('div', 'mf-ft'), skip = el('button', 'mf-skip', '기본 그대로'), go = el('button', 'mf-go', o.path === 'match' ? '이대로 만들기' : '이대로 채우기');
-      if(o.path==='vault')skip.textContent='카테고리만 두기';
+      if (o.path === 'vault') skip.textContent = '취소';
       if (o.lookOnly) skip.textContent = '네이비 · 15존 그대로';
       skip.type = go.type = 'button'; ft.appendChild(skip); ft.appendChild(go); box.appendChild(ft);
       function paint() {
-        if (seg) [].forEach.call(seg.children, function (b) { b.classList.toggle('on', b.getAttribute('data-fmt') === o.fmt); });
+        if (seg) [].forEach.call(seg.children, function (b) { var match=b.dataset.fmt===o.fmt;b.classList.toggle('on',match);b.setAttribute('aria-pressed',String(match)); });
         if (kseg) [].forEach.call(kseg.children, function (b) { var on = b.getAttribute('data-kind') === o.kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-        sub.textContent = subText();
+        sub.textContent = subText(); if(o.canKind){hd.firstChild.textContent=o.kind==='opp'?'상대 분석 자료 만들기':'미팅 자료 만들기';ov.setAttribute('aria-label',hd.firstChild.textContent);}
         Object.keys(lrows).forEach(function (k) { [].forEach.call(lrows[k].children, function (b) { var on = b.getAttribute('data-v') === o.look[k]; b.classList.toggle('on', on); if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); });
         if (o.cust) o.cust.sw.style.background = o.look.custom || o.cust.ci.value;
         if (o.lookOnly) return;
@@ -651,43 +882,75 @@
         if(startSeg){
           [].forEach.call(startSeg.children,function(b){var on=b.dataset.start===o.start;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
           formParts.forEach(function(e){e.hidden=o.start!=='filled';});
-          categories.hidden=o.start==='empty';
+          selectRow.hidden=categories.hidden=o.start==='empty';
           var key=o.kind+'|'+o.fmt;
           if(categories.dataset.key!==key){
             categories.textContent='';categories.dataset.key=key;
             list.forEach(function(sl,i){var lb=el('label'),cb=el('input');cb.type='checkbox';cb.value=i;cb.checked=!Array.isArray(o.chosen)||o.chosen.indexOf(i)>=0;lb.append(cb,doc.createTextNode(sl.title));categories.appendChild(lb);});
           }
-          list=startSlides(list,o.start,o.chosen);go.disabled=!list.length;go.textContent='선택한 '+list.length+'장으로 만들기';
+          var total=list.length;
+          list=startSlides(list,o.start,o.chosen);
+          count.textContent='슬라이드 '+list.length+' / '+total+'장';
+          all.textContent=list.length===total?'전체 해제':'전체 선택';
+          go.disabled=!list.length;
+          go.textContent=!list.length?'한 장 이상 선택하세요':o.start==='empty'?'빈 한 장으로 만들기':'선택한 '+list.length+'장으로 만들기';
         }
-        var n=list.length;pv.hidden=!n;if(!n)return;
+        var n=list.length;pv.hidden=!n;
+        if (preview) emptyPreview.hidden = !!n;
+        if(!n)return;
         o.pv = (o.pv + n) % n; var s = list[o.pv], sn = s.snap;
         pv.classList.toggle('v', o.look.oh === 'v');
         if (s.text) { pic.innerHTML = textSlide(s.text, o.look.oh === 'v').thumb; var tsv = pic.querySelector('svg'); if (tsv) { tsv.removeAttribute('width'); tsv.removeAttribute('height'); tsv.setAttribute('class', 'mf-text'); } }
         else pic.innerHTML = previewSVG(sn, geo(), col, o.look);
-        cap.textContent = s.title + '  ' + (o.pv + 1) + ' / ' + n;
+        cap.textContent = (s.title || '빈 슬라이드') + ' ';
+        cap.appendChild(el('small','',(o.pv + 1) + ' / ' + n));
+        prev.disabled = next.disabled = n < 2;
       }
-      if(categories)categories.addEventListener('change',function(){o.chosen=[].filter.call(categories.querySelectorAll('input'),function(c){return c.checked;}).map(function(c){return +c.value;});paint();});
+      if(categories)categories.addEventListener('change',function(e){o.chosen=[].filter.call(categories.querySelectorAll('input'),function(c){return c.checked;}).map(function(c){return +c.value;});o.pv=Math.max(0,o.chosen.indexOf(+e.target.value));paint();});
       ov.onclick = function (e) {
         var t = e.target, b = t.closest ? t.closest('button') : null;
         if (t === ov) return;   // 바깥 누름은 아무것도 하지 않는다(실수로 닫히지 않게)
         if (!b) return;
-        if(b.hasAttribute('data-start')){o.start=b.dataset.start;o.pv=0;paint();return;}
+        if(b===all){
+          var inputs=categories.querySelectorAll('input'),select=!Array.from(inputs).every(function(c){return c.checked;});
+          inputs.forEach(function(c){c.checked=select;});o.chosen=select?null:[];firstPreview();paint();return;
+        }
+        if(b.hasAttribute('data-start')){o.start=b.dataset.start;firstPreview();paint();return;}
         if (b === x) { finish(false); return; }
-        if (b === skip) { finish(open.path === 'match' ? 'def' : false); return; }   // 3.132 — 경기 길의 «기본 그대로»는 기본으로 만든다(예전엔 닫기와 같아 만들지 않았다). 보관함 길은 채운 기본 10장 그대로
+        if (b === skip) {
+          finish(o.path==='match'?'def':false);
+          return;
+        }
         if (b === go) { finish(true); return; }
         if (b === prev) { o.pv--; paint(); return; }
         if (b === next) { o.pv++; paint(); return; }
-        if (b.hasAttribute('data-fmt')) { var f = b.getAttribute('data-fmt'); if (f !== o.fmt) { o.fmt = f;o.chosen=null; pick(f); paint(); } return; }
-        if (b.hasAttribute('data-kind')) { var kd = b.getAttribute('data-kind'); if (kd !== o.kind) { o.kind = kd;o.chosen=null; o.pv = 2; paint(); } return; }
+        if (b.hasAttribute('data-fmt')) { var f = b.getAttribute('data-fmt'); if (f !== o.fmt) { formations[o.fmt]=[o.us,o.op];o.fmt=f;pick(f);if(formations[f]){o.us=formations[f][0];o.op=formations[f][1];}firstPreview();paint(); } return; }
+        if (b.hasAttribute('data-kind')) { var kd = b.getAttribute('data-kind'); if (kd !== o.kind) {
+            selections[o.kind] = {chosen:o.chosen, start:o.start};
+            o.kind = kd;
+            o.chosen = selections[kd] ? selections[kd].chosen : null;
+            o.start = selections[kd] ? selections[kd].start : 'filled';
+            firstPreview(); paint();
+          }
+          return;
+        }
         var ch = b.parentNode, tk = ch && ch.getAttribute('data-team'), lkk = ch && ch.getAttribute('data-look');
         if (lkk) { o.look[lkk] = b.getAttribute('data-v'); paint(); return; }
-        if (tk) { o[tk] = b.getAttribute('data-k'); paint(); }
+        if (tk) {
+          o[tk] = b.getAttribute('data-k');
+          if (o.path === 'vault' && o.kind === 'opp' && tk === 'op') firstPreview();
+          paint();
+        }
       };
+      ov.classList.toggle('mf-setup', o.path === 'vault');
       paint(); ov.classList.add('on');doc.body.classList.add('ps-meet-form-open');
       // 막 뜬 알림(보관함의 옛 «빈 미팅 노트 — 슬라이드를 추가하세요» 등)은 창을 가리므로 걷는다
       try { var tt = doc.getElementById('cs-ftoast'); if (tt && tt.style.opacity !== '0') { clearTimeout(tt._ft); tt.style.opacity = '0'; tt.style.pointerEvents = 'none'; tt.setAttribute('aria-hidden', 'true'); } } catch (_) {}
       doc.addEventListener('keydown', onKey, true);
-      try { go.focus({ preventScroll: true }); } catch (_) {}
+      if (o.path === 'vault') {
+        hd.firstChild.tabIndex = -1;
+        hd.firstChild.focus({preventScroll:true});
+      } else go.focus({preventScroll:true});
       return true;
     }
 
@@ -709,7 +972,9 @@
           // Keep the original filled-template load/capture normalization (ball identity, token defaults).
           if(c.start==='filled'){win.loadSnap(sn);sn=win.captureSnap();sn.orientation=lk.oh;sn.spFlip=false;}
           var next={pdfOrientation:po,title:sl.title||'',points:[],snap:sn,thumb:(function(){try{return win.__snapToThumb?win.__snapToThumb(sn):'';}catch(_){return '';}})()};
-          if(win.PSMeetReserve&&win.PSMeetReserve.isReserve(sl)){next.reserve=true;next.reserveV=2;}return next;
+          if(win.PSMeetReserve&&win.PSMeetReserve.isReserve(sl)){next.reserve=true;next.reserveV=2;}
+          if(win.PSMeetReserve?.isBest(sl))next.startingLineup=true;
+          return next;
         });
         win.__meetLoad(replacements);win.__meetingPdfOrientation=po;
         if(ls)try{ls.setItem('ps_meet_orient_v2',po);}catch(_){}
@@ -763,16 +1028,32 @@
         if (base && typeof base === 'object') { base.tokenScale = bigTok(base.tokenScale); base.tokV = 2; }   // 10장 모두(8 대 8 로 바꿔도 이 바탕을 쓴다)
         var r = f.apply(this, arguments);
         if (r === true) {
-          var a = A(), items = a && Array.isArray(a.slides) ? a.slides.slice() : [];
+          var a = A(), items = a && Array.isArray(a.slides) ? a.slides.slice() : [], draft=win.__vaultPending;
           var k0 = wantOpp && Date.now() - wantOpp < 4000 ? 'opp' : 'prep'; wantOpp = 0;   // 3.408 — 만들기 카드 «상대 분석»으로 들어온 길
           tagPending(k0);
           if (items.length) win.setTimeout(function () {
+            if(draft!==win.__vaultPending||!doc.body.classList.contains('meet-mode'))return;
             show({ path: 'vault', fmt: fmtOf(items[0].snap), canFmt: !!win.PSMeet8, canKind: true, kind: k0, oh: ohOf(items[0]), done: function (c, fmt) {
-              if (!c) return;
-              tagPending(c.kind);
-              said(c, fmt, applySeeded(items, base, c, fmt));
+              if (draft!==win.__vaultPending||!doc.body.classList.contains('meet-mode'))return;
+              if (!c) {
+                if(draft&&draft.type==='meeting'&&!win.__curVaultId&&items.length===a.slides.length&&items.every(function(it,i){return a.slides[i]===it;}))
+                  win.__cancelMeetingSetup(draft);
+                return;
+              }
+              var made=applySeeded(items,base,c,fmt);
+              if(made){
+                tagPending(c.kind);
+                if(draft&&draft.type==='meeting'){
+                  var title = doc.getElementById('vCreateTitle');
+                  if (title) title.textContent = c.kind === 'opp' ? '상대 분석' : '경기 준비';
+                  win.__meetingDraftStatus();
+                  // Keep the formation confirmation when a coach chooses a custom lineup.
+                  if (c.start === 'filled' && (c.us !== DEF[fmt].us || c.op !== DEF[fmt].op)) said(c,fmt,made);
+                  if(c.start==='empty'&&win.innerWidth>=960)doc.getElementById('ksTitle')?.focus();
+                }else said(c,fmt,made);
+              }
             } });
-          }, 60);
+          }, 0);
         }
         return r;
       };
@@ -856,7 +1137,7 @@
     return { show: show, close: close, applySeeded: applySeeded, tpl: tpl };
   }
   if (typeof window !== 'undefined' && window.document && /\/studio\/board\.html/.test(String(window.location && window.location.pathname))) install(window);
-  return { KEY: KEY, LIST: LIST, DEF: DEF, PITCH: PITCH, label: label, fmtOf: fmtOf, kindOf: kindOf, norm: norm, baseIdx: baseIdx, remapTeam: remapTeam, remapSnap: remapSnap,
+  return { saveDraft:saveDraft, prepareSave:prepareSave, KEY: KEY, LIST: LIST, DEF: DEF, PITCH: PITCH, label: label, fmtOf: fmtOf, kindOf: kindOf, norm: norm, baseIdx: baseIdx, remapTeam: remapTeam, remapSnap: remapSnap,
     readMem: readMem, writeMem: writeMem, previewSVG: previewSVG, install: install,
     PITCHES: PITCHES, GRIDS: GRIDS, LOOK_DEF: LOOK_DEF, normLook: normLook, lookSnap: lookSnap, sameLook: sameLook, bumpTok: bumpTok,
     blankSnap:blankSnap,startSlides:startSlides,KINDS: KINDS, KIND_TAG: KIND_TAG, OPP_TPL: OPP_TPL, OPP_TEXT: OPP_TEXT, textCover: textCover, textRows: textRows, oppSlides: oppSlides, dressXI: dressXI };

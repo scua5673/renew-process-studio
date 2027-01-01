@@ -36,7 +36,7 @@ try{
  }
  console.log('reserve: names and both orientations checked');
  // The normal save path persists the role and page order.
- await f.evaluate(()=>new Promise((resolve,reject)=>{window.__vaultPending.name='리저브 검증';window.__vaultSave({skipSheet:true,after:resolve,onerror:()=>reject(Error('save failed'))});}));
+ await f.evaluate(()=>new Promise((resolve,reject)=>{window.__vaultPending.name='리저브 검증';window.__vaultSave({skipSheet:true,draft:window.__vaultPending,after:resolve,onskip:()=>reject(Error('save skipped')),onerror:()=>reject(Error('save failed'))});}));
  const saved=await f.evaluate(async()=>{const it=(await libGet()).find(x=>x.name==='리저브 검증');return it;});
  console.log('reserve: saved');assert.equal(saved.slides[1].title,'RESERVE');assert.equal(saved.slides[1].snap.players[0].meetingRole,'reserve');
  await f.evaluate(id=>window.__vaultOpenMeeting(id),saved.libId);await f.waitForFunction(id=>window.__curVaultId===id&&document.body.classList.contains('meet-mode')&&!window.__ksNav,saved.libId);

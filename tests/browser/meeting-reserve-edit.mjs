@@ -56,7 +56,7 @@ try{
  await f.waitForFunction(()=>{const t=document.getElementById('cs-ftoast');return !t||t.getAttribute('aria-hidden')==='true';});
  await page.screenshot({path:path.join(SHOTS,'reserve-21-players-'+engine+'.png')});
  assert.equal(await others(),baseline);
- await f.evaluate(()=>new Promise((resolve,reject)=>{window.__vaultPending.name='리저브 독립 편집';window.__vaultSave({skipSheet:true,after:resolve,onerror:()=>reject(Error('save failed'))});}));
+ await f.evaluate(()=>new Promise((resolve,reject)=>{window.__vaultPending.name='리저브 독립 편집';window.__vaultSave({skipSheet:true,draft:window.__vaultPending,after:resolve,onskip:()=>reject(Error('save skipped')),onerror:()=>reject(Error('save failed'))});}));
  const saved=await f.evaluate(async()=>(await libGet()).find(x=>x.name==='리저브 독립 편집'));
  assert.equal(saved.slides[1].reserve,true);assert.equal(saved.slides[1].snap.players.length,21);
  assert.equal(saved.slides[2].snap.players.length,11);
