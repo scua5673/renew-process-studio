@@ -49,9 +49,13 @@ async function scenario(mode){
   }
   stage=mode+':B-save-then-edit';assert.equal(await fb.evaluate(()=>Promise.resolve(__boardSaveExplicit()).then(v=>v===true)),true,'«보드 저장»');
   await edit(fb,6);await settled(fb);s=await snap(pb,fb);assert.equal(s.draft,'saved','«보드 저장» 뒤 편집도 저장된다');assert.equal(s.shell,'ok');
-  stage=mode+':B-reload';await pb.reload();fb=await board(pb);await fb.waitForSelector('#boardDraftBar',{timeout:20000});
+  stage=mode+':B-reload';await pb.reload();fb=await board(pb);
+  await fb.waitForSelector('#boardDraftBar',{state:'attached',timeout:20000});
+  assert.ok(await fb.locator('#boardDraftBar').isHidden(),'새로고침해도 초안이 화면을 가리지 않는다');
+  await fb.locator('#boardDraftToggle').click();
+  await fb.waitForSelector('#boardDraftBar',{timeout:20000});
   const restored=await fb.evaluate(()=>{const d=window.__boardDraftPending;try{return JSON.parse(d.raw).snap.players.length;}catch(_){return -1;}});
-  assert.equal(restored,s.players,'다시 열면 띠가 묻는 초안 = B 가 마지막으로 본 판');
+  assert.equal(restored,s.players,'다시 열면 임시 보관에 있는 초안 = B 가 마지막으로 본 판');
   /* 운영 기록 한 줄(board_draft_adopted · 까닭 · 숫자만) — 동기화 대기열이 보낼 때까지 */
   const adopted=()=>fx.calls.filter(c=>c.p==='/rest/v1/ps_events').flatMap(c=>[].concat(c.body||[])).filter(r=>r&&r.event_name==='board_draft_adopted');
   for(let i=0;i<60&&!adopted().some(r=>r.error_code===(mode==='ls'?'local-foreign':'idb-cas'));i++)await pb.waitForTimeout(500);

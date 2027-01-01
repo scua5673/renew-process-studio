@@ -125,7 +125,8 @@ try{
   let d=null;for(let i=0;i<40;i++){d=await draft(fc);if(d&&d.frames===4)break;await C.waitForTimeout(250);}
   assert.deepEqual(d,{frames:4,xs:[400,460,580,580]},'물러난 창의 마지막 손질까지 기기에 남는다');
   assert.equal(await fc.evaluate(async k=>(await storage.peek(k))?.value??null,workKey),work,'작업 보드 초안도 그대로');
-  await fc.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:20000});   /* 새 창이 «되살리기»를 묻는다 */
+  await fc.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:20000});
+  assert.ok(await fc.locator('#psVaultDraftBar').isHidden(),'새 창에 보관함 초안이 자동으로 뜨지 않는다');
   let ev2=[];const t1=Date.now();
   while(Date.now()-t1<15000){ev2=elsewhere().filter(r=>r.error_code==='stolen').slice(evBefore);if(ev2.length)break;await C.waitForTimeout(500);}
   assert.equal(ev2.length,1,'물러난 기록 한 줄');

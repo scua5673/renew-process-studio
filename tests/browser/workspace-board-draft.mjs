@@ -113,6 +113,9 @@ try{
    await page.waitForFunction(()=>!document.body.classList.contains('ps-booting')&&![...document.body.children].some(el=>el.style.zIndex==='2147483646'));
    if(await page.evaluate(()=>document.body.dataset.psApp!=='board'||document.body.classList.contains('ps-team-open')))await page.evaluate(()=>document.querySelector('#appSeg button[data-app="board"]').click());
    await f.waitForFunction(()=>boardPrivateCurrent(_boardPrivateOwner)&&_boardPrivateLoaded&&!boardDraftBusy());
+   await f.waitForSelector('#boardDraftBar',{state:'attached'});
+   assert.ok(await f.locator('#boardDraftBar').isHidden(),'switching workspaces does not open the recovery menu');
+   await (width<768?page.locator('#mobileBoardDraftToggle'):f.locator('#boardDraftToggle')).click();
    await f.evaluate(()=>{const restore=window.__boardDraftRestore;window.__boardDraftRestore=function(...args){const before={current:boardPrivateCurrent(_boardPrivateOwner),busy:boardDraftBusy(),dirty:boardManualChanged(),pending:!!window.__boardDraftPending};const result=restore.apply(this,args);window.__qaRestoreClick={before,result};return result;};});
    await f.locator('#boardDraftBar .bd-keep').click();
    const clicked=await f.evaluate(()=>({ok:window.__boardDraftPending===null&&boardManualChanged(),called:window.__qaRestoreClick||null,pending:!!window.__boardDraftPending,dirty:boardManualChanged(),current:boardPrivateCurrent(_boardPrivateOwner),owner:!!boardPrivateOwner(),busy:boardDraftBusy(),loaded:_boardPrivateLoaded,view:window.__csView,classes:document.body.className,x:captureSnap().players[0]?.x}));

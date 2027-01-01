@@ -18,6 +18,19 @@ async function toVault(f){
   await page.evaluate(()=>document.querySelector('#appSeg button[data-app="design"]:not([data-train])').click());
   await f.waitForFunction(()=>window.__csView==='session'&&document.getElementById('dfNew'),null,{timeout:20000});await page.waitForTimeout(700);
 }
+async function openDrafts(f,both=false){
+  await f.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:20000});
+  if(await page.evaluate(()=>document.body.dataset.psApp!=='board'||document.body.classList.contains('ps-team-open'))||await f.evaluate(()=>window.__csView!=='board')){
+    await page.evaluate(()=>document.querySelector('#appSeg button[data-app="board"]').click());
+  }
+  const entries=both?['#boardDraftBar','#psVaultDraftBar']:['#psVaultDraftBar'];
+  for(const selector of entries){
+    await f.waitForSelector(selector,{state:'attached',timeout:10000});
+    assert.ok(await f.locator(selector).isHidden(),'선택 전에는 초안이 화면을 가리지 않는다 '+selector);
+  }
+  await f.locator('#boardDraftToggle').click();
+  for(const selector of entries)await f.waitForSelector(selector,{state:'visible',timeout:10000});
+}
 async function newBoard(f){
   await toVault(f);
   await f.evaluate(()=>document.getElementById('dfNew').click());await f.waitForSelector('.vcc-item');
@@ -73,16 +86,13 @@ try{
   await f.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
   s=await stored(f);assert.equal(s.rec.frames,5,'닫히는 순간의 판: '+JSON.stringify(s));
 
-  // ⑤ 새로고침 — 띠가 묻고, «되살리기»가 새 작전판 만들기로 연다
+  // ⑤ 새로고침 → 임시 보관 → «되살리기»가 새 작전판 만들기로 연다
   await page.reload({waitUntil:'domcontentloaded'});await ready(page);
   f=await board();
-  await f.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:20000});
-  if(await page.evaluate(()=>document.body.dataset.psApp!=='board'))await page.evaluate(()=>document.querySelector('#appSeg button[data-app="board"]').click());
-  await f.waitForSelector('#psVaultDraftBar',{state:'visible',timeout:10000});
-  await f.waitForSelector('#boardDraftBar',{state:'visible',timeout:10000});
+  await openDrafts(f,true);
   const tops=await f.evaluate(()=>['boardDraftBar','psVaultDraftBar'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)];}));
-  assert.ok(tops[1][0]>=tops[0][1],'두 띠가 겹치지 않는다: '+JSON.stringify(tops));
-  let v=await live(f);assert.match(v.barText,/보관함에서 만들던 작전판이 있습니다 · 장면 5개/);assert.equal(v.frames<=1,true,'새로고침 뒤 판에는 없다(초안으로만)');
+  assert.ok(tops[1][0]>=tops[0][1],'임시 보관의 두 항목이 겹치지 않는다 '+JSON.stringify(tops));
+  let v=await live(f);assert.match(v.barText,/보관함 › 새 작전판 · 장면 5개/);assert.equal(v.frames<=1,true,'새로고침 뒤 판에는 없다(초안으로만)');
   await page.screenshot({path:path.join(out,`vault-board-draft-bar-${engine}.png`),animations:'disabled'});
   await f.locator('#psVaultDraftBar .vd-keep').click();
   await f.waitForFunction(()=>document.body.classList.contains('vcreating')&&anim.frames.length===5,null,{timeout:10000});
@@ -97,8 +107,8 @@ try{
   await f.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:20000});
   s=await stored(f);assert.equal(s.rec.frames,5);
 
-  // ⑦ «저장하기»로 보관함에 담고 나오면 초안은 낡은 것 — 띠가 뜨지 않는다
-  if(await page.evaluate(()=>document.body.dataset.psApp!=='board'))await page.evaluate(()=>document.querySelector('#appSeg button[data-app="board"]').click());
+  // ⑦ «저장하기»로 보관함에 담고 나오면 임시 보관에서 사라진다
+  await openDrafts(f);
   await f.locator('#psVaultDraftBar .vd-keep').click();
   await f.waitForFunction(()=>document.body.classList.contains('vcreating')&&anim.frames.length===5,null,{timeout:10000});await page.waitForTimeout(700);
   await f.evaluate(()=>document.getElementById('vCreateSave').click());await f.locator('#pssName').fill('가상 되살린 작전판');await f.locator('#pssOk').click();
@@ -107,12 +117,13 @@ try{
   const saved=await f.evaluate(async()=>{const it=((await libGet())||[]).find(x=>x.name==='가상 되살린 작전판');return it&&{frames:(it.frames||[]).length};});
   assert.deepEqual(saved,{frames:5},'보관함에 장면 다섯이 담겼다');
 
-  // ⑧ 새로 만들다 «나가기»(묻지 않고 닫힌다) — 초안이 남아 띠로 되돌릴 수 있고, «버리기»는 두 저장소에서 지운다
+  // ⑧ 새로 만들다 «나가기»(묻지 않고 닫힌다) — 초안이 남아 임시 보관에서 되돌릴 수 있고, «버리기»는 두 저장소에서 지운다
   await newBoard(f);await scenes(f,[410,470]);
   await f.evaluate(()=>document.getElementById('vCreateCancel').click());
   await f.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:15000});
   s=await stored(f);assert.equal(s.rec.frames,3,'나가기 직전의 판: '+JSON.stringify(s));
-  await f.evaluate(()=>document.querySelector('#psVaultDraftBar .vd-drop').click());
+  await openDrafts(f);
+  await f.locator('#psVaultDraftBar .vd-drop').click();
   await until(f,gone,'버리면 두 저장소에서 지운다');assert.equal(await f.evaluate(()=>!!document.getElementById('psVaultDraftBar')),false);
 
   // ⑧-2 보관함 자료 «편집»: 고친 뒤 «저장»하고 나오면 띠가 없고, 고치고 «버리고 나가기»를 고르면 초안도 버린다
@@ -136,15 +147,15 @@ try{
   await f.evaluate(()=>document.querySelector('[data-ps-ok="1"]').click());
   await f.waitForFunction(()=>!_vaultBoardContext,null,{timeout:10000});
   await until(f,gone,'버리고 나가면 초안도 버린다');await page.waitForTimeout(900);assert.equal(await f.evaluate(()=>!!document.getElementById('psVaultDraftBar')),false);
-  // 고치다 새로고침하면(저장 안 함) 보관함 자료는 그대로이고 초안이 띠로 나온다
+  // 고치다 새로고침하면(저장 안 함) 보관함 자료는 그대로이고 초안이 임시 보관에 남는다
   await openEdit();await nudge(655);
   await until(f,s=>!!s.rec&&!!s.rec.libId,'고치던 초안');
   await page.reload({waitUntil:'domcontentloaded'});await ready(page);f=await board();
-  await f.waitForSelector('#psVaultDraftBar',{state:'attached',timeout:20000});
-  assert.match(await f.evaluate(()=>document.querySelector('#psVaultDraftBar .vd-tx').textContent),/편집 중 · 보관함 › 가상 되살린 작전판 · 저장 안 한 변경/);   /* 3.299 — 보관함 자료를 고치다 둔 초안은 «돌아가기» 띠 */
-  assert.equal(await f.evaluate(()=>!!document.querySelector('#psVaultDraftBar .vd-save')),true,'«저장하고 닫기»도 있다');
+  await openDrafts(f);
+  assert.match(await f.locator('#psVaultDraftBar .vd-tx').innerText(),/보관함 › 가상 되살린 작전판/);
+  assert.ok(await f.locator('#psVaultDraftBar .vd-save').isVisible(),'«저장하고 닫기»도 있다');
   assert.equal(await f.evaluate(async()=>((await libGet())||[]).find(x=>x.name==='가상 되살린 작전판').snap.players[0].x),611,'보관함 자료는 저장한 그대로');
-  await f.evaluate(()=>document.querySelector('#psVaultDraftBar .vd-drop').click());await until(f,gone,'버리기');
+  await f.locator('#psVaultDraftBar .vd-drop').click();await until(f,gone,'버리기');
 
   // ⑨ 다른 계정 · 다른 팀의 초안은 묻지 않는다
   await f.evaluate(async()=>{const o=vaultBoardOwner(),k=PSVaultDraft.key(o);

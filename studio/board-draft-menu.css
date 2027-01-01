@@ -1,0 +1,40 @@
+/* The only resting affordance lives in the normal toolbar, outside the pitch. */
+#boardDraftToggle[hidden],body.hand #boardDraftToggle,#boardDraftPanel[hidden],#boardDraftPanel [hidden],
+body:is(.editing,.meet-mode,.vcreating,.vault-full,.comm-viewing,.focus-board,.ps-capturing,.ps-phone-board-readonly) :is(#boardDraftToggle,#boardDraftPanel){display:none}
+#boardDraftToggle{
+  display:inline-flex;align-items:center;gap:5px;flex:none;cursor:pointer;white-space:nowrap;
+  background:transparent;border:0;padding:6px 8px;color:var(--txt-dim);font:inherit;font-size:var(--fs-sub);font-weight:600;
+}
+#boardDraftToggle b{
+  display:grid;place-items:center;min-width:18px;height:18px;border-radius:9px;
+  background:var(--panel2);color:var(--txt);font-weight:700;font-variant-numeric:tabular-nums;
+}
+@media(max-width:1120px){#boardDraftToggle span{display:none}}
+#boardDraftPanel{
+  position:fixed;z-index:180;box-sizing:border-box;width:min(368px,calc(100vw - 16px));max-height:calc(100dvh - 16px);
+  padding:0 16px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);
+  border-radius:15px;background:var(--panel);color:var(--txt);box-shadow:0 8px 32px rgb(12 25 45 / .18);
+  font-size:var(--fs-sub);line-height:1.5;text-align:left;white-space:normal;
+}
+#boardDraftPanel .draft-head{display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:8px}
+#boardDraftTitle{font-size:var(--fs-body);font-weight:750}
+#boardDraftPanel :is(#boardDraftBar,#psVaultDraftBar):not([hidden]){
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 0;border-top:1px solid var(--line);
+}
+#boardDraftPanel :is(.bd-tx,.vd-tx){
+  display:flex;align-items:baseline;gap:10px;flex-basis:100%;min-width:0;overflow-wrap:anywhere;
+  word-break:keep-all;font-size:var(--fs-body);font-weight:700;
+}
+#boardDraftPanel small{margin-left:auto;flex:none;font-size:var(--fs-sub);color:var(--txt-dim);font-weight:500}
+#boardDraftPanel button{
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-height:36px;padding:6px 12px;
+  font:inherit;font-weight:650;border:0;border-radius:9px;background:var(--panel2);color:var(--txt);
+}
+#boardDraftPanel :is(.bd-keep,.vd-keep){background:var(--c-act,var(--txt));color:var(--c-surface,var(--panel))}
+#boardDraftPanel :is(.bd-drop,.vd-drop,.draft-head button){margin-left:auto;background:transparent;color:var(--txt-dim)}
+#boardDraftPanel .draft-head button{width:36px;padding:0;margin-right:-8px}
+#boardDraftPanel button:hover{box-shadow:inset 0 0 0 1px var(--txt-dim)}
+#boardDraftPanel button:focus-visible,#boardDraftToggle:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(pointer:coarse){
+  #boardDraftPanel button,#boardDraftToggle{min-height:44px;min-width:44px}
+}

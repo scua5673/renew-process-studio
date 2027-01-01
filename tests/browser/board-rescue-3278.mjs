@@ -1,7 +1,7 @@
 /* 3.278 — 작업 보드 «구조 사본»(제보 0976735a · 사용자 «다시는 반복되지 않게»).
    운영에서 본 모양을 만든다: 기기 초안 쓰기(board-draft.js)가 늘 실패하는 창에서 장면을 만들고 새로고침한다.
    고치기 전: 초안이 한 번도 적히지 않아 새로고침 뒤 아무것도 남지 않는다(띠 없음 · 장면 0).
-   고친 뒤: 구조 사본이 남고, 다시 열면 «저장하지 않은 작업이 있습니다 — 되살리기»로 장면이 돌아온다.
+   고친 뒤: 구조 사본이 남고, 다시 열면 «임시 보관 → 되살리기»로 장면이 돌아온다.
    합성 팀만 쓴다. */
 import assert from 'node:assert/strict';
 import {startFixture,openApp,SIZES} from '../fixtures/team-app.mjs';
@@ -18,6 +18,12 @@ try{
     await page.waitForFunction(()=>{const w=document.getElementById('fBoard')?.contentWindow;return window.PSSync&&PSSync.dataUnlocked()&&!document.body.classList.contains('ps-booting')&&w&&w.__boardReady===true&&w.__boardRestoreDone===true&&w._boardPrivateLoaded&&w.boardPrivateCurrent(w._boardPrivateOwner)&&!!w.__psBoardRescue;},null,{timeout:60000});
     return (await page.$('#fBoard')).contentFrame();
   };
+  const openDraft=async f=>{
+    await f.waitForSelector('#boardDraftBar',{state:'attached',timeout:20000});
+    assert.ok(await f.locator('#boardDraftBar').isHidden(),'구조 사본도 열기 전에는 숨겨 둔다');
+    await f.locator('#boardDraftToggle').click();
+    await f.waitForSelector('#boardDraftBar',{timeout:20000});
+  };
   let f=await board();
   await page.waitForTimeout(800);
   /* 사람처럼: 선수 하나를 놓고 옮길 때마다 «＋ 장면» */
@@ -32,8 +38,8 @@ try{
   assert.equal(await f.evaluate(async()=>{const o=_boardPrivateOwner,k=boardDraftKey(o);let v=null;try{v=(await storage.peek(k))?.value??null;}catch(_){}return v===null&&localStorage.getItem(k)===null;}),true,'기기 초안은 비어 있다');
   /* 새로고침 — 저장하지 않았다 */
   await page.reload();f=await board();
-  await f.waitForSelector('#boardDraftBar',{timeout:20000});
-  assert.match(await f.locator('#boardDraftBar .bd-tx').innerText(),/저장하지 않은 작업이 있습니다/);
+  await openDraft(f);
+  assert.match(await f.locator('#boardDraftBar .bd-tx').innerText(),/^작업 보드/);
   assert.equal(await f.evaluate(()=>anim.frames.length),0,'되살리기 전엔 저장본(빈 판)');
   await f.locator('#boardDraftBar .bd-keep').click();
   await f.waitForFunction(n=>anim.frames.length===n,made,{timeout:10000});
@@ -42,8 +48,8 @@ try{
   /* 되살린 뒤 앞 사본 자리는 비고, 이번 문서의 사본이 새로 적힌다 */
   let after=null;for(let i=0;i<60;i++){after=await slots(f);if(after.filter(Boolean).length===1&&after.find(r=>r&&r.load!==got.load&&r.frames===made))break;await page.waitForTimeout(250);}
   assert.equal(after.filter(Boolean).length,1,JSON.stringify(after));assert.notEqual(after.find(Boolean).load,got.load);
-  /* «버리기»: 다시 새로고침 → 띠 → 버리기 → 사본 없음 · 다음에 열어도 묻지 않는다 */
-  await page.reload();f=await board();await f.waitForSelector('#boardDraftBar',{timeout:20000});
+  /* 다시 새로고침 → 임시 보관 → 버리기 → 사본 없음 */
+  await page.reload();f=await board();await openDraft(f);
   await f.locator('#boardDraftBar .bd-drop').click();
   for(let i=0;i<40;i++){after=await slots(f);if(!after.some(Boolean))break;await page.waitForTimeout(250);}
   assert.equal(after.some(Boolean),false,'버린 사본은 남지 않는다 '+JSON.stringify(after));
