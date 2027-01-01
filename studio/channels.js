@@ -72,7 +72,9 @@
    for(const d of directory)names[d.code]=(d.kind==='dm'?'✉ ':d.kind==='private'?'🔒 ':'# ')+d.title;
    const general=directory.find(d=>d.code==='general');
    if(general)tab('general',names.general+(general.mute?' · 무음':''),general.mute?0:general.unread);
-   const others=directory.filter(d=>d!==general);
+   const staff=directory.find(d=>d.code==='staff');
+   if(staff)tab('staff',names.staff+(staff.mute?' · 무음':''),staff.mute?0:staff.unread);
+   const others=directory.filter(d=>d!==general&&d!==staff);
    for(const [id,label] of Object.entries(folders))tab(id,label,id==='later'?data.due:id==='unread'?directory.reduce((n,d)=>n+(d.mute?0:d.unread),0):0);
    for(const [section,items] of [['즐겨찾기',others.filter(d=>d.star)],['채널',others.filter(d=>!d.star&&d.kind!=='dm')],['다이렉트 메시지',others.filter(d=>!d.star&&d.kind==='dm')]]){
     if(items.length)nav.append(make('small',section));
