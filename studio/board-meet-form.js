@@ -1047,6 +1047,8 @@ html.ps-page-board body.ps-phone-work.meet-mode #psEditToolsToggle.pe-fallback{d
                   var title = doc.getElementById('vCreateTitle');
                   if (title) title.textContent = c.kind === 'opp' ? '상대 분석' : '경기 준비';
                   win.__meetingDraftStatus();
+                  // Keep the formation confirmation when a coach chooses a custom lineup.
+                  if (c.start === 'filled' && (c.us !== DEF[fmt].us || c.op !== DEF[fmt].op)) said(c,fmt,made);
                   if(c.start==='empty'&&win.innerWidth>=960)doc.getElementById('ksTitle')?.focus();
                 }else said(c,fmt,made);
               }
