@@ -56,7 +56,24 @@ try{
       assert.equal(await hold.inputValue(),'flow');
       assert.deepEqual(await timing(),initial);
       const before=await f.evaluate(()=>JSON.stringify([state.players.map(p=>p.x),state.ball.x]));
-      for(const view of ['flat','3D']){
+      for(const view of (training?['flat','3D']:['players','flat','3D'])){
+        if(view==='flat'&&!training){
+          const toggle=f.locator('#animRunners');
+          if(await toggle.getAttribute('aria-pressed')==='true')await toggle.click();
+        }
+        if(view==='flat'){
+          const durations=()=>f.evaluate(()=>anim.frames.slice(0,2).map(animSeconds));
+          assert.deepEqual(await durations(),[1,1]);
+          await speed.selectOption('match');
+          assert.deepEqual(await durations(),[.936,1.389]);
+          await f.evaluate(()=>{const frames=__animFrames(true);__animReset();__animLoad(frames)});
+          assert.deepEqual(await durations(),[.936,1.389]);
+          await speed.selectOption('token');
+          await speed.selectOption('0.5');
+          assert.deepEqual(await durations(),[2,2]);
+          await speed.selectOption('1');
+          assert.deepEqual(await durations(),[1,1]);
+        }
         if(view==='3D'){
           // Tilting alone retains the coach's current chip style. Pick the stadium renderer explicitly.
           await f.evaluate(()=>{__setTilt(true);setTokShape('person');renderTokens()});
@@ -76,10 +93,11 @@ try{
         });
         console.log(mode,view,played);
         assert.deepEqual(played.events.map(x=>x[0]),[0,1]);
-        assert.ok(Math.abs(played.events[1][1]-936)<180);
-        assert.ok(Math.abs(played.ms-2625)<220);
+        assert.ok(Math.abs(played.events[1][1]-(view==='flat'?1000:936))<180);
+        assert.ok(Math.abs(played.ms-(view==='flat'?2300:2625))<220);
         assert.equal(before,await f.evaluate(()=>JSON.stringify([state.players.map(p=>p.x),state.ball.x])));
         if(view==='3D')break;
+        if(view==='players')continue;
         await f.evaluate(()=>{
           window._animPickSaveTarget=async()=>({name:'test.mp4',createWritable:async()=>({
             async write(blob){window.movieBlob=blob},async close(){}
@@ -104,7 +122,7 @@ try{
           return v.duration
         });
         console.log(mode,'flat video duration',duration);
-        assert.ok(Math.abs(duration-2.625)<.045);
+        assert.ok(Math.abs(duration-2.3)<.045);
       }
       await f.evaluate(()=>{
         __setTilt(false);
@@ -121,6 +139,16 @@ try{
       assert.deepEqual((await timing()).slice(0,2),initial.slice(0,2));
       assert.equal(await hold.inputValue(),'flow');
       assert.equal(await speed.inputValue(),'1');
+      const long=await f.evaluate(()=>{
+        const frames=__animFrames(true);
+        for(const f of frames){delete f.tokenMatch; f.moveSpeed=1}
+        frames[1].snap.players[0].x=frames[0].snap.players[0].x+36*MPP;
+        frames[1].snap.ball={...frames[0].snap.ball};
+        __animReset();__animLoad(frames);
+        retime();
+        return [anim.frames[0].dur,animSeconds(anim.frames[0])];
+      });
+      assert.deepEqual(long,[5,1]);
       assert.deepEqual(errors,[]);
       console.log('Verified',mode,engine);
     }finally{await context.close()}
