@@ -30,11 +30,11 @@ test('menu offers PNG then PDF with plain words',()=>{
   assert.match(css,/#ps-tb-export\{position:fixed;z-index:430;display:none/);assert.match(css,/#ps-tb-export\.on\{display:block\}/);
   assert.match(css,/body\.fmdark #ps-tb-export/,'다크 모드');
 });
-test('top bar puts «내보내기» in the right group after the vault link and before «저장», ink-coloured',()=>{
+test('top bar puts «내보내기» in the right group after the vault link and drafts and before «저장», ink-coloured',()=>{
   const tb=read('studio/board-topbar.js');
   assert.match(tb,/g\.right\.forEach\(function \(n\) \{ R\.appendChild\(n\); \}\);\n\s+exportBtn\(R\);/);
-  assert.match(tb,/var R0 = \['bpLinkChip', 'tbExport', 'boardManualSave', 'bpBoardSettings', 'vaultSave'\];/);
-  assert.match(tb,/var lk = R\.querySelector\(':scope>#bpLinkChip'\); R\.insertBefore\(b, lk \? lk\.nextSibling : R\.firstChild\);/);
+  assert.match(tb,/var R0 = \['bpLinkChip', 'boardDraftToggle', 'tbExport', 'boardManualSave', 'bpBoardSettings', 'vaultSave'\];/);
+  assert.match(tb,/var lk = R\.querySelector\(':scope>#boardDraftToggle'\) \|\| R\.querySelector\(':scope>#bpLinkChip'\); R\.insertBefore\(b, lk \? lk\.nextSibling : R\.firstChild\);/);
   // 흐린 단추 규칙은 :not(#…) 둘 — 이기려면 id 셋
   assert.match(tb,/'>\.tb-r button#tbExport:not\(#vaultSave\):not\(#boardManualSave\)\{color:' \+ ink/);
 });

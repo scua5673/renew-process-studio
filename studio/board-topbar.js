@@ -21,10 +21,10 @@
       if (c.contains('bp-head')) out.head = n;
       else if (c.contains('bp-tab')) out.tabs.push(n);
       else if (c.contains('bp-add')) { if (firstAdd && /^＋/.test(n.textContent || '')) { out.add = n; firstAdd = false; } else out.menu.push(n); }
-      else if (n.id === 'bpLinkChip' || n.id === 'boardManualSave' || n.id === 'bpBoardSettings' || n.id === 'vaultSave') out.right.push(n);
+      else if (n.id === 'bpLinkChip' || n.id === 'boardDraftToggle' || n.id === 'boardManualSave' || n.id === 'bpBoardSettings' || n.id === 'vaultSave') out.right.push(n);
       else out.other.push(n);
     });
-    var R = ['bpLinkChip', 'boardManualSave', 'bpBoardSettings', 'vaultSave'];
+    var R = ['bpLinkChip', 'boardDraftToggle', 'boardManualSave', 'bpBoardSettings', 'vaultSave'];
     out.right.sort(function (a, b) { return R.indexOf(a.id) - R.indexOf(b.id); });
     return out;
   }
@@ -298,14 +298,14 @@
         if (g.add && L) { g.add.classList.add('tb-add'); L.appendChild(g.add); }
         g.menu.forEach(function (b) { if (win.__matchSurface) b.hidden = true; menu.appendChild(b); });
         g.other.forEach(function (n) { if (L) L.appendChild(n); });
-        if (R) { g.right.forEach(function (n) { R.appendChild(n); }); var R0 = ['bpLinkChip', 'tbExport', 'boardManualSave', 'bpBoardSettings', 'vaultSave']; Array.prototype.slice.call(R.children).sort(function (a, b) { return R0.indexOf(a.id) - R0.indexOf(b.id); }).forEach(function (n) { R.appendChild(n); }); }
+        if (R) { g.right.forEach(function (n) { R.appendChild(n); }); var R0 = ['bpLinkChip', 'boardDraftToggle', 'tbExport', 'boardManualSave', 'bpBoardSettings', 'vaultSave']; Array.prototype.slice.call(R.children).sort(function (a, b) { return R0.indexOf(a.id) - R0.indexOf(b.id); }).forEach(function (n) { R.appendChild(n); }); }
         if (saved) { saved.tabs = saved.tabs.concat(g.tabs); saved.menu = saved.menu.concat(g.menu); saved.other = saved.other.concat(g.other); saved.right = saved.right.concat(g.right); if (g.add) saved.add = g.add; }
       } finally { busy = false; }
     }
     // 3.115 — «내보내기»(PNG · PDF, board-quick-export.js) — 보관함 연결 다음, «저장» 앞(오류 제보 0077af18 «화면 캡쳐했을때 걸리적»)
     function exportBtn(R) {
       var q = win.PSQuickExport, b = q && q.button ? q.button(doc) : null; if (!b) return;
-      var lk = R.querySelector(':scope>#bpLinkChip'); R.insertBefore(b, lk ? lk.nextSibling : R.firstChild);
+      var lk = R.querySelector(':scope>#boardDraftToggle') || R.querySelector(':scope>#bpLinkChip'); R.insertBefore(b, lk ? lk.nextSibling : R.firstChild);
     }
     function placeMenu() { var b = doc.getElementById('tbBrand'); if (!b) return; var r = b.getBoundingClientRect(); menu.style.left = Math.max(8, r.left) + 'px'; menu.style.top = (r.bottom + 10) + 'px'; }
     doc.addEventListener('click', function (e) {

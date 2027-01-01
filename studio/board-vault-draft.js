@@ -5,7 +5,7 @@
    새로고침 · 탭 닫힘 · «나가기» 한 번에 장면이 전부 사라졌다(재현: tests/browser/vault-board-draft).
    · 쓰기: 손댄 뒤 0.8초 · 탭 숨김/닫기 · 편집기를 떠나기 직전. IndexedDB 가 정본이고, 닫히는 순간엔 localStorage 에 한 벌 더(확인되면 지운다).
      보관함 · 서버 · 작업 보드 초안은 건드리지 않는다. 연 그대로(손대지 않음)면 적지 않는다.
-   · 읽기: 보드가 열리면 같은 계정 · 같은 팀의 초안만 띠로 묻는다 «보관함에서 만들던 작전판이 있어요 — 되살리기 / 버리기».
+   · 읽기: 보드가 열리면 같은 계정 · 같은 팀의 초안만 임시 보관에 표시한다.
      보관함 자료가 초안보다 나중에 저장됐으면(저장하고 나간 것) 낡은 초안으로 보고 지운다.
    · 되살리기: 늘 «새 작전판 만들기»로 연다 — 보관함의 원래 자료를 덮지 않는다(저장은 사람이 «저장»으로).
      3.317 — 보관함 자료(libId)를 고치다 둔 초안은 **그 자료를 다시 열어** 초안을 입힌다(띠 «편집 중 · 보관함 › 이름 — 돌아가기 · 저장하고 닫기 · 버리기»);
@@ -125,37 +125,33 @@
       try{if(w.storage&&w.storage.get){var v=await w.storage.get(k);idb=v&&typeof v.value==='string'?v.value:null;}}catch(_){}
       return pick(local,idb,o);
     }
-    function barHide(){try{if(bar&&bar.parentNode)bar.parentNode.removeChild(bar);}catch(_){}bar=null;offered=null;w.__vaultDraftPending=null;}
-    function css(){
-      if(doc.getElementById('psVaultDraftBarStyle'))return;
-      var st=doc.createElement('style');st.id='psVaultDraftBarStyle';
-      st.textContent='#psVaultDraftBar{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:160;display:flex;align-items:center;gap:8px;max-width:min(92vw,600px);padding:8px 8px 8px 14px;border-radius:14px;background:rgba(18,22,30,.94);color:#fff;font-family:inherit;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 8px 22px rgba(0,0,0,.35);border:1px solid rgba(255,210,74,.55)}'
-        +'#psVaultDraftBar .vd-tx{flex:1 1 auto;min-width:0}#psVaultDraftBar button{flex:0 0 auto;min-height:38px;padding:0 12px;border:0;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;background:rgba(255,255,255,.12);color:#fff}'
-        +'#psVaultDraftBar button.vd-keep{background:#ffd24a;color:#14213D}#psVaultDraftBar button:focus-visible{outline:2px solid #9AA8C4;outline-offset:2px}'
-        +'body:has(#boardDraftBar) #psVaultDraftBar{top:calc(128px + env(safe-area-inset-top,0px))}'
-        +'body.editing #psVaultDraftBar,body.meet-mode #psVaultDraftBar,body.vcreating #psVaultDraftBar,body.vault-full #psVaultDraftBar,body.comm-viewing #psVaultDraftBar,body.focus-board #psVaultDraftBar{display:none!important}';
-      doc.head.appendChild(st);
+    function barHide(){
+      if(bar&&w.PSBoardDraftMenu)w.PSBoardDraftMenu.remove(bar);
+      bar=null;offered=null;w.__vaultDraftPending=null;
     }
     function barShow(o,rec){
       barHide();offered={owner:o,rec:rec};w.__vaultDraftPending=rec;
+      if(!w.PSBoardDraftMenu)return;
       try{
-        css();
-        var el=doc.createElement('div'),n=scenes(rec.doc);el.id='psVaultDraftBar';el.setAttribute('role','status');
+        var el=doc.createElement('div'),n=scenes(rec.doc);el.id='psVaultDraftBar';
         if(rec.libId){   /* 3.317 — 보관함 자료를 고치다 둔 것: 그 자료로 돌아간다 */
           el.innerHTML='<span class="vd-tx"></span><button type="button" class="vd-keep">돌아가기</button><button type="button" class="vd-save">저장하고 닫기</button><button type="button" class="vd-drop">버리기</button>';
-          el.querySelector('.vd-tx').textContent='편집 중 · 보관함 › '+(rec.name||'작전판')+' · 저장 안 한 변경 · '+ago(rec.at,Date.now());
+          el.querySelector('.vd-tx').textContent='보관함 › '+(rec.name||'작전판');
           el.querySelector('.vd-keep').onclick=function(){restore();};
           el.querySelector('.vd-save').onclick=function(){restore({save:true});};
         }else{
           el.innerHTML='<span class="vd-tx"></span><button type="button" class="vd-keep">되살리기</button><button type="button" class="vd-drop">버리기</button>';
-          el.querySelector('.vd-tx').textContent='보관함에서 만들던 '+(rec.book?'패턴북':'작전판')+'이 있습니다'+(n>1?' · 장면 '+n+'개':'')+' · '+ago(rec.at,Date.now());
+          el.querySelector('.vd-tx').textContent='보관함 › '+(rec.book?'새 패턴북':'새 작전판')+(n>1?' · 장면 '+n+'개':'');
           el.querySelector('.vd-keep').onclick=function(){restore();};
         }
         el.querySelector('.vd-drop').onclick=function(){var x=offered;barHide();if(x)drop(x.owner,x.rec);try{w.toast('만들던 작전판 초안을 버렸습니다');}catch(_){}};
-        doc.body.appendChild(el);bar=el;
+        bar=el;
+        w.PSBoardDraftMenu.add(el,function(){
+          return offered&&offered.rec===rec&&sameOwner(o)&&w.psVaultUnlocked();
+        },ago(rec.at,Date.now()));
       }catch(_){}
     }
-    /* 초안이 있으면 띠로 묻는다. 편집기 안(지금 쓰는 중)에서는 묻지 않는다 */
+    /* 초안이 있으면 임시 보관을 갱신한다. 편집기 안(지금 쓰는 중)에서는 묻지 않는다 */
     function refresh(){
       var seq=++refreshSeq,o=owner();
       if(!o||sess||w._vaultBoardContext){if(!o||!offered||!sameOwner(offered.owner))barHide();return Promise.resolve(false);}

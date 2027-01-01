@@ -8,6 +8,26 @@ for(k in D)(E[k]||(E[k]={})).en=D[k];
 for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\}/g,'(.{1,80}?)')+'$'),{en:T[k].replace(/\{\}/g,function(){return '$'+(++n);}).replace(/\{(\d)\}/g,'$$$1')}]);})(k,0);
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
+"주간 공지 이미지": "Weekly notice image",
+"주간 일정 미리보기": "Weekly schedule preview",
+"주간 일정 공유": "Share weekly schedule",
+"장소 표시": "Show venues",
+"이미지 공유": "Share image",
+"이미지 복사": "Copy image",
+"이미지를 만들고 있어요.": "Creating your image…",
+"일정이나 팀 정보가 바뀌었습니다. 닫고 다시 확인해 주세요.": "The schedule or team changed. Close the preview and check again.",
+"표시할 일정이 없습니다. 주간 일정과 조·학년 선택을 확인해 주세요.": "No events to show. Check the week, group and grades.",
+"주간일정": "Weekly schedule",
+"공유 목록에서 카카오톡을 선택한 뒤 대화방을 확인하세요.": "Select KakaoTalk in the share sheet, then choose the right chat.",
+"이미지를 복사해 카카오톡 대화방에 붙여넣으세요.": "Copy the image and paste it into a KakaoTalk chat.",
+"이미지를 저장한 뒤 카카오톡 대화방에 첨부하세요.": "Save the image and attach it in KakaoTalk.",
+"로고를 불러오지 못해 팀 이름만 표시합니다.": "Logo unavailable. The header shows the team name only.",
+"일정이 많습니다. 조 또는 학년을 선택해 다시 시도해 주세요.": "Too many events. Select a group or grade and try again.",
+"주간 일정을 확인할 수 없습니다. 조·학년 선택과 동기화 상태를 확인해 주세요.": "Schedule unavailable. Check the selected groups, grades and sync status.",
+"이미지를 복사했습니다. 카톡에 붙여넣으세요.": "Image copied. Paste it into KakaoTalk.",
+"이미지를 저장한 뒤 카카오톡에서 첨부해 주세요.": "Save the image and attach it in KakaoTalk.",
+"일정과 팀·학년 선택을 확인한 뒤 다시 시도해 주세요.": "Check the schedule, team and grades, then try again.",
+"공통 포함": "Include shared sessions",
 "경기와 별도로 훈련하려면 주간 카드에서":"To train on match day, select",
 "＋ 훈련 추가":"+ Add training",
 "을 고르면 시간·주제·강도를 채울 수 있어요.":"to enter time, topic and intensity.",
@@ -24,7 +44,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "세션에 강도와 시간을 적으면 여기 부하 막대가 채워져요":"Set a session's intensity and time and the load bars fill in here",
 "주간 부하":"Weekly load","빈 세션":"Incomplete sessions","가장 높은 날":"Highest day","RPE나 시간이 빈 세션":"Session missing RPE or time","분 –":"min –","회복":"Recovery",
 "RPE × 분 · 경기 기준(MD)":"RPE × min · by match day (MD)","RPE × 분":"RPE × min","계획만":"Planned"
-},{"부하 {}":"Load {}","낮음 ~{}":"Low ~{}","보통 {}–{}":"Moderate {}–{}","높음 {}–{}":"High {}–{}","매우 높음 {}+":"Very high {}+"},{});
+},{"{} 제외":"Except {}","부하 {}":"Load {}","낮음 ~{}":"Low ~{}","보통 {}–{}":"Moderate {}–{}","높음 {}–{}":"High {}–{}","매우 높음 {}+":"Very high {}+"},{});
 /* 3.394 — 세션 채우기 «＋ 블록»의 «보관함» 묶음(schedule-lib-page.js) */
 (function(w,D,T){var E=w.PS_I18N_EXTRA||(w.PS_I18N_EXTRA={}),R=w.PS_I18N_RULES_EXTRA||(w.PS_I18N_RULES_EXTRA=[]),k;
 for(k in D)(E[k]||(E[k]={})).en=D[k];

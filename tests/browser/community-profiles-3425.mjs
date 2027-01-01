@@ -2,7 +2,7 @@
    합성 팀 fixture 에서만 돈다(프로필 표 · 연락처 함수 · 신고는 아래 route 가 흉내 낸다). 이름은 모두 가상. */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {startFixture,openApp,SHOTS,SIZES,A} from '../fixtures/team-app.mjs';
+import {startFixture,openApp,ready,SHOTS,SIZES,A} from '../fixtures/team-app.mjs';
 const engine=process.env.PS_BROWSER_ENGINE||'chromium',size=process.env.PS_SIZE||(engine==='webkit'?'ipad':'desktop');
 SIZES.phonec={engine:'chromium',ctx:{viewport:{width:375,height:812},deviceScaleFactor:2,isMobile:true,hasTouch:true}};
 SIZES.tabletc={engine:'chromium',ctx:{viewport:{width:768,height:1024},deviceScaleFactor:1,hasTouch:true}};
@@ -178,7 +178,10 @@ try{
   await c.click('#prTabField');
   s=await c.evaluate(()=>({on:document.body.classList.contains('pr-profiles'),cards:document.querySelectorAll('#grid .pp-card,#grid .pp-strip').length,fab:getComputedStyle(document.getElementById('upBtn')).display}));
   assert.deepEqual([s.on,s.cards],[false,0]);assert.notEqual(s.fab,'none');
-  missing=true;await page.reload();await page.waitForFunction(()=>window.PSSync&&PSSync.dataUnlocked()&&!document.body.classList.contains('ps-booting'),null,{timeout:60000});
+  missing=true;await page.reload();
+  // Initial sync may still replace the shell after the splash disappears. Wait as on first open.
+  await ready(page);
+  await page.waitForFunction(()=>window.PSSync&&PSSync.dataUnlocked()&&!document.body.classList.contains('ps-booting'),null,{timeout:60000});
   await page.evaluate(()=>window.__psShowApp('community'));
   const c2=await (await page.waitForSelector('#fComm')).contentFrame();
   await c2.waitForSelector('#prSeg');await c2.click('#prTabJoin');await c2.click('#prTabProfiles');

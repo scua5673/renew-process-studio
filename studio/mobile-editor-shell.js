@@ -150,6 +150,7 @@ html body.psHandFocus #mobileStudioTools{bottom:calc(var(--handFooter) + var(--h
 #studioRibbon:not([hidden]){position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:5px;z-index:1040;background:#fff;color:#14213d;border-bottom:1px solid #e3e7ee;height:60px;padding:5px 10px;box-sizing:border-box}
 #studioRibbon button{display:flex;align-items:center;justify-content:center;gap:4px;border:0;background:none;color:#14213d;font:600 14px var(--ps-font);border-radius:8px;height:42px;min-width:40px;padding:0 7px}
 #studioRibbon button:last-child{color:white;background:#14213d;padding:0 16px}
+#studioRibbon #mobileBoardDraftToggle[hidden]{display:none}
 #studioRibbon svg{width:22px;height:22px}
 #studioRibbon strong{font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 `;document.head.append(design)
@@ -294,11 +295,16 @@ ribbon.style.height='var(--handTop,60px)';ribbon.style.overflow='hidden'
 if(!ribbon.hidden&&(rkey!==mode||doc0!==doc||ribbon.dataset.focus!==String(focus))){
 doc0=doc;rkey=mode;ribbon.dataset.focus=String(focus);ribbon.innerHTML='<button aria-label="홈">'+ico('home')+'</button><strong>'+(edit?'훈련 설계':'전술 보드')+'</strong><button aria-label="실행 취소">'+ico('undo')+'</button><button aria-label="다시 실행">'+ico('redo')+'</button><button>저장</button>'
 let [home,undo,redo,save]=ribbon.querySelectorAll('button')
+if(!edit&&w.PSBoardDraftMenu)undo.before(w.PSBoardDraftMenu.phoneButton())
 home.onclick=()=>{close();focus=!focus;rkey='';refresh();w.dispatchEvent(new w.Event('resize'))}
 home.setAttribute('aria-label',focus?'뒤로가기':'전체 화면');home.innerHTML=ico(focus?'back':'expand')
 undo.onclick=()=>w.PSHand?w.PSHand.undo():q('undoBtn')?.click();redo.onclick=()=>{w.PSHand?.cancel();q('redoBtn')?.click()};save.onclick=()=>panel('save')
 }
-if(!ribbon.hidden&&ribbon.firstChild){ribbon.querySelector('strong').textContent=edit?'훈련 설계':(b.classList.contains('ps-selection-open')?'선택 편집':'전술 보드')}
+if(!ribbon.hidden&&ribbon.firstChild){
+ ribbon.querySelector('strong').textContent=edit?'훈련 설계':(b.classList.contains('ps-selection-open')?'선택 편집':'전술 보드')
+ const drafts=ribbon.querySelector('#mobileBoardDraftToggle')
+ if(drafts)drafts.hidden=mode!=='board'||!!w._vaultBoardContext||w.PSBoardDraftMenu?.button.hidden!==false
+}
 let active=sheet||(b.dataset.tool==='move'?'move':'draw'),key=[mode,sheet,active,b.dataset.tool].join()
 if(prev===key)return;prev=key;dock.replaceChildren()
 let opts=[['add','추가'],['move','이동'],['team','선수'],['gear','장비'],['draw','그리기'],['more','더보기']]
