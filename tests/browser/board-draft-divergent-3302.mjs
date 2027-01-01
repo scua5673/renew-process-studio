@@ -11,6 +11,11 @@ try{
   let f=null;
   const board=async()=>{await ready(page);await page.evaluate(()=>document.querySelector('#appSeg [data-app="board"]:not([data-train])').click());f=await (await page.waitForSelector('#fBoard')).contentFrame();await f.waitForFunction(()=>(window.__csView||'board')==='board'&&!!document.getElementById('boardStage'),null,{timeout:20000});await page.waitForTimeout(900);};
   const edit=n=>f.evaluate(n=>{pushUndo();const u=n2u(.3+.05*n,.4);state.players.push({id:uid++,team:'blue',num:n,pos:'',x:u.x,y:u.y});renderTokens();},n);
+  const draftReady=async()=>{
+    await f.waitForSelector('#boardDraftBar',{state:'attached',timeout:20000});
+    await f.waitForSelector('#boardDraftToggle',{timeout:20000});
+    assert.ok(await f.locator('#boardDraftBar').isHidden(),'갈린 초안도 작업 보드 위에 자동으로 뜨지 않는다');
+  };
   /* 초안이 가라앉을 때까지: 저장됨(또는 실패)으로 끝나고 대기 중인 타이머가 없다 */
   const settled=()=>f.waitForFunction(()=>{const s=PSSaveState.get('board-draft');return _boardDraftT===null&&(s==='saved'||s==='failed');},null,{timeout:20000});
   const snap=()=>f.evaluate(async()=>{const o=_boardPrivateOwner,k=boardDraftKey(o),v=await window.storage.get(k),keys=await window.storage.keys(boardPrivateKey(o)+':kept:unsaved-split-');
@@ -27,7 +32,7 @@ try{
   let s=await snap();assert.equal(s.draft,'saved');assert.equal(s.ls,null);assert.ok(s.idb,'초안은 IDB 에');assert.deepEqual(s.kept,[]);
 
   stage='divergent-edit';const a=await split();await page.reload();await board();
-  await f.waitForSelector('#boardDraftBar',{timeout:20000});
+  await draftReady();
   s=await snap();assert.equal(s.ls,a.ls);assert.equal(s.idb,a.idb,'열기만 해서는 두 사본을 건드리지 않는다');assert.equal(s.pill,false);
   await edit(2);await settled();
   s=await snap();
@@ -39,15 +44,16 @@ try{
   await edit(3);await settled();s=await snap();assert.equal(s.draft,'saved');assert.equal(s.kept.length,2,'그 뒤 편집은 평소 길 — 보관이 늘지 않는다');
 
   stage='divergent-restore';const b=await split();await page.reload();await board();
-  await f.waitForSelector('#boardDraftBar',{timeout:20000});
-  await f.evaluate(()=>document.querySelector('#boardDraftBar .bd-keep').click());
+  await draftReady();
+  await f.locator('#boardDraftToggle').click();
+  await f.locator('#boardDraftBar .bd-keep').click();
   await f.waitForFunction(n=>state.players.length===n,b.players,{timeout:20000});await settled();
   s=await snap();assert.equal(s.draft,'saved','«되살리기» 뒤에도 초안이 저장된다');assert.equal(s.pill,false);assert.equal(s.idbPlayers,b.players);
   assert.ok(s.kept.includes(b.ls)&&s.kept.includes(b.idb));assert.equal(s.kept.length,4);
   await edit(4);await settled();s=await snap();assert.equal(s.draft,'saved');assert.equal(s.pill,false);assert.equal(s.kept.length,4);
 
   stage='archive-fails';const c=await split();await page.reload();await board();
-  await f.waitForSelector('#boardDraftBar',{timeout:20000});
+  await draftReady();
   await f.evaluate(()=>{const real=window.storage.replaceIfValue;window.__realCas=real;window.storage.replaceIfValue=function(k){if(String(k).indexOf(':kept:unsaved-split-')>=0)return Promise.reject(new Error('synthetic archive failure'));return real.apply(this,arguments);};});
   await edit(5);await settled();
   s=await snap();assert.equal(s.draft,'failed','보관하지 못하면 예전처럼 막는다');assert.equal(s.pill,true);assert.equal(s.ls,c.ls);assert.equal(s.idb,c.idb,'두 사본 그대로');

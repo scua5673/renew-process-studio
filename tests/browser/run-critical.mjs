@@ -74,6 +74,7 @@ suites.selection.push('board-vision-carry-3271','board-position-direct-3271');  
 suites.selection.push('board-position-number-3421');
 suites.records.push('board-pitch-dock');  /* 작전판과 훈련 설계의 하단 도구가 패널 전환과 창 크기 변경 후에도 운동장 가운데에 놓인다. */
 suites.board.push('board-page-undo-3271');
+suites.board.push('board-draft-menu');
 suites.board.push('board-draft-divergent-3302');   /* 3.302 — 초안의 두 사본이 달라도 편집이 저장되고 알약이 뜨지 않는다 · 두 사본은 보관 키에 그대로 · 보관 실패면 예전처럼 막음 · 저장 뒤 알약 걷힘 */
 suites.board.push('board-draft-two-window-3336');   /* 3.336 — 같은 계정 창 둘: 다른 창이 초안 칸을 고친 뒤에도 이 창의 편집이 저장되고 새 판 적용 장벽이 막히지 않는다 · 다른 창의 초안은 보관 키에 그대로 */
 suites.records.push('board-train-grid-3338');   /* 3.338 — 훈련 격자: 운동장 가운데 기준 · 칸이 딱 맞게(11인제 · 8인제 · 운동장 여럿은 카드마다) · 격자 자석은 그 카드 칸 · 선 골대(둥근 ㄷ 자 · 망 없음 · 3D 입구 여섯) · 내보내기 */
