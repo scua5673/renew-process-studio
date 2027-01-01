@@ -1,5 +1,5 @@
 import {PGlite} from '@electric-sql/pglite'
-import {startFixture,openApp,A,COACH,WT,WP} from '../fixtures/team-app.mjs'
+import {startFixture,openApp,SIZES,A,COACH,WT,WP} from '../fixtures/team-app.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const db=new PGlite()
@@ -52,8 +52,17 @@ await assert.rejects(db.query('select ps_club_brand($1)',[WP]))
 await db.exec('reset role')
 await setRole(COACH,'staff')
 await call({channel:'general',body:'공개',nonce:COACH})
-const fx=await startFixture({secondCoach:true,channels}),browsers={}
+const fx=await startFixture({secondCoach:true,channels,teamName:'가상 한강 유소년 동계 전지훈련 통합 선발팀 U15 긴 이름 확인'}),browsers={}
 try{
+ // Match the synthetic app's member roles to those of the isolated SQL fixture.
+ fx.db.get(WT+'|cs_perms_v1').v=JSON.stringify({members:{[A]:{role:'staff'},[COACH]:{role:'staff'}},defaultRole:'player'})
+ const checkStaff=async page=>{
+   const chat=page.locator('main#teamChat')
+   await chat.locator('.topic b').filter({hasText:'코칭스태프 전용'}).waitFor()
+   await chat.locator('.topic small').filter({hasText:/스태프|참여자만/}).waitFor()
+   assert.doesNotMatch(await chat.locator('.topic small').innerText(),/팀원 전체 공개/)
+   await chat.locator('article p').filter({hasText:'비공개'}).first().waitFor()
+ }
  const pages=[]
  for(const secondCoach of [false,true]){
   const {page}=await openApp(fx,'desktop',{browsers,secondCoach})
@@ -61,7 +70,7 @@ try{
   await page.locator('#appSeg [data-team-hub]:visible').first().click()
   await page.locator('#chatLaunch').click()
   await page.locator('#teamChat [data-ch="staff"]').click()
-  await page.locator('#teamChat article').first().waitFor()
+  await checkStaff(page)
   pages.push(page)
  }
  const [a,b]=pages
@@ -73,5 +82,90 @@ try{
  await setRole(A,'player')
  await a.locator('#teamChat article').first().waitFor({state:'detached',timeout:12000})
  assert.equal(await a.locator('#teamChat [data-ch="staff"]').count(),0)
+
+ // On a phone a channel is chosen explicitly. Opening the directory is not opening #general.
+ SIZES.phone.engine=process.env.PS_BROWSER_ENGINE||'webkit'
+ const {page:p}=await openApp(fx,'phone',{browsers,secondCoach:true,phoneStart:true})
+ p.setDefaultTimeout(12000)
+ await p.locator('#appSeg [data-team-hub]').first().tap()
+ await p.locator('#teamBottom [data-tb="training"]').tap()
+ await p.locator('#fProcess').waitFor()
+ const page=p.locator('main#teamChat'),nav=page.locator('nav'),input=page.locator('form textarea')
+ const fits=async()=>{
+   assert.ok(await page.evaluate(el=>{
+     const box=el.getBoundingClientRect()
+     return box.left>=-1&&box.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1
+   }),'휴대폰 채팅 페이지가 화면 밖으로 넘치지 않는다')
+ }
+ const directory=async()=>{
+   await nav.locator('[data-ch=general]').waitFor()
+   assert.ok(await input.isHidden())
+   assert.ok(await p.locator('#fProcess').isHidden())
+   await fits()
+ }
+ const launch=async()=>{
+   if(await p.locator('#teamMoreSheet #chatLaunch').count())await p.locator('#teamBottom [data-tb=more]').tap()
+   await p.waitForFunction(()=>{
+     const b=document.querySelector('#chatLaunch'),rect=b.getBoundingClientRect()
+     return rect.left>=0&&rect.right<=innerWidth&&b.contains(document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2))
+   })
+   await p.locator('#chatLaunch').tap()
+   await directory()
+   await p.screenshot({path:'test-results/chat-list.png'})
+ }
+ const schedule=async()=>{
+   await p.locator('main#teamChat[hidden]').waitFor({state:'attached'})
+   await p.locator('#fProcess').waitFor()
+   assert.equal(await p.evaluate(()=>window.__psTeamSection()),'training')
+ }
+ await launch()
+ await nav.locator('[data-ch=general]').tap()
+ await page.locator('article p').filter({hasText:/^공개$/}).waitFor()
+ assert.equal(await page.getByText('비공개',{exact:true}).count(),0)
+ await fits()
+ assert.ok(await page.locator('form select').isHidden())
+ await page.locator('form .composeToggle').tap()
+ await page.locator('form select').waitFor()
+ await fits()
+ await input.fill('전체 대화 임시 글')
+ await p.locator('#chatBack').tap()
+ await directory()
+ await nav.locator('[data-ch=staff]').tap()
+ await checkStaff(p)
+ await fits()
+ await page.locator('.roomMenu').tap()
+ await page.locator('.roomTools').waitFor()
+ await page.locator('.roomMenu').tap()
+ assert.equal(await input.inputValue(),'')
+ await p.screenshot({path:'test-results/chat-staff-phone.png'})
+ const message=page.locator('article').first()
+ await message.locator('.messageTools').tap()
+ await message.locator('.thread').waitFor()
+ await message.locator('.messageTools').tap()
+ await p.goBack()
+ await directory()
+ await p.goForward()
+ await checkStaff(p)
+ await p.goBack()
+ await directory()
+ await nav.locator('[data-ch=general]').tap()
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'전체 대화 임시 글')
+ await input.fill('일정 확인 중')
+ await p.locator('#chatBack').tap()
+ await directory()
+ await p.locator('#chatBack').tap()
+ await schedule()
+ await launch()
+ await nav.locator('[data-ch=general]').tap()
+ await input.waitFor()
+ assert.equal(await input.inputValue(),'일정 확인 중')
+ await input.fill('')
+ await p.locator('#chatBack').tap()
+ await directory()
+ await p.goBack()
+ await schedule()
+ assert.equal((await call({channel:'general'},COACH)).rows.length,1)
+ console.log('Phone directory, staff visibility, draft and history OK')
 }finally{for(const browser of Object.values(browsers))await browser.close();await fx.close();await db.close()}
 console.log('club access OK')

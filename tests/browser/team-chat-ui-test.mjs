@@ -39,14 +39,18 @@ await call({...g,body:'답글 시험',parent:original.id,nonce:WP},COACH)
 console.log('DB OK')
 const fx=await startFixture({secondCoach:true,channels}),browsers={}
 try{
- const pages=[]
-
  const {page:a}=await openApp(fx,'desktop',{browsers})
  a.setDefaultTimeout(10000)
  a.on('pageerror',e=>console.log(e.message.slice(0,160)))
  await a.locator('#appSeg [data-team-hub]:visible').first().click()
+ const schedule=a.locator('#teamNav [data-team-key="training"]')
+ await schedule.click()
+ await a.locator('#fProcess').waitFor()
  await a.locator('#chatLaunch').click()
- const panel=a.locator('#teamChat'),modal=a.locator('#connectAction')
+ const panel=a.locator('main#teamChat'),modal=a.locator('#connectAction')
+ await panel.waitFor()
+ assert.equal(await a.locator('dialog#teamChat').count(),0)
+ assert.ok(await a.locator('#fProcess').isHidden(),'채팅을 열면 이전 화면이 함께 보이지 않는다')
  const click=async(text,scope=panel)=>scope.getByRole('button',{name:text,exact:true}).first().click()
  const ready=()=>a.waitForFunction(()=>!document.querySelector('#teamChat form textarea').disabled&&document.querySelector('#teamChat footer').textContent.includes('최근'))
  await ready()
@@ -66,7 +70,12 @@ try{
  await input.fill('첫 줄');await input.press('Enter');await input.pressSequentially('second')
  assert.equal(await input.inputValue(),'첫 줄\nsecond')
  assert.equal(await panel.locator('article').count(),0)
- const say=async msg=>{await input.fill(msg);await input.press('Control+Enter');await ready()}
+ const say=async msg=>{
+   await input.fill(msg);await input.press('Control+Enter')
+   assert.doesNotMatch(await panel.locator('footer').textContent(),/실패/)
+   await ready();assert.equal(await input.inputValue(),'')
+   assert.equal(await panel.locator('form').isVisible(),true)
+ }
  await say('이번 토요일 상대가 전방 압박을 시작하면 **중앙으로 돌아 나오는 장면**을 함께 봅시다.')
  await click('나중에 보기',panel.locator('article').first());await ready()
  await click('고정');await ready()
@@ -117,5 +126,39 @@ try{
  await panel.locator('nav [data-ch=general] em').waitFor({state:'detached'})
  assert.equal((await call({channel:'unread'})).rows.length,0)
  console.log('Edit, reminder, delete, DM, thread read OK')
+ // Keep drafts separate when moving between channels. No extra messages should be sent.
+ const openChannel=async channel=>{
+   await panel.locator('nav [data-ch="'+channel+'"]').click()
+   await ready()
+ }
+ await openChannel('general')
+ await input.fill('전체 초안')
+ await openChannel('training')
+ assert.equal(await input.inputValue(),'')
+ await input.fill('훈련 초안')
+ await openChannel('general')
+ assert.equal(await input.inputValue(),'전체 초안')
+ await openChannel('training')
+ assert.equal(await input.inputValue(),'훈련 초안')
+ assert.equal((await call({channel:'training'})).rows.length,0)
+ await input.fill('')
+ await openChannel('general')
+ await input.fill('')
+ const backAtSchedule=async()=>{
+   await a.locator('main#teamChat[hidden]').waitFor({state:'attached'})
+   await a.locator('#fProcess').waitFor()
+   assert.equal(await a.evaluate(()=>window.__psTeamSection()),'training')
+ }
+ await a.locator('#chatBack').click()
+ await backAtSchedule()
+ await a.locator('#chatLaunch').click()
+ await panel.waitFor()
+ await a.goBack()
+ await backAtSchedule()
+ await a.locator('#chatLaunch').click()
+ await panel.waitFor()
+ await schedule.click()
+ await backAtSchedule()
+ console.log('Chat page, isolated drafts and schedule return OK')
 } catch(e){const p=Object.values(browsers)[0]?.contexts()[0]?.pages()[0];if(p)await p.screenshot({path:'test-results/debug.png'});throw e
 }finally{for(const b of Object.values(browsers))await b.close();await fx.close();await db.close()}

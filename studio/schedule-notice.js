@@ -136,7 +136,8 @@
       actions.find(el=>!el.hidden).classList.add('wn-primary');
       tip.textContent=!share.hidden?'공유 목록에서 카카오톡을 선택한 뒤 대화방을 확인하세요.':
         !copy.hidden?'이미지를 복사해 카카오톡 대화방에 붙여넣으세요.':'이미지를 저장한 뒤 카카오톡 대화방에 첨부하세요.';
-      if(!hasLogo)message.textContent='로고를 불러오지 못해 팀 이름만 표시합니다.';
+      job.logoNote=hasLogo?'':'로고를 불러오지 못해 팀 이름만 표시합니다.';
+      message.textContent=job.logoNote;
     }catch(error){
       if(job!==current)return;
       fail(error instanceof RangeError?'일정이 많습니다. 조 또는 학년을 선택해 다시 시도해 주세요.':
@@ -152,13 +153,14 @@
     try{
       if(mode==='share'){
         await navigator.share({files:[job.file]});
+        if(job===current)message.textContent=job.logoNote;
       }else{
         await navigator.clipboard.write([new ClipboardItem({'image/png':job.file})]);
         if(job===current)message.textContent='이미지를 복사했습니다. 카톡에 붙여넣으세요.';
       }
     }catch(error){
       if(job===current&&error.name!=='AbortError'){
-        message.textContent='이미지를 저장한 뒤 카카오톡에서 첨부해 주세요.';
+        message.textContent=[job.logoNote,'이미지를 저장한 뒤 카카오톡에서 첨부해 주세요.'].filter(Boolean).join(' ');
       }
     }finally{
       if(job===current){
