@@ -37,7 +37,7 @@
 <script src="storage.js"></script>
 <script src="learning-off.js"></script><script src="i18n.js"></script>
 <script src="team-emblem.js"></script>
-<script src="autosave-status.js?v=3.594"></script>
+<script src="autosave-status.js?v=3.595"></script>
 <script src="sync-confirmation.js"></script>
 <script src="sync-diagnosis.js"></script>
 <script src="sync-diagnosis-ui.js"></script>
@@ -543,7 +543,7 @@
      안 올리고 배포하면 HTML 이 cache-first 라 사용자는 옛 화면에 영구히 묶인다. 그래서 한 곳으로 모은다. -->
 <script src="playbook-data.js"></script><script src="playbook-shell.js"></script>
 <script src="mobile-editor-host.js"></script>
-<script>window.PS_BUILD='3.594';</script>
+<script>window.PS_BUILD='3.595';</script>
 <script>
 /* 2.388 — 새로고침해도 되는 때인가. 하나라도 걸리면 기다린다(하던 일을 뺏지 않는다).
    ⚠ iframe 안까지 본다 — 이 앱의 입력은 대부분 iframe 안에서 일어난다. 셸만 보면 늘 '안전'이라 나온다. */
@@ -4357,8 +4357,15 @@ window.psFailAlert=function(lead,e,stage){
         JSON.parse(record.raw);
       });
       return collectBackupImages(data);
-    }).then(function(){_makeBackup(data,ctx);}).catch(function(){
-      alert('백업할 안전 저장소를 확인하지 못해 파일을 만들지 않았습니다. 자료는 그대로입니다. 다시 시도해 주세요.');
+    }).then(function(){_makeBackup(data,ctx);}).catch(function(e){
+      var locationLabel='',reason='';
+      try{
+        var areas={fBoard:'작전판',fScout:'팀 운영',fProcess:'일정',fScouting:'스카우팅',fNote:'노트',fIdp:'IDP',fGameModel:'게임모델',shell:'공유 저장소'};
+        if(e&&Object.prototype.hasOwnProperty.call(areas,e.psFrame))locationLabel=areas[e.psFrame];
+        if(e&&/^Backup storage mirror conflict:/.test(e.message))locationLabel='기기 사본 불일치';
+        if(window.PSSaveState&&PSSaveState.describeFailure)reason=PSSaveState.describeFailure(e);
+      }catch(_){}
+      alert(['백업할 안전 저장소를 확인하지 못해 파일을 만들지 않았습니다. 자료는 그대로입니다. 다시 시도해 주세요.',locationLabel,reason].filter(Boolean).join(' · '));
     });
   });
   function _makeBackup(data,ctx){
@@ -8001,21 +8008,21 @@ window.PS_SYNC={url:"https://jvtajoeptzfsdwizxejg.supabase.co",anonKey:"sb_publi
 <script src="schedule-recovery.js"></script>
 <script src="sync-observability.js"></script>
 <script src="idp-pub-wipe.js"></script>
-<script src="autosave-journal.js?v=3.594"></script>
-<script src="autosave-merge.js?v=3.594"></script>
-<script src="autosave-runtime.js?v=3.594"></script>
-<script src="autosave-recovery.js?v=3.594"></script>
+<script src="autosave-journal.js?v=3.595"></script>
+<script src="autosave-merge.js?v=3.595"></script>
+<script src="autosave-runtime.js?v=3.595"></script>
+<script src="autosave-recovery.js?v=3.595"></script>
 <script src="roster-outbox.js"></script>
 <script src="items-approved-release.js"></script>
 <script src="sync-items-stale.js"></script>
 <script src="permissions-filter.js"></script>
-<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.594"></script>
+<script src="popover-dismiss.js"></script><script src="oauth-gate.js"></script><script src="account-hygiene.js"></script><script src="train-coedit.js"></script><script src="lib-diet.js"></script><script src="sync.js?v=3.595"></script>
 <script src="team-files.js"></script>
 <link rel="stylesheet" href="player-note-import.css">
 <script src="player-note-file.js"></script><script src="player-note-import.js"></script><script src="offline-cover.js"></script>
 <script src="sync-stall-report.js"></script><script src="items-stale-nudge.js"></script>
 <script src="account-delete.js"></script>
-<link rel="stylesheet" href="support.css?v=3.594">
+<link rel="stylesheet" href="support.css?v=3.595">
 <link rel="stylesheet" href="community-podcast.css">
 
 <link rel="stylesheet" href="support-image.css?v=20261023">

@@ -12,6 +12,13 @@
       +'<p class="sd-lead">'+(n?'내용 확인이 필요한 '+held+'건과 그 밖의 대기 '+(n-held)+'건을 구분했어요.':'이 목록만으로 모든 자료의 서버 저장 완료를 판단할 수는 없어요.')+'</p>'
       +'<div class="sd-meta">'+esc(d.ws||'개인 공간')+' · '+(d.online?'온라인':'오프라인')+' · 마지막으로 받음 '+esc(ago(d.lastPull))+'</div>';
   }
+  function localWarning(win){
+    try{
+      var s=win.__psAutosaveView&&win.__psAutosaveView();
+      if(s&&s.kind==='bad'&&s.text==='기기에 저장하지 못했어요')return '<div class="sd-cause"><h3>기기 저장 확인 필요</h3><p>'+esc(s.detail)+'</p></div>';
+    }catch(_){return '';}
+    return '';
+  }
   function blockers(d){return (d.blockers||[]).map(function(b){
     var roster=b.stage==='roster_copies_differ',schedule=b.stage==='schedule_copies_differ';
     return '<div class="sd-cause"><span class="sd-badge">기록된 동기화 중단 원인</span><h3>'+(roster?'선수 명단의 기기 사본 확인이 필요해요':schedule?'일정의 기기 사본 확인이 필요해요':esc(b.text||'동기화가 완료되지 않았어요'))+'</h3><p>'
@@ -30,9 +37,9 @@
     var c=s.comparison,status={absent:'저장된 문서 없음',invalid:'문서 형식 확인 필요',error:'읽기 실패'};
     return '<div class="sd-section sd-comparison"><div class="sd-eyebrow">읽기 전용 비교</div><h3>선수 명단의 세 사본</h3><p class="sd-meta">'+esc(new Date(s.capturedAt).toLocaleString())+'에 읽은 원문 · 선수별 개별 문서와 계정 연결은 이 비교에 포함되지 않아요.</p>'
       +'<div class="sd-sources">'+s.sources.map(function(src,i){var p=c.sources[i];return '<div><span>'+esc(src.label)+'</span><strong>'+(p.status==='valid'?p.roster+'명':esc(status[p.status]||'확인 필요'))+'</strong><small>'+(p.status==='valid'?'후보·삭제 표시 포함 '+p.players+'개 기록':'빈 명단으로 처리하지 않아요')+'</small></div>';}).join('')+'</div>'
-      +(!c.complete?'<p class="sd-alert">세 사본을 모두 정상 문서로 확인하지 못해 차이 비교를 중단했어요. 확인한 원문은 파일로 보관할 수 있어요.</p>':c.contentEqual?'<p class="sd-alert">'+(c.rawEqual?'세 사본의 원문이 같아요. 다른 대기 항목의 저장 완료를 뜻하지는 않아요.':'선수·설정 값은 같고 원문의 표현 형식이 달라요. 자동으로 덮어쓰지 않았어요.')+'</p>':'<p class="sd-alert">선수 기록 '+c.players.length+'개 · 문서 설정 '+c.document.length+'개 항목이 달라요. 같은 인원수여도 내용은 다를 수 있어요.</p>')
+      +(!c.complete?'<p class="sd-alert">세 사본을 모두 정상 문서로 확인하지 못해 차이 비교를 중단했어요. 확인한 원문은 파일로 보관할 수 있어요.</p>':c.emblemReferenceMatches?'<p class="sd-alert">팀 엠블럼의 저장 방식만 다릅니다. 기기 이미지와 서버의 이미지 참조값이 일치합니다. 다른 설정과 선수 기록은 같습니다.</p>':c.contentEqual?'<p class="sd-alert">'+(c.rawEqual?'세 사본의 원문이 같아요. 다른 대기 항목의 저장 완료를 뜻하지는 않아요.':'선수·설정 값은 같고 원문의 표현 형식이 달라요. 자동으로 덮어쓰지 않았어요.')+'</p>':'<p class="sd-alert">선수 기록 '+c.players.length+'개 · 문서 설정 '+c.document.length+'개 항목이 달라요. 같은 인원수여도 내용은 다를 수 있어요.</p>')
       +c.players.map(function(p){return '<details class="sd-diff"><summary>'+esc(p.name)+' <span>'+p.fields.length+'개 항목 차이</span></summary>'+fieldRows(p.fields)+'</details>';}).join('')
-      +(c.document.length?'<details class="sd-diff"><summary>명단 순서·공통 설정 <span>'+c.document.length+'개 항목 차이</span></summary>'+fieldRows(c.document)+'</details>':'')
+      +(c.document.length&&!c.emblemReferenceMatches?'<details class="sd-diff"><summary>명단 순서·공통 설정 <span>'+c.document.length+'개 항목 차이</span></summary>'+fieldRows(c.document)+'</details>':'')
       +'<p class="sd-meta">원문 파일에는 선수 이름과 메모가 포함돼요. 내려받은 파일은 안전한 곳에 보관해 주세요.</p><button type="button" class="ps-btn-secondary sd-export">세 사본 원문 내려받기</button></div>';
   }
   function open(win){
@@ -47,7 +54,7 @@
     return Promise.resolve().then(function(){return sync.diag();}).then(function(d){
       if(!live(d))return;
       host=doc.createElement('div');host.id='psDiagSheet';host.psClose=close;
-      host.innerHTML='<div class="pd-scrim"></div><div id="psDiagCard" class="pd-card sd-card" role="dialog" aria-modal="true" aria-labelledby="sd-title"><div class="sd-closebar"><button type="button" class="pd-x" aria-label="닫기">×</button></div><div class="sd-content">'+summary(d)+blockers(d)+
+      host.innerHTML='<div class="pd-scrim"></div><div id="psDiagCard" class="pd-card sd-card" role="dialog" aria-modal="true" aria-labelledby="sd-title"><div class="sd-closebar"><button type="button" class="pd-x" aria-label="닫기">×</button></div><div class="sd-content">'+summary(d)+localWarning(win)+blockers(d)+
         '<div class="sd-actions">'+(d.canInspect===false?'':'<button type="button" class="ps-btn-primary sd-inspect">선수 명단 사본 비교</button>')+'<button type="button" class="ps-btn-secondary sd-review">보관된 변경 확인</button></div><p class="sd-help">사본 비교는 자료를 읽기만 해요. 원본 선택과 복구는 확인 후 진행해요.</p><div class="sd-result" aria-live="polite"></div>'+pending(d)+technical(d)+
         '<div class="sd-footer"><button type="button" class="ps-btn-text sd-refresh">상태 다시 확인</button><button type="button" class="ps-btn-text sd-sync">지금 주고받기</button></div></div></div>';
       doc.body.appendChild(host);doc.addEventListener('keydown',key);win.addEventListener('ps-auth-state',auth);

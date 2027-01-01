@@ -48,7 +48,7 @@
     var r=shown||view(null),l=local;
     function out(kind,text,detail,action,attention){return {kind:kind,text:text,detail:detail,action:action||'',attention:!!attention,complete:false};}
     if(!l)return r.kind==='bad'?r:out('pending','기기 저장 확인 중…','현재 화면의 기기 저장 상태를 아직 확인하지 못했습니다.','');   /* 3.264 — 아직 아무것도 안 바꿨는데 «다시 시도»가 보였다 */
-    if(l.failed)return out('bad','기기에 저장하지 못했어요','방금 편집의 기기 저장을 확인하지 못했습니다. 화면을 닫기 전에 내용을 따로 복사하고 저장을 다시 시도해 주세요.','retry',true);
+    if(l.failed)return out('bad','기기에 저장하지 못했어요',(l.failures&&l.failures.length?l.failures.join(' / ')+' — ':'')+'방금 편집의 기기 저장을 확인하지 못했습니다. 화면을 닫기 전에 내용을 따로 복사하고 저장을 다시 시도해 주세요.','retry',true);
     if(l.unknown)return r.kind==='bad'?r:out('pending','기기 저장 확인 중…','현재 화면의 기기 저장 상태를 아직 확인하지 못했습니다.','retry');
     if(l.saving)return out('busy','기기에 저장 중…','화면의 변경사항을 기기에 저장하고 있습니다. 아직 저장 완료가 아닙니다.');
     if(r.kind==='bad'){
@@ -133,7 +133,14 @@
         var draft,b;try{draft=row.w.__psBoardDraft;b=draft&&draft.snapshot&&draft.snapshot();}catch(_){result.unknown=true;}
         Object.keys(snap.scopes||{}).forEach(function(scope){
           if(scope==='board-draft'&&b&&!b.unknown&&!b.needed)return;
-          var state=snap.scopes[scope];if(state==='failed')result.failed=true;
+          var state=snap.scopes[scope];if(state==='failed'){
+            result.failed=true;
+            var areas={fBoard:'작전판',fScout:'팀 운영',fProcess:'일정',fScouting:'스카우팅',fNote:'노트',fIdp:'IDP',fGameModel:'게임모델',fTerms:'공용어',fProfile:'프로필',fAnalysis:'분석'};
+            var id=row.frame&&row.frame.id,area=!row.frame?'앱':Object.prototype.hasOwnProperty.call(areas,id)?areas[id]:'편집기';
+            var label=/^(board-draft|storage|team|app|board|schedule|review|scouting|idp|vault|match|profile|notes|shared)$/.test(scope)?scope:'';
+            var info='';try{if(api.failureInfo)info=api.failureInfo(scope);}catch(_){info='';}
+            (result.failures||(result.failures=[])).push([area,label,info].filter(Boolean).join(' · '));
+          }
           else if(state==='saving')result.saving=true;
           else if(state==='saved'&&scope!=='storage'){
             result.saved=true;var r=receipt(row,scope);
@@ -144,7 +151,7 @@
         try{
           if(b){
             if(b.unknown)result.unknown=true;
-            if(b.failed)result.failed=true;
+            if(b.failed){result.failed=true;if(!result.failures)result.failures=['작전판 · 개인 초안 저장 실패'];}
             /* A borrowed canvas cannot be captured. Only an independently
                verified receipt for the old working board may remain a local
                draft; editor/shared barriers above still take precedence. */

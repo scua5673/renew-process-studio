@@ -234,3 +234,13 @@ test('a non-schedule mirror failure stays blocking even when its IDB write succe
   const initial=assert.rejects(c.testStore.ready());await drain();commits[0].resolve(true);await initial;
   await assert.rejects(c.psFlushPendingReady());assert.equal(c.PSSaveState.get('team'),'failed');
 });
+
+test('failure detail contains fixed categories only and clears on owner change or successful retry',()=>{
+ const {c,local}=harness(),s=c.PSSaveState;
+ const e=Object.assign(new Error('PRIVATE'),{psKey:'sq:PRIVATE',psStage:'items_stale_review',stack:'Error: PRIVATE\n at x (https://fixture.test/studio/scout.html:124:9)'});
+ s.fail('team',e);
+ assert.equal(s.failureInfo('team'),'선수 개별 행 · items_stale_review · scout.html 124');
+ const owner=local.get('ps_active_ws');local.set('ps_active_ws','other');
+ assert.equal(s.failureInfo('team'),'');local.set('ps_active_ws',owner);
+ s.ok('team');assert.equal(s.failureInfo('team'),'');
+});
