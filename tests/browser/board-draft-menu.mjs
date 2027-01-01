@@ -68,6 +68,19 @@ try{
   await f.evaluate(()=>document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));
   assert.ok(await panel.isHidden());
   assert.deepEqual(await records(),before,'dismissing either way never edits or discards either record');
+  // A workspace switch can invalidate the vault before the personal board.
+  await f.evaluate(()=>{
+    const owner=vaultBoardOwner;
+    window.restoreTestOwner=()=>{window.vaultBoardOwner=owner;};
+    window.vaultBoardOwner=()=>({...owner(),wid:'fixture-different-team'});
+  });
+  await open();
+  assert.equal(await f.locator('#boardDraftToggle b').textContent(),'1');
+  assert.ok(await panel.locator('#boardDraftBar').isVisible());
+  assert.ok(await panel.locator('#psVaultDraftBar').isHidden(),'the other workspace title must not be visible');
+  await panel.getByRole('button',{name:'닫기',exact:true}).click();
+  await f.evaluate(()=>window.restoreTestOwner());
+  assert.deepEqual(await records(),before);
   await open();
   await page.evaluate(()=>localStorage.setItem('ps_ws_switch_guard_v1',JSON.stringify({at:Date.now(),token:'test-switch'})));
   await panel.waitFor({state:'hidden',timeout:5000});

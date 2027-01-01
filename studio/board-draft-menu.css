@@ -18,7 +18,7 @@ body:is(.editing,.meet-mode,.vcreating,.vault-full,.comm-viewing,.focus-board,.p
 }
 #boardDraftPanel .draft-head{display:flex;align-items:center;justify-content:space-between;min-height:48px;gap:8px}
 #boardDraftTitle{font-size:var(--fs-body);font-weight:750}
-#boardDraftPanel :is(#boardDraftBar,#psVaultDraftBar){
+#boardDraftPanel :is(#boardDraftBar,#psVaultDraftBar):not([hidden]){
   display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:14px 0;border-top:1px solid var(--line);
 }
 #boardDraftPanel :is(.bd-tx,.vd-tx){

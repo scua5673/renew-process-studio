@@ -202,6 +202,7 @@ async function run(engine){
       }finally{week=original;}
     });
     assert.match(await dialog.locator('#weeklyNoticeLoading').innerText(),/표시할 일정이 없습니다/);
+    assert.ok(await dialog.locator('#weeklyNoticePlaces').isHidden(),'빈 주에는 장소 선택도 숨긴다');
     assert.ok(await dialog.locator('#weeklyNoticeSave').isHidden());
     await dialog.locator('#weeklyNoticeClose').click();
     await frame.evaluate(()=>{
