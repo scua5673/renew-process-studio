@@ -11,7 +11,11 @@ try{
  const f=await (await page.waitForSelector('#fBoard',{state:'attached'})).contentFrame();
  await f.waitForFunction(()=>window.__psMeetCover&&window.__boardReady&&window.__boardRestoreDone&&window._boardPrivateLoaded&&boardPrivateCurrent(_boardPrivateOwner)&&document.getElementById('dfNew'));
  console.log('cover: board ready');await f.click('#dfNew');await f.locator('.vcc-item').filter({hasText:'미팅 자료'}).click();
- await f.waitForSelector('#psMeetForm.on');await f.click('#psMeetForm [data-start=filled]');await f.click('#psMeetForm .mf-go');
+ await f.waitForSelector('#psMeetForm.on');
+ assert.equal(await f.locator('#psMeetForm .mf-box').count(),1);
+ assert.ok(await f.locator('#psMeetForm [data-start=filled][aria-pressed=true]').isVisible(),'경기 준비는 기본 자료 포함으로 바로 열린다');
+ assert.equal(await f.locator('#psMeetForm .mf-categories input:checked').count(),10);
+ await f.click('#psMeetForm .mf-go');
  await f.waitForFunction(()=>window.__meet.idx()===0&&anim.slides.length===10&&!window.__ksNav);
  await f.evaluate(()=>window.__meetSyncCur({thumb:true}));
  const work=await f.evaluate(()=>JSON.stringify(window.__psPages.pg(),(k,v)=>k==='thumb'?undefined:v));
@@ -34,7 +38,7 @@ try{
  await f.selectOption('#psMeetCover [data-block=align]','center');await f.locator('#psMeetCover .mc-heading strong').click();
  assert.equal(await f.evaluate(()=>anim.slides[0].cover.blocks.length),4);
  console.log("cover: edited");const savedCover=await f.evaluate(()=>JSON.stringify(anim.slides[0].cover));
- await f.evaluate(()=>new Promise((resolve,reject)=>{window.__vaultPending.name='가상 표지 미팅';window.__vaultSave({skipSheet:true,after:resolve,onerror:()=>reject(Error('save failed'))});}));
+ await f.evaluate(()=>new Promise((resolve,reject)=>{window.__vaultPending.name='가상 표지 미팅';window.__vaultSave({skipSheet:true,draft:window.__vaultPending,after:resolve,onskip:()=>reject(Error('save skipped')),onerror:()=>reject(Error('save failed'))});}));
  console.log("cover: saved");const saved=await f.evaluate(async()=>{const it=(await libGet()).find(x=>x.name==='가상 표지 미팅');return it&&{id:it.libId,cover:JSON.stringify(it.slides[0].cover),slides:it.slides};});
  assert.ok(saved?.id,'the meeting was saved to the synthetic library');assert.equal(saved.cover,savedCover);
  await f.evaluate(slides=>{window.__meetLoad(slides);window.__meet.go(0,'first');},saved.slides);

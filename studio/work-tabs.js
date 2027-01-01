@@ -89,6 +89,15 @@
     tabs.splice(i,1);t.frame.remove();remember();
     select(active===t?tabs[i-1]||tabs[0]||null:active);
   }
+  // Only the just-cancelled home shortcut owns this empty work tab.
+  window.psDismissMeetingSetup=source=>{
+    const t=tabs.find(t=>t.frame.contentWindow===source);
+    if(!t||owner!==scope()||!['meeting','opp'].includes(t.kind)||source.__vaultPending||source.__curVaultId)return false;
+    const wasActive=t===active;
+    tabs.splice(tabs.indexOf(t),1);t.frame.remove();remember();paint();
+    if(wasActive){select(null);document.querySelector('#appSeg [data-app=home]')?.click();}
+    return true;
+  };
   function paint(){
     strip.replaceChildren();
     for(const t of [null,...tabs]){

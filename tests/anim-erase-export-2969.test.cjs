@@ -50,7 +50,10 @@ test('both exports ask for the place first, inside the click',()=>{
   assert.ok(gif.indexOf('_animPickSaveTarget(')<gif.indexOf('_animExportGuard('),'GIF: pick before encoding');
   assert.match(gif,/if\(t===false\)return;/);
   const go=slice('  ov.querySelector("#evGo").onclick=async function(){','\n}');
-  assert.ok(go.indexOf('_animPickSaveTarget(')<go.indexOf('close();'),'video: pick before the sheet closes');
+  // A stale or unauthorized lineup closes without opening the file picker.
+  const valid=go.slice(go.indexOf('var _tv='))
+  assert.match(go,/phoneTV&&!MeetingTV\.canExportPhone\(tvSlides\)\)\)\)\{close\(\);return;\}/)
+  assert.ok(valid.indexOf('_animPickSaveTarget(')>=0&&valid.indexOf('_animPickSaveTarget(')<valid.indexOf('close();'),'video: pick before the sheet closes');
   assert.match(go,/target:_t/);
   assert.match(slice('async function _exportVideoRun(opts){','function exportVideoSheet(mode){'),/_animSaveBlob\(blob,_animExportName\(ext,opts\.fileBase\),opts\.target\|\|null\)/);
   assert.match(slice('async function _exportGifRun(target){','let toastT;'),/_animSaveBlob\(blob,_animExportName\("gif"\),target\|\|null\)/);

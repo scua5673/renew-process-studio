@@ -158,7 +158,7 @@ test('meeting pitch edit keeps the slide title above the pitch, never over it',(
   const pad=num(/#boardStage\{padding-top:(\d+)px!important;\}/),top=num(/#ksHead\{top:(\d+)px;\}/),h=num(/#ksHead input\{font-size:16px;padding:6px 12px;height:(\d+)px;\}/);
   assert.ok(top+h<=pad,'넓은 화면: 제목 아래('+(top+h)+') ≤ 운동장 시작('+pad+')');
   const phone=css.slice(css.indexOf('@media(max-width:600px)'));
-  const pPad=+phone.match(/padding-top:(\d+)px!important/)[1],pTop=+phone.match(/#ksHead\{top:(\d+)px;\}/)[1];
+  const pPad=+phone.match(/padding-top:var\(--meet-edit-top,(\d+)px\)!important/)[1],pTop=+phone.match(/#ksHead\{top:(\d+)px;\}/)[1];
   assert.ok(pTop+h<=pPad,'폰: 제목 아래('+(pTop+h)+') ≤ 운동장 시작('+pPad+')');
   assert.match(css,/:not\(\.focus-board\):not\(\.meeting-page-mode\)/,'슬라이드쇼·페이지 보기는 건드리지 않는다');
 });

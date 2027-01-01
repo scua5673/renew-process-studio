@@ -4243,11 +4243,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.605"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.606"></script>
 <script src="board-broadcast.js"></script><link rel="stylesheet" href="board-draft-menu.css"><script src="board-draft-menu.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.605"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><link rel="stylesheet" href="meeting-tv.css"><script src="meeting-tv.js"></script><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.606"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -6218,6 +6218,7 @@ function psSelBarLayout(){
         더 줄어든다(예전 52 → 38). 접힘까지 예약하면 안 접히는 화면이 늘 손해다. */
   var PS_SEL_ROW=50, _reserve=below+8+PS_SEL_ROW+6+4;
   if(document.body.classList.contains('hand')&&!bars.length)_reserve=below+(window.PSHand?.trainingFit?.()?0:6);
+  if(!bars.length&&document.body.matches('.ps-phone-work.meet-mode:not(.ps-phone-board-readonly)')&&innerWidth<=600)_reserve=below+6;
   if(!bars.length){
     stage.style.removeProperty("padding-top");
     stage.style.setProperty("padding-bottom",_reserve+"px","important");
@@ -10462,7 +10463,14 @@ async function exportVideo(opts){ opts=opts||{};
   const _3d=_t3On();   /* 3.039 — 3D 보기면 3D 영상(GIF 는 평면 그대로) */
   try{ PEP.open((_3d?"3D ":"")+(opts.capN?"미팅 영상 만드는 중":(opts.pageMode?"모든 페이지 영상 만드는 중":"영상 만드는 중"))); }catch(_){}   /* 2.972 — 진행 카드 */
   window.__animExport3d=_3d?1:0;
-  try{ return await _animExportGuard(function(){ return _exportVideoRun(opts); }); }
+  try{
+    // A lineup-only movie paints detached data. Never load board snapshots or schedule a board save.
+    if(opts.lineupOnly){
+      window.__animExport=1;
+      try{return await _exportVideoRun(opts)}finally{window.__animExport=0}
+    }
+    return await _animExportGuard(function(){ return _exportVideoRun(opts); });
+  }
   catch(e){ if(e&&e.psCancel){ try{PEP.close();}catch(_){} toast("내보내기를 멈췄습니다"); return; } try{PEP.close();}catch(_){} try{console.warn("[exportVideo]",e);}catch(_){} toast(e&&e.psUserMessage||"영상을 만들지 못했습니다 — 다시 해 주세요"); }
   finally{ window.__animExport3d=0; if(opts.target&&!opts.__saved)await _animDropTarget(opts.target); try{ if(PEP.busy())PEP.close(); }catch(_){} }   /* 2.969 — 중간에 멈추면 고른 자리의 빈 파일을 치운다 · 2.972 — 끝나지 않은 진행 카드는 닫는다(앞에서 돌아간 경우) */
 }
@@ -10647,7 +10655,7 @@ async function _exportVideoRun(opts){
   const FR=opts.frames||anim.frames;retime(FR);   /* 2.976 — «모든 페이지»는 페이지들의 장면을 이어 붙인 사본을 넘긴다(지금 페이지의 anim.frames 는 그대로) */
   if(FR.length<2){toast("장면을 2개 이상 만들어주세요");return;}
   if(typeof MediaRecorder==="undefined"&&typeof VideoEncoder!=="function"){toast("이 브라우저는 영상 저장을 지원하지 않습니다");return;}
-  stopAnim();const restore=captureSnap();
+  if(!opts.lineupOnly)stopAnim();const restore=opts.lineupOnly?null:captureSnap();
   if(window.PSMeetCover&&FR.some(f=>f.cover))await PSMeetCover.ready(FR.map(f=>f.cover));
   // 캔버스 크기는 영상 내내 고정이어야 하므로, 전 장면의 콘텐츠 경계 합집합으로 viewBox를 한 번 확정
   let uvb=null;
@@ -10655,13 +10663,13 @@ async function _exportVideoRun(opts){
   const _segVB={};
   const _vbUnion=(u,v)=>{ if(!u)return v.slice(); const x1=Math.max(u[0]+u[2],v[0]+v[2]),y1=Math.max(u[1]+u[3],v[1]+v[3]); u[0]=Math.min(u[0],v[0]);u[1]=Math.min(u[1],v[1]);u[2]=x1-u[0];u[3]=y1-u[1]; return u; };
   const fieldMovie=window.__animExport3d&&!opts.capN&&window.PSBoardMotion?.live;
-  if(fieldMovie)uvb=[0,0,W,H];
+  if(fieldMovie||opts.lineupOnly)uvb=[0,0,W,H];
   else for(let fi=0;fi<FR.length;fi++){const f=FR[fi];try{loadSnap(f.snap);const o=boardImageXML();
     uvb=_vbUnion(uvb,o.vb);
     if(opts.pageMode){ const g=f.pg|0; _segVB[g]=_segVB[g]||{raw:null}; _segVB[g].raw=_vbUnion(_segVB[g].raw,o.vb);
       const nx=FR[fi+1]; if(!nx||(nx.pg|0)!==g){ try{ _segVB[g].v169=_export169(_segVB[g].raw.slice()); }catch(_){} try{ if(window.__psReelVB)_segVB[g].rb=__psReelVB(_segVB[g].raw.slice()); }catch(_){} } }   /* 3.254 — 릴스도 페이지마다 운동장 기준(rb) */
   }catch(_){}}
-  if(!fieldMovie)renderInterp(FR[0].snap,FR[0].snap,0);
+  if(!fieldMovie&&!opts.lineupOnly)renderInterp(FR[0].snap,FR[0].snap,0);
   /* 2.988 — «화면: 훈련 구역». 내용 상자로 화면을 다시 잡는다(페이지마다 제 구역). 워터마크는 좁아진 화면에 맞춰 작아진다(__psExportFit) */
   let _fit=null;
   if(opts.fit&&!opts.capN){ _fit=_exportFitPlan(FR,!!opts.pageMode);
@@ -10670,7 +10678,7 @@ async function _exportVideoRun(opts){
   const FPS=opts.fps||30;   /* 15 / 30 */
   const canvas=document.createElement("canvas");
   let dest=null;   /* 릴스 모드에서 보드를 그릴 중앙 사각형 */
-  const _coverFrame=opts.capN&&window.PSMeetCover?PSMeetCover.videoFrame(FR,opts.height,uvb):null;
+  const _coverFrame=opts.capN&&window.PSMeetCover?PSMeetCover.videoFrame(opts.tvFormat?[{cover:{v:1,format:opts.tvFormat}}]:FR,opts.height,uvb):null;
   if(_coverFrame){canvas.width=_coverFrame.width;canvas.height=_coverFrame.height;uvb=_coverFrame.vb;}else if(opts.reel){
     /* 9:16 세로 릴스 — 보드를 폭에 맞춰 중앙 배치, 상단 제목 밴드·하단 자막은 여백에 (elmiha 레이아웃) */
     const Wr=opts.height||1080; canvas.width=Wr; canvas.height=Math.round(Wr*16/9/2)*2;
@@ -10761,7 +10769,7 @@ async function _exportVideoRun(opts){
   /* WebGL은 경기장 프레임을 직접 만들고 나머지는 SVG 합성 경로를 따른다. */
   const film=_t3x&&!opts.capN?await window.PSBoardMotion?.beginMovie?.(FR,canvas,fps,_holdOf):null;
   if(film)_t3x.film=film;
-  const plan=film?film.steps:window.PSBoardMotion?.flatMovie?.(FR,fps,_holdOf,_vbOf,_capNo,opts)||[];
+  const plan=opts.lineupOnly?[]:film?film.steps:window.PSBoardMotion?.flatMovie?.(FR,fps,_holdOf,_vbOf,_capNo,opts)||[];
   function planHold(i,sec){ const f=FR[i]; const n=Math.max(1,Math.round(sec*fps)), vb=_vbOf(i);
     const ld=!!(opts.pageMode&&(i===0||f.cut));   /* 2.976 — 페이지의 첫 장면: 그 페이지의 운동장·규격·색·보드 설정을 먼저 올린다(renderInterp 는 선수·그림만 옮긴다) */
     for(let k=0;k<n;k++){ plan.push({set:(function(k2,ld2){ return function(){ window.__animSeg=Math.max(0,i-1); if(k2===0&&(i===0||f.cut)){ try{trailReset();}catch(_){} }   /* 2.980 — 페이지가 바뀌면 잔상도 새로 */ if(ld2){ try{loadSnap(f.snap);}catch(_){} } renderInterp(f.snap,f.snap,0); try{_applyBlink(f.blink,k2*1000/fps);}catch(_){} try{_applyHl(f.hl);}catch(_){} }; })(k,ld&&k===0), cap:f.cap, idx:_capNo(i), vb:vb, cover:f.cover, title:f.title, titleColor:f.titleColor}); } }
@@ -10775,6 +10783,15 @@ async function _exportVideoRun(opts){
       }
       planHold(s+1, _holdOf(s+1));
     }
+  }
+  if(opts.capN&&FR.some(f=>f.tv)){
+    const bySlide=new Map(FR.filter(f=>f.tv).map(f=>[f.capNo,f.tv]));
+    let start=0;
+    plan.forEach((step,i)=>{
+      if(!i||step.idx!==plan[i-1].idx)start=i;
+      step.tv=bySlide.get(step.idx);
+      step.elapsed=(i-start)/fps;
+    });
   }
   /* 3.039 — 카메라가 맞출 상자: 훈련 구역이면 그 화면, 아니면 지금 페이지의 운동장(화면 __tiltFit 과 같다 — 둘레 여백에 경기장이 보인다) */
   function _t3Box(k){ const v=plan[k].vb||uvb; if(!_fit){ const pb=_exportPitchBox(); if(pb)return pb; } return v?[v[0],v[1],v[0]+v[2],v[1]+v[3]]:[0,0,W,H]; }
@@ -10810,11 +10827,12 @@ async function _exportVideoRun(opts){
       _t3Warp(ctx,fr.cam,T.flat,src,RW,RH);
       _t3DrawGoals(ctx,fr.cam,fr.geo,T.lw); }
     titleBar(meta); capBar(meta.cap,meta.idx); _wmDraw(ctx,Wc,Hc,!!(dest&&opts.reel)); _pushFrame(); }
-  async function produce(k){if(plan[k].cover&&window.PSMeetCover)return null; if(_t3x)return _t3Produce(k); try{ plan[k].set(); }catch(_){} if(window.PSPitchPhoto)await PSPitchPhoto.ready(state.pitchImg,renderPitchImg);const o=boardImageXML(plan[k].vb||uvb); const img=new Image();
+  async function produce(k){if(plan[k].tv)return null;if(plan[k].cover&&window.PSMeetCover)return null; if(_t3x)return _t3Produce(k); try{ plan[k].set(); }catch(_){} if(window.PSPitchPhoto)await PSPitchPhoto.ready(state.pitchImg,renderPitchImg);const o=boardImageXML(plan[k].vb||uvb); const img=new Image();
     const pr=new Promise(function(res){ img.onload=function(){ res(img); }; img.onerror=function(){ res(null); }; });
     img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(o.xml);
     return pr.then(function(im){ if(im&&im.decode){ return im.decode().then(function(){return im;},function(){return im;}); } return im; }); }
   function paint(img,meta){
+    if(meta.tv){MeetingTV.draw(ctx,meta.tv,meta.elapsed);_pushFrame();return;}
     if(meta.cover&&window.PSMeetCover){PSMeetCover.paint(ctx,canvas.width,canvas.height,meta.cover);_pushFrame();return;}
     if(_t3x){ _t3Paint(img,meta); return; }
     if(dest){ ctx.fillStyle=dest.bg||"#0b1016"; ctx.fillRect(0,0,canvas.width,canvas.height); if(img)ctx.drawImage(img,dest.x,dest.y,dest.w,dest.h); }
@@ -10866,9 +10884,9 @@ async function _exportVideoRun(opts){
     /* 고른 자리가 .mp4 인데 WebM 이 나왔으면 고른 자리는 비우고 제 이름으로 내려받는다 */
     if(ext!=="mp4"&&opts.target){ try{ await _animDropTarget(opts.target); }catch(_){} opts.target=null; }
   }
-  loadSnap(restore);
+  if(restore)loadSnap(restore);
   PEP.saving();
-  try{renderOnion();updateMotionPaths();}catch(_){}   /* 편집 화면의 보조 표시는 영상 생성 후에만 복원 */
+  if(restore)try{renderOnion();updateMotionPaths();}catch(_){}   /* 편집 화면의 보조 표시는 영상 생성 후에만 복원 */
   if(opts.collectFile)return {blob:blob,name:_animExportName(ext,opts.fileBase)};
   const _saved=await _animSaveBlob(blob,_animExportName(ext,opts.fileBase),opts.target||null);opts.__saved=true;   /* 2.969 — 고른 폴더에(안 되는 브라우저는 내려받기) */
   if(_saved==="offer")return;   /* 2.972 — 아이폰·아이패드: 카드가 «파일에 저장»을 묻는 중 */
@@ -10886,7 +10904,12 @@ function exportVideoSheet(mode){
   if(meeting){ if(!(anim.slides&&anim.slides.length)){try{toast("슬라이드가 아직 없습니다");}catch(_){}return;} }
   else if(!curOK&&!allN){try{toast("장면을 2개 이상 만들어주세요");}catch(_){}return;}
   var old=document.getElementById("evSheet"); if(old)old.remove();
-  var opt={height:1080,fps:30,reel:0,hold:3,scope:0,fit:0,separate:0};
+  const tv=meeting&&window.MeetingTV&&anim.slides.some(s=>MeetingTV.read(s));
+  const phoneTV=tv&&psPhoneBoardReadOnly();
+  const tvSlides=tv&&anim.slides;
+  if(phoneTV&&!MeetingTV.canExportPhone(tvSlides))return;
+  if(tv&&!phoneTV&&!window.__vaultReadOnly)window.__meetSyncCur?.({thumb:true});
+  var opt={aspect:tv&&MeetingTV.portrait()?1:0,height:1080,fps:30,reel:0,hold:3,scope:0,fit:0,separate:0};
   try{ var _hq=+localStorage.getItem("ps_anim_export_height_v1"); if(_hq===720||_hq===1080||_hq===2160)opt.height=_hq; var _fq=+localStorage.getItem("ps_anim_export_fps_v1"); if(_fq===15||_fq===30||_fq===60)opt.fps=_fq; }catch(e){ opt.height=1080; opt.fps=30; window.__psExportPrefErr=e; }   /* 3.316 — 고른 화질 · 초당 장면을 기억(못 읽으면 기본값) */
   var _no4k=PSBoardLook.blocked4k(); if(_no4k&&opt.height===2160)opt.height=1080;
   if(!meeting){ try{ opt.fit=localStorage.getItem("ps_anim_export_fit_v1")==="1"?1:0; }catch(_){} }   /* 2.988 — 화면: 운동장 전체 | 훈련 구역(고른 쪽을 이 기기에 기억) */
@@ -10905,6 +10928,7 @@ function exportVideoSheet(mode){
   }
   ov.innerHTML='<div style="max-height:94vh;overflow:auto;width:min(90vw,340px);background:var(--panel,#fff);border-radius:16px;box-shadow:0 22px 64px rgba(0,0,0,.42);padding:20px;box-sizing:border-box;color:var(--txt,#14161A)">'
     +'<div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin-bottom:7px"><span class="export-format-icon" aria-hidden="true">MP4</span><span>'+(meeting?'슬라이드 영상 내보내기':'영상 내보내기')+'</span></div>'
+    +(tv?'<label style="display:block;padding:12px 0;font-weight:700"><input type="checkbox" id="evTV" checked> 중계형 라인업 · 선발과 리저브</label><div id="tvFormat">'+seg("비율",[["가로 16:9",0],["릴스 9:16",1]],"aspect")+'</div>':'')
     +'<div id="evDesc" style="font-size:11px;line-height:1.45;color:var(--txt-dim,#646A73);margin-bottom:16px;word-break:keep-all"></div>'
     +(showScope?seg("범위",[["이 "+_pw,0],["여러 "+_pw,1]],"scope"):'')
     +(showScope?'<div id="evPages" style="margin:-4px 0 14px;border:1px solid var(--line,#E3E6EA);border-radius:12px;overflow:hidden"></div>':'')
@@ -10942,28 +10966,49 @@ function exportVideoSheet(mode){
       +(fieldMode?'':(meeting&&window.PSMeetCover&&PSMeetCover.videoLabel(anim.slides))||((!meeting&&opt.fit)?(opt.reel?'MP4(릴스 9:16 · 훈련 구역을 가운데 크게)로 저장합니다. ':'MP4(훈련 구역에 맞춘 화면)로 저장합니다 — 선수·장비·그림이 있는 곳만 크게 담고, 화면비는 구역 모양에 가까운 것(16:9 · 4:3 · 1:1)을 고릅니다. '):((!meeting&&opt.reel)?'MP4(릴스 9:16 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다. ':'MP4(16:9 · 운동장 가운데)로 저장합니다. 운동장은 영상마다 같은 자리 · 같은 크기입니다 — 운동장 둘레 밖에 둔 것까지 담으려면 «훈련 구역»을 고르세요. ')))
       +(fieldMode?window.PSBoardMotion.videoDescription()+'. 이 설정으로 MP4를 만듭니다. ':_t3On()?'지금 보는 3D 경기장(카메라 · 분위기)으로 만듭니다 — 평면 영상은 보드 설정에서 3D 를 끄고 만드세요. ':'')   /* 3.039 */
       +'브라우저가 MP4 를 못 만들면 WebM 으로 저장됩니다.';
+    if(tv){
+      const enabled=ov.querySelector("#evTV").checked;
+      ov.querySelector("#tvFormat").hidden=!enabled;
+      ov.classList.toggle('tv-plain',!enabled);
+      if(enabled){
+        const short=opt.height,long=Math.round(short*8/9)*2;
+        const size=opt.aspect?short+" × "+long:long+" × "+short;
+        const timing=anim.slides.every(s=>MeetingTV.read(s))?(anim.slides.length*opt.hold)+"초":anim.slides.length+"장";
+        d.textContent=size+"  ·  "+opt.fps+" fps  ·  "+timing;
+        d.title="MP4 미지원 브라우저는 WebM으로 저장됩니다.";
+      }
+    }
     if(pl){ ov.querySelector("#evFileMode").hidden=!all; pl.hidden=!all; var hn=pl.querySelector("#evPickN"), ha=pl.querySelector("#evPickAll"); if(hn)hn.textContent="내보낼 "+_pw+" "+n+" / "+PG.on.length; if(ha)ha.textContent=(n===PG.on.length)?"모두 빼기":"모두 고르기"; }
-    var go=ov.querySelector("#evGo"); if(go&&!go.__busy){ var none=all&&!n; go.disabled=none; go.style.opacity=none?".5":""; go.textContent=none?(_pw+"를 골라 주세요"):(all?(opt.separate?"영상 "+n+"개 만들기":"영상 만들기 · "+_pw+" "+n+"개"):"영상 만들기"); }
+    var go=ov.querySelector("#evGo"); if(go&&!go.__busy){ var none=all&&!n; go.disabled=none||!!ov.dataset.loadingCrest; go.style.opacity=none?".5":""; go.textContent=none?(_pw+"를 골라 주세요"):(all?(opt.separate?"영상 "+n+"개 만들기":"영상 만들기 · "+_pw+" "+n+"개"):"영상 만들기"); }
   }
   if(showScope&&!curOK){ var _b0=ov.querySelector('.ev-seg[data-key="scope"] .ev-b[data-v="0"]'); if(_b0){ _b0.disabled=true; _b0.style.opacity=".45"; _b0.style.cursor="not-allowed"; _b0.title="이 페이지는 장면이 하나입니다 — 여러 페이지에서 골라 만듭니다"; } }
   if(showScope)buildPicker();
   ov.querySelectorAll(".ev-seg").forEach(function(sg){ sg.addEventListener("click",function(e){ var b=e.target.closest(".ev-b"); if(!b||b.disabled)return;
     opt[sg.getAttribute("data-key")]=+b.getAttribute("data-v");
     [].forEach.call(sg.querySelectorAll(".ev-b"),function(x){ x.classList.toggle("on",x===b); x.style.background=(x===b)?"var(--blue,#14213D)":"var(--panel2,#F1F2F4)"; x.style.color=(x===b)?"#fff":"var(--txt,#14161A)"; x.style.borderColor=(x===b)?"var(--blue,#14213D)":"var(--line,#E3E6EA)"; });
-    var _sk=sg.getAttribute("data-key"); if(_sk==="separate"||_sk==="scope"||_sk==="fit"||_sk==="reel")paintScope(); }); });
+    var _sk=sg.getAttribute("data-key"); if(tv||_sk==="separate"||_sk==="scope"||_sk==="fit"||_sk==="reel")paintScope(); }); });
   paintScope();
   if(_no4k){ var _b4=ov.querySelector('.ev-seg[data-key="height"] .ev-b[data-v="2160"]'); if(_b4){ _b4.disabled=true; _b4.style.opacity=".45"; _b4.style.cursor="not-allowed"; _b4.title="4K 는 맥 · PC 에서 만들어 주세요 — 아이폰 · 아이패드는 메모리가 모자랍니다"; } }
   ov.querySelectorAll(".ev-b.on").forEach(function(x){ x.style.background="var(--blue,#14213D)"; x.style.color="#fff"; x.style.borderColor="var(--blue,#14213D)"; });
   function close(){ try{ov.remove();}catch(_){} }
   ov.querySelector("#evCancel").onclick=close;
   ov.addEventListener("click",function(e){ if(e.target===ov)close(); });
+  const tvSettings=tv&&MeetingTV.controls(ov,anim.slides,opt);
+  if(tv){
+    ov.querySelector("#evTV").onchange=paintScope;
+    if(phoneTV)ov.querySelector("#evTV").parentElement.hidden=true;
+  }
   ov.querySelector("#evGo").onclick=async function(){
     /* 2.969 — 저장 위치를 먼저 고른다(창은 누른 순간에만 열린다). 취소하면 시트는 그대로 */
     var _go=this; if(_go.__busy)return; _go.__busy=1; _go.disabled=true; _go.style.opacity=".55";   /* 2.974 — 두 번 눌러도 한 번만 */
     var _mime=pickVideoMime(),_ext=(typeof VideoEncoder==="function"||_mime.indexOf("mp4")>=0)?"mp4":"webm";   /* 2.975 — WebCodecs 면 늘 MP4 */
     var _all=showScope&&opt.scope===1, _sel=_all?pickedPages():null;   /* 2.976 — 고른 페이지 */
     if(_all&&!_sel.length){ _go.__busy=0; paintScope(); return; }
-    var _base=meeting?"미팅_슬라이드":(_all?_animPagesBase(_sel.length===PG.on.length?null:_sel.map(function(p){return p.name;})):null);   /* 다 고르면 «작전판 - 모든 페이지», 몇 개면 «작전판 - 빌드업·코너킥» */
+    if(tv&&(tvSlides!==anim.slides||!document.body.classList.contains("meet-mode")||
+       (phoneTV&&!MeetingTV.canExportPhone(tvSlides)))){close();return;}
+    var _tv=tv&&ov.querySelector("#evTV").checked;
+    const lineupSettings=_tv&&tvSettings();
+    var _base=meeting?(_tv?(opt.aspect?"미팅_릴스_9x16":"미팅_가로_16x9"):"미팅_슬라이드"):(_all?_animPagesBase(_sel.length===PG.on.length?null:_sel.map(function(p){return p.name;})):null);   /* 다 고르면 «작전판 - 모든 페이지», 몇 개면 «작전판 - 빌드업·코너킥» */
     if(showScope){ try{ localStorage.setItem("ps_anim_export_scope_v1",_all?"all":"page"); }catch(_){} }
     if(!meeting&&!fieldMode){ try{ localStorage.setItem("ps_anim_export_fit_v1",opt.fit?"1":"0"); }catch(_){} }   /* 2.988 */
     try{
@@ -10976,7 +11021,7 @@ function exportVideoSheet(mode){
       await exportSeparatePageVideos(_sel,{height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit});
       return;
     }
-    close(); setTimeout(function(){ if(meeting)exportMeetingVideo({height:opt.height,fps:opt.fps,hold:opt.hold,target:_t}); else if(_all)exportPagesVideo({height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit,target:_t,fileBase:_base,pick:_sel.map(function(p){return p.i;})}); else exportVideo(Object.assign({height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit,target:_t},window.__bkExportOne?window.__bkExportOne():null)); },30); };   /* 2.985 — 패턴북: 자막에 시퀀스·단계 이름 */
+    close(); setTimeout(function(){ if(meeting)exportMeetingVideo({source:tvSlides,tv:_tv,settings:lineupSettings,portrait:!!opt.aspect,fileBase:_base,height:opt.height,fps:opt.fps,hold:opt.hold,target:_t}); else if(_all)exportPagesVideo({height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit,target:_t,fileBase:_base,pick:_sel.map(function(p){return p.i;})}); else exportVideo(Object.assign({height:opt.height,fps:opt.fps,reel:!!opt.reel,fit:!!opt.fit,target:_t},window.__bkExportOne?window.__bkExportOne():null)); },30); };   /* 2.985 — 패턴북: 자막에 시퀀스·단계 이름 */
 }
 /* 2.970 — 미팅 슬라이드 → 영상. 발표(슬라이드쇼)와 같은 순서: 슬라이드마다 opts.hold 초 머물고, 다음 장으로는 같은 선수가 움직여 넘어간다.
    장면이 있는 슬라이드는 장면대로 움직인다. 영상 엔진은 작전판 애니메이션과 같은 것 — 장면 목록만 잠깐 슬라이드로 바꿔 끼우고 끝나면 되돌린다.
@@ -10984,20 +11029,26 @@ function exportVideoSheet(mode){
 async function exportMeetingVideo(opts){
   opts=opts||{};
   if(!(anim.slides&&anim.slides.length)){toast("슬라이드가 아직 없습니다");return;}
-  try{ if(window.__meetSyncCur)window.__meetSyncCur({thumb:true}); }catch(_){}
+  if(opts.source&&opts.source!==anim.slides)return;
+  const pureLineup=opts.tv&&anim.slides.every((s,i)=>opts.settings?.[i]&&MeetingTV.read(s));
+  if(psPhoneBoardReadOnly()&&(!pureLineup||!MeetingTV.canExportPhone(anim.slides)))return;
+  if(!pureLineup)try{ if(window.__meetSyncCur)window.__meetSyncCur({thumb:true}); }catch(_){}
   const hold=Math.max(1,+opts.hold||3), seq=[], NS=anim.slides.length, cl=x=>x?JSON.parse(JSON.stringify(x)):x;
   anim.slides.forEach(function(sl,si){ if(!sl||!sl.snap)return;
     const cap=String(sl.title||"").trim()||("슬라이드 "+(si+1));
     const sc=(Array.isArray(sl.frames)&&sl.frames.length>1)?sl.frames:[{snap:sl.snap}];
-    sc.forEach(function(f,k){ const last=k===sc.length-1; seq.push({snap:cl(f.snap||sl.snap),curves:last?null:cl(f.curves),hl:cl(f.hl),blink:cl(f.blink),moveSpeed:last?1:f.moveSpeed,dur:last?.8:(f.dur||1),cap:cap,capNo:si,cover:cl(sl.cover),cut:!!sl.cover||(k===0&&!!(anim.slides[si-1]&&anim.slides[si-1].cover)),hold:last?hold:(animHold||.6)}); });
+    const lineup=opts.tv&&MeetingTV.read(sl);
+    sc.forEach(function(f,k){ const last=k===sc.length-1; seq.push({snap:cl(f.snap||sl.snap),curves:last?null:cl(f.curves),hl:cl(f.hl),blink:cl(f.blink),moveSpeed:last?1:f.moveSpeed,dur:last?.8:(f.dur||1),cap:cap,capNo:si,tv:lineup&&{...lineup,...opts.settings?.[si]},cover:cl(sl.cover),cut:!!sl.cover||(k===0&&!!(anim.slides[si-1]&&anim.slides[si-1].cover)),hold:last?hold:(animHold||.6)}); });
   });
   if(!seq.length){toast("슬라이드가 아직 없습니다");return;}
+  seq.forEach((f,i)=>{if(f.tv||seq[i-1]?.tv)f.cut=true;});
   if(seq.length===1){ seq[0].hold=hold/2; seq.push(Object.assign({},seq[0],{snap:cl(seq[0].snap)})); }
+  if(pureLineup)return exportVideo({height:opts.height,fps:opts.fps,target:opts.target,capN:NS,frames:seq,lineupOnly:true,tvFormat:opts.portrait?"portrait":"landscape",fileBase:opts.fileBase});
   if(window.PSMeetSlide)PSMeetSlide.edges(seq);   /* 3.256 — 슬라이드 사이는 같은 팀 · 번호만 잇는다 */
   const keep=anim.frames, keepA=animActive;
   window.__meetVideoBusy=1;   /* 끝날 때까지 미팅 저장(meetFlush·meetStore)이 영상용 장면 목록을 슬라이드에 적지 않게 */
   anim.frames=seq; animActive=0;
-  try{ await exportVideo({height:opts.height,fps:opts.fps,target:opts.target,capN:NS,fileBase:"미팅_슬라이드"}); }
+  try{ await exportVideo({height:opts.height,fps:opts.fps,target:opts.target,capN:NS,tvFormat:opts.tv?(opts.portrait?"portrait":"landscape"):null,fileBase:opts.fileBase||"미팅_슬라이드"}); }
   finally{ anim.frames=keep; animActive=keepA; window.__meetVideoBusy=0; try{renderAnimFrames();}catch(_){} try{renderOnion();updateMotionPaths();}catch(_){} }
 }
 
@@ -16314,7 +16365,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     const exB=mkB("나가기",()=>{ if(typeof exitFocus==="function")exitFocus(); });
     exB.title="발표 종료"; exB.className="mn-exit";
     document.body.appendChild(nv);return nv;}
-  function meetHint(){if(_meetHinted)return;_meetHinted=true;
+  function meetHint(){if(!document.body.classList.contains("focus-board")||psPhoneBoardReadOnly()||_meetHinted)return;_meetHinted=true;
     const e=_mkOv("meetHint");
     e.textContent=(anim.slides.length?"← → 넘기기(장면이 있는 슬라이드는 장면부터) · ":"")+"S 스포트라이트 · B 블랙아웃";
     e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),5200);}
@@ -16577,17 +16628,38 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     return res;
   };
   window.__meetUpgradeText=function(r){ if(!r||!r.changed)return ""; var a=[]; if(r.best)a.push("BEST 11 배치"); if(r.names)a.push("이름 "+r.names+"곳"); if(r.brand)a.push("맨 위 문구 "+r.brand+"장"); return "예전에 만든 미팅을 새 규칙으로 맞췄습니다 — "+a.join(" · "); };
+  function meetBlankSnap(snap){
+    return Object.assign(snap||meetCap(),{players:[],equipment:[],drawings:[],ball:null,analysis:null,press:null,spMarks:null,spMark:null,matchNote:""});
+  }
   window.__meet={
     frames:function(){return anim.slides;},
     idx:function(){return meetIdx;},
+    keyBlocked:function(e){
+      var t=e.target;
+      if(e.defaultPrevented||e.isComposing||window.__meetVideoBusy||window.__animExport)return true;
+      if(t&&(t.isContentEditable||(t.closest&&t.closest("input,textarea,select,[role=dialog],[role=menu],.ps-keycap"))))return true;
+      return Array.from(document.querySelectorAll("#ksPop,#evSheet,#psSaveOv,[data-ps-ok],[aria-modal=true]")).some(function(el){return el.getClientRects().length>0;});
+    },
     go:function(i,which){var n=anim.slides.length;if(!n)return;if(i<0)i=0;if(i>n-1)i=n-1;meetAutoTok++;meetSettle();var from=meetCap();if(meetIdx>=0&&meetIdx<n&&anim.slides[meetIdx]){meetStore(meetIdx,true);if(window.__ksThumb)window.__ksThumb(meetIdx);}meetIdx=i;var to=meetBind(i,which)||anim.slides[i].snap;   /* 2.935 — 장면 슬라이드는 지금 장면을 담고, 갈 슬라이드의 장면을 올린다 */window.__ksNav=true;setTimeout(function(){window.__ksNav=false;},700);var tr=(window.__meetingPageActive&&!document.body.classList.contains("focus-board"))?"none":(window.__ksTransition||"slide");if(tr==="none"){loadSnap(to);}else{meetTo=to;if(window.PSMeetSlide)PSMeetSlide.live(from,to,tr);var t0=performance.now(),DUR=(tr==="fade"?240:450);var stp=function(now){var u=(now-t0)/DUR;if(u>1)u=1;try{renderInterp(from,to,easeInOut(u));}catch(_){}if(u<1){meetRaf=requestAnimationFrame(stp);}else{meetRaf=null;meetTo=null;loadSnap(to);}};meetRaf=requestAnimationFrame(stp);}meetCntSync();setTimeout(function(){try{if(!anim.slides[i].thumb&&!(meetBound===anim.slides[i]&&animActive>0)){anim.slides[i].thumb=boardThumbSVG();if(window.__ksRender)window.__ksRender();}}catch(_){}},tr==="none"?40:520);if(window.__ksRender)window.__ksRender();},
-    add:function(){if(meetIdx>=0&&meetIdx<anim.slides.length&&anim.slides[meetIdx]){meetStore(meetIdx,true);}var f={pdfOrientation:meetingPdfOrientation(anim.slides),snap:meetCap(),thumb:(function(){try{return boardThumbSVG();}catch(_){return "";}})(),title:"",points:[]};var _bsrc=anim.slides[meetIdx]||anim.slides[0];if(_bsrc){if(_bsrc.pageBrand!=null)f.pageBrand=_bsrc.pageBrand;if(_bsrc.textStyles&&_bsrc.textStyles.brand)f.textStyles={brand:JSON.parse(JSON.stringify(_bsrc.textStyles.brand))};}   /* 2.960 — 새 장도 같은 머리글 */var at=(meetIdx>=0?meetIdx+1:anim.slides.length);anim.slides.splice(at,0,f);meetIdx=at;meetBind(at,"first");if(window.__ksRender)window.__ksRender();},   /* 2.935 — 새 슬라이드는 지금 판(장면 슬라이드면 지금 장면)에서 이어서, 장면 없이 시작 */
+    add:function(mode){
+      if(anim.slides[meetIdx])meetStore(meetIdx,true);
+      var blank=mode==="blank",f={pdfOrientation:meetingPdfOrientation(anim.slides),snap:meetCap(),thumb:"",title:"",points:[]};
+      if(blank)meetBlankSnap(f.snap);
+      else try{f.thumb=boardThumbSVG();}catch(_){}
+      var src=anim.slides[meetIdx]||anim.slides[0];
+      if(src&&src.pageBrand!=null)f.pageBrand=src.pageBrand;
+      if(src&&src.textStyles&&src.textStyles.brand)f.textStyles={brand:JSON.parse(JSON.stringify(src.textStyles.brand))};
+      var at=meetIdx>=0?meetIdx+1:anim.slides.length;
+      anim.slides.splice(at,0,f);meetIdx=at;meetBind(at,"first");
+      if(blank){loadSnap(f.snap);try{f.thumb=boardThumbSVG();}catch(_){}}
+      if(window.__ksRender)window.__ksRender();
+    },
     newSlide:function(title,points){this.add();var f=anim.slides[meetIdx];if(f){f.title=title||"";f.points=(points||[]).slice();}if(window.__ksRender)window.__ksRender();},
     show:function(fromStart){var _st=fromStart?0:(meetIdx>=0?meetIdx:0);try{window.__meetSyncCur&&window.__meetSyncCur({thumb:true});}catch(_){}try{enterFocus();}catch(_){}if(anim.slides.length){var self=this;setTimeout(function(){self.go(_st,"first");},40);}},
     saveCur:function(){if(meetIdx<0||!anim.slides[meetIdx])return this.add();meetStore(meetIdx,true);if(window.__ksRender)window.__ksRender();},
     /* 2.935 — 지운 뒤·옮긴 뒤에도 «지금 슬라이드»는 같은 슬라이드(객체)를 가리킨다. 예전엔 앞 슬라이드를 지우거나 다른 슬라이드를 옮기면
        번호만 남아 다른 슬라이드를 가리켰고, 다음 저장이 화면의 판을 그 슬라이드에 덮었다. */
-    del:function(i){if(i<0||i>=anim.slides.length)return;var cur=(meetIdx>=0&&anim.slides[meetIdx])||null;if(cur&&meetIdx!==i)meetStore(meetIdx,true);var gone=anim.slides.splice(i,1)[0];if(gone&&gone===meetBound){meetBound=null;anim.frames=[];animActive=-1;}var k=(cur&&cur!==gone)?anim.slides.indexOf(cur):-1;if(k>=0){meetIdx=k;}else{meetIdx=Math.min(i,anim.slides.length-1);var to=meetBind(meetIdx,"first");if(meetIdx>=0&&anim.slides[meetIdx]){try{loadSnap(to||anim.slides[meetIdx].snap);}catch(_){}}}if(window.__ksRender)window.__ksRender();},
+    del:function(i){if(i<0||i>=anim.slides.length)return;meetSettle();var cur=(meetIdx>=0&&anim.slides[meetIdx])||null;if(cur&&meetIdx!==i)meetStore(meetIdx,true);var gone=anim.slides.splice(i,1)[0];if(gone&&gone===meetBound){meetBound=null;anim.frames=[];animActive=-1;}var k=(cur&&cur!==gone)?anim.slides.indexOf(cur):-1;if(k>=0){meetIdx=k;}else{meetIdx=Math.min(i,anim.slides.length-1);var to=meetBind(meetIdx,"first");if(meetIdx>=0&&anim.slides[meetIdx]){try{loadSnap(to||anim.slides[meetIdx].snap);}catch(_){}}else loadSnap(meetBlankSnap());}if(window.__ksRender)window.__ksRender();},
     dup:function(i){if(i==null)i=meetIdx;if(meetIdx>=0&&meetIdx<anim.slides.length&&anim.slides[meetIdx]){meetStore(meetIdx,true);}var f=anim.slides[i];if(!f)return;var copy=JSON.parse(JSON.stringify(f));anim.slides.splice(i+1,0,copy);meetIdx=i+1;var to=meetBind(i+1,"first");try{loadSnap(to||copy.snap||{});}catch(_){}if(window.__ksRender)window.__ksRender();},
     move:function(a,b){if(a===b||a<0||b<0||a>=anim.slides.length||b>=anim.slides.length)return;var cur=(meetIdx>=0&&anim.slides[meetIdx])||null;var x=anim.slides.splice(a,1)[0];anim.slides.splice(b,0,x);var k=cur?anim.slides.indexOf(cur):-1;meetIdx=k>=0?k:b;if(window.__ksRender)window.__ksRender();}
   };
@@ -16605,8 +16677,7 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
     if(on)e.onclick=()=>setBlack(false);}
   document.addEventListener("keydown",e=>{
     if(!document.body.classList.contains("focus-board")&&!document.body.classList.contains("meet-mode"))return;
-    const t=e.target;
-    if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+    if(e.metaKey||e.ctrlKey||e.altKey||window.__meet.keyBlocked(e))return;
     const k2=e.key;
     if(k2==="ArrowRight"||k2==="PageDown"){e.preventDefault();meetStep(1);}
     else if(k2==="ArrowLeft"||k2==="PageUp"){e.preventDefault();meetStep(-1);}
@@ -18264,6 +18335,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     setTimeout(function(){if(stillOpen())window.__vaultHydrating=false;},420);
     try{parent.postMessage({source:'board',type:'vaultViewTab'},'*');}catch(_){}   // 보관함 탭 유지한 채 캔버스에 표시(작전판 탭·작업 화면은 보존)
   }
+  var draftOwner='';
   function newBoardItem(type,opt){
     if(psPhoneBoardReadOnly())return psPhoneBoardNotice();
     if(!psVaultRequireLogin())return;
@@ -18271,7 +18343,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     else if(_vaultBoardContext)window.__vaultBoardLeave();
     try{var _pvs;if(window.__vaultEdit){_pvs=(window.__viewSnaps&&window.__viewSnaps.board)?JSON.parse(JSON.stringify(window.__viewSnaps.board)):{players:[],equipment:[],drawings:[],pitchN:1};}else{_pvs=captureSnap();}window.__createPrev={snap:_pvs,view:"board"};}catch(_){window.__createPrev=null;}   /* 보관함 항목을 보던 중이어도 취소 시 '원래 작업 보드'로 복귀(없으면 빈 보드) — 항목 내용이 작전판에 새지 않게 */
     try{window.__curVaultId=null;window.__vaultReadOnly=false;}catch(_){}
-    window.__vaultPending={type:type,folder:curFolder()};window.__curMeetRef=null;   /* 2.928 */
+    window.__vaultPending={type:type,folder:curFolder()};window.__curMeetRef=null;draftOwner=type==="meeting"?meetingOwner():"";   /* 2.928 */
     window.__vaultBook=!!(type==="board"&&opt&&opt.book);if(window.__vaultBook)window.__vaultPending.book=1;   /* 2.985 */
     try{window.__vaultEdit=true;}catch(_){}
     window.__viewSnaps=window.__viewSnaps||{};
@@ -18294,7 +18366,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     }
     try{showCreateBar(type);}catch(_){}
     if(_nvt==="board"){try{parent.postMessage({source:'board',type:'vaultViewTab'},'*');}catch(_){}}   // 빈 작전판을 작전판 탭에 바로 표시(작업 보드 복원 안 함)
-    try{toast(type==="meeting"?"빈 미팅 노트 — 슬라이드를 추가하세요":(window.__vaultBook?"첫 시퀀스를 그리고 장면을 추가하세요 — 다 되면 상단 ‘저장하기’":"배치를 그린 뒤 상단 ‘저장’을 누르세요"));}catch(_){}
+    try{if(type!=="meeting")toast(window.__vaultBook?"첫 시퀀스를 그리고 장면을 추가하세요 — 다 되면 상단 ‘저장하기’":"배치를 그린 뒤 상단 ‘저장’을 누르세요");}catch(_){}
   }
   function openSaveSheet(defName, defFolder, defTags, cb, opts){
     /* 2.907 — opts.board: 작업 보드에서 연 확인창(목록으로 가지 않는다) · opts.linked{name}: 이 보드가 전에 저장된 보관함 항목.
@@ -18316,20 +18388,36 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       +(opts.linked?'<div id="pssLinked" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--panel2,#F1F2F4);font-size:12px;line-height:1.45">이 보드는 보관함의 <b>‘'+esc(opts.linked.name)+'’</b>에 저장된 적이 있습니다.<button id="pssOver" type="button" style="display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px 12px;border-radius:9px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;border:1px solid var(--ps-navy,#14213D);background:transparent;color:var(--ps-navy,#14213D);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">‘'+esc(opts.linked.name)+'’에 덮어쓰기</button></div>':'')
       +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button id="pssCancel" style="padding:11px 18px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;border:1px solid var(--line,#d2d6dd);background:var(--panel2,#F1F2F4);color:inherit">계속 편집</button><button id="pssOk" style="padding:11px 22px;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;border:0;background:var(--ps-navy,#14213D);color:#fff">'+(opts.linked?'새 항목으로 저장':'보관함에 저장')+'</button></div>';
     ov.appendChild(card);document.body.appendChild(ov);
-    var nm=card.querySelector('#pssName');nm.value=defName||'';
+    var nm=card.querySelector('#pssName');nm.value=opts.meeting?(defName||'').slice(0,40):defName||'';
     var fl=card.querySelector('#pssFolder');
     var tg=card.querySelector('#pssTags');tg.value=(defTags||[]).join(", ");
     try{var _sg=card.querySelector('#pssSugg');var _all=(window.__vaultAllTags||[]);if(_sg&&_all.length){var _hl=document.createElement('span');_hl.textContent='추천:';_hl.style.cssText='font-size:11px;color:#8A9099;align-self:center';_sg.appendChild(_hl);_all.slice(0,8).forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent='+ #'+t;b.style.cssText='font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line,#d2d6dd);background:var(--panel2,#F1F2F4);color:inherit;cursor:pointer;font-family:inherit';b.onclick=function(e){e.stopPropagation();var cur=(tg.value||'').split(',').map(function(x){return x.trim();}).filter(Boolean);if(cur.indexOf(t)<0){cur.push(t);tg.value=cur.join(', ');}};_sg.appendChild(b);});}}catch(_){}
     var _newFolder=null;
     fl.onchange=function(){ if(fl.value==='__new'){ psPrompt('새 폴더 이름','',function(nn){ if(folderJoin("",nn)){ _newFolder=folderJoin("",nn); try{addFolder(_newFolder);}catch(_){} var o=document.createElement('option');o.value=_newFolder;o.textContent=_newFolder; fl.insertBefore(o, fl.options[fl.options.length-1]); fl.value=_newFolder; } else { fl.value=defFolder||''; } },function(){ fl.value=defFolder||''; }); } };
-    function done(res){ try{ov.remove();}catch(_){} try{cb(res);}catch(_){} }
+    function sheetValues(){
+      return {name:nm.value.trim(),folder:fl.value==='__new'?(_newFolder||''):fl.value,
+        tags:tg.value.split(',').map(function(x){return x.trim();}).filter(Boolean)};
+    }
+    if(opts.meeting)PSMeetForm.prepareSave(ov,card,opts.count,function(folder){return psIsTeamWs()&&isFolderShared(folder);});
+    function done(res){
+      if(!ov.isConnected)return;
+      if(!res&&opts.meeting&&validDraft(opts.meeting))Object.assign(opts.meeting,sheetValues());
+      ov.remove();cb(res);
+    }
     card.querySelector('#pssCancel').onclick=function(e){e.stopPropagation();done(null);};
-    card.querySelector('#pssOk').onclick=function(e){e.stopPropagation();var name=(nm.value||'').trim()||defName;var folder=(fl.value==='__new')?(_newFolder||''):fl.value;var tags=(tg.value||'').split(',').map(function(x){return x.trim();}).filter(Boolean);done({name:name,folder:folder,tags:tags});};
+    card.querySelector('#pssOk').onclick=function(e){
+      e.stopPropagation();var values=sheetValues();
+      if(!values.name&&opts.meeting){
+        nm.setCustomValidity('미팅 이름을 입력해 주세요.');nm.focus();nm.reportValidity();return;
+      }
+      if(!values.name)values.name=defName;
+      done(values);
+    };
     var _ob=card.querySelector('#pssOver');if(_ob)_ob.onclick=function(e){e.stopPropagation();done({overwrite:true});};
     ov.addEventListener('click',function(e){if(e.target===ov)done(null);});
     card.addEventListener('pointerdown',function(e){e.stopPropagation();});
-    nm.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();tg.focus();}});
-    tg.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();card.querySelector('#pssOk').click();}});
+    nm.addEventListener('keydown',function(e){if(!e.isComposing&&e.keyCode!==229&&e.key==='Enter'){e.preventDefault();tg.focus();}});
+    tg.addEventListener('keydown',function(e){if(!e.isComposing&&e.keyCode!==229&&e.key==='Enter'){e.preventDefault();card.querySelector('#pssOk').click();}});
     setTimeout(function(){try{nm.focus();nm.select();}catch(_){}},60);
   }
   /* 훈련·세트피스 편집기도 같은 저장 확인창을 사용한다. */
@@ -18343,6 +18431,9 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     /* 2.991 — 저장하지 않고 끝나는 길도 부른 쪽에 알린다. 자동 저장이 «저장 중» 잠금을 쥔 채 남지 않게 */
     function skipped(){if(_o.onskip)try{_o.onskip();}catch(_){}}
     if(!psVaultRequireLogin()){failed(null,true);return Promise.resolve(false);}
+    if(!_o.draft&&window.__vaultPending?.type==='meeting'&&!window.__curVaultId&&window.__vaultEdit&& !_o.silent){
+      return saveMeetingDraft(window.__vaultPending);
+    }
     if(window.__vaultReadOnly){
       if(!_o.silent)try{toast("보기 전용입니다 — 편집하려면 보관함에서 ‘편집’ 또는 ‘복사’를 선택하세요");}catch(_){}
       skipped();return;
@@ -18406,7 +18497,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       },{board:onBoard});
       return;
     }
-    var folder=pend.folder||curFolder()||"";
+    var folder=_o.draft?pend.folder||"":pend.folder||curFolder()||"";
     var thumb="", snap={};
     if(type==="meeting"){ thumb=(slides[0]&&slides[0].thumb)||""; snap=(slides[0]&&slides[0].snap)||{}; }
     else { try{snap=captureSnap();}catch(e){failed(e);return;}try{thumb=boardThumbSVG();}catch(_){} }
@@ -18435,8 +18526,10 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
         if(pages)item.pages=pages;
         if(pend.book)item.book=1;   /* 2.985 */
         stampCreator(item);
-        lib.unshift(item); window.__curVaultId=item.libId; window.__vaultPending=null;
-        return libSet(lib).then(function(){if(!_o.silent){try{toast(onBoard?("보관함에 저장됨 ✓ · ‘"+item.name+"’"):"보관함에 저장됨 ✓");}catch(_){}try{renderDrillFiles();}catch(_){}}if(_o.after)try{_o.after();}catch(_){}},
+        if(_o.draft&&!validDraft(_o.draft)){failed(null,true);return;}
+        lib.unshift(item);
+        if(!_o.draft){window.__curVaultId=item.libId;window.__vaultPending=null;}
+        return libSet(lib).then(function(){if(!_o.silent&&!_o.draft){try{toast(onBoard?("보관함에 저장됨 ✓ · ‘"+item.name+"’"):"보관함에 저장됨 ✓");}catch(_){}try{renderDrillFiles();}catch(_){}}if(_o.after)try{_o.after();}catch(_){}},
           function(e){_vaultAutoWriting=false;_vaultAutoStatus("저장 실패 — 다시 시도해 주세요");failToast();if(_o.onerror)try{_o.onerror(e);}catch(_){}});
       }
     });}).catch(failed);
@@ -18644,11 +18737,11 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       setTimeout(function(){if(it.type==='board'&&(generation!==_vaultBoardGeneration||!vaultBoardSameOwner(owner)))return;try{openItemEdit(it);}catch(_){}},80);};
     return bar; }
   function showCreateBar(type, editing){ var bar=ensureCreateBar();
-    try{window.__vaultViewMode=false;window.__vaultReadOnly=false;var _sb=$id("vCreateSave");if(_sb){_sb.style.display="";_sb.textContent="저장";}var _so0=$id("vCreateSaveOnly");if(_so0)_so0.style.display="none";var _cb=$id("vCreateCancel");if(_cb)_cb.textContent="닫기";var _cr0=$id("vCreateCrumb");if(_cr0)_cr0.textContent="";var _fl=$id("vCreateFlow");if(_fl)_fl.style.display="";}catch(_){}
+    try{window.__vaultViewMode=false;window.__vaultReadOnly=false;var _sb=$id("vCreateSave");if(_sb){_sb.disabled=false;_sb.style.display="";_sb.textContent="저장";}var _so0=$id("vCreateSaveOnly");if(_so0)_so0.style.display="none";var _cb=$id("vCreateCancel");if(_cb)_cb.textContent="닫기";var _cr0=$id("vCreateCrumb");if(_cr0)_cr0.textContent="";var _fl=$id("vCreateFlow");if(_fl)_fl.style.display="";}catch(_){}
     try{var _fb0=$id("vCreateFull"); if(_fb0)_fb0.style.display="none";}catch(_){}
     var names={board:"작전판",match:"경기",meeting:"미팅",setpiece:"세트피스",train:"훈련",analysis:"경기 분석"};   /* 2.285 — train·analysis 가 빠져 '항목 만들기'로 떨어지던 것 */
     $id("vCreateTitle").textContent=(window.__vaultBook?"패턴북":(names[type]||"항목"))+(editing?" 수정":" 만들기");
-    $id("vCreateSub").textContent=(type==="meeting")?"· 슬라이드를 추가한 뒤 저장":(window.__vaultBook?"· 시퀀스를 만든 뒤 저장":"· 배치를 그린 뒤 저장");
+    $id("vCreateSub").textContent=(type==="meeting")?"":(window.__vaultBook?"· 시퀀스를 만든 뒤 저장":"· 배치를 그린 뒤 저장");
     try{window.__vaultEdit=true;}catch(_){}bar.classList.add("on"); document.body.classList.add("vcreating");
     try{var sv=$id("vaultSave"); if(sv)sv.style.display="none";}catch(_){} syncBackMatch(); }
   /* 2.965 — «‹ 경기 준비로»: 경기에서 연(만든) 그 자료일 때만 */
@@ -18826,8 +18919,29 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     },onerror:function(){if(button)button.disabled=false;}});
   }
   function hideCreateBar(){ window.__vaultManualDirty=false;try{window.__vaultEdit=false;window.__vaultReadOnly=false;window.__vaultFromMatch=null;}catch(_){} document.body.classList.remove("vc-match"); var bar=$id("vCreateBar"); if(bar)bar.classList.remove("on"); document.body.classList.remove("vcreating"); }
+  function meetingOwner(){
+    try{var uid=psMyUid(),ws=psActiveWs()?.id;return uid&&ws?JSON.stringify([uid,ws]):'';}catch(_){return '';}
+  }
+  function validDraft(d){
+    return !!d&&d===window.__vaultPending&&d.type==='meeting'&&window.__vaultEdit&&!window.__vaultViewMode&&
+      !window.__curVaultId&&!window.__vaultReadOnly&&document.body.classList.contains('meet-mode')&&
+      !document.body.matches('.comm-viewing,.ps-viewonly')&&psVaultUnlocked()&&window.PSPerms?.canEdit('board')&&
+      !psPhoneBoardReadOnly()&&draftOwner&&draftOwner===meetingOwner();
+  }
+  function saveMeetingDraft(d){
+    PSMeetForm.saveDraft(d,validDraft,function(n){
+      if(window.__vaultPending!==d||draftOwner!==meetingOwner())return;
+      window.__vaultPending=null;window.__createPrev=null;hideCreateBar();
+      try{loadSnap(window.__viewSnaps?.board||{players:[],equipment:[],drawings:[],pitchN:1});}catch(_){}
+      setView("session");
+      parent.postMessage({source:'board',type:'goApp',app:'design'},'*');
+      renderDrillFiles();
+      toast('보관함에 저장했습니다 · '+n+'장');
+    });
+  }
   function doCreateSave(){
     if(window.__vaultViewMode){ doViewSaveBack(); return; }   // 보관함에서 연 항목 수정 저장
+    if(window.__vaultPending?.type==='meeting')return saveMeetingDraft(window.__vaultPending);
     var type=(window.__vaultPending&&window.__vaultPending.type)||curType();
     if(type==="meeting" && !(typeof anim!=="undefined"&&anim.slides&&anim.slides.length)){ try{toast("저장할 슬라이드가 없습니다 — 슬라이드를 추가하세요");}catch(_){} return; }
     vaultSaveCurrent({after:function(){
@@ -18835,13 +18949,41 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
       setTimeout(function(){ hideCreateBar(); try{window.__vaultPending=null;}catch(_){} try{var _w=(window.__viewSnaps&&window.__viewSnaps.board)||{players:[],equipment:[],drawings:[],pitchN:1};if(typeof loadSnap==="function"){loadSnap(_w);}}catch(_){} try{setView("session");}catch(_){} try{parent.postMessage({source:'board',type:'goApp',app:'design'},'*');}catch(_){} try{renderDrillFiles();}catch(_){} },80);
     }});
   }
+  window.__cancelMeetingSetup=function(d){
+    if(!d||d!==window.__vaultPending||d.type!=='meeting'||window.__vaultViewMode||window.__curVaultId||window.__meetingSaving)return;
+    leaveCreation(d.fromHome);
+  };
   function doCreateCancel(){
     if(window.__vaultViewMode){ doViewClose(); return; }
+    var d=window.__vaultPending;
+    if(d?.type==='meeting'){
+      if(window.__meetingSaving||$id('psSaveOv')||$id('psMeetForm')?.classList.contains('on'))return;
+      var buttons=[{label:'계속 편집',value:'keep'},{label:'저장하지 않고 닫기',danger:true,value:'discard'}];
+      if(anim.slides.length)buttons.unshift({label:'저장하고 닫기',primary:true,value:'save'});
+      window.psChoice('아직 저장하지 않은 미팅입니다. 닫기 전에 저장할까요?',buttons,function(action){
+        if(d!==window.__vaultPending||window.__meetingSaving)return;
+        if(action==='save')doCreateSave();
+        if(action==='discard')leaveCreation(d.fromHome);
+      });
+      return;
+    }
+    leaveCreation(false);
+  }
+  function leaveCreation(home){
+    var meeting=window.__vaultPending?.type==='meeting';
     hideCreateBar();
     try{window.__vaultPending=null;window.__curVaultId=null;}catch(_){}
     var prev=window.__createPrev; window.__createPrev=null;
     try{ if(prev&&prev.snap)loadSnap(prev.snap); }catch(_){}
     try{setView("session");}catch(_){}
+    if(meeting){window.__meetReset?.();$id('vCreateSave').disabled=false;}
+    if(home&&parent!==window){
+      try{
+        if(parent.psDismissMeetingSetup?.(window))return;
+        var link=parent.document.querySelector('#appSeg [data-app=home]');
+        if(link){link.click();return;}
+      }catch(_){}
+    }
     try{parent.postMessage({source:'board',type:'goApp',app:'design'},'*');}catch(_){}   // 보관함으로 복귀
     try{renderDrillFiles();}catch(_){}
     try{toast("취소됨");}catch(_){}
@@ -20647,25 +20789,39 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     zL.onclick=function(){if(window.__meetStep)window.__meetStep(-1);else if(M())M().go(idx()-1);};   /* 2.935 — 장면부터(키보드 ←→ 와 같은 길) */
     zR.onclick=function(){if(window.__meetStep)window.__meetStep(1);else if(M())M().go(idx()+1);};
     trSel.querySelector("#ksTrSel").onchange=function(e){window.__ksTransition=e.target.value;};
-    ed.querySelector("#ksTitle").addEventListener("input",function(e){var f=frames()[idx()];if(f){f.title=e.target.value;ovRender();stripRender();}});
+    ed.querySelector("#ksTitle").addEventListener("input",function(e){var f=frames()[idx()];if(f){f.title=e.target.value;ovRender();var name=strip.querySelector(".ksc.on .kn");if(name)name.textContent=f.title||("슬라이드 "+(idx()+1));}});
     ed.querySelector("#ksPoints").addEventListener("input",function(e){var f=frames()[idx()];if(f){f.points=e.target.value.split("\n").map(function(s){return s.trim();}).filter(Boolean);ovRender();}});
     built=true;
   }
   function ksPop(x,y,items,above){   /* 2.931 — above: 아래 줄에서 연 메뉴는 버튼 위로 */
     var ex=document.getElementById("ksPop");if(ex)ex.remove();var m=document.createElement("div");m.className="kspop";m.id="ksPop";items.forEach(function(it){var b=document.createElement("button");b.textContent=it[0];b.onclick=function(ev){ev.stopPropagation();try{it[1]();}catch(_){}m.remove();};m.appendChild(b);});document.body.appendChild(m);var w=m.offsetWidth,hh=m.offsetHeight;m.style.left=Math.max(8,Math.min(x,window.innerWidth-w-8))+"px";m.style.top=Math.max(8,Math.min(above?y-hh-4:y,window.innerHeight-hh-8))+"px";setTimeout(function(){document.addEventListener("click",function cl(){m.remove();document.removeEventListener("click",cl);},{once:true});},0);}
-  var LAYOUTS=[["빈 작전판","",[]],["공격 국면","공격 국면",[]],["수비 국면","수비 국면",[]],["전환 (공↔수)","전환",[]],["세트피스","세트피스",[]],["상대 분석","상대 분석",["강점 — ","약점 — ","세트피스 — ","키 플레이어 — "]]];
-  function ksLayoutMenu(a){var r=a.getBoundingClientRect();ksPop(r.left,r.bottom+4,[["표지·썸네일",function(){if(window.PSMeetCover)PSMeetCover.add();}]].concat(LAYOUTS.map(function(L){return [L[0],function(){if(M())M().newSlide(L[1],L[2]);}];})));}
+  function ksBlank(){
+    if(!M())return;
+    var title=ed.querySelector("#ksTitle");
+    if(!title.getClientRects().length)edOpen=true;
+    M().add("blank");
+    title.focus();
+  }
+  function ksDelete(i){
+    var slides=frames(),target=slides[i];
+    if(!target)return;
+    psConfirm((i+1)+"번 슬라이드를 삭제할까요?",function(){
+      if(M()&&frames()===slides&&slides[i]===target)M().del(i);
+    });
+  }
+  var LAYOUTS=[["공격 국면","공격 국면",[]],["수비 국면","수비 국면",[]],["전환 (공↔수)","전환",[]],["세트피스","세트피스",[]],["상대 분석","상대 분석",["강점 — ","약점 — ","세트피스 — ","키 플레이어 — "]]];
+  function ksLayoutMenu(a){var r=a.getBoundingClientRect();ksPop(r.left,r.bottom+4,[["표지·썸네일",function(){if(window.PSMeetCover)PSMeetCover.add();}],["빈 작전판",ksBlank]].concat(LAYOUTS.map(function(L){return [L[0],function(){if(M())M().newSlide(L[1],L[2]);}];})));}
   function ksShowMenu(a,above){var r=a.getBoundingClientRect();ksPop(r.left,above?r.top:r.bottom+4,[["처음부터",function(){if(M())M().show(true);}],["현재 슬라이드부터",function(){if(M())M().show(false);}]],above);}
-  function ksCtxMenu(e,i){ksPop(e.clientX,e.clientY,[["새 슬라이드",function(){if(M()){M().go(i);M().newSlide("",[]);}}],["복제",function(){if(M())M().dup(i);}],["삭제",function(){if(M())M().del(i);}],[ksPhone()?"앞으로 이동":"위로 이동",function(){if(M())M().move(i,i-1);}],[ksPhone()?"뒤로 이동":"아래로 이동",function(){if(M())M().move(i,i+1);}]]);}
+  function ksCtxMenu(e,i){ksPop(e.clientX,e.clientY,[["새 슬라이드",function(){if(M()){M().go(i);M().newSlide("",[]);}}],["복제",function(){if(M())M().dup(i);}],["삭제",function(){ksDelete(i);}],[ksPhone()?"앞으로 이동":"위로 이동",function(){if(M())M().move(i,i-1);}],[ksPhone()?"뒤로 이동":"아래로 이동",function(){if(M())M().move(i,i+1);}]]);}
   function stripRender(){
     if(!strip)return; var fr=frames(),ci=idx(),_sl=strip.scrollLeft,_st=strip.scrollTop; strip.innerHTML="";   /* 2.931 — 다시 그려도 스크롤 자리 유지(폰 가로 줄은 넘길 때마다 맨 앞으로 튀었다) */
     var bar=document.createElement("div");bar.className="ksbar";
     var direction=document.createElement("div");direction.className="ks-direction";direction.setAttribute("role","group");direction.setAttribute("aria-label","미팅 페이지 방향");
     [["portrait","세로형"],["landscape","가로형"]].forEach(function(x){   /* 2.970 — 세로형 먼저(사용자) */var b=document.createElement("button");b.type="button";b.textContent=x[1];b.setAttribute("aria-pressed",String(meetingPdfOrientation(fr)===x[0]));b.onclick=function(){window.__meetingPageChoose(x[0]);};direction.appendChild(b);});bar.appendChild(direction);
-    var editBoard=document.createElement("button");editBoard.className="ksmode";editBoard.textContent=window.__meetingPageActive?"운동장 편집":"페이지 보기";editBoard.onclick=function(){if(window.__meetingPageActive)window.__meetingPageEdit();else{window.__meetingPageActive=true;window.__ksRender();}};bar.appendChild(editBoard);
+    var editBoard=document.createElement("button");editBoard.className="ksmode";editBoard.textContent=window.__meetingPageActive?"운동장 편집":"페이지 보기";editBoard.onclick=function(){if(ksPhone())edOpen=false;if(window.__meetingPageActive)window.__meetingPageEdit();else{window.__meetingPageActive=true;window.__ksRender();}};bar.appendChild(editBoard);
     var bn=document.createElement("button");bn.className="ksnew";bn.textContent="＋ 새 슬라이드";bn.onclick=function(e){ksLayoutMenu(e.currentTarget);};
     var bs=document.createElement("button");bs.className="ksshow";bs.innerHTML="<svg width='11' height='11' viewBox='0 0 24 24' fill='currentColor' style='vertical-align:-1px'><path d='M7 4l13 8-13 8z'/></svg> 슬라이드쇼";bs.onclick=function(e){ksShowMenu(e.currentTarget);};
-    var bt=document.createElement("button");bt.className="kstxt"+(edOpen?" on":"");bt.innerHTML="<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M4 20l1-4L16 5l3 3L8 19z'/><path d='M14 7l3 3'/></svg> 제목·메모";bt.onclick=function(){edOpen=!edOpen;edSync();stripRender();if(edOpen){try{var ti=ed.querySelector("#ksTitle");if(ti)setTimeout(function(){ti.focus();},0);}catch(_){}}};
+    var bt=document.createElement("button");bt.className="kstxt"+(edOpen?" on":"");bt.innerHTML="<svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-2px'><path d='M4 20l1-4L16 5l3 3L8 19z'/><path d='M14 7l3 3'/></svg> 제목·메모";bt.onclick=function(){edOpen=!edOpen;window.__ksRender();if(edOpen){try{var ti=ed.querySelector("#ksTitle");if(ti)setTimeout(function(){ti.focus();},0);}catch(_){}}};
     var bsave=document.createElement("button");bsave.className="kssave";bsave.textContent="보관함 저장";bsave.onclick=function(){try{if(window.__vaultSave)window.__vaultSave();}catch(_){}};
     /* 2.930 — PDF·PPT 두 버튼 → «내보내기 ⌄» 하나(위 한 줄에 들어가게) */
     var bexp=document.createElement("button");bexp.className="ksexp";bexp.setAttribute("aria-haspopup","menu");bexp.innerHTML="내보내기 <svg width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' style='vertical-align:-1px'><path d='M6 9l6 6 6-6'/></svg>";
@@ -20674,6 +20830,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     bar.appendChild(bn);bar.appendChild(bt);
     var bmm=null; try{ bmm=window.__meetMatchBtn&&window.__meetMatchBtn(); if(bmm)bar.appendChild(bmm); }catch(_){}   /* 2.928 — 경기 연결 */
     bar.appendChild(gap);bar.appendChild(bs);bar.appendChild(bexp);bar.appendChild(bsave);
+    if(ksPhone()&&window.__meetingPageActive)window.MeetingTV?.draftEntry(bar);
     if(top){top.innerHTML="";top.appendChild(bar);}else strip.appendChild(bar);   /* 2.930 — 위 한 줄 */
     /* 2.931 — 폰 아래 줄(목업 안 A · 폰): 자주 쓰는 넷을 엄지 자리에. 같은 일을 하는 위 줄 버튼을 그대로 부른다(동작을 두 벌 두지 않는다).
        위 줄에서는 이 넷·새 슬라이드(썸네일 줄 끝 ＋)를 폰에서만 숨긴다 → 위에는 방향 · 보관함 저장만 */
@@ -20690,14 +20847,25 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
         [["slide","슬라이드"],["fade","페이드"],["none","없음"]].forEach(function(t){it.push(["전환: "+t[1]+(window.__ksTransition===t[0]?" ✓":""),function(){window.__ksTransition=t[0];try{var sel=document.getElementById("ksTrSel");if(sel)sel.value=t[0];}catch(_){}}]);});
         ksPop(Math.max(8,r.right-180),r.top,it,true);},true);
     }
+    var drag=null,slideType="application/x-process-meeting-slide";
     fr.forEach(function(f,i){
       var c=document.createElement("div");c.className="ksc"+(i===ci?" on":"");c.setAttribute("draggable","true");
       c.innerHTML='<div class="ktb">'+PSSafe.svg(f.thumb||'')+kAnim(f)+'</div><div class="kn">'+esc(f.title||("슬라이드 "+(i+1)))+'</div><span class="knum">'+(i+1)+'</span><button class="kx" title="삭제"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button><button class="kdup" title="복제"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" style="vertical-align:-1px"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>';
-      c.onclick=function(e){ if(e.target.closest(".kx")){if(M())M().del(i);return;} if(e.target.closest(".kdup")){if(M())M().dup(i);return;} if(i===ci&&ksPhone()){ksCtxMenu(e,i);return;}   /* 2.931 — 폰: 지금 슬라이드를 한 번 더 누르면 복제·삭제·이동(2.458 팀 칩 재탭과 같은 문법) */ if(M())M().go(i); };
+      c.onclick=function(e){ if(e.target.closest(".kx")){ksDelete(i);return;} if(e.target.closest(".kdup")){if(M())M().dup(i);return;} if(i===ci&&ksPhone()){ksCtxMenu(e,i);return;}   /* 2.931 — 폰: 지금 슬라이드를 한 번 더 누르면 복제·삭제·이동(2.458 팀 칩 재탭과 같은 문법) */ if(M())M().go(i); };
       c.oncontextmenu=function(e){e.preventDefault();ksCtxMenu(e,i);};
-      c.addEventListener("dragstart",function(e){window.__ksDrag=i;try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","x");}catch(_){}});
-      c.addEventListener("dragover",function(e){e.preventDefault();});
-      c.addEventListener("drop",function(e){e.preventDefault();var from=window.__ksDrag;window.__ksDrag=null;if(from!=null&&M())M().move(from,i);});
+      c.addEventListener("dragstart",function(e){
+        if(e.target!==c||!e.dataTransfer)return;
+        e.dataTransfer.effectAllowed="move";e.dataTransfer.setData(slideType,String(i));
+        drag={index:i,slide:f};
+      });
+      c.addEventListener("dragend",function(){drag=null;});
+      c.addEventListener("dragover",function(e){if(drag)e.preventDefault();});
+      c.addEventListener("drop",function(e){
+        var from=drag;drag=null;
+        if(!from||!e.dataTransfer||e.dataTransfer.getData(slideType)!==String(from.index))return;
+        e.preventDefault();
+        if(M()&&frames()===fr&&fr[from.index]===from.slide&&fr[i]===f)M().move(from.index,i);
+      });
       strip.appendChild(c);
     });
     /* 2.931 — 폰 가로 줄 끝의 ＋(목업 안 A · 폰). 넓은 화면은 위 줄 «＋ 새 슬라이드»가 맡아 CSS 로 숨긴다 */
@@ -20744,13 +20912,18 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if(document.activeElement!==inp) inp.value=(f&&f.title)||"";
     hd.classList.toggle("empty",!((f&&f.title)||"").trim());
   }catch(_){} }
-  function progRender(){ if(!prog)return; var n=frames().length,ci=idx(); prog.style.width=(n?((ci+1)/n*100):0)+"%"; }
+  function progRender(){ if(!prog)return;window.__meetingDraftStatus?.(); var n=frames().length,ci=idx(); prog.style.width=(n?((ci+1)/n*100):0)+"%"; }
   function edSync(){ if(!ed)return; var f=frames()[idx()]; ed.classList.toggle("on",edOpen&&!!f); if(f){ var ti=ed.querySelector("#ksTitle"),pi=ed.querySelector("#ksPoints"),bi=ed.querySelector("#ksBrand"),ot=ed.querySelector("#ksOrientTip"); if(ti&&document.activeElement!==ti)ti.value=f.title||""; if(pi&&document.activeElement!==pi)pi.value=(f.points||[]).join("\n"); if(bi&&document.activeElement!==bi)bi.value=(f.pageBrand==null?"PROCESS":f.pageBrand); if(ot){var _land=meetingPdfOrientation(frames())==="landscape";ot.textContent=(_land?"가로형은 화면·발표에 맞는 모양입니다.":"세로형은 PDF·폰에서 읽기 좋은 모양입니다.")+" 방향은 모든 슬라이드에 같이 적용됩니다.";} } }
-  document.addEventListener("keydown",function(e){ if(!document.body.classList.contains("meet-mode"))return; var t=e.target; if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return; var mk=e.metaKey||e.ctrlKey; if(mk&&(e.key==="m"||e.key==="M")){e.preventDefault();if(M())M().newSlide("",[]);} else if(mk&&(e.key==="d"||e.key==="D")){e.preventDefault();if(M())M().dup(M().idx());} });
+  document.addEventListener("keydown",function(e){
+    if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||e.repeat||!document.body.classList.contains("meet-mode"))return;
+    if(!M()||M().keyBlocked(e)||document.body.classList.contains("focus-board"))return;
+    if(e.key==="m"||e.key==="M"){e.preventDefault();M().newSlide("",[]);}
+    else if(e.key==="d"||e.key==="D"){e.preventDefault();M().dup(M().idx());}
+  });
   window.__ksRender=function(){ if(!inMeet())return; build(); stripRender(); ovRender(); progRender(); edSync(); };
   window.__ksThumb=function(i){ if(!strip)return; var c=strip.querySelectorAll(".ksc")[i]; if(c){var f=frames()[i];var t=c.querySelector(".ktb");if(t&&f)t.innerHTML=PSSafe.svg(f.thumb||"")+kAnim(f);} };
   window.__ksEnter=function(){ build(); try{ if(M()){ if(frames().length===0){ if(window.__meetBlank){var _mb={players:[],equipment:[],ball:{x:CX,y:CY},drawings:[],orientation:(meetingPdfOrientation(anim.slides)==="landscape"?"h":"v"),area:state.area,pitchView:pitchViewKey(),tokenScale:state.tokenScale,teamColors:dc(state.teamColors||{}),gkColors:dc(state.gkColors||{}),teamColor2:dc(state.teamColor2||{}),teamPattern:dc(state.teamPattern||{}),teamStrokeC:dc(state.teamStrokeC||{}),customImages:dc(state.customImages||[])}; window.__meetBlank=false; var _seeded=false; try{_seeded=!!(window.__meetSeed&&window.__meetSeed(_mb));}catch(_){}   /* 2.959 — 빈 새 미팅은 기본 9장(22명씩)으로 시작. 실패하면 예전처럼 빈 한 장 */ if(!_seeded){try{loadSnap(_mb);}catch(_){} M().add();} } else { M().add(); } } else { M().go(0); } } }catch(_){} window.__ksRender(); try{setTimeout(function(){window.dispatchEvent(new Event("resize"));},70);setTimeout(function(){window.dispatchEvent(new Event("resize"));},320);}catch(_){} };
-  window.__ksExit=function(){ if(ov)ov.classList.remove("on"); try{if(!window.__ksQ)setTimeout(function(){window.dispatchEvent(new Event("resize"));},70);}catch(_){} };
+  window.__ksExit=function(){ edOpen=false;if(ov)ov.classList.remove("on"); try{if(!window.__ksQ)setTimeout(function(){window.dispatchEvent(new Event("resize"));},70);}catch(_){} };
 })();
 </script>
 
@@ -20761,7 +20934,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   var frame=null,timer=0;
   function active(){return document.body.classList.contains('meet-mode')&&!document.body.classList.contains('focus-board')&&window.__meetingPageActive;}
   /* 2.930 — 종이(A4 한 장, 여백 6mm 포함)를 회색 책상 가운데에 세운다. 예전엔 인쇄 문서를 그대로 띄워 왼쪽 위에 붙고 오른쪽이 비었다 */
-  function deskCss(land){return 'html{background:#E6E9ED;min-height:100%}body{width:'+(land?'297':'210')+'mm!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;background:transparent!important}'
+  function deskCss(land){return '@media(max-width:600px){html{overflow:hidden;-webkit-text-size-adjust:none}body{position:absolute;left:50%;top:50%;margin-top:0!important;margin-bottom:0!important;zoom:1!important;transform-origin:0 0;transform:scale(var(--mp-small,1)) translate(-50%,-50%)}}html{background:#E6E9ED;min-height:100%}body{width:'+(land?'297':'210')+'mm!important;padding:0!important;margin-left:auto!important;margin-right:auto!important;background:transparent!important}'
     +'.mp-page{width:'+(land?'297':'210')+'mm!important;height:'+(land?'210':'297')+'mm!important;padding:6mm;margin:0!important;border-bottom:0!important;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.08),0 12px 32px rgba(16,24,40,.16);border-radius:2px}'
     +'.mp-line.title,.mp-line.point,.mp-brand{cursor:text;border-radius:3px}.mp-line.title:hover,.mp-line.point:hover,.mp-brand:hover{background:#E9EDF5}.mp-pitch{cursor:pointer}';}
   /* 2.991 — srcdoc 를 갈아 끼우는 사이에 resize 가 오면 문서가 아직 비어 있다(documentElement·body 가 null — CI 크로미움에서 pageerror).
@@ -20771,6 +20944,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if(!doc.documentElement||!doc.body){if(fitWait<10){fitWait++;requestAnimationFrame(fit);}return;}fitWait=0;
     var m=fitCalc(doc.documentElement.clientWidth||frame.clientWidth,frame.clientHeight||doc.documentElement.clientHeight);
     doc.body.style.zoom=m.z;
+    doc.body.style.setProperty?.('--mp-small',String(m.z));
     doc.body.style.marginTop=m.top+'px';doc.body.style.marginBottom=m.bottom+'px';
   }
   function fitCalc(W,H){
@@ -20785,7 +20959,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if(!frame)return '';
     var land=meetingPdfOrientation(anim.slides)==='landscape',old=frame.contentDocument,W=(old&&old.documentElement&&old.documentElement.clientWidth)||frame.clientWidth,H=frame.clientHeight;
     var css='.mp-page:not([data-slide-index="'+index+'"]){display:none!important}'+deskCss(land);
-    if(W>0&&H>0){var m=fitCalc(W,H);css+='body{zoom:'+m.z+';margin-top:'+m.top+'px;margin-bottom:'+m.bottom+'px}';}
+    if(W>0&&H>0){var m=fitCalc(W,H);css+='body{--mp-small:'+m.z+';zoom:'+m.z+';margin-top:'+m.top+'px;margin-bottom:'+m.bottom+'px}';}
     return '<style id="mpFirstPaint">'+css+'</style>';
   }
   /* 문서가 선 뒤의 손질 — 그 장만 남기고 · 책상 CSS · 화면 맞춤 · (고칠 수 있으면) 빈 메모 줄. load 와 swap 이 같이 쓴다 */
@@ -20973,7 +21147,7 @@ body:not(.fmdark).meet-mode:not(.focus-board):not(.meeting-page-mode) #ksHead in
 body:not(.fmdark).meet-mode:not(.focus-board):not(.meeting-page-mode) #ksHead input::placeholder{color:var(--txt-faint,#8A9099);}
 body:not(.fmdark).meet-mode:not(.focus-board):not(.meeting-page-mode) #ksHead input:focus{border-color:var(--blue,#7F98D0);}
 @media(max-width:600px){
-  html body.meet-mode:not(.focus-board):not(.meeting-page-mode):not(#_):not(#__):not(#___) #boardStage{padding-top:182px!important;}
+  html body.meet-mode:not(.focus-board):not(.meeting-page-mode):not(#_):not(#__):not(#___) #boardStage{padding-top:var(--meet-edit-top,182px)!important;}
   body.meet-mode:not(.focus-board):not(.meeting-page-mode) #ksHead{top:142px;}
 }
 </style>
