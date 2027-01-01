@@ -32,15 +32,20 @@ body.hand #phTrain{display:flex;align-items:center;flex:0 0 auto;gap:6px;backgro
 #phDrawer :is(input,textarea){border:1px solid #dce2ed;background:#f8f9fc;color:#14213d;border-radius:10px;padding:9px;font:500 16px/1.3 var(--ps-font);min-height:44px;min-width:0;width:100%;resize:none}
 #phDrawer :is(input,textarea):focus{outline:2px solid #6c85bb;background:white}
 .ph-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.ph-sessions{position:relative;display:grid;gap:6px;max-height:44dvh;overflow:auto;overscroll-behavior:contain}
+.ph-sessions{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;max-height:min(44dvh,max(50px,65dvh - 128px));overflow:auto;overscroll-behavior:contain}
 .ph-sessions button{min-width:0;min-height:52px;justify-content:start;gap:12px}
-.ph-index,.ph-time{font-size:12px;opacity:.8}
+.ph-session-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:6px;padding-top:10px}
+.ph-session-tools button{padding:0 3px;font-size:13px}
+.ph-index,.ph-time{font-size:12px;opacity:.8;flex-shrink:0}
 .ph-time{margin-left:auto}
 #phTools{display:flex;align-items:center;inset:auto 10px 10px 80px;border-radius:18px;padding:4px;gap:3px;border:1px solid #dae1ee}
 #phTools button{font-size:13px;padding-inline:10px}
 #phTools .ph-mode{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;color:#16386c;background:#e8effc}
 #phTools .ph-undo{background:transparent}
+body.hand[data-hand-side=left] #phTools{flex-direction:row-reverse}
+body.hand[data-hand-side=right] #phTools{left:10px;right:80px}
 @media(max-width:355px){#phTools{left:72px;right:5px}#phTools button{padding-inline:6px;font-size:12px}}
+@media(max-width:355px){body.hand[data-hand-side=right] #phTools{left:5px;right:72px}}
 #phZoom{top:9px;right:10px;border-radius:13px}
 .ph-edit #phZoom{top:65px}
 #phZoom button{font-size:12px}
@@ -75,7 +80,7 @@ html body.hand.ph-edit.editing #cs-ftoast:not(#_):not(#__){top:66px!important;wi
 body.hand #cs-ftoast:empty{display:none!important}
 body.hand #phDrawer .ph-head{touch-action:none}
 body.hand #phTrain .ph-add,body.hand #phTrain .ph-import,body.hand #phTrain .ph-more{flex-shrink:0}
-body.hand #phDrawer .ph-sessions button{min-height:50px}
+body.hand #phDrawer .ph-sessions button{min-height:clamp(44px,10.5dvh,50px)}
 
 
 /* Keep the filmstrip clear of the thumb button. All original commands still scroll. */
@@ -88,8 +93,9 @@ html body.hand #boardStage #animBar.on {
  display:flex!important;overflow:auto hidden!important;flex-wrap:nowrap!important;
  align-items:center!important;overscroll-behavior-x:contain;touch-action:pan-x;
 }
+html body.hand[data-hand-side=right] #boardStage #animBar.on{left:8px!important;right:80px!important}
 html body.hand:has(#phTools:not([hidden])) #boardStage #animBar.on {
- bottom:72px!important;left:8px!important;max-width:calc(100vw - 16px)!important
+ bottom:72px!important;left:8px!important;right:8px!important;max-width:calc(100vw - 16px)!important
 }
 html body.hand #animBar.on>.btn.anim-ico{
  min-width:42px!important;height:42px!important;flex-basis:42px!important;
@@ -225,7 +231,22 @@ window.PSHand = (()=>{
  }
  const choose=t=>document.querySelector('#toolSeg [data-tool="'+t+'"]')?.click()
  const clearPass=()=>{if(!from)return;from=null;document.querySelectorAll('.ph-from').forEach(n=>n.classList.remove('ph-from'))}
- function cancel(){clearGrid();stamp=null;clearPass();barKey='';controls.hidden=true}
+ // Track the exact history entries made during this tool session. Stack depth
+ // repeats after undo/redo and stays at 50 once the board trims its history.
+ let drawings=new WeakMap()
+ function recordDraw(tool,entry){
+   if(!mode||tool!==state.tool||!allowed())return
+   drawings.set(entry,tool)
+   queueMicrotask(showBar)
+ }
+ function canUndoTool(){
+   if(stamp)return stamp.steps.length>0
+   return drawings.get(undoStack[undoStack.length-1])===state.tool
+ }
+ function cancel(){clearGrid();stamp=null;clearPass();drawings=new WeakMap();barKey='';controls.hidden=true}
+ id('toolSeg')?.addEventListener('click',e=>{
+   if(mode&&e.target.closest('[data-tool]')){clearPass();drawings=new WeakMap()}
+ },true)
  function stop(){cancel();choose('move');if(sel)deselect();showBar()}
  function nextNumber(first,team){
    const used=new Set(state.players.filter(p=>p.team===team).map(p=>Number(p.num)))
@@ -261,7 +282,8 @@ window.PSHand = (()=>{
    const t=stamp
    if(t&&!t.steps.length)cancel()
    id('undoBtn')?.click()
-   if(stamp&&t){t.val=t.steps.pop();barKey='';showBar()}
+   if(stamp&&t){t.val=t.steps.pop();barKey=''}
+   showBar()
  }
  function pass(p){
    if(!allowed()||state.boardLocked||state.tool!=='pass'||!state.players.includes(p))return false
@@ -285,15 +307,16 @@ window.PSHand = (()=>{
    if(!shown)return
    const t=stamp
    const name=t?(t.numbered?'선수 '+t.val+'번':t.title):tool==='pass'?(from?'받을 선수 선택':'패스 · 출발 선택'):(document.querySelector('#toolSeg .on[data-tool]')?.dataset.caption||'그리기')
-   const k=JSON.stringify([name,tool,t?.steps.length,!!from,!!t&&PSBoardEdit.handEnabled?.()])
+   const disabled=!from&&!canUndoTool()
+   const k=JSON.stringify([name,tool,t?.steps.length,!!from,disabled,!!t&&PSBoardEdit.handEnabled?.()])
    if(barKey===k)return
    barKey=k
    const kind=button(name,()=>open(t?t.was:'draw'),'ph-mode')
    kind.setAttribute('aria-label',name+' · 도구 변경')
-   const back=button('취소',()=>{if(from){clearPass();showBar()}else undo()},'ph-undo')
-   back.disabled=!!t&&!t.steps.length
+   const back=button('취소',()=>{if(from){clearPass();showBar()}else if(canUndoTool())undo()},'ph-undo')
+   back.disabled=disabled
    back.textContent=from?'다시 선택':'하나 취소'
-   controls.replaceChildren(kind,...(t&&PSBoardEdit.handEnabled?[gridButton(true)]:[]),back,button(t?'완료':'이동',stop,'ph-primary'))
+   controls.replaceChildren(kind,...(t&&PSBoardEdit.handEnabled?[gridButton(true)]:[]),back,button('완료',stop,'ph-primary'))
  }
  // Keep the grid continuous behind the add button, including on short phones.
  function trainingFit(){
@@ -329,8 +352,60 @@ window.PSHand = (()=>{
    if(!zoomButton.hidden)zoomButton.firstChild.textContent=Math.round(100*zoom)+'% · 맞춤'
    if(sel)positionSelCtl()
  }
- function fit(){zoom=1;px=py=.5;gesture=null;view()}
+ let lastTap=null
+ function fit(){zoom=1;px=py=.5;gesture=lastTap=null;view()}
  zoomButton.append(button('맞춤',fit))
+ const canNavigate=()=>allowed()&&baseBox&&!document.body.matches('.bc-cam,.bc-tilt3d')&&!animPlaying
+ function enlarge(x,y){
+   zoom=2;px=x;py=y;view()
+   toast('빈 곳을 밀어 이동 · 길게 누른 뒤 드래그해 여러 개 선택')
+ }
+ function addViewControls(row){
+   if(!canNavigate()){row.remove();return}
+   const vertical=state.orientation==='v'
+   for(const [i,label] of [[-1,vertical?'위쪽 확대':'왼쪽 확대'],[0,'전체 보기'],[1,vertical?'아래쪽 확대':'오른쪽 확대']]){
+     row.append(button(label,()=>{
+       open('');stop()
+       if(i===0)fit()
+       else enlarge(vertical ? .5 : .5+i*.25,vertical ? .5+i*.25 : .5)
+     }))
+   }
+ }
+ // Only the empty-field selection rectangle calls this. Tokens and drawing tools keep their handlers.
+ function pitchTouch(e){
+   if(e.pointerType!=='touch'||!focused||sheet||stamp||gesture||!canNavigate())return
+   const x=e.clientX,y=e.clientY,t=e.timeStamp,cx=px,cy=py
+   const [,,w,h]=baseBox.split(' ').map(Number),r=svg.getBoundingClientRect()
+   const scale=Math.min(r.width/w,r.height/h)
+   if(!scale)return
+   let pan=false,select=false
+   return event=>{
+     if(interrupted||gesture||event.type==='pointercancel'){lastTap=null;return true}
+     const dx=event.clientX-x,dy=event.clientY-y,elapsed=event.timeStamp-t
+     if(Math.hypot(dx,dy)>6){
+       lastTap=null
+       if(!pan&&!select){
+         pan=zoom>1&&elapsed<400
+         select=!pan
+       }
+     }
+     if(pan){
+       px=cx-dx/(w*scale*zoom);py=cy-dy/(h*scale*zoom)
+       view();return true
+     }
+     if(select)return false
+     if(event.type==='pointerup'&&elapsed<300){
+       if(lastTap&&t-lastTap.t<330&&Math.hypot(x-lastTap.x,y-lastTap.y)<24){
+         lastTap=null
+         if(zoom>1)fit()
+         else enlarge(.5+(x-r.left-r.width/2)/(w*scale),.5+(y-r.top-r.height/2)/(h*scale))
+         return true
+       }
+       lastTap={x,y,t:event.timeStamp}
+     }
+     return false
+   }
+ }
  function measure(){
    const [a,b]=[...pointers.values()],r=svg.getBoundingClientRect()
    const [, ,w,h]=baseBox.split(' ').map(Number),ratio=Math.min(r.width/w,r.height/h)
@@ -339,6 +414,9 @@ window.PSHand = (()=>{
  const block=e=>{e.preventDefault();e.stopImmediatePropagation()}
  function down(e){
    if(!mode||!allowed()||sheet||!e.target.closest('svg.board')||e.button!==0||e.pointerType==='pen')return
+   // Erasing the touched SVG node can drop its pointerup. A new primary
+   // touch starts a fresh sequence, not a pinch with that vanished finger.
+   if(e.pointerType==='touch'&&e.isPrimary&&pointers.size){pointers.clear();gesture=null}
    const p={x:e.clientX,y:e.clientY,target:e.target,id:e.pointerId,placing:!!stamp}
    pointers.set(e.pointerId,p)
    if(pointers.size===2&&baseBox&&!document.body.matches('.bc-cam,.bc-tilt3d')&&!animPlaying){
@@ -432,7 +510,7 @@ window.PSHand = (()=>{
    if(tabs.parentNode!==source.parentNode)source.before(tabs)
    if(!document.body.classList.contains('ph-edit'))document.body.classList.add('ph-edit')
    if(tabs.hidden)tabs.hidden=false
-   const canImport=!!source.querySelector('.tr-lib'),canAdd=!!source.querySelector('.tr-add:not(.tr-lib)')
+   const canImport=!!source.querySelector('.tr-lib'),canAdd=all.length<TRAIN_MAX&&!!source.querySelector('.tr-add:not(.tr-lib):not(.tr-groups)')
    const key=JSON.stringify([i,all.map(trainName),canImport,canAdd])
    if(listKey===key)return
    listKey=key
@@ -491,20 +569,34 @@ window.PSHand = (()=>{
        items.append(entry)
      })
      drawer.append(items)
-     requestAnimationFrame(()=>{let active=items.querySelector('.ph-active');if(active)items.scrollTop=Math.max(0,active.offsetTop-48)})
+     requestAnimationFrame(()=>{
+       const active=items.querySelector('.ph-active')
+       if(active)items.scrollTop=active.offsetTop-(items.clientHeight-active.offsetHeight)/2
+     })
    }
-   if(sheet==='actions'){
-     const box=el('div','ph-grid')
-     const act=(text,fn,enabled=true,cls='')=>{
-       const b=button(text,()=>{if(editorTrainings===list&&list[i]===t)switching(fn)},cls)
+   if(sheet==='actions'||sheet==='sessions'){
+     const inList=sheet==='sessions'
+     const box=el('div',inList?'ph-session-tools':'ph-grid')
+     box.setAttribute('role','group')
+     box.setAttribute('aria-label',trainName(t,i)+' 관리')
+     const act=(text,fn,enabled=true,cls='',stay=false)=>{
+       const b=button(text,()=>{
+         if(editorTrainings!==list||editorTrainIdx!==i||list[i]!==t)return
+         if(stay){fn();renderTabs();renderDrawer()}
+         else switching(fn)
+       },cls)
        b.disabled=!enabled;box.append(b)
      }
-     act('이름 변경',()=>renameTraining(i))
+     if(!inList)act('이름 변경',()=>renameTraining(i))
      act('복제',()=>dupTraining(i),list.length<TRAIN_MAX)
-     act('앞으로',()=>reorderTraining(i,i-1),i>0)
-     act('뒤로',()=>reorderTraining(i,i+1),i<list.length-1)
-     act('삭제',()=>delTraining(i),list.length>1,'ph-danger')
-     box.append(button('내용 편집',()=>open('quick'),'ph-primary'))
+     act('앞으로',()=>reorderTraining(i,i-1),i>0,'',inList)
+     act('뒤로',()=>reorderTraining(i,i+1),i<list.length-1,'',inList)
+     if(inList){
+       act('새 훈련',addTraining,!!tabs.querySelector('.ph-add'),'ph-primary')
+     }else{
+       act('삭제',()=>delTraining(i),list.length>1,'ph-danger')
+       box.append(button('내용 편집',()=>open('quick'),'ph-primary'))
+     }
      drawer.append(box)
    }
    drawer.hidden=false;drawer.scrollTop=0
@@ -570,5 +662,5 @@ window.PSHand = (()=>{
    showBar()
    return !!stamp
  }
- return {trainingFit,trainingBox,gridContext,showGrid,clearGrid,preview,rememberInk,manualInk,restoreInk,place,pass,clearPass,sync,cancel,undo,leave,beforeDelete,suggest,project,interrupted:()=>interrupted}
+ return {recordDraw,trainingFit,trainingBox,gridContext,showGrid,clearGrid,preview,rememberInk,manualInk,restoreInk,place,pass,clearPass,sync,cancel,undo,leave,beforeDelete,suggest,project,interrupted:()=>interrupted,addViewControls,pitchTouch}
 })()
