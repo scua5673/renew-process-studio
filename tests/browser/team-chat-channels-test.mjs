@@ -53,7 +53,7 @@ try{
  await a.click('.chatReport')
  await a.waitForSelector('#psSupportDialog[open]')
  await a.click('#psSupportDialog .support-close')
- await a.waitForSelector('#teamChat[open]')
+ await a.locator('main#teamChat:not([hidden]) article').first().waitFor()
  await a.screenshot({path:'test-results/channels.png'})
  await b.bringToFront()
  await b.locator('#teamChat article').nth(2).waitFor({timeout:12000})
@@ -84,5 +84,15 @@ try{
 
 
  await b.locator('#teamChat article').first().waitFor({state:'detached',timeout:12000})
+ // A different workspace must not display the old room or an unsent reply.
+ await a.bringToFront()
+ await a.locator('#teamChat form textarea').fill('공간 전환 전 초안')
+ const origin=await a.evaluate(()=>performance.timeOrigin)
+ await a.evaluate(id=>{window.PSSync.switchWorkspace(id)},WP)
+ await a.waitForFunction(({origin,wp})=>performance.timeOrigin!==origin&&window.PSSync?.activeWs()===wp&&PSSync.dataUnlocked(),{origin,wp:WP},{timeout:45000})
+ await a.locator('main#teamChat[hidden]').waitFor({state:'attached'})
+ assert.ok(await a.locator('#chatLaunch').isHidden())
+ assert.equal(await a.locator('#teamChat article').count(),0)
+ assert.equal(await a.locator('#teamChat form textarea').inputValue(),'')
  console.log('CHAT OK')
 }finally{for(const b of Object.values(browsers))await b.close();await fx.close();await db.close()}

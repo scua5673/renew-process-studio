@@ -154,11 +154,15 @@ suites.selection.push('community-profiles-3425');   /* 커뮤니티 «프로필�
 suites.selection.push('profiles-repaint-3442');   /* 3.442 — 커뮤니티 «프로필» 칸: 누르는 사이 profilesTab · 다시 그리기가 와도 누름이 산다(같은 내용이면 그대로) · 셸은 한 번만 보낸다 */
 suites.identity.push('vault-folder-share-owner-3433');   /* 3.433 — 제보 ecd9258e: 남이 만든 폴더의 ☁ 공유는 알림만(폴더 정보 그대로) · 내 폴더 · 옛 폴더는 예전처럼 */
 suites.entry.push('vault-multi-3404');   /* 3.404 — 보관함: ⌘/Ctrl · Shift 로 여러 개 고르기 → 끌어서 폴더로 함께 · 마우스 바로 끌기 · 두 번 눌러 제목 변경 · 로빙 패스 단축키 */
+// Staff authorization and phone navigation run in both engines. The two desktop fixtures use Chromium.
+suites.records.push('club-access');
+suites.idp.push('team-chat-ui-test');
+suites.board.push('team-chat-channels-test');
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
 /* 3.012 — 엔진과 상관없이 Chromium 을 직접 띄우는 시험(PS_BROWSER_ENGINE 을 읽지 않는다). WebKit 잡에서는 Chrome 경로가 없어 바로 죽거나
    Chromium 을 한 번 더 돌릴 뿐이라, WebKit 잡에서는 건너뛰고 그렇다고 적는다 — Chromium 잡이 그대로 지킨다. */
 // community-library exercises desktop Chromium and phone/tablet WebKit in one run.
-const CHROMIUM_ONLY=new Set(['player-eye-renderer','guidance','quiet-entry','training-context','community-library','community-detail','community-cards']);
+const CHROMIUM_ONLY=new Set(['team-chat-ui-test','team-chat-channels-test','player-eye-renderer','guidance','quiet-entry','training-context','community-library','community-detail','community-cards']);
 const group=process.env.PS_TEST_GROUP||'all',engines=(process.env.PS_BROWSER_ENGINE||'chromium,webkit').split(',');
 if(group!=='all'&&!suites[group])throw Error('Unknown browser test group: '+group);
 const tests=group==='all'?Object.values(suites).flat():suites[group],results=[];

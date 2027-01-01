@@ -4,7 +4,7 @@ import path from 'node:path';
 import {openApp, pw, root, startFixture, WT} from '../fixtures/team-app.mjs';
 
 // The fixture intercepts all traffic. No real workspace, uploads or OS share sheet.
-const out=path.join(root,'test-results/weekly-notice');
+const out=process.env.PS_TEST_OUTPUT||path.join(root,'test-results/weekly-notice');
 fs.mkdirSync(out,{recursive:true});
 const color='#1848ad';
 const teamName='한강 FC U15';
@@ -56,7 +56,7 @@ function seed(fx,emblem){
 }
 
 function mockShare(){
-  const calls=window.noticeCalls={files:[],cancel:true,drawn:[],revoked:[]};
+  const calls=window.noticeCalls={files:[],error:'AbortError',canShare:true,drawn:[],revoked:[]};
   const revoke=URL.revokeObjectURL.bind(URL);
   URL.revokeObjectURL=url=>{calls.revoked.push(url);revoke(url);};
   const draw=CanvasRenderingContext2D.prototype.fillText;
@@ -65,11 +65,11 @@ function mockShare(){
     return draw.call(this,text,...args);
   };
   Object.defineProperties(navigator,{
-    canShare:{configurable:true,value:({files})=>files?.length===1&&files[0].type==='image/png'},
+    canShare:{configurable:true,value:({files})=>calls.canShare&&files?.length===1&&files[0].type==='image/png'},
     share:{configurable:true,value:async({files})=>{
       const file=files[0];
       calls.files.push({count:files.length,name:file.name,type:file.type,size:file.size});
-      if(calls.cancel)throw new DOMException('Cancelled by test','AbortError');
+      if(calls.error)throw new DOMException('Simulated share error',calls.error);
       const reader=new FileReader();
       reader.onload=()=>{calls.png=reader.result.split(',')[1];};
       reader.readAsDataURL(file);
@@ -126,11 +126,30 @@ async function run(engine){
     assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1),'공유 창 가로 넘침');
     await page.screenshot({path:file('dialog')});
     const share=dialog.locator('#weeklyNoticeShare');
+    const message=dialog.locator('#weeklyNoticeMessage');
+    // Use the two existing previews. A rejected share must not erase the logo notice.
+    async function checkRetries(note){
+      const attempt=async error=>{
+        const count=await frame.evaluate(error=>{
+          noticeCalls.error=error;
+          return noticeCalls.files.length+1;
+        },error);
+        if(phone)await share.tap();else await share.click();
+        await frame.waitForFunction(n=>noticeCalls.files.length===n&&!document.getElementById('weeklyNoticeShare').disabled,count);
+        return message.textContent();
+      };
+      const denied=await attempt('NotAllowedError');
+      assert.match(denied,/저장한 뒤 카카오톡/);
+      if(note)assert.ok(denied.includes(note),'공유 오류와 로고 안내를 함께 표시');
+      assert.equal(await attempt('NotAllowedError'),denied,'재실패 시 안내를 중복 없이 유지');
+      assert.equal(await attempt(''),note,'공유 성공 시 이전 오류만 제거');
+      assert.equal(await attempt('AbortError'),note,'취소 시 이전 오류를 다시 표시하지 않음');
+    }
     await share.click();
     await frame.waitForFunction(()=>noticeCalls.files.length===1);
     assert.ok(await dialog.isVisible(),'사용자가 취소하면 다시 공유 가능');
     assert.equal(downloads.length,0,'공유를 취소하면 내려받지 않는다');
-    await frame.evaluate(()=>{noticeCalls.cancel=false;});
+    await frame.evaluate(()=>{noticeCalls.error='';});
     await share.click();
     await frame.waitForFunction(()=>noticeCalls.png);
     const {files,png,drawn}=await frame.evaluate(()=>noticeCalls);
@@ -147,6 +166,7 @@ async function run(engine){
       assert.ok(drawn.includes(value),value);
     }
     assert.doesNotMatch(drawn.join(' '),/비공개 코치 메모|가상 선수|영상 미팅/);
+    await checkRetries('');
     if(!await dialog.isVisible())await open.click();
     const downloaded=page.waitForEvent('download');
     await dialog.locator('#weeklyNoticeSave').click();
@@ -161,7 +181,7 @@ async function run(engine){
     await frame.evaluate(phone=>{
       noticeCalls.drawn.length=0;
       if(!phone){
-        Object.defineProperty(navigator,'canShare',{value:()=>false});
+        noticeCalls.canShare=false;
         Object.defineProperty(navigator,'clipboard',{value:{write:async items=>{
           const b=await items[0].getType('image/png');
           noticeCalls.copied=b.size;
@@ -206,13 +226,16 @@ async function run(engine){
     assert.ok(await dialog.locator('#weeklyNoticeSave').isHidden());
     await dialog.locator('#weeklyNoticeClose').click();
     await frame.evaluate(()=>{
+      noticeCalls.canShare=true;
       const read=PSTeamEmblem.read;
       window.restoreEmblem=()=>{PSTeamEmblem.read=read;};
       PSTeamEmblem.read=w=>({...read(w),emblem:'',color:'#ffed75'});
     });
     await open.click();
     await preview.waitFor();
-    assert.match(await dialog.locator('#weeklyNoticeMessage').innerText(),/팀 이름만/);
+    const logoNote=await message.textContent();
+    assert.match(logoNote,/팀 이름만/);
+    await checkRetries(logoNote);
     assert.ok((await preview.getAttribute('alt')).includes(teamName));
     assert.deepEqual(await preview.evaluate(img=>{
       const c=document.createElement('canvas').getContext('2d');
