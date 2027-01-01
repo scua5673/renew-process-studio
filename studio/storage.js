@@ -1791,7 +1791,19 @@
     });
   }
 
-  window.PSImg={ ready:ready, src:src, put:put, verify:verify, del:del, migrate:migrate, isRef:isRef, isData:isData, stripIdp:stripIdp, safe:safe };
+  function collectBackupImages(data,copies,missing){
+    var refs=Object.create(null),m,text=JSON.stringify([data,copies]),re=/psimg:(psimg_[A-Za-z0-9_-]+)/g;
+    while((m=re.exec(text)))refs[m[1]]=1;
+    if(!Object.keys(refs).length)return Promise.resolve();
+    if(!window.storage||!window.storage.get)return Promise.reject(new Error('Image storage is unavailable'));
+    return Promise.all(Object.keys(refs).map(function(k){
+      return window.storage.get(k).then(function(r){
+        if(!r||typeof r.value!=='string'||r.value.indexOf('data:image/')!==0){missing.push(k);return;}
+        data[k]=r.value;
+      });
+    }));
+  }
+  window.PSImg={ collectBackupImages:collectBackupImages, ready:ready, src:src, put:put, verify:verify, del:del, migrate:migrate, isRef:isRef, isData:isData, stripIdp:stripIdp, safe:safe };
   try{ if(window.PSSafe)window.PSSafe.img=safe; }catch(_){}
   /* 화면이 사진을 그리기 전에 메모리에 올려 둔다. 이전은 조용히 넘어간다(실패해도 원본이 남아 있다). */
   try{ ready().then(function(){ return migrate(); }).catch(function(){}); }catch(_){}
