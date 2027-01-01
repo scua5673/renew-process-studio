@@ -13,11 +13,74 @@
     return row.itemsReview==='readonly'?'선수 입력 · 읽기 전용':'선수 입력 · 보류 상태 확인 필요';
   }
   function exact(row,value){var m=value&&value.metadata;return validRow(m)&&['id','k','at','cupd','reason','localHash','remoteHash'].every(function(k){return m[k]===row[k];})&&typeof value.localRaw==='string'&&typeof value.remoteRaw==='string';}
-  function artifact(row,value){
+  function original(row,value){
     if(!exact(row,value))throw new Error('autosave_original_mismatch');
     var metadata={};['id','k','at','cupd','reason','localHash','remoteHash'].forEach(function(k){if(value.metadata[k]!==undefined)metadata[k]=value.metadata[k];});
     if(typeof row.wid==='string')metadata.wid=row.wid;
-    return JSON.stringify({type:'process-studio-autosave-recovery',schema:1,metadata:metadata,localRaw:value.localRaw,remoteRaw:value.remoteRaw},null,2);
+    return {metadata:metadata,localRaw:value.localRaw,remoteRaw:value.remoteRaw};
+  }
+  function artifact(row,value){
+    return JSON.stringify(Object.assign({type:'process-studio-autosave-recovery',schema:1},original(row,value)),null,2);
+  }
+  // Both readers use the same scoped journal and read permission. Export
+  // must never launch a review, flush writes, or mark a hold resolved.
+  function connect(o){
+    var ui;
+    function read(row){
+      var ctx=o.scope(row.wid);
+      if(!ctx||!o.allowed(row.wid,row.k))return Promise.reject(new Error('autosave_owner_changed'));
+      return o.journal(row.wid).read(ctx,row.id);
+    }
+    function open(){
+      if(!ui)ui=create({
+        context:o.context,label:o.label,read:read,
+        list:function(){return o.items().reviewList(o.list,o.flush());},
+        restoreNote:function(n,g){return o.items().restoreNote(n,g);},
+        prepareItemsReview:function(r,v,g){return o.items().prepare(r,v,g);},
+        resolveItemsReview:function(r,v,p,g){return o.items().resolve(r,v,p,g);}
+      });
+      return ui.open();
+    }
+    async function backup(){
+      var owner=o.context(),entries=[];
+      function check(){
+        if(!owner||o.context()!==owner)throw new Error('autosave_owner_changed');
+        if(o.flush())throw new Error('autosave_archive_incomplete');
+      }
+      async function inventory(){
+        check();
+        var rows=await o.list(true);
+        check();
+        if(!Array.isArray(rows))throw new Error('autosave_list_invalid');
+        var seen=new Set();
+        rows.forEach(function(row){
+          if(!validRow(row)||typeof row.wid!=='string'||!row.wid||row.archiveIncomplete||!o.allowed(row.wid,row.k))throw new Error('autosave_archive_incomplete');
+          var id=JSON.stringify([row.wid,row.id]);
+          if(seen.has(id))throw new Error('autosave_list_invalid');
+          seen.add(id);
+        });
+        return rows;
+      }
+      // The journal is immutable. Recheck identities and exact metadata
+      // after reading every body so a concurrent insertion cannot be missed.
+      var rows=await inventory();
+      for(var i=0;i<rows.length;i+=12){
+        check();
+        var batch=await Promise.all(rows.slice(i,i+12).map(async function(row){
+          var value=await read(row);
+          check();
+          return original(row,value);
+        }));
+        entries.push.apply(entries,batch);
+      }
+      var latest=await inventory();
+      check();
+      if(latest.length!==entries.length||latest.some(function(row,i){
+        return row.wid!==entries[i].metadata.wid||!exact(row,entries[i]);
+      }))throw new Error('autosave_archive_changed');
+      return entries;
+    }
+    return {open:open,backup:backup};
   }
   function create(options){
     var o=options||{},w=o.window||root,d=w&&w.document;
@@ -253,5 +316,5 @@
     }
     return {open:open,close:close,destroy:function(){close();destroyed=true;}};
   }
-  return {create:create,artifact:artifact,actionable:actionable};
+  return {create:create,artifact:artifact,actionable:actionable,connect:connect};
 });

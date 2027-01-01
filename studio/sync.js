@@ -2561,6 +2561,7 @@ function syncState(){
   try{ if(state&&state.n)state.oldest=visiblePendingInfo(activeWs()).oldest||0; }catch(_){}   /* 2.941 — 며칠째 못 올렸나(autosave-status 가 말한다) */
   if(typeof autosaveEnabled==='function'&&autosaveEnabled()){
     var c=autosaveContext();state.archivedCount=c&&autosaveArchiveState.owner===c.uid+':'+c.seal?autosaveArchiveState.count:0;
+    if(state.archivedCount)state.archiveRevision=autosaveArchiveState.rev;
     if(autosaveRunner&&autosaveRunner.busy()&&state.kind!=='off'&&state.kind!=='bad'){state.kind='busy';state.text='저장 중…';}
   }
   var status=typeof itemsStaleAPI==='function'?itemsStaleAPI().state(state):state;
@@ -6443,8 +6444,7 @@ function rejectedMatchRetry(e,wid){
   var latest=meta();latest.c=latest.c||{};keys.forEach(function(k){latest.c[k]=0;});setMeta(latest);
   return {serverRejected:keys,pending:pendingInfo(wid).count};
 }
-/* 2.817 — automatic field reconciliation. Only this adapter can advance the
-   local draft; the next ordinary round still needs an exact server CAS ACK. */
+/* Reconciliation still requires a server ACK. */
 var autosaveRunner=null,autosaveJournals={},autosaveArchiveState={owner:'',count:0},autosaveRemembered={};
 function autosaveEnabled(){return !!(window.PSAutosaveRuntime&&window.PSAutosaveMerge&&window.PSAutoSaveJournal&&window.storage&&window.storage.keys);}
 function autosaveContext(wid){
@@ -6486,7 +6486,10 @@ function autosaveJournal(wid){
     ['base','remember','capture','archive'].forEach(function(name){safe[name]=function(){
       var args=arguments,k=args[1];allowed(k);return raw[name].apply(raw,args).then(function(value){allowed(k);return value;});
     };});
-    safe.list=function(ctx){return raw.list(ctx).then(function(rows){return rows.filter(function(r){return autosaveCanRead(wid,r.k);});});};
+    safe.list=function(ctx,strict){return raw.list(ctx).then(function(rows){
+      if(strict){rows.forEach(function(r){allowed(r.k);});return rows;}
+      return rows.filter(function(r){return autosaveCanRead(wid,r.k);});
+    });};
     safe.ids=raw.ids;
     safe.read=function(ctx,id,indexing){return raw.read(ctx,id).then(function(value){
       if(value&&autosaveCanRead(wid,value.metadata.k))return value;
@@ -6601,31 +6604,33 @@ function autosaveApply(review,expected,candidate,row,current,version){
     return outboxMarkForOwner(getSess().uid,review.wid,review.k,hash(candidate),'autosave-rebase').then(function(){current();onApplied('autosave-rebase',1);return true;});
   });
 }
-function autosaveRecoveryContext(){var c=autosaveContext();return c?JSON.stringify([c.uid,c.wid,c.seal,c.epoch]):null;}
-function autosaveArchiveList(){
+function autosaveRecoveryContext(){var c=autosaveContext();return c?JSON.stringify([c.uid,c.wid,c.seal,c.epoch,personalWid()]):null;}
+function autosaveArchiveList(strict){
   var c=autosaveContext();if(!c)return Promise.resolve([]);var owner=autosaveRecoveryContext();
   var scopes=[c.wid],p=personalWid();if(p&&p!==c.wid)scopes.push(p);
-  return Promise.all(scopes.map(function(wid){var ctx=autosaveContext(wid);return autosaveJournal(wid).list(ctx).then(function(rows){return rows.filter(function(r){return r.reason!=='items-stale-resolved';}).map(function(r){return Object.assign({},r,{wid:wid});});});})).then(function(lists){
+  return Promise.all(scopes.map(function(wid){var ctx=autosaveContext(wid);return autosaveJournal(wid).list(ctx,strict).then(function(rows){return rows.filter(function(r){return r.reason!=='items-stale-resolved';}).map(function(r){return Object.assign({},r,{wid:wid});});});})).then(function(lists){
     if(autosaveRecoveryContext()!==owner)throw new Error('autosave_owner_changed');
     return [].concat.apply([],lists).sort(function(a,b){return b.at-a.at;});
   });
 }
 function autosaveRefreshArchives(){
   var c=autosaveContext();if(!c){autosaveArchiveState={owner:'',count:0};return Promise.resolve();}var owner=c.uid+':'+c.seal;
-  return autosaveArchiveList().then(function(rows){var now=autosaveContext();if(now&&now.uid+':'+now.seal===owner)autosaveArchiveState={owner:owner,count:rows.length};});
+  return autosaveArchiveList().then(function(rows){var now=autosaveContext();if(now&&now.uid+':'+now.seal===owner)autosaveArchiveState={owner:owner,count:rows.length,rev:hash(JSON.stringify(rows.map(function(r){return [r.wid,r.id];})))};});
 }
 var autosaveRecoveryUI=null;
-window.PSAutosaveRecovery={open:function(){
+function autosaveRecovery(){
   if(!autosaveEnabled()||!window.PSAutosaveRecoveryUI)return;
-  if(!autosaveRecoveryUI)autosaveRecoveryUI=PSAutosaveRecoveryUI.create({
-    context:autosaveRecoveryContext,label:keyLabel,
-    list:function(){return itemsStaleAPI().reviewList(autosaveArchiveList,_itemsPatchFailures.length||_itemsWritingN?itemsWriteFlush:null);},
-    restoreNote:function(n,g){return itemsStaleAPI().restoreNote(n,g);},
-    prepareItemsReview:function(r,v,g){return itemsStaleAPI().prepare(r,v,g);},resolveItemsReview:function(r,v,p,g){return itemsStaleAPI().resolve(r,v,p,g);},
-    read:function(row){var ctx=autosaveContext(row.wid);if(!ctx||!autosaveCanRead(row.wid,row.k))return Promise.reject(new Error('autosave_owner_changed'));return autosaveJournal(row.wid).read(ctx,row.id);}
+  if(!autosaveRecoveryUI)autosaveRecoveryUI=PSAutosaveRecoveryUI.connect({
+    context:autosaveRecoveryContext,label:keyLabel,list:autosaveArchiveList,
+    scope:autosaveContext,allowed:autosaveCanRead,journal:autosaveJournal,items:itemsStaleAPI,
+    flush:function(){return _itemsPatchFailures.length||_itemsWritingN?itemsWriteFlush:null;}
   });
-  return autosaveRecoveryUI.open();
-}};
+  return autosaveRecoveryUI;
+}
+window.PSAutosaveRecovery={
+  open:function(){var api=autosaveRecovery();if(api)return api.open();},
+  backup:async function(){var api=autosaveRecovery();if(!api)throw new Error('autosave_unavailable');return api.backup();}
+};
 function autosaveSyncRun(reason){
   if(!autosaveEnabled())return syncNowCore(reason);
   if(!autosaveRunner)autosaveRunner=PSAutosaveRuntime.create({

@@ -702,6 +702,8 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "백업을 확인하지 못했어요 — 다시 시도해 주세요":"Couldn't check the backups — please try again",
 "백업한 뒤 보관함에서 오래된 항목을 정리해 주세요.":"Back up, then tidy up old items in the Library.",
 "찾지 못한 이미지의 참조와 읽을 수 있는 자료를 보존 파일에 담았습니다. 자동 복원은 지원하지 않습니다.":"Available data and missing image references are included in a preservation file. Automatic restore is unavailable.",
+"현재 자료는 복원할 수 있도록 담았습니다. 개인 보드 초안과 보관 원문은 부록에 남으며 자동으로 덮어쓰지 않습니다. 일정용 로고 원본이 없어 이전 참조를 부록에 보존했습니다.": "Current data is ready to restore. Private board drafts and archived originals are retained separately and will not overwrite active work. The missing schedule logo reference was retained separately.",
+"현재 자료는 복원할 수 있도록 담았습니다. 개인 보드 초안과 보관 원문은 부록에 남으며 자동으로 덮어쓰지 않습니다.": "Current data is ready to restore. Private board drafts and archived originals are retained separately and will not overwrite active work.",
 "기기 사본이 달라 두 사본을 보존 파일에 담았습니다. 자동 복원은 지원하지 않습니다.":"Device copies differ. Both are included in a preservation file. Automatic restore is unavailable.",
 "백업할 안전 저장소를 확인하지 못해 파일을 만들지 않았습니다. 자료는 그대로입니다. 다시 시도해 주세요.":"Couldn't confirm the safe storage to back up, so no file was made. Your data is unchanged. Please try again.",
 "백업할 화면 자료를 읽지 못했습니다. 기존 자료는 그대로입니다. 다시 시도해 주세요.":"Couldn't read the screen data to back up. Existing data is unchanged. Please try again.",
