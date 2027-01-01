@@ -1855,7 +1855,21 @@
 (function(){
   "use strict";
   var LABEL={saving:'저장 중…',saved:'저장됨',failed:'⚠ 저장 안 됨',idle:''};
-  var state={},scopeOwners={},bound=[];
+  var state={},scopeOwners={},bound=[],failureInfo=Object.create(null);
+  // Only fixed categories and first-party line numbers. Never retain error text or document keys.
+  function describeFailure(error,key){
+    try{
+      var e=error||{},code=String(e.psCode||'').split(':')[0].split('.').pop();
+      var reason=[e.psWhy,e.psStage,code,e.name].find(function(v){
+        return typeof v==='string'&&/^(QuotaExceededError|StorageConflictError|StorageVerificationError|AbortError|InvalidStateError|SecurityError|DataCloneError|NotFoundError|VersionError|sync_storage|sync_local_changed|sync_workspace_changed|items_stale_review|items_write_stale_job|board_private_conflict|board_draft_storage|local-foreign|local-mirror|local-changed|idb-cas|idb-newer|idb-gone|idb-changed|blocked:vault-edit|blocked:vault-ctx|blocked:editing|owner_changed|raw_changed|divergent)$/.test(v);
+      });
+      var k=String(key||e.psKey||''),area=/^sq:/.test(k)?'선수 개별 행':k==='scout_tool_v1'?'명단':k==='process_coach_v1'?'일정':k==='cs_team_matches_v1'?'경기':k==='cs_squad_v1'?'선수단':'';
+      var trace=[],pattern=/\/(storage\.js|board-draft\.js|board\.html|scout\.html|app\.html|process\.html|sync\.js|scouting\.html|idp\.html|roster-outbox\.js|vault\.js|schedule\.js|board-vault-draft\.js|board-guest\.js)(?:\?v=[.0-9]+)?:(\d{1,6}):\d+/g,m;
+      var stack=String(e.stack||'');
+      while(trace.length<3&&(m=pattern.exec(stack)))trace.push(m[1]+' '+m[2]);
+      return [area,reason||'저장 확인 실패',trace.join(' → ')].filter(Boolean).join(' · ');
+    }catch(_){return '저장 확인 실패';}
+  }
   function saveOwner(){
     try{
       var s=JSON.parse(localStorage.getItem('ps_sync_session')||'null'),uid=String(s&&s.uid||''),wid=localStorage.getItem('ps_active_ws')||'',seal=localStorage.getItem('ps_cache_owner_v1')||'',o=JSON.parse(seal||'null');
@@ -1877,11 +1891,13 @@
     }catch(_){return false;}
   }
 
-  function set(scope,next,error){
+  function set(scope,next,error,key){
     scope=String(scope||'app');
     var owner=saveOwner();
     // An old frame's completion cannot acknowledge the next account's data.
     if(next==='saved'&&Object.prototype.hasOwnProperty.call(scopeOwners,scope)&&scopeOwners[scope]!==owner)return false;
+    if(next==='failed')failureInfo[scope]=describeFailure(error,key);
+    else delete failureInfo[scope];
     state[scope]=next;
     scopeOwners[scope]=owner;
     paint();
@@ -1949,6 +1965,8 @@
     get:function(scope){ return scoped(String(scope||'app')); },
     owner:saveOwner,
     snapshot:snapshot,
+    describeFailure:describeFailure,
+    failureInfo:function(scope){return saveOwner()!==null&&scoped(scope)==='failed'?failureInfo[scope]||'':'';},
     text:function(scope){ return LABEL[this.get(scope)]; },
     failed:anyFailed,
     /* 화면이 이미 가진 라벨을 이 상태에 묶는다. idle일 때 보여줄 기본 문구를 함께 준다. */
@@ -1970,11 +1988,11 @@
         current();
         var rows=Object.keys(entries).map(function(k){return entries[k];});
         var bad=rows.filter(function(r){return r.error;})[0];
-        set(scope,bad?'failed':(rows.some(function(r){return r.pending;})?'saving':(rows.length?'saved':'idle')),bad&&bad.error);
+        set(scope,bad?'failed':(rows.some(function(r){return r.pending;})?'saving':(rows.length?'saved':'idle')),bad&&bad.error,bad&&bad.key);
       }
       function track(key,work,retry){
         current(); key=String(key);
-        var old=entries[key],row={owner:owner,pending:true,error:old&&old.error||null,promise:null,retry:retry};
+        var old=entries[key],row={owner:owner,key:key,pending:true,error:old&&old.error||null,promise:null,retry:retry};
         entries[key]=row;
         row.promise=Promise.resolve(work).then(function(ok){
           if(ok===false)throw new Error('storage write rejected');

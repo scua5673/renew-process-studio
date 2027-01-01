@@ -213,3 +213,9 @@ test('footer geometry notifications are coalesced outside the ResizeObserver del
 test('an unchanged footer measurement does not rewrite the same CSS properties',()=>{
   const h=footerMeasure(),before=h.writes.length;h.c.observer();if(h.frames.length)h.frames.shift()();assert.equal(h.writes.length,before);
 });
+
+test('failed child region stays visible in the warning without exposing arbitrary scope IDs',()=>{
+ const f=fixture(),child=f.child(),m=f.monitor();child.frame.id='fScout';child.set('private123','failed');
+ const s=combine(view(server),m.read());assert.match(s.detail,/팀 운영/);assert.doesNotMatch(s.detail,/private123/);
+ child.set('private123','saved');assert.equal(m.read().failed,false);m.dispose();
+});
