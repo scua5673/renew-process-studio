@@ -92,3 +92,19 @@ test('legacy durations, page boundaries, cuts and the stored speed override are 
   assert.deepEqual(copy,[a,b]);
   assert.equal(stream.timeline(copy,60,true,()=>.6).length,61);
 });
+test('token playback keeps the one-second beat for automatic runs and passes without rewriting stored durations',()=>{
+  for(const metres of [2,10,36,70]){
+    for(const ball of [false,true]){
+      const snap=x=>({players:ball?[]:[point(x)],ball:ball?point(x):null});
+      const frames=[{snap:snap(0),matchPace:true},{snap:snap(metres)}];
+      pace.sync(frames,env);
+      const f=Object.freeze(frames[0]);
+      assert.equal(pace.playbackDuration(f,true),1);
+      assert.equal(pace.playbackDuration(f,false),f.dur);
+      assert.equal(pace.playbackDuration({...f,tokenMatch:true},true),f.dur);
+      if(metres===36&&!ball)assert.equal(f.dur,5);
+    }
+  }
+  assert.equal(pace.playbackDuration({dur:1.78},true),1.78);
+  assert.equal(pace.playbackDuration({dur:2,matchPace:true,curves:{sceneCut:true}},true),2);
+});

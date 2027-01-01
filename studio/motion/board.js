@@ -287,6 +287,7 @@ let visible=false,retryAt=0,field=null,fieldPending=false,failed=false;
 let continuous=true,filming=false,matchBoard=false;
 // Pattern books hold each stage's opening caption before moving.
 const editor=()=>!win.__vaultBook&&!doc.body.matches('.book-mode,.meet-mode,.match-mode,.comm-viewing');
+function tokenMode(){return editor()&&!field&&!(tilted()&&!tokens())&&!runners.selected}
 function retime(frames){
   if(editor()&&frames?.length>1)win.PSMatchPace?.sync(frames,{
     specs:PITCH_SPECS,units:MPP,cx:CX,cy:CY,broadcast:win.PSBroadcast
@@ -305,7 +306,9 @@ function timingOptions(frames){
   const speed=$('animSpeedSel');
   const matchOption=speed?.querySelector('option[value="match"]');
   if(matchOption)matchOption.hidden=matchOption.disabled=!editor();
-  if(speed)speed.title=matchBoard?'1× 경기 속도 · 선수와 공의 이동 거리에 따라 자동 조절':'선택한 장면에서 다음 장면까지 움직이는 속도';
+  const tokenOption=speed?.querySelector('option[value="token"]');
+  if(tokenOption)tokenOption.hidden=tokenOption.disabled=!tokenMode();
+  if(speed)speed.title=matchBoard?'1× 토큰은 장면당 1초 · 선수 동작은 거리에 따라 자동 조절':'선택한 장면에서 다음 장면까지 움직이는 속도';
 }
 function syncFlow(){
   syncAnimTiming();
@@ -383,7 +386,8 @@ function flatMovie(frames,fps,holdOf,vbOf,capNo,opts){
   if(opts.capN||!editor())return null;
   const modes=win.PSMatchPace?.pageFlow(frames,false);
   if(!modes?.some(Boolean))return null;
-  return win.PSMatchStream.timeline(frames,fps,modes,holdOf).map(({i,moving,u,elapsed})=>{
+  const timed=tokenMode()?frames.map(f=>({...f,dur:win.PSMatchPace.playbackDuration(f,true)})):frames;
+  return win.PSMatchStream.timeline(timed,fps,modes,holdOf).map(({i,moving,u,elapsed})=>{
     const j=moving?i+1:i,f=frames[i],to=frames[j];
     return {idx:capNo(j),cap:to.cap,vb:vbOf(j),cover:to.cover,title:to.title,titleColor:to.titleColor,set(){
       win.__animSeg=moving?i:Math.max(0,i-1);
@@ -439,9 +443,9 @@ setInterval(()=>{
   const assigned=state.players?.some(p=>engine.byId(p.motion3d?.clip));
   $('motionReplay').hidden=!assigned||tokShape!=='person'
 },1000);
-const runners=win.PSBoardRunners({loadSolver,editor,training,gk,size,getLook,duration,flow,
+const runners=win.PSBoardRunners({syncFlow,loadSolver,editor,training,gk,size,getLook,duration,flow,
   preview:()=>null,sample:(...args)=>sample(...args),broadcast:()=>tilted()&&!tokens()});
-win.PSBoardMotion={runners,syncShape,open,close,pose,replay,anchor,frame,flow,editor,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
+win.PSBoardMotion={tokenMode,runners,syncShape,open,close,pose,replay,anchor,frame,flow,editor,retime,timingOptions,timingChoice,flatMovie,flatFlow,beginMovie,finishMovie,videoDescription,
   start:()=>{runners.reset();field?.reset()},reuse:()=>field?.reuse(),get filming(){return filming},
   get fallback(){return visible&&failed&&!tokens()},get live(){return !!field}};
 update()

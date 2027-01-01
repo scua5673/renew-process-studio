@@ -15,10 +15,10 @@
 })(typeof window === 'undefined' ? null : window, function () {
   'use strict';
   // 장면 i 의 재생 시간(초) — 보드 playAnim 과 같은 셈: 머묾 max(.1, hold) + (마지막이 아니면) 이동 max(.3, dur||1) / 속도
-  function sceneSecs(frames, i, hold, speedOf) {
+  function sceneSecs(frames, i, hold, speedOf, secondsOf) {
     if (!frames || !frames[i]) return 0;
     var f = frames[i], s = hold === 'flow' && i < frames.length - 1 ? 0 : Math.max(0.1, +hold || 0.6);
-    if (i < frames.length - 1) { var sp = speedOf ? +speedOf(f) : (+f.moveSpeed > 0 ? +f.moveSpeed : 1); s += Math.max(0.3, +f.dur || 1) / (sp > 0 ? sp : 1); }
+    if (i < frames.length - 1) { var sp = speedOf ? +speedOf(f) : (+f.moveSpeed > 0 ? +f.moveSpeed : 1); s += secondsOf ? secondsOf(f) : Math.max(0.3, +f.dur || 1) / (sp > 0 ? sp : 1); }
     return Math.round(s * 10) / 10;
   }
   function fmtSecs(s) { return (Math.round(s * 10) / 10).toFixed(1) + '초'; }
@@ -114,7 +114,7 @@
         var c = chips[i]; if (!c.classList || !c.classList.contains('anim-frame')) continue;
         if (frames && frames[i]) {
           var flow = win.PSBoardMotion && win.PSBoardMotion.flow && win.PSBoardMotion.flow();
-          var t = fmtSecs(sceneSecs(frames, i, flow && i < frames.length - 1 ? 'flow' : hold, sp)), d = c.querySelector('.df-dur');
+          var t = fmtSecs(sceneSecs(frames, i, flow && i < frames.length - 1 ? 'flow' : hold, sp, win.animSeconds)), d = c.querySelector('.df-dur');
           if (!d) { d = doc.createElement('span'); d.className = 'df-dur'; d.setAttribute('aria-hidden', 'true'); c.appendChild(d); }
           if (d.textContent !== t) d.textContent = t;
           if (c.__dfTitle == null) c.__dfTitle = c.title || '';

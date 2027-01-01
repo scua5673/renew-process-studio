@@ -88,5 +88,9 @@ function pageFlow(frames,legacy){
   }
   return flags;
 }
-return {seconds,sync,automatic,pageFlow};
+// Only automatic transitions change with representation. Keep authored holds and cuts.
+function playbackDuration(f,token){
+  return token&&f?.matchPace===true&&!f.tokenMatch&&!f.curves?.sceneCut?1:Math.max(.3,+f?.dur||1);
+}
+return {seconds,sync,automatic,pageFlow,playbackDuration};
 });

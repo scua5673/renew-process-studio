@@ -4243,11 +4243,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.607"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.608"></script>
 <script src="board-broadcast.js"></script><link rel="stylesheet" href="board-draft-menu.css"><script src="board-draft-menu.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><link rel="stylesheet" href="meeting-tv.css"><script src="meeting-tv.js"></script><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.607"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><link rel="stylesheet" href="meeting-tv.css"><script src="meeting-tv.js"></script><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.608"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -9458,6 +9458,7 @@ function resetLaterAnimTokens(){
 }
 
 function animMoveSpeed(f){var v=+(f&&f.moveSpeed);return v>0?v:1;}
+function animSeconds(f){return (window.PSMatchPace?.playbackDuration(f,window.PSBoardMotion?.tokenMode?.())??Math.max(.3,f.dur||1))/animMoveSpeed(f)}
 function defaultMatchPace(){return window.PSBoardMotion?.editor?.()||undefined}
 function retime(frames=anim.frames){window.PSBoardMotion?.retime?.(frames);}
 function syncAnimTiming(){try{
@@ -9810,7 +9811,7 @@ function playAnim(){
   if(!resume&&smooth()&&s<_animLastIdx())phase="move";
   window.__animSeg=s;
   if(phase==="move"&&s<anim.frames.length-1){
-    const a=anim.frames[s].snap,b=anim.frames[s+1].snap,dur=Math.max(.3,(anim.frames[s].dur||1))*1000/animMoveSpeed(anim.frames[s]);
+    const a=anim.frames[s].snap,b=anim.frames[s+1].snap,dur=animSeconds(anim.frames[s])*1000;
     const first=resume?Math.max(0,Math.min(1,(performance.now()-t0)/dur)):0;
     renderInterp(a,b,smooth()?first:easeInOut(first),anim.frames[s].curves);
     _animCapShow(anim.frames[s+1]&&anim.frames[s+1].cap,s+1);highlightFrame(s);lastHi=s;
@@ -9822,7 +9823,7 @@ function playAnim(){
   const step=now=>{if(!animPlaying)return;
     if(clock)now=clock(now,performance.now());
     if(phase==="move"&&smooth()&&s+1<_animLastIdx()){
-      const ms=1000*window.PSMatchStream.duration(anim.frames[s]);
+      const ms=1000*animSeconds(anim.frames[s]);
       if(now-t0>=ms){s++;t0+=ms;_animCapShow(anim.frames[s+1]?.cap,s+1);}
     }
     animPauseState={s:s,phase:phase,elapsed:Math.max(0,now-t0),restore:animRestore};
@@ -9848,7 +9849,7 @@ function playAnim(){
       animRaf=requestAnimationFrame(step);return;
     }
     const a=anim.frames[s].snap,b=anim.frames[s+1].snap;
-    const dur=Math.max(.3,(anim.frames[s].dur||1))*1000/animMoveSpeed(anim.frames[s]);
+    const dur=animSeconds(anim.frames[s])*1000;
     let u=(now-t0)/dur;if(u>1)u=1;
     window.__animSeg=s;renderInterp(a,b,smooth()?u:easeInOut(u),anim.frames[s].curves);try{_applyBlink(anim.frames[s+1]&&anim.frames[s+1].blink,now-t0);}catch(_){}try{_applyHl(anim.frames[s+1]&&anim.frames[s+1].hl);}catch(_){}var __hi=Math.min(anim.frames.length-1,Math.round(s+u));if(__hi!==lastHi){lastHi=__hi;highlightFrame(__hi);}
     if(u>=1){s++;t0=now;phase="hold";}
@@ -10778,7 +10779,7 @@ async function _exportVideoRun(opts){
     for(let s=0;s<N-1;s++){
       const a=FR[s].snap,b=FR[s+1].snap,cv=FR[s].curves,nf=FR[s+1];
       if(!(nf&&nf.cut)){   /* 2.976 — 다른 페이지로는 움직여 넘기지 않고 끊어 넘긴다(페이지마다 다른 보드 — 같은 번호 선수가 엉뚱하게 날아가지 않게) */
-      const dur=(Math.max(.3,FR[s].dur||1)/animMoveSpeed(FR[s])),steps=Math.max(2,Math.round(dur*fps)), vb=_vbOf(s+1);
+      const dur=animSeconds(FR[s]),steps=Math.max(2,Math.round(dur*fps)), vb=_vbOf(s+1);
       for(let i=0;i<=steps;i++){ plan.push({set:(function(i2){ return function(){ window.__animSeg=s; renderInterp(a,b,easeInOut(i2/steps),cv); try{_applyBlink(nf&&nf.blink,i2*1000/fps);}catch(_){} try{_applyHl(nf&&nf.hl);}catch(_){} }; })(i), cap:nf.cap, idx:_capNo(s+1), vb:vb, title:nf.title, titleColor:nf.titleColor}); }
       }
       planHold(s+1, _holdOf(s+1));
@@ -11171,7 +11172,7 @@ async function _gifEncode(frames,o){
   const bw=uvb?uvb[2]:boardImageXML().w,bh=uvb?uvb[3]:boardImageXML().h;
   const W=W0,H=Math.max(2,Math.round(bh*W0/bw))&~1;
   let total=0;
-  for(let s=0;s<N-1;s++){const dur=(Math.max(.3,frames[s].dur||1)/animMoveSpeed(frames[s]));total+=Math.max(2,Math.round(dur*fps));}
+  for(let s=0;s<N-1;s++){const dur=animSeconds(frames[s]);total+=Math.max(2,Math.round(dur*fps));}
   if(total>maxFrames)return {tooLong:true};
   const _all=total+(flow?1:N); let _made=0;   /* 2.972 — 진행(o.onProgress) — 장면마다 머무는 한 장 + 이동 장들 */
   const canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
@@ -11194,7 +11195,7 @@ async function _gifEncode(frames,o){
   }
   for(let s=0;s<N-1;s++){
     const a=frames[s].snap,bb=frames[s+1].snap,cv=frames[s].curves;
-    const dur=(Math.max(.3,frames[s].dur||1)/animMoveSpeed(frames[s])),steps=Math.max(2,Math.round(dur*fps));
+    const dur=animSeconds(frames[s]),steps=Math.max(2,Math.round(dur*fps));
     window.__animSeg=s;   /* 2.980 */
     renderInterp(a,bb,0,cv);await addFrame(flow?frameCs:Math.max(2,Math.round(hold*100)),frames[s].cap,s);
     for(let i=1;i<=(flow?steps-1:steps);i++){renderInterp(a,bb,flow?i/steps:easeInOut(i/steps),cv);try{_applyBlink(frames[s+1]&&frames[s+1].blink,i*1000/fps);}catch(_){}try{_applyHl(frames[s+1]&&frames[s+1].hl);}catch(_){}await addFrame(frameCs,frames[s+1].cap,s+1);}
@@ -18613,7 +18614,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
   }
   /* 2.975 — «저장»(나가지 않고) 뒤에 늦게 도는 기록·키 떼기가 «변경 있음»을 다시 켜, 나갈 때 «버리고 나갈까요?»가 뜨던 것.
      저장한 그 모습(판·장면)을 지문으로 들고 있다가, 정말 달라졌을 때만 «변경 있음». 처음 달라지면 지문은 버린다(그 뒤는 예전처럼). */
-  window.__vaultEditSig=function(){ try{ var fr=(anim&&anim.frames||[]).map(function(f,i){ if(i===animActive)return "A"+JSON.stringify([f?.moveSpeed,f?.matchPace,f?.pauseBetween]);   /* 지금 장면은 판(captureSnap)이 말한다 — 장면 확정 시점에 따라 달라지지 않게 */ var q=(f&&f.snap)||{}; return JSON.stringify([q.players,q.equipment,q.drawings,q.ball,f&&f.dur,f&&f.hold,f&&f.cap,f&&f.moveSpeed,f?.matchPace,f?.pauseBetween]); }).join("|"); return JSON.stringify(captureSnap())+"#"+fr+"#"+animActive+"#"+animHold+(window.__bkSig?("#"+window.__bkSig()):""); }catch(_){ return null; } };   /* 2.985 — 패턴북 글자도 지문에 */
+  window.__vaultEditSig=function(){ try{ var fr=(anim&&anim.frames||[]).map(function(f,i){ if(i===animActive)return "A"+JSON.stringify([f?.moveSpeed,f?.matchPace,f?.tokenMatch,f?.pauseBetween]);   /* 지금 장면은 판(captureSnap)이 말한다 — 장면 확정 시점에 따라 달라지지 않게 */ var q=(f&&f.snap)||{}; return JSON.stringify([q.players,q.equipment,q.drawings,q.ball,f&&f.dur,f&&f.hold,f&&f.cap,f&&f.moveSpeed,f?.matchPace,f?.tokenMatch,f?.pauseBetween]); }).join("|"); return JSON.stringify(captureSnap())+"#"+fr+"#"+animActive+"#"+animHold+(window.__bkSig?("#"+window.__bkSig()):""); }catch(_){ return null; } };   /* 2.985 — 패턴북 글자도 지문에 */
   window.__vaultAutoSaveSchedule=function(){
     if(window.__vaultHydrating)return;
     if(!window.__vaultEdit||window.__vaultReadOnly||!window.__curVaultId||window.__vaultPending)return;

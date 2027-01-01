@@ -8,11 +8,11 @@ for(const flow of [true,false])test('short repeated playback keeps only current 
  const ctx=vm.createContext({
    window:{__trailLayer:{appendChild(){}},PSMotionMarks:require('../studio/board-motion-marks.js'),PSBoardMotion:{flow:()=>flow,start(){}},PSMatchStream:require('../studio/motion/stream.js')},
    state:{players:[player]},anim:{frames},animPlaying:false,animPaused:null,animLoop:true,animActive:0,animHold:.1,
-   performance:{now:()=>0},requestAnimationFrame:f=>step=f,retime(){},captureSnap(){},updatePlayUI(){},clearOnion(){},_mpClear(){},animMoveSpeed:()=>1,
+   performance:{now:()=>0},requestAnimationFrame:f=>step=f,retime(){},captureSnap(){},updatePlayUI(){},clearOnion(){},_mpClear(){},
    _animCapShow(){},highlightFrame(){},easeInOut:u=>u,_tokScaleOf:()=>1,_gridInk:()=>'',el(){},_tokDiscCol(){colors++},
    renderInterp(a,b,u){player.x=a.x+(b.x-a.x)*u;ctx.trailTick()}
  });
- vm.runInContext(slice('var _trail={};','try{ new MutationObserver')+slice('var animRangeFrom=','function playAnimRange')+slice('function playAnim(){','function stopAnim(){'),ctx);
+ vm.runInContext(slice('function animMoveSpeed(','function defaultMatchPace(')+slice('var _trail={};','try{ new MutationObserver')+slice('var animRangeFrom=','function playAnimRange')+slice('function playAnim(){','function stopAnim(){'),ctx);
  ctx.playAnim();
  let peak=0;
  for(let i=1;i<=300;i++){step(i*100);peak=Math.max(peak,ctx._trail[1].length)}
