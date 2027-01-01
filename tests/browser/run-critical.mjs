@@ -157,7 +157,7 @@ suites.entry.push('vault-multi-3404');   /* 3.404 — 보관함: ⌘/Ctrl · Shi
 // Staff authorization and phone navigation run in both engines. The two desktop fixtures use Chromium.
 suites.records.push('club-access');
 suites.idp.push('team-chat-ui-test');
-suites.board.push('team-chat-channels-test');
+suites.board.push('team-chat-channels-test','vault-meta-edits');
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
 /* 3.012 — 엔진과 상관없이 Chromium 을 직접 띄우는 시험(PS_BROWSER_ENGINE 을 읽지 않는다). WebKit 잡에서는 Chrome 경로가 없어 바로 죽거나
    Chromium 을 한 번 더 돌릴 뿐이라, WebKit 잡에서는 건너뛰고 그렇다고 적는다 — Chromium 잡이 그대로 지킨다. */

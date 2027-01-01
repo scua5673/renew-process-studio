@@ -37,6 +37,92 @@
     if(ss>(+rec.s||0)&&ss>=(+t||0))return null;
     return (+t||0)>(+rec.s||0)?{t:+t}:{t:+now,bump:1};
   }
+  // 목록 전용 판본. 훈련 초안과 비교하는 본문 편집 시각은 보존한다.
+  function touchMeta(it, key, now) {
+    it._vaultMetaAt = Math.max(now || Date.now(), 1 + Math.max(+it._vaultMetaAt || 0,
+      +it.editedAt || 0, +it.savedAt || 0, +it._teamSharedAt || 0));
+    it._vaultFields = Object.assign({}, it._vaultFields);
+    it._vaultFields[key] = it._vaultMetaAt;
+  }
+  // 다른 코치의 원본(공동 편집 훈련 포함)은 건드리지 않고 현재 계정·공간에서만 표시한다.
+  function localPin(store, uid, wid, it, toggle) {
+    if (!uid || !wid || !it.libId) return !!it.pin;
+    var k = 'ps_vault_pin_local:' + JSON.stringify([uid, wid, it._teamOwner || it.createdBy || '', it.libId]);
+    var v = store.getItem(k), on = v == null ? !!it.pin : v === '1';
+    if (!toggle) return on;
+    if (on !== !!it.pin) store.removeItem(k);
+    else store.setItem(k, on ? '0' : '1');
+    return !on;
+  }
+  // 내 보관함의 목록만 고친 경우에 한해, 읽은 행이 그대로 있을 때만 갱신한다.
+  // 본문·공개 상태·소유자 중 하나라도 바뀌면 일반 upsert로 재시도하지 않는다.
+  async function saveVaultMeta(job, url, headers, send, httpError, current, project, diet) {
+    var it=job.it, base=job.s, rec=job.rec, t=it._vaultMetaAt, eq=encodeURIComponent;
+    var keys=['pin','matchRef','tags','cat'].filter(function(k){return +it._vaultFields[k]>rec.s;});
+    var retry=base&&+base.saved_at===t;
+    if(!keys.length||!base||base.deleted_at||!job.uid||base.owner_id!==job.uid||typeof base.private!=='boolean'
+       ||(!retry&&(+base.saved_at!==+rec.s||(rec.u&&rec.u!==base.updated_at))))return null;
+    var query=url+'?workspace_id=eq.'+eq(job.wid)+'&lib_id=eq.'+eq(it.libId)
+      +'&owner_id=eq.'+eq(job.uid)+'&private=eq.'+base.private
+      +'&deleted_at=is.null&saved_at=eq.'+eq(base.saved_at)
+      +'&updated_at='+(base.updated_at==null?'is.null':'eq.'+eq(base.updated_at));
+    async function one(stage, select, opts) {
+      current(stage);
+      var response=await send(stage,query+'&select='+select,opts);
+      if(!response.ok)throw httpError(stage,response.status);
+      var rows=await response.json();
+      return Array.isArray(rows)&&rows.length===1&&rows[0]&&rows[0].lib_id===it.libId?rows[0]:null;
+    }
+    // 기기 전체 사본을 보내면 오래된 본문·작성자·공개 범위까지 덮을 수 있다.
+    var src=await one('library_body_meta','lib_id,item',{headers:headers});
+    if(!src||!obj(src.item))return null;
+    // Only acknowledge a matching body. JSONB key order and reconstructed
+    // author fields may differ. Never write the normalized comparison copies.
+    function body(value){
+      var copy=project(value);
+      diet(copy);
+      delete copy._teamOwner;
+      delete copy._vaultMetaAt;
+      if(copy.libId===it.libId)delete copy.libId;
+      if(!src.item.createdBy&&copy.createdBy===job.uid){
+        delete copy.createdBy;
+        if(!src.item.createdByName)delete copy.createdByName;
+        if(!src.item.createdByEmail)delete copy.createdByEmail;
+      }
+      keys.forEach(function(k){delete copy[k];});
+      return copy;
+    }
+    function equal(a,b){
+      if(a===b)return true;
+      if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+      var fields=Object.keys(a);
+      return fields.length===Object.keys(b).length&&fields.every(function(k){
+        return Object.prototype.hasOwnProperty.call(b,k)&&equal(a[k],b[k]);
+      });
+    }
+    if(!equal(body(src.item),body(it)))return null;
+    var patch={item:src.item,saved_at:t};
+    // Never send a new field into a still-public row after unsharing its folder.
+    // Making a private item public stays in the explicit folder-sharing path.
+    if(job.unshare&&!base.private)patch.private=true;
+    if(retry){
+      // 앞선 전송 확인만 유실된 경우. 경기 연결은 JSONB 필드 순서와 무관하게 비교한다.
+      var same=keys.every(function(k){
+        var a=it[k],b=src.item[k];
+        if(k==='matchRef'&&obj(a)&&obj(b))return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(function(f){return a[f]===b[f];});
+        return JSON.stringify(a)===JSON.stringify(b);
+      });
+      return same&&src.item._vaultMetaAt===t&&!patch.private?base:null;
+    }
+    keys.forEach(function(k){
+      if(it[k]===undefined)delete patch.item[k];else patch.item[k]=it[k];
+      if(k==='pin'||k==='tags')patch[k]=it[k];
+    });
+    patch.item._vaultMetaAt=t;
+    headers.Prefer='return=representation';
+    var saved=await one('library_push_meta','lib_id,saved_at,updated_at',{method:'PATCH',headers:headers,body:JSON.stringify(patch)});
+    return saved&&+saved.saved_at===t?saved:null;
+  }
   /* ── 블록 셋 합치기 ── */
   function sig(t){
     try{return JSON.stringify(t,function(k,v){return (k==='thumb'||k==='tid')?undefined:v;});}catch(_){return '';}
@@ -229,6 +315,6 @@
     S.timer=W.setInterval(watch,1500);
     return true;
   }
-  return {coOn:coOn,switchable:switchable,plan:plan,merge:merge,changed:changed,stampTids:stampTids,ago:ago,sig:sig,
+  return {touchMeta:touchMeta,localPin:localPin,saveVaultMeta:saveVaultMeta,coOn:coOn,switchable:switchable,plan:plan,merge:merge,changed:changed,stampTids:stampTids,ago:ago,sig:sig,
     ok:ok,tag:tag,last:last,menu:menu,capture:capture,pre:pre,watch:watch,mountBoard:mountBoard,state:S};
 });

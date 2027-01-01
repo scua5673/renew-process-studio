@@ -69,7 +69,7 @@ test('연결 정보는 경기 id 와 표시용 사본만 — 다른 값은 잘�
 function linkCtx(lib,editable){
   let store=J(lib),writes=0;
   const ctx=vm.createContext({JSON,Math,Date,Promise,setTimeout,window:{},
-    libGet:async()=>J(store),libSet:async l=>{writes++;store=J(l);},canEditItem:d=>editable(d),renderDrillFiles(){}});
+    libGet:async()=>J(store),libSet:async l=>{writes++;store=J(l);},canEditItem:d=>editable(d),itemMine:d=>!d._teamOwner||d._teamOwner==='me',PSCoEdit:require('../studio/train-coedit.js'),renderDrillFiles(){}});
   vm.runInContext('var _vaultAutoWriting=false,_vaultAutoAgain=false,_libTurnTail=Promise.resolve();'+[fnAt(board,'function libTurn(task)'),fnAt(board,'function meetLinkable(d)'),fnAt(board,'function meetKindWord(d)'),fnAt(board,'function meetRefClean(r)'),'var _meetLibBusy=false;',fnAt(board,'function meetLibMutate(fn,_n)'),fnAt(board,'function meetSetMatch(libId,ref)')].join('\n')
     +';this.set=meetSetMatch;this.lock=function(v){_vaultAutoWriting=v;};this.again=function(){return _vaultAutoAgain;};',ctx);
   return {ctx,get store(){return store;},get writes(){return writes;}};
@@ -79,12 +79,18 @@ test('미팅·작전판 연결·끊기 — 만든 사람만, 미팅·작전판�
   const t=linkCtx(lib,d=>d.createdBy==='me');
   let r=await t.ctx.set('A',{mid:'mt1',date:'2026-10-04',opp:'한빛FC'});
   assert.equal(r.ok,true);assert.equal(t.store[0].matchRef.mid,'mt1');assert.equal(t.store[0].slides.length,1,'슬라이드는 건드리지 않는다');
+  const linked=t.store[0]._vaultMetaAt;assert.ok(linked>0);
+  await t.ctx.set('A',{mid:'mt1',date:'2026-10-04',opp:'한빛FC',at:1});
+  assert.equal(t.writes,1,'동일한 연결은 새 편집이 아니다');
   r=await t.ctx.set('B',{mid:'mt1'});assert.equal(r.reason,'denied');assert.equal(t.store[1].matchRef,undefined);
   r=await t.ctx.set('C',{mid:'mt1'});assert.equal(r.reason,'type');
   r=await t.ctx.set('Z',{mid:'mt1'});assert.equal(r.reason,'gone');
   assert.equal(t.writes,1,'거부는 쓰지 않는다');
   r=await t.ctx.set('D',{mid:'mt1'});assert.equal(r.ok,true,'2.965 — 작전판도 잇는다');assert.equal(t.store[3].matchRef.mid,'mt1');assert.equal(t.store[3].pages.length,1,'페이지는 그대로');assert.equal(r.name,'빌드업 작전판');
   r=await t.ctx.set('A',null);assert.equal(r.ok,true);assert.equal(t.store[0].matchRef,undefined,'끊기');
+  assert.ok(t.store[0]._vaultMetaAt>linked);assert.equal(t.store[0].editedAt,undefined);
+  const other=linkCtx([{libId:'X',type:'board',_teamOwner:'other'}],()=>true);
+  assert.equal((await other.ctx.set('X',{mid:'mt'})).reason,'denied');assert.equal(other.writes,0);
 });
 test('연결 쓰기는 보관함 자동 저장이 쓰는 동안 기다린다 — 둘이 목록을 통째로 써서 한쪽이 지워지지 않게',async()=>{
   const t=linkCtx([{libId:'A',type:'meeting',name:'m'}],()=>true);
