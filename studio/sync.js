@@ -9463,18 +9463,13 @@ function inviteMessage(wid,code,roleName){
   var team=(w&&w.name)?w.name:'우리 팀';
   var url=''; try{ url=location.origin; }catch(_){}
   if(!/^https?:/.test(url)) url='https://processstudio.netlify.app';
-  return team+' · PROCESS STUDIO 초대\n'
-    +'\n'
-    +'아래 순서로 합류해 주세요.\n'
-    +'\n'
-    +'1. 앱 열기 → '+url+'\n'
-    +'2. 카카오로 로그인\n'
-    +'3. 팀에서 보일 이름을 먼저 입력\n'
-    +'4. 오른쪽 위 계정 → "코드로 합류"\n'
-    +'5. 초대 코드 입력 → '+code+'\n'
-    +'\n'
-    +'초대 코드: '+code+'\n'
-    +'(코드는 30일간 사용할 수 있어요. '+roleName+josaRo(roleName)+' 합류합니다.)';
+  return team+' · PROCESS STUDIO 선수 초대\n\n'
+    +'팀 참여하기 '+url+'/studio/app.html?join='+encodeURIComponent(code)+'\n'
+    +'카톡에서 열었다면 오른쪽 위 메뉴에서 기본 브라우저로 열어 주세요.\n'
+    +'로그인 후 이름과 팀을 확인하고 합류하세요. 선수 홈에서 일정을 볼 수 있어요.\n\n'
+    +'앱 설치 안내 '+url+'/start/install.html\n'
+    +'링크가 열리지 않으면 계정 → 코드로 합류\n'
+    +'초대 코드: '+code+' (30일간 유효)\n팀원에게만 공유해 주세요.';
 }
 function showInvite(wid,code,role){
   var current=accountActionCurrent(wid,true);
@@ -11034,6 +11029,10 @@ window.PSSync={reelsAdmin:reelsAdmin,availabilityRoster:ids=>PSSyncConfirmation.
   act:function(f,feat){ actTrack(f,feat); },   /* 2.516 — 하루 한 줄 핑 + 횟수·시각·기기 이벤트 */
   event:eventTrack,flushEvents:flushEvents,
   pending:function(){return pendingInfo(activeWs());},
+  clubBrand:function(wid){
+    if(wid!==activeWs()||!isTeamWs()||!dataUnlocked())throw Error('team changed');
+    return rpc('ps_club_brand',{p_wid:wid});
+  },
   channels:function(t,p){
     if(!t||t.id!==activeWs()||t.uid!==libUid()||!isTeamWs()||!dataUnlocked())throw Error('team changed');
     return rpc('ps_channels',{p_wid:t.id,p:p});

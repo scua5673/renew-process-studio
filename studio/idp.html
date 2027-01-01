@@ -4900,6 +4900,15 @@ html.ps-page-idp .mt-rv-i span,html.ps-page-idp .mt-lb,html.ps-page-idp .arc-map
 html.ps-page-idp .mt-rv{gap:var(--g-gap)!important}
 </style>
 <link rel="stylesheet" href="coach-profile.css"><script src="coach-profile.js"></script>
+<style>
+.clubToday{--club:var(--c-act);background:linear-gradient(115deg,var(--c-ink) 40%,color-mix(in srgb,var(--club) 38%,var(--c-ink)));background-color:var(--c-ink);color:var(--c-surface);border-radius:18px;padding:18px;margin-bottom:14px;border-top:5px solid var(--club);overflow-wrap:anywhere;grid-column:1/-1}
+.clubToday header,.clubToday div{display:flex;gap:10px;align-items:center}
+.clubToday img{width:42px;height:42px;object-fit:contain;background:white;padding:3px;border-radius:12px}
+.clubToday a{margin-left:auto;color:var(--c-surface);font-size:var(--t-3);white-space:nowrap}
+.clubToday small{display:block;color:var(--c-surface);margin:20px 0 5px}
+.clubToday strong{display:block;font-size:var(--t-7);line-height:1.45}
+.clubToday button{flex:1;margin-top:16px;background:color-mix(in srgb,var(--c-surface) 10%,transparent);border:1px solid currentColor;color:var(--c-surface);font-weight:700;border-radius:10px;min-height:42px;cursor:pointer}
+</style>
 </head>
 <body>
 <script>
@@ -6079,6 +6088,7 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     else if(curL==='cal') html+=rCal();
     else html+=rRoutine();
     wrap.innerHTML=html;
+    if(curL==='home')try{renderClubHome(wrap);}catch(_){console.warn('[IDP] Team schedule unavailable')}
     bind();
     if(_viewChanged){
       document.querySelector('.stage').scrollTop=0;
@@ -12896,6 +12906,51 @@ function psAct(n){ try{ var api=(parent&&parent!==window)?parent.PSSync:window.P
     return n; }
 
   var calSegOpen=false;   /* 2.780 — 일간에서 «년간 월간 주간 일간 공통» 줄은 접어 두고 날짜 옆 «달력 ›» 로 편다 */
+  var clubCache;
+  function clubScope(){
+    try{
+      var s=sess(),w=teamWsObj(),sync=parent.PSSync;
+      var owner=JSON.parse(localStorage.getItem('ps_cache_owner_v1'));
+      if(!s||!w||!owner||owner.uid!==s.uid||owner.wid!==w.id||!sync||!sync.dataUnlocked()||myTeamRole()!=='player'||ro())return null;
+      return {w:w,sync:sync,key:JSON.stringify([s.uid,w.id,localStorage.getItem('ps_ws_switch_epoch_v1')])};
+    }catch(_){return null;}
+  }
+  function renderClubHome(wrap){
+    var scope=clubScope();
+    if(!scope)return;
+    var date=new Date(),info=teamScheduleInfo(teamScheduleDay(date)),events=[];
+    if(info){
+      if(info.match)events.push([info.match.time,'경기',info.match.opp].filter(Boolean).join(' · '));
+      if(info.off)events.push('휴식');
+      info.trainings.forEach(function(t){events.push((t._fromBoard&&t.time?t.time+' · ':'')+teamTrainingText(t));});
+      if(info.meeting)events.push('미팅 · '+info.meeting);
+    }
+    var card=document.createElement('section');
+    card.className='clubToday';
+    card.innerHTML='<header><img hidden alt=""><b>'+esc(scope.w.name||'우리 팀')+'</b><a target="_blank" rel="noopener" href="/start/install.html">앱 설치 안내</a></header>'
+      +'<small>오늘의 팀 일정　'+(date.getMonth()+1)+'월 '+date.getDate()+'일</small>'
+      +(events.length?events:['오늘 표시할 일정이 없습니다']).map(function(t){return '<strong>'+esc(t)+'</strong>';}).join('')
+      +'<div><button data-period="day">일간</button><button data-period="week">주간</button><button data-period="month">월간</button></div>';
+    wrap.prepend(card);
+    card.querySelectorAll('button').forEach(function(b){
+      b.onclick=function(){
+        if(clubScope()?.key!==scope.key)return;
+        calAnchor=new Date();calAnchor.setHours(0,0,0,0);
+        calView=b.dataset.period;curL='cal';render();
+      };
+    });
+    if(!scope.sync.clubBrand)return;
+    if(!clubCache||clubCache.key!==scope.key||Date.now()-clubCache.at>60000){
+      clubCache={key:scope.key,at:Date.now(),request:scope.sync.clubBrand(scope.w.id)};
+    }
+    clubCache.request.then(function(brand){
+      if(!card.isConnected||clubScope()?.key!==scope.key||!brand)return;
+      if(/^#[0-9a-f]{6}$/i.test(brand.color))card.style.setProperty('--club',brand.color);
+      if(/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/]+=*$/i.test(brand.emblem)){
+        var img=card.querySelector('img');img.src=brand.emblem;img.hidden=false;
+      }
+    }).catch(function(){if(clubCache?.key===scope.key)clubCache=null;});
+  }
   function rCal(){
     var today=new Date(); today.setHours(0,0,0,0);
     var h='';   /* 1.849 — 일정 탭 상단 목표 스트립(g-strip) 제거(사용자). 퀵 시트(#qStrip)에는 그대로 */
