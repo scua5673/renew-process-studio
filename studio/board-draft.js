@@ -88,7 +88,7 @@
       await exactIDB(w,key,raw,current);
     }
   }
-  function persistHead(w,o,r){
+  function persistHead(w,o,r,startup){
     if(!w.boardPrivateCurrent(o))return Promise.reject(conflict());
     var key=w.boardPrivateKey(o),raw=JSON.stringify(r),mirror=w._boardPrivateHead,generation=w._boardPrivateGeneration;
     w._boardPrivateRecord=r;var guard=headGuard(w,o,r);
@@ -101,9 +101,24 @@
       current();var idb=w._boardPrivateIdbHead;
       if(!w.storage||!w.storage.get||!w.storage.replaceIfValue)throw new Error('기기 저장소를 확인하지 못했습니다');
       var value=await w.storage.get(key);current();var prior=value&&value.value;prior=prior==null?null:prior;w.boardPrivateDecode(prior,o);
+      // Multiple board frames hydrate the same private key concurrently.
+      // Join only an exact committed server revision, never an unsent edit.
+      async function join(received){
+        if(!startup||mirror!==null||r.pending||r.attempt||!r.base||!received)return false;
+        var other=w.boardPrivateDecode(received,o);
+        if(other.pending||other.attempt||!other.base||other.raw!==r.raw||other.base.raw!==r.raw||
+           r.base.raw!==r.raw||other.base.cupd!==r.base.cupd||JSON.stringify(Object.assign({},r,{token:other.token,seq:other.seq}))!==received)return false;
+        await exactIDB(w,key,received,current);current();
+        r.token=other.token;r.seq=other.seq;w._boardPrivateIdbHead=received;
+        w._boardPrivateDurableToken=r.token;mark('ok');return true;
+      }
       if(prior!==raw){
+        if(startup&&await join(prior))return true;
         if(prior!==idb)throw conflict();try{await archiveHeads(w,o,mirror,idb,current);}catch(_){throw conflict();}
-        if(!await w.storage.replaceIfValue(key,prior,raw,current))throw conflict();
+        if(!await w.storage.replaceIfValue(key,prior,raw,current)){
+          if(startup){var winner=await w.storage.get(key);current();if(await join(winner&&winner.value))return true;}
+          throw conflict();
+        }
         // A committed own CAS remains a known preimage even when a later edit
         // invalidates this job's UI/durability receipt during exact readback.
         if(w.boardPrivateCurrent(o)&&generation===w._boardPrivateGeneration&&w._boardPrivateIdbHead===prior)w._boardPrivateIdbHead=raw;
