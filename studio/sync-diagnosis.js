@@ -63,6 +63,18 @@
     return result;
   }
   function stored(r){if(r==null)return null;if(typeof r.value!=='string')throw new Error('기기 보관본을 읽지 못했습니다. 원본은 그대로 보존됩니다.');return r.value;}
+  // The server stores an emblem separately. Compare its content address without changing the backup.
+  async function checkEmblem(c){
+    if(!c.complete||c.players.length||c.document.length!==1||c.document[0].key!=='meta')return;
+    try{
+      var values=c.document[0].values.map(function(v){return v.value;}),a=values[0],b=values[1],s=values[2];
+      if(!object(a)||!object(b)||!object(s)||canonical(a)!==canonical(b)||'emblemRef' in a||typeof a.emblem!=='string'||!a.emblem.startsWith('data:image/')||s.emblem!==''||!s.emblemRef)return;
+      if(canonical(Object.assign({},a,{emblem:'',emblemRef:s.emblemRef}))!==canonical(s))return;
+      var bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(a.emblem));
+      var ref=Array.from(new Uint8Array(bytes,0,12),function(v){return v.toString(16).padStart(2,'0');}).join('');
+      if(ref===s.emblemRef)c.emblemReferenceMatches=true;
+    }catch(_){return false;}
+  }
   function inspect(d){
     var ctx=d.context(),mirror,idb,server,at;
     function current(){return !!ctx&&d.current(ctx)&&d.mirror()===mirror;}
@@ -72,8 +84,10 @@
       .then(function(r){requireCurrent();idb=stored(r);return d.server(ctx);})
       .then(function(rows){requireCurrent();if(!Array.isArray(rows)||rows.length>1||(rows.length===1&&(!rows[0]||rows[0].k!==KEY||typeof rows[0].v!=='string'||rows[0].cupd==null)))throw new Error('서버 응답을 확인하지 못했습니다.');
         server={status:'read',raw:rows.length?rows[0].v:null,version:rows.length?rows[0].cupd:null};at=Date.now();return check();})
-      .then(function(){var sources=[{id:'screen',label:'화면용 기기 사본',status:'read',raw:mirror},{id:'device',label:'기기 보관본',status:'read',raw:idb},{id:'server',label:'팀 서버본',status:'read',raw:server.raw,version:server.version}];
-        return {current:current,check:check,snapshot:{type:'process-studio-roster-copies',schema:1,workspaceId:ctx.wid,capturedAt:at,key:KEY,sources:sources,comparison:compare(sources)}};});
+      .then(async function(){var sources=[{id:'screen',label:'화면용 기기 사본',status:'read',raw:mirror},{id:'device',label:'기기 보관본',status:'read',raw:idb},{id:'server',label:'팀 서버본',status:'read',raw:server.raw,version:server.version}];
+        var comparison=compare(sources);
+        await checkEmblem(comparison);requireCurrent();
+        return {current:current,check:check,snapshot:{type:'process-studio-roster-copies',schema:1,workspaceId:ctx.wid,capturedAt:at,key:KEY,sources:sources,comparison:comparison}};});
   }
   return {collect:collect,row:row,compare:compare,inspect:inspect};
 });

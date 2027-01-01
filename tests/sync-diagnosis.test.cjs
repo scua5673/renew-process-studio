@@ -107,3 +107,17 @@ test('shipped sync adapters require strict queue reading and make roster reads o
   const r=await api.inspectRosterCopies();assert.equal(r.snapshot.sources[0].raw,f.values()[0]);assert.equal(calls.length,1);assert.ok(calls[0].url.includes('workspace_id=eq.team-a&k=eq.scout_tool_v1'));assert.equal(calls[0].options.method,undefined);assert.equal(calls[0].options.body,undefined);
   f.hooks.token=()=>f.changeOwner();await assert.rejects(api.inspectRosterCopies(),/권한이 바뀌었습니다/);assert.equal(calls.length,1);
 });
+
+test('only a matching isolated emblem reference gets an explanation, preserving all raw copies',async()=>{
+ const f=fixture(),emblem='data:image/png;base64,'+'A'.repeat(800);
+ const ref=require('node:crypto').createHash('sha256').update(emblem).digest('hex').slice(0,24);
+ const local=raw([],{meta:{emblem,color:'blue'}});
+ f.setMirror(local);f.setIdb(local);
+ for(const [emblemRef,color,match] of [[ref,'blue',true],[ref,'red',false],['0'.repeat(24),'blue',false]]){
+  f.setServer(raw([],{meta:{emblem:'',emblemRef,color}}));
+  const {snapshot}=await D.inspect(f.d);
+  assert.equal(!!snapshot.comparison.emblemReferenceMatches,match);
+  assert.equal(UI.comparison(snapshot).includes('팀 엠블럼의 저장 방식만'),match);
+  assert.deepEqual(snapshot.sources.map(s=>s.raw),f.values());
+ }
+});

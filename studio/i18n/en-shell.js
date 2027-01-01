@@ -674,6 +674,13 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "발생일":"Date of injury",
 "발전 영역":"Development areas",
 "방금":"Just now",
+"공유 저장소":"Shared storage",
+"기기 사본 불일치":"Device copies differ",
+"편집기":"Editor",
+"작전판 · 개인 초안 저장 실패":"Board · Personal draft could not be saved",
+"선수 개별 행":"Individual player record",
+"기기 저장 확인 필요":"Check device storage",
+"팀 엠블럼의 저장 방식만 다릅니다. 기기 이미지와 서버의 이미지 참조값이 일치합니다. 다른 설정과 선수 기록은 같습니다.":"Only the team emblem storage format differs. The device image matches the server reference. All other settings and player records match.",
 "방금 편집의 기기 저장을 확인하지 못했습니다. 화면을 닫기 전에 내용을 따로 복사하고 저장을 다시 시도해 주세요.":"Couldn't confirm the last edit was saved on this device. Copy the content somewhere before closing the screen and try saving again.",
 "방법 보기":"See how",
 "배우는 중":"Learning",
@@ -2020,6 +2027,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "🔄 코드 바꾸기 (기존 코드 무효화)":"🔄 Change code (invalidates the old one)",
 "🛠 관리자 페이지":"🛠 Admin page"
 },{
+"{}방금 편집의 기기 저장을 확인하지 못했습니다. 화면을 닫기 전에 내용을 따로 복사하고 저장을 다시 시도해 주세요.":"{}Couldn't confirm the last edit was saved on this device. Copy the content somewhere before closing the screen and try saving again.",
 "빈칸 {}개 · 기존 값 {}개 유지 · 확인 불가 {}개":"{} empty · {} kept · {} unverified",
 "선택한 항목 {}개를 팀에 저장했습니다.":"Saved {} fields to the team.",
 "\"{}\" 리뷰 사본을 만들었어요":"Created a review copy of \"{}\"",
