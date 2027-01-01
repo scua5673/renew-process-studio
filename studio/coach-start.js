@@ -174,7 +174,8 @@
    if(!team)return;
    opening=true;
    try{
-     const w=await ready();
+     // On a cold phone launch, board restoration can finish before training-lineup.js.
+     const w=await ready(!wide.matches&&kind==='train');
      if(home.hidden||team!==scope()||visit!==generation||content.hidden)return;
      if(!w){list.textContent='자료를 열 수 없습니다. 다시 시도해 주세요.';return}
      if(w.psPhoneBoardReadOnly()||w.document.body.classList.contains('ps-viewonly')){
@@ -228,9 +229,10 @@
  }
  if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',mountRail,{once:true});
  else mountRail();
- async function ready(){
+ async function ready(needTraining=false){
    for(let i=0;i<80;i++){
-     const w=board();if(w?.__boardRestoreDone&&w.psVaultUnlocked?.())return w;
+     const w=board();
+     if(w?.__boardRestoreDone&&(!needTraining||typeof w.psStartCreation==='function')&&w.psVaultUnlocked?.())return w;
      await new Promise(resolve=>setTimeout(resolve,75));
    }
  }

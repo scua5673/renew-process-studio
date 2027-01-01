@@ -15,7 +15,14 @@ try {
   assert.equal(await page.locator('#appSeg [data-app=home]').isVisible(),true);
   await frame.waitForFunction(()=>window.__boardReady&&window.__boardRestoreDone);
   for(const kind of ['board','train']){
+    // Simulate the deferred training script arriving just after the first tap.
+    const restore=kind==='train'?await frame.evaluateHandle(()=>{
+      const start=window.psStartCreation;
+      window.psStartCreation=undefined;
+      return ()=>{window.psStartCreation=start;};
+    }):null;
     await tap(home.locator('[data-kind="'+kind+'"]').first());
+    if(restore)await restore.evaluate(run=>run());
     await fab.waitFor();
     await frame.waitForFunction(()=>window.PSHand?.gridContext()&&window.__getBoardOrient()==='v');
     assert.equal(await page.locator('#appSeg').isVisible(),false);
