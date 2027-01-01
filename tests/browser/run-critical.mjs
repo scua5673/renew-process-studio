@@ -147,10 +147,11 @@ suites.identity.push('roster-future-depth-3358');   /* 3.358 — 미리 만든 �
 suites.identity.push('roster-future-import-3356');   /* 3.356 — 미리 만든 시즌에서 스카우팅 불러오기는 그 시즌에만(지금 명단 그대로) · 빼기 · 새 시즌 시작 때 신입 */
 suites.identity.push('roster-quick-edit-3339');   /* 3.339 — 선수단 «명단» 표에서 바로 넣기(Enter · 맨 위 초록 줄) · 여러 명 골라 조 바꾸기 · 명단에서 빼기(삭제 기록 먼저) · 스카우팅에서 불러오기(후보 원장 그대로) · 잠긴 명단 · PS_SIZE=ipad|phone 도 */
 suites.idp.push('player-preview','community-podcast','community-publishing');
-suites.idp.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
-suites.idp.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
-suites.idp.push('community-profiles-3425');   /* 커뮤니티 «프로필» 칸: 목록 · 한 장 · 올리기 · 내리기 — 3.429: 웹킷 entry 가 이미 19.5~19.8분(한도 20분)이라 이 줄과 위 셋(profile-app · community-files · community-manager, 약 100초)을 웹킷 9분대인 idp 로 옮김 */
-suites.idp.push('profiles-repaint-3442');   /* 3.442 — 커뮤니티 «프로필» 칸: 누르는 사이 profilesTab · 다시 그리기가 와도 누름이 산다(같은 내용이면 그대로) · 셸은 한 번만 보낸다 */
+// WebKit idp exceeded 20 minutes. The same community tests run in both engines alongside selection.
+suites.selection.push('community-files-3398');   /* 3.398 — 커뮤니티 «자료실»: 게시판 목록 · 글 · 내려받기 */
+suites.selection.push('community-manager-3398');   /* 3.398 — 커뮤니티 «감독» 칸: 경기 · 팀 고르기 · 선발 → 작전판 미팅 → 올리기 · 고치기 · 관리자 */
+suites.selection.push('community-profiles-3425');   /* 커뮤니티 «프로필» 칸: 목록 · 한 장 · 올리기 · 내리기 — 3.429: 웹킷 entry 가 이미 19.5~19.8분(한도 20분)이라 이 줄과 위 셋(profile-app · community-files · community-manager, 약 100초)을 웹킷 9분대인 idp 로 옮김 */
+suites.selection.push('profiles-repaint-3442');   /* 3.442 — 커뮤니티 «프로필» 칸: 누르는 사이 profilesTab · 다시 그리기가 와도 누름이 산다(같은 내용이면 그대로) · 셸은 한 번만 보낸다 */
 suites.identity.push('vault-folder-share-owner-3433');   /* 3.433 — 제보 ecd9258e: 남이 만든 폴더의 ☁ 공유는 알림만(폴더 정보 그대로) · 내 폴더 · 옛 폴더는 예전처럼 */
 suites.entry.push('vault-multi-3404');   /* 3.404 — 보관함: ⌘/Ctrl · Shift 로 여러 개 고르기 → 끌어서 폴더로 함께 · 마우스 바로 끌기 · 두 번 눌러 제목 변경 · 로빙 패스 단축키 */
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
