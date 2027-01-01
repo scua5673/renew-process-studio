@@ -1304,6 +1304,9 @@ body.fmdark .del,body.fmdark .brem:active,body.fmdark .wkx:active,body.fmdark .h
                (둘 다 weeksMap[wk]=blankWeek()). 같은 화면에 지우는 버튼이 둘이었고, 그중 이 버튼은
                '지난주 복사' 바로 옆에서 같은 크기·같은 줄이라 잘못 누르기 쉬웠다.
                남긴 쪽(아래 '초기화')은 무엇이 지워지는지 설명하는 시트를 먼저 띄운다 — 확인 절차가 더 낫다. -->
+          <button type="button" id="weeklyNoticeOpen" aria-haspopup="dialog" aria-controls="weeklyNotice" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>주간 공지 이미지
+          </button>
           <div class="wkmodeseg" id="wkModeSeg" title="주간 보기 방식">
             <!-- 2.132 — 새 구조로 확정. 옛 '보드'(행 격자) 버튼을 걷었다.
                  코드는 남아 있고(renderWeekBoard) setWkMode('board') 로 부를 수 있다 — 한 주 써 보고 지운다. -->
@@ -10511,3 +10514,8 @@ html body .wks .wks-fill:not(#_):hover{border-color:var(--c-act,var(--ps-navy,#1
 <link rel="stylesheet" href="phone-consistency.css?v=3.269">
 
 <link rel="stylesheet" href="training-week.css"><script defer src="participation.js"></script><script defer src="session-players.js"></script><script defer src="training-week.js"></script>
+
+<link rel="stylesheet" href="schedule-notice.css">
+<script defer src="weekly-notice-data.js"></script>
+<script defer src="schedule-notice-image.js"></script>
+<script defer src="schedule-notice.js"></script>
