@@ -52,3 +52,12 @@ test('escaped data-image prefixes still migrate and retain the image original',a
   assert.equal((await h.c.PSImg.migrate()).moved,3);
   for(const value of h.disk.values())assert.equal(value,h.picture);
 });
+test('preservation lists missing image references from both copies without writing or swallowing storage failures',async()=>{
+ const h=harness(),data={a:'psimg:psimg_found',b:'psimg:psimg_absent'},copies={b:'psimg:psimg_local'},missing=[];
+ h.disk.set('psimg_found',h.picture);
+ await h.c.PSImg.collectBackupImages(data,copies,missing);
+ assert.deepEqual(missing.sort(),['psimg_absent','psimg_local']);assert.equal(data.psimg_found,h.picture);
+ assert.equal(data.b,'psimg:psimg_absent');assert.equal(copies.b,'psimg:psimg_local');assert.equal(h.imageWrites.length,0);
+ h.c.storage.get=async()=>{throw new Error('read failure');};
+ await assert.rejects(h.c.PSImg.collectBackupImages(data,copies,[]),/read failure/);
+});
