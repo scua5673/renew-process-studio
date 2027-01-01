@@ -9,6 +9,16 @@ for(k in T)(function(k,n){R.push([new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'
 for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA||(w.PS_I18N_CTX_EXTRA=[])).push([k,o]);})(C[k],{});
 })(window,{
   "모바일 편집기":"Mobile editor",
+  "주로 쓰는 손":"Preferred hand",
+  "왼손":"Left hand",
+  "오른손":"Right hand",
+  "＋ 훈련":"＋ Drill",
+  "위쪽 확대":"Zoom top",
+  "아래쪽 확대":"Zoom bottom",
+  "왼쪽 확대":"Zoom left",
+  "오른쪽 확대":"Zoom right",
+  "빈 곳을 밀어 이동 · 길게 누른 뒤 드래그해 여러 개 선택":"Drag to pan · Hold and drag to select multiple items",
+  "버튼 위치는 이번에만 적용됩니다":"Button position applies to this session only",
   "다음 접속부터 적용":"Applies on next visit",
   "사용 중":"On",
   "이전 화면":"Classic view",

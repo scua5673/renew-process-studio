@@ -327,7 +327,7 @@
       g.addEventListener('pointerdown',function(e){
         if(e.button!==0||pid!==null||!editable())return;
         if(typeof _inkPalm==='function'&&_inkPalm(e)){e.stopPropagation();return;}
-        var s=S();if(s.tool==='eraser'){e.stopPropagation();win.removeDrawing(d);return;}
+        var s=S();if(s.tool==='eraser'){e.stopPropagation();win.removeDrawing(d,'eraser');return;}
         if(s.tool==='text'){e.stopPropagation();win.addText(win.toUnit(e),d.type==='text'?d:win.findTextAt(win.toUnit(e)));return;}
         if(s.tool!=='move')return;e.stopPropagation();
         if(d.locked){if(d.type==='text'&&win.PSBoardText.lockedTap(d,e))return;win.selectItem('drawing',d);win.toast('고정된 항목입니다 · 고정 해제 후 이동하세요');return;}

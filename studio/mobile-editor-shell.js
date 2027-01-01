@@ -53,6 +53,14 @@ html body.hand #floatBar #toolSeg button{border-radius:9px!important;background:
 html body.hand #floatBar #toolSeg button.on{background:#14213d!important;color:white!important}
 html body.hand #handExtra button{flex:1 0 29%;background:#edf1f8;color:#14213d;font:bold 14px var(--ps-font);border:0;border-radius:11px;min-height:46px}
 html body.hand #handExtra button:first-child{color:white;background:#14213d}
+html body.hand[data-hand=add] #handExtra{max-height:calc(100dvh - 12px)!important}
+html body.hand #handExtra .ph-pair{
+ flex:1 0 100%;display:flex;align-items:center;gap:6px;min-width:0
+}
+html body.hand #handExtra .ph-pair button{flex:1 1 0;min-width:0;font-size:13px;background:#edf1f8;color:#14213d}
+html body.hand #handExtra .ph-pair strong{font:650 14px var(--ps-font);padding:0 10px}
+html body.hand #handExtra .ph-pair button[aria-pressed=true]{background:#14213d;color:white}
+html body.hand #handExtra #phSessionLinks button{color:#183e72;background:#e1ecfa}
 html body.hand #floatBar :is(.fb-div,.fb-div2){display:none!important}
 html body.hand #floatBar .popmenu.on{position:fixed!important;max-height:42vh!important;overflow:auto!important}
 `
@@ -79,6 +87,38 @@ doc?.defaultView?.__setMobilePitchMode?.('')
 if(doc?.defaultView?.__narrowTilt){let w=doc.defaultView;w.__narrowTilt=false;if(innerWidth>=768&&mode==="board"&&localStorage.getItem('ps_board_tilt3d')!=='0')w.__setTilt?.(true,{transient:true,quiet:true})}
 if(ribbon)ribbon.hidden=true;close();doc?.body?.classList.remove('hand');recoverTools();if(railHome&&rail)railHome.append(rail);railHome=rail=null;if(dock)dock.hidden=true;mode=prev=''}
 function ico(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="'+symbols[k]+'"/></svg>'}
+// This is a device preference, shared by the two phone editors.
+let handSide='left'
+try{if(localStorage.getItem('ps_hand_side_v1')==='right')handSide='right'}catch(_){handSide='left'}
+function applySide(){
+ fab.dataset.side=handSide
+ dock.dataset.side=handSide
+ doc.body.dataset.handSide=handSide
+}
+function group(id){
+ const row=doc.createElement('div')
+ row.className='ph-pair';row.id=id;extra.append(row)
+ return row
+}
+function command(row,label,action){
+ const b=doc.createElement('button')
+ b.type='button';b.textContent=label
+ b.onclick=e=>{e.stopPropagation();action()}
+ row.append(b);return b
+}
+function sideOptions(){
+ const row=group('phHandSide'),title=doc.createElement('strong')
+ title.textContent='주로 쓰는 손';row.append(title)
+ for(const [side,label] of [['left','왼손'],['right','오른손']]){
+   const b=command(row,label,()=>{
+     handSide=side
+     try{localStorage.setItem('ps_hand_side_v1',side)}
+     catch(_){doc.defaultView.toast?.('버튼 위치는 이번에만 적용됩니다')}
+     applySide();panel('')
+   })
+   b.setAttribute('aria-pressed',String(side===handSide))
+ }
+}
 function init(){
 ribbon=document.createElement('div');ribbon.id='studioRibbon';ribbon.hidden=true;document.body.append(ribbon)
 fab=document.createElement('button');fab.id='studioFab';fab.setAttribute('aria-label','편집 도구 열기');fab.innerHTML=ico('add');fab.hidden=true;document.body.append(fab)
@@ -100,6 +140,8 @@ html body.psHandFocus #fBoard#fBoard{height:calc(100dvh - var(--handTop,60px) - 
 html body.psHandFocus.psHandTools #fBoard#fBoard{height:calc(100dvh - var(--handTop,60px) - var(--handKeyboard,0px) - 60px - var(--handFooter))!important}
 #studioFab:not([hidden]){position:fixed;z-index:1090;bottom:calc(10px + var(--handFooter));left:16px;border:0;border-radius:50%;width:54px;height:54px;display:grid;place-items:center;background:#14213d;color:white;box-shadow:0 5px 17px  #08143044,0 0 0 1px #ffffff70}
 #studioFab svg{width:27px;height:27px}
+#studioFab[data-side=right]:not([hidden]){left:auto;right:16px}
+#mobileStudioTools[data-side=right]:not([hidden]){flex-direction:row-reverse}
 html body.psHandFocus #mobileStudioTools{bottom:calc(var(--handFooter) + var(--handKeyboard,0px))!important}
 #mobileStudioTools:not([hidden]){background:#fff;height:60px;padding:3px 6px;box-shadow:0 -2px 14px #11234512}
 #mobileStudioTools button.active{background:#e4ebf5;color:#14213d}
@@ -127,6 +169,13 @@ if(k==='add'){
  for(let [key,name] of [['team','선수'],['gear','장비'],['draw','그리기'],['pass','패스'],['run','침투'],['text','텍스트'],['rect','구역'],['formation','포메이션'],['scene','애니메이션']]){
  const el=doc.createElement('button');el.textContent=name;el.onclick=event=>{event.stopPropagation();if(['team','gear','draw'].includes(key)){panel(key);return}
  panel('');if(key==='formation')q('ehDoor')?.click();else if(key==='scene')q('animToggle')?.click();else doc.querySelector('#toolSeg [data-tool="'+key+'"]')?.click()};extra.append(el)}
+ if(mode==='edit'&&q('phTrain')?.querySelector('.ph-current')){
+   const row=group('phSessionLinks')
+   command(row,'훈련 목록',()=>panel('sessions'))
+   const add=q('phTrain').querySelector('.ph-add')
+   if(add)command(row,'＋ 훈련',()=>add.click())
+ }
+ doc.defaultView.PSHand?.addViewControls?.(group('phPitchView'))
  refresh();return
 }
 
@@ -149,6 +198,7 @@ if(q('floatBar'))q('floatBar').dataset.heading='그리기'
 if(k==='more'){
 extra.dataset.heading='편집 도구'
 extra.hidden=false;extra.replaceChildren()
+sideOptions()
 if(typeof w.__openToolShortcutSettings==='function'){
  const keys=doc.createElement('button');keys.type='button';keys.textContent='도구 단축키'
  keys.onclick=event=>{event.stopPropagation();panel('');w.__openToolShortcutSettings()}
@@ -218,6 +268,7 @@ let b=doc.body,edit=b.classList.contains('editing')&&q('editorModal')?.classList
 if(!b||!q('boardStage'))return
 if(next==='board'&&w.__boardReady&&b.classList.contains('bc-tilt3d')&&!w.__narrowTilt&&w.__setTilt){w.__narrowTilt=true;w.__setTilt(false,{transient:true,quiet:true})}
 if(next!==mode){w.__psPhoneBoardView?.sync();window.dispatchEvent(new Event('resize'));focus=true;close();mode=next;b.classList.add('hand');setTimeout(()=>{if(w.document===doc){w.dispatchEvent(new w.Event('resize'));w.__autoOrient?.()}},140)}
+if(b.dataset.handSide!==handSide)applySide()
 if(rail&&rail.parentNode!==b)rail=null
 const otherVault=b.classList.contains('vcreating')&&!w.PSPhoneBoardView.editingSavedBoard(w)
 if(!rail&&q('railLanes')&&next!=='library'&&!b.classList.contains('comm-viewing')&&!b.classList.contains('meet-mode')&&!w.__vaultReadOnly&&!otherVault&&!q('editorModal')?.classList.contains('ep-ro')){rail=q('railLanes');railHome=rail.parentNode;b.append(rail);borrowTools()

@@ -155,7 +155,7 @@ suites.selection.push('profiles-repaint-3442');   /* 3.442 — 커뮤니티 «�
 suites.identity.push('vault-folder-share-owner-3433');   /* 3.433 — 제보 ecd9258e: 남이 만든 폴더의 ☁ 공유는 알림만(폴더 정보 그대로) · 내 폴더 · 옛 폴더는 예전처럼 */
 suites.entry.push('vault-multi-3404');   /* 3.404 — 보관함: ⌘/Ctrl · Shift 로 여러 개 고르기 → 끌어서 폴더로 함께 · 마우스 바로 끌기 · 두 번 눌러 제목 변경 · 로빙 패스 단축키 */
 // Staff authorization and phone navigation run in both engines. The two desktop fixtures use Chromium.
-suites.selection.push('club-access');
+suites.records.push('club-access');
 suites.idp.push('team-chat-ui-test');
 suites.board.push('team-chat-channels-test');
 const PER_TEST_MS={'board-drag-performance':360000};   /* 3.012 — 한 테스트 한도(기본 240초)의 예외. 위 boardperf 참고 */
