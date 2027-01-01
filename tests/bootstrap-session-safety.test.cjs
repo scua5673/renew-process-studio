@@ -94,3 +94,10 @@ test('a completed old deletion cannot stamp old workspace markers over a newer l
 test('unchanged login can complete an intended cache replacement',async()=>{
   const h=harness();assert.deepEqual(await h.run(),{ok:true});assert.equal(h.c.cacheOwner().uid,A);assert.equal(h.c.activeWs(),'A-workspace');assert.equal(h.c.dataUnlocked(),true);assert.equal(h.local.has('cs_notes_v1'),false);assert.equal(h.idb.has('cs_notes_v1'),false);
 });
+
+test('shared-device account replacement clears private vault pin overrides',async()=>{
+  const h=harness(),key='ps_vault_pin_local:'+JSON.stringify([B,'B-workspace',A,'item']);
+  h.local.set(key,'1');
+  assert.deepEqual(await h.run(),{ok:true});
+  assert.equal(h.local.has(key),false);
+});

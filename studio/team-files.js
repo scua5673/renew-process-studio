@@ -130,7 +130,7 @@
       positions:(doc.positions||[]).map(function(p){return {id:String(p&&p.id||''),name:String(p&&p.name||'')};})};
     o.attrs.sort(function(a,b){return a.id.localeCompare(b.id);});o.positions.sort(function(a,b){return a.id.localeCompare(b.id);});return o;
   }
-  function localPrefix(prefix){var out=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(prefix)===0)out.push(k);}}catch(_){}return out.sort();}
+  function localPrefix(prefix,strict){var out=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(prefix)===0)out.push(k);}}catch(e){if(strict)throw e;}return out.sort();}
   function readKeys(keys){var out={};return Promise.all(keys.map(function(k){return getRaw(k).then(function(v){if(v!=null)out[k]=v;});})).then(function(){return out;});}
   function matchIds(raw){var d=parse(raw,'경기');if(!d||!Array.isArray(d.matches))fail('경기 목록 형식이 올바르지 않습니다');unique(d.matches,'id','경기');return d.matches.map(function(m){return String(m&&m.id||'');}).filter(Boolean);}
   function mergeMatchDeletes(currentRaw,fileRaw,oldIds,incomingIds){
@@ -384,14 +384,22 @@
     return out;
   }
   function download(name,text,type){var blob=new Blob([text],{type:type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},4000);}
-  function exportAll(){
+  async function exportAll(){
     requireDataUnlocked();
     var w=workspace();if(!w||w.kind!=='team')return Promise.reject(new Error('팀 공간에서만 쓸 수 있어요'));
     var can=false;try{can=!!(window.PSSync&&PSSync.idpLink&&PSSync.idpLink.can());}catch(_){}
     if(!can)return Promise.reject(new Error('팀 전체 내보내기는 팀 임원만 할 수 있어요'));
-    var keys=[];try{keys=(PSSync.teamKeys&&PSSync.teamKeys())||[];}catch(_){}
-    keys=keys.concat(localPrefix('cs_idp_v1_').filter(function(k){return idpUidKey('cs_idp_v1_',k);}));
+    var owner=session().uid,teamId=w.id;
+    function checkExport(){
+      requireDataUnlocked();ensureTarget(teamId);
+      if((session()||{}).uid!==owner||!PSSync.idpLink||!PSSync.idpLink.can())fail('계정이나 팀 권한이 바뀌어 내보내기를 중단했습니다');
+    }
+    if(window.PSStorage&&PSStorage.sharedReady){await PSStorage.sharedReady();checkExport();}
+    var keys=PSSync.teamKeys();
+    if(!Array.isArray(keys)||!keys.length)fail('내보낼 팀 자료 목록을 확인할 수 없습니다');
+    keys=keys.concat(localPrefix('cs_idp_v1_',true).filter(function(k){return idpUidKey('cs_idp_v1_',k);}));
     return readAny(keys).then(function(raw){
+      checkExport();
       var d=new Date(),p=function(n){return String(n).padStart(2,'0');},stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes());
       var base=(String(w.name||'팀').replace(/[\\/:*?"<>|\s]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'팀')+'-전체-'+stamp;
       var build='';try{build=String(window.PS_BUILD||(window.parent&&window.parent.PS_BUILD)||'');}catch(_){}
@@ -399,16 +407,28 @@
       var scout=null;try{scout=raw.scout_tool_v1?JSON.parse(raw.scout_tool_v1):null;}catch(_){scout=null;}
       var files=[base+'.json'];
       if(scout&&Array.isArray(scout.players)){
-        setTimeout(function(){download(base+'-명단.csv',csv(rosterRows(scout)),'text/csv;charset=utf-8');},400);
-        setTimeout(function(){download(base+'-평가.csv',csv(evalRows(scout)),'text/csv;charset=utf-8');},800);
+        setTimeout(function(){try{checkExport();}catch(_){return;}download(base+'-명단.csv',csv(rosterRows(scout)),'text/csv;charset=utf-8');},400);
+        setTimeout(function(){try{checkExport();}catch(_){return;}download(base+'-평가.csv',csv(evalRows(scout)),'text/csv;charset=utf-8');},800);
         files.push(base+'-명단.csv',base+'-평가.csv');
       }
       return {files:files,keys:Object.keys(raw).length};
     });
   }
-  function readAny(keys){var out={};return Promise.all(keys.map(function(k){
-      var viaStore=window.storage&&window.storage.get?window.storage.get(k).then(function(r){return r&&r.value!=null?r.value:null;},function(){return null;}):Promise.resolve(null);
-      return viaStore.then(function(v){if(v==null){try{v=localStorage.getItem(k);}catch(_){v=null;}}if(v!=null)out[k]=typeof v==='string'?v:JSON.stringify(v);});
+  function readAny(keys){var out={};return Promise.all(keys.map(async function(k){
+      // IDP 동기화는 localStorage에 쓴다. storage.get은 옛 IDB 사본을 먼저 읽거나 처음 본 자료를 IDB에 남긴다.
+      if(idpUidKey('cs_idp_v1_',k)){
+        var current=localStorage.getItem(k);
+        if(current==null)fail('선수 IDP가 바뀌었습니다. 다시 내보내 주세요.');
+        out[k]=current;return;
+      }
+      // 조회 실패와 값이 없는 경우를 구분한다. 실패한 내보내기를 완료로 표시하지 않는다.
+      var spec=window.PSStorageKeys&&PSStorageKeys.info(k);
+      var v=spec&&spec.home==='ls'?localStorage.getItem(k):null;
+      if(v==null){
+        var store=window.storage, r=await (store.peek?store.peek(k):store.get(k));
+        v=r&&r.value!=null?r.value:localStorage.getItem(k);
+      }
+      if(v!=null)out[k]=typeof v==='string'?v:JSON.stringify(v);
     })).then(function(){return out;});}
   window.PSTeamFiles={exportAll:exportAll,_csv:{csv:csv,rosterRows:rosterRows,evalRows:evalRows},active:active,current:current,importing:function(){return IMPORTING;},importTarget:function(){return IMPORT_TARGET;},isPackage:function(p){return !!(p&&p.type===TYPE);},exportCurrent:exportCurrent,importPackage:importPackage,validate:validate,updateUI:updateUI,_test:{scheduleMap:scheduleMap,scoutDependency:scoutDependency,matchLinksOk:matchLinksOk,validateSection:validateSection,syncState:syncState}};
 })();

@@ -95,7 +95,7 @@ function lagStore(lib){
   return st;
 }
 function userCtx(st){
-  const c=ctxWith(st,{renderDrillFiles(){},renderLibDock(){},renderLib(){},toast(){},folderNorm:s=>String(s||''),itemMine:()=>true,
+  const c=ctxWith(st,{PSCoEdit:require('../studio/train-coedit.js'),renderDrillFiles(){},renderLibDock(){},renderLib(){},toast(){},folderNorm:s=>String(s||''),itemMine:()=>true,
     psVaultRequireLogin:()=>true,dc:J,stampCreator(){},localStorage:{getItem:()=>null,setItem(){}}});
   vm.runInContext(keepCode+userCode+saveCode+';this.keep=vxThumbKeep;this.pin=vaultTogglePin;this.move=vaultMoveItemTo;this.save=saveToLib;this.del=delFromLib;',c);
   return c;
@@ -109,6 +109,7 @@ test('a person’s vault action and the thumbnail turn overlap — both survive'
   const out=st.read();
   assert.equal(out.find(x=>x.libId==='V').thumb,'svgV','the thumbnail is kept');
   assert.equal(out.find(x=>x.libId==='A').pin,true,'pin kept');
+  for(const it of out.filter(x=>x.libId==='A')){assert.ok(it._vaultMetaAt>1);assert.equal(it.savedAt,1);assert.equal(it.editedAt,undefined);}
   assert.equal(out.find(x=>x.libId==='W').folder,'rondo','move kept');
   assert.equal(out.filter(x=>x.name==='새 훈련').length,1,'saveToLib kept');
 });

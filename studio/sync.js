@@ -751,7 +751,7 @@ function sensitiveLocalKey(k){
   return k===WSKEY||k===WLKEY||k===MKEY||k===OWNERKEY||k==='ps_sync_outbox_v1'||k==='ps_sync_pending_summary_v1'||k==='ps_sync_skipped'
     ||k==='ps_sync_conflicts_v1'||k==='ps_sync_conf_seen'||k==='ps_hold_list_v1'||k==='ps_rescue_list_v1'||k==='ps_tomb_v1'||k==='ps_personal_review_v1'
     ||k==='ps_roster_keep_v1'||k.indexOf('ps_roster_keep_v2:')===0||k.indexOf('ps_roster_pending_v1:')===0
-    ||k==='ps_display_name'||k==='ps_kv_who_v1'||k==='ps_member_names_v1'||k==='ps_perms_missing'
+    ||k.indexOf('ps_vault_pin_local:')===0||k==='ps_display_name'||k==='ps_kv_who_v1'||k==='ps_member_names_v1'||k==='ps_perms_missing'
     ||/^(?:ps_(?:auto_snap_|rescue_|ws_stash_|sync_conflict_|sync_base_|push_ok_|section_preimport_|section_import_ok_|schedule_recovery_|items_))/.test(k);
 }
 function accountContentProbe(k){
@@ -2591,14 +2591,11 @@ function classifySyncError(e){
   return {code:'sync_unexpected',stage:(e&&e.psStage)||'sync'};
 }
 
-/* ══ 보관함 항목 단위 동기화 (ps_library) ══
-   훈련·작전판·미팅·세트피스를 개별 행으로 유저와 연동.
-   판정: 편집 시각(editedAt|savedAt) + 내용 해시. 시각이 안 바뀐 편집(제목 변경 등)은 해시로 잡아 시각을 갱신해 push.
-   삭제: deleted_at 무덤돌 행 — 기기 간 삭제 전파, 부활 없음. */
+/* 목록의 시각으로 본문 충돌의 승자를 정하지 않는다. */
 function libTs(it){ return +(it&&(it.editedAt||it.savedAt))||0; }
 function libShareCopy(it){
   var out;try{out=JSON.parse(JSON.stringify(it));}catch(_){out={};}
-  delete out.thumb;delete out._teamSharePending;delete out._teamSharedAt;delete out._teamSource;
+  delete out.thumb;delete out._vaultFields;delete out._teamSharePending;delete out._teamSharedAt;delete out._teamSource;
   /* 팀 공유본에는 사진·영상 원본을 넣지 않는다. 좌표·선·텍스트·장면 JSON은 유지한다. */
   function walk(v,k){
     if(!v||typeof v!=='object')return;
@@ -2613,10 +2610,10 @@ function libShareCopy(it){
 }
 /* 3.095 폰 강제 종료: 지문마다 자료를 통째로 복사해 다시 직렬화했다(21MB 보관함 → 회차마다 0.3GB 쓰레기). 같은 규칙을 replacer 로 한 번에 —
    글은 JSON.stringify(libShareCopy(it)) 와 한 글자도 같다(tests/lib-hash-3095). 빠질 맨 위 칸이 객체 · BigInt 이거나 toJSON 이 있으면 옛 길 */
-var LIB_SHARE_TOP={thumb:1,_teamSharePending:1,_teamSharedAt:1,_teamSource:1};
+var LIB_SHARE_TOP={thumb:1,_vaultFields:1,_teamSharePending:1,_teamSharedAt:1,_teamSource:1};
 function libShareJSON(it){
   var old=!it||typeof it!=='object'||Array.isArray(it),root=null,s,k;
-  try{ if(!old&&typeof it.toJSON==='function')old=true; for(k in LIB_SHARE_TOP){ var tv=old?0:it[k]; if((tv&&typeof tv==='object')||typeof tv==='bigint')old=true; } }catch(_){ return '{}'; }
+  try{ if(!old&&typeof it.toJSON==='function')old=true; for(k in LIB_SHARE_TOP){ if(k==='_vaultFields')continue; var tv=old?0:it[k]; if((tv&&typeof tv==='object')||typeof tv==='bigint')old=true; } }catch(_){ return '{}'; }
   if(old)return JSON.stringify(libShareCopy(it));
   try{ s=JSON.stringify(it,function(k,v){
       if(root===null){root=v;return v;}
@@ -2633,30 +2630,19 @@ var LIB_DIET=2;   /* 3.288 — 페이지 장면(pages[].anim.frames)까지 · �
 function libDietHas(it){ var D=window.PSLibDiet; return !!D&&D.has(it); }
 function libDietItem(it){ var D=window.PSLibDiet; return D?D.strip(it):0; }
 /* ── 3.005 · 썸네일 정리 순수 구간 끝 ── */
-/* ══ 3.071 · 폰 · 아이패드는 보관함 본문을 조금씩 받는다 ══
-   10/17 아이폰 · 아이패드(운영자 계정 하나 · 팀 보관함 149개 33MB · 한 개 최대 2MB): 앱을 열면 load 뒤 5초 안에 강제 종료 →
-   사파리가 한 번 다시 열고 또 종료 → «문제가 반복적으로 발생». 보관함 받기(pullAll)는 본문을 20개씩 받아 회차 끝에 한 번에 저장한다 —
-   중간에 메모리가 넘쳐 죽으면 아무것도 남지 않아 다음 부팅도 처음부터 같은 양을 다시 받는다.
-   터치 기기는 2개씩 받고, 한 회차에 받은 글자가 budget 을 넘으면 남은 것은 다음 회차로 미룬다(deferred). 미룬 자료는 기준(m.li)이
-   그대로라 다음 회차가 다시 고르고, 이번 회차는 받은 만큼 평소대로 끝까지 저장한다 — 진행이 쌓인다. 데스크톱은 그대로(20개 · 한도 없음). */
+/* 모바일은 메모리 한도 안에서 나누어 받는다. 미룬 항목은 m.li를 유지해 다음 회차에 다시 고른다. */
 /* ── 3.071 · 보관함 받기 묶음 순수 구간 시작(단위 테스트가 잘라 쓴다) ── */
 function libPullCapFor(dev){ return (dev==='phone'||dev==='ipad')?{chunk:2,budget:6e6}:{chunk:20,budget:0}; }
 /* ── 3.071 · 보관함 받기 묶음 순수 구간 끝 ── */
 function libPullCap(){ var d='desktop'; try{ d=document.documentElement.getAttribute('data-ps-device')||'desktop'; }catch(_){} return libPullCapFor(d); }
 function libCrumb(c){ try{ if(window.__psBootCrumb)window.__psBootCrumb(c); }catch(_){} }   /* 3.071 — 강제 종료 위치 기록(셸 3.070 발자국) */
-/* ── 비공개 백업(1.523) ───────────────────────────────────────────────
-   팀 공간에서 저장한 자료는 '팀에 공유' 전까지 서버에 올라가지 않았다 → 기기를 잃으면 사라졌다.
-   이제 ps_library에 private/owner_id를 두고, 팀 공간에서도 내 자료를 **비공개 행**으로 올린다.
-   비공개 행은 RLS상 올린 사람만 읽는다(supabase-설치/supabase-library-private.sql).
-   서버 마이그레이션 전이면 첫 pull이 400을 내므로 libPriv를 끄고 예전 동작(공유본만 올림)으로 돌아간다. */
+/* 1.523 팀의 내 자료는 비공개로 백업한다. 옛 서버는 private/owner_id를 지원하지 않는다. */
 var libPriv=true;
 function libUid(){ try{ return (getSess()||{}).uid||null; }catch(_){ return null; } }
 function srvPrivate(s){ return !!(libPriv&&s&&s.private===true); }   /* RLS상 보이는 비공개 행 = 내 것 */
 function libSelCols(base){ return base+(libPriv?',private,owner_id':''); }
 function libStamp(o,priv){ if(libPriv){ o.owner_id=libUid(); o.private=!!priv; } return o; }
-/* 1.532 — 공유는 폴더가 정한다. 보관함 화면이 cs_vault_folder_meta_v1 에 폴더별 메타를 쓰고,
-   그 안의 shared 가 켜진 폴더에 든 자료만 팀 공개본이 된다(자료마다 누르던 '팀에 공유'는 없어졌다).
-   하위 폴더는 상위 폴더의 공유를 물려받는다 — '세트피스'를 켜면 '세트피스/코너'도 함께 공유된다. */
+/* 폴더 공유는 하위 경로로 이어진다. */
 function libFolderMeta(){ try{ return JSON.parse(localStorage.getItem('cs_vault_folder_meta_v1')||'{}')||{}; }catch(_){ return {}; } }
 function libFolderShared(folder){
   var f=String(folder==null?'':folder).trim(); if(!f) return false;   /* 폴더 밖 자료는 늘 비공개 */
@@ -5856,6 +5842,10 @@ function syncLibrary(at,m,now,wid,ownerGuard){
       if(sig&&res&&!res.pushed&&!res.applied&&!res.deferred) m.ls={sig:sig,rev:rev2,tomb:tombN}; else m.ls=null;   /* 3.071 — 미룬 것이 있으면 다음 회차도 건너뛰지 않는다 */
       if(m.ls&&rev===rev2)libCheckedScope=scope;
       m.ld=LIB_DIET;
+      if(res.metaBlocked){
+        setMetaExact(m);
+        throw syncIssue('sync_conflict','library_push_meta','보관함 항목을 서버에서 확인하지 못해 기기 사본을 그대로 두었습니다');
+      }
       return res;
     });
   });
@@ -5884,7 +5874,7 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
   var tombs=pJSON(tombRaw,[]); if(!Array.isArray(tombs))tombs=[];
   m.li=m.li||{};
   function libPullList(){
-    return syncFetch('library_pull',BASE+'/rest/v1/ps_library?workspace_id=eq.'+wid+'&select='+libSelCols('lib_id,saved_at,deleted_at'),{headers:hj(at)})
+    return syncFetch('library_pull',BASE+'/rest/v1/ps_library?workspace_id=eq.'+wid+'&select='+libSelCols('lib_id,saved_at,deleted_at,updated_at'),{headers:hj(at)})
       .then(function(r){
         /* 서버에 private/owner_id가 아직 없으면 400이 온다 — 한 번만 끄고 예전 방식으로 다시 부른다 */
         if(!r.ok){ if(libPriv&&(r.status===400||r.status===404)){ libPriv=false; return libPullList(); } throw syncHttpError('library_pull',r.status); }
@@ -5901,7 +5891,7 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
     var locMap={}, order=[];
     lib.forEach(function(it){ if(it&&it.libId&&!locMap[it.libId]){ locMap[it.libId]=it; order.push(it.libId); } });
     var tombMap={}; tombs.forEach(function(t){ if(t&&t.id){ var a=+t.at||0; if(!tombMap[t.id]||a>tombMap[t.id])tombMap[t.id]=a; } });
-    var push=[], insertOnly={}, pushedOk=0, pullIds=[], delLocal=[], unTomb=[], applied=0, mutated=false;
+    var push=[], insertOnly={}, metaJobs=[], metaBlocked=false, pushedOk=0, pullIds=[], delLocal=[], unTomb=[], applied=0, mutated=false;
     /* 3.005 — 옛 자료의 장면별 썸네일 정리(위 «옛 자료의 장면별 썸네일 정리»). 판정보다 먼저 — 정리한 모습으로 지문을 잰다. */
     order.forEach(function(id){
       var it=locMap[id]; if(!libDietHas(it))return;
@@ -5931,6 +5921,11 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
         ||(!s.owner_id&&localForeign)
       ));   /* 남이 올린 공유본 또는 작성자가 확인되는 구자료 */
       var wantShare=teamOnly&&libFolderShared(it.folder);
+      if(priv&&rec&&it._vaultFields&&+it._vaultMetaAt>rec.s&&rec.h!==h&&!localForeign&&it._teamSource!=='team'){
+        if(t<=rec.s){metaJobs.push({it:it,s:s,rec:rec,h:h,uid:myUid,wid:wid,unshare:!wantShare});return;}
+        if(!s||sOther||s.deleted_at||+s.saved_at!==+rec.s||(rec.u&&s.updated_at!==rec.u)){metaBlocked=true;return;}
+      }
+      if(!rec&&s&&it._vaultMetaAt&&!t)t=1;
       /* 남의 공유본: 서버가 항상 진실 — 밀어 올리지도, 지우지도 않는다(③ 원본 주인만 수정) */
       if(sOther){
         var foreignSharedAt=s.saved_at||now,foreignOwner=s.owner_id||null;
@@ -5978,7 +5973,7 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
       var flip=teamOnly&&priv&&(!!s.private===!!wantShare);
       /* 3.124 — 서버가 이 사본보다 새것이면(다른 기기가 옮기거나 고쳤다) 옛 사본을 올리지 않는다 — 아래 sNew 갈래가 받는다.
          제보 ac40be30: 옛 판 아이패드가 맥에서 «팀 공유»로 옮긴 자료를 옛 폴더 · 비공개로 되돌렸다(옛 시각으로 올려 맥도 다시 받지 않았다) */
-      if(flip&&!(sNew&&srvStamp(s)>(t||now))){ var ft=t||now; queueLibPush(libRow(it,ft,wid,mineBackup),false); m.li[id]={h:h,s:ft}; return; }
+      if(flip&&!(sNew&&srvStamp(s)>(t||now))){ var ft=Math.max(t||now,rec&&+rec.s||0); queueLibPush(libRow(it,ft,wid,mineBackup),false); m.li[id]={h:h,s:ft}; return; }
       if(dirty&&sNew){ /* 양쪽 변경 — 더 최신 시각이 승 */
         var lt=t||now;
         if(srvStamp(s)>=lt){ if(s.deleted_at&&s.deleted_at>=(s.saved_at||0))delLocal.push(id); else pullIds.push(id); return; }
@@ -6013,7 +6008,7 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
     });
     /* 실행: push(용량 청크) → pull 본문(20개 청크) → 적용 */
     function pushAll(){
-      if(!push.length)return Promise.resolve();
+      if(!push.length&&!metaJobs.length)return Promise.resolve();
       function chunksOf(rows0){
         var chunks=[],cur=[],sz=0;
         rows0.forEach(function(r0){ var l=JSON.stringify(r0).length; if(cur.length&&(sz+l>700000||cur.length>=15)){chunks.push(cur);cur=[];sz=0;} cur.push(r0);sz+=l; });
@@ -6030,6 +6025,14 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
           return syncFetch('library_push',BASE+'/rest/v1/ps_library',{method:'POST',headers:(function(){var h2=hj(at);h2['Prefer']='resolution=merge-duplicates';return h2;})(),body:JSON.stringify(ch)})
             .then(function(r){ if(!r.ok)throw syncHttpError('library_push',r.status); pushedOk+=ch.length; });
         }); },Promise.resolve());
+        metaJobs.forEach(function(job){
+          updateRun=updateRun.then(function(){
+            return window.PSCoEdit.saveVaultMeta(job,BASE+'/rest/v1/ps_library',hj(at),syncFetch,syncHttpError,requireLibrarySource,libShareCopy,libDietItem);
+          }).then(function(row){
+            if(!row){metaBlocked=true;return;}
+            m.li[job.it.libId]={h:job.h,s:+row.saved_at,u:row.updated_at};pushedOk++;
+          });
+        });
         /* 서버 목록에 없던 행은 blind upsert하지 않는다. 다른 사용자가 비공개로
            돌린 같은 lib_id는 RLS 때문에 pull에는 안 보이지만 실제 행은 남아 있다.
            ignore-duplicates INSERT는 그 원본을 UPDATE하지 않고 0행을 돌려 주므로,
@@ -6081,7 +6084,7 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
         if(cap.budget&&bytes>=cap.budget){ deferred+=ch.length; return; }   /* 3.071 — 남은 것은 다음 회차에 */
         libCrumb('lb'+got); got+=ch.length;
         var q='lib_id=in.('+encodeURIComponent('"'+ch.join('","')+'"')+')';
-        return syncFetch('library_body',BASE+'/rest/v1/ps_library?workspace_id=eq.'+wid+'&select='+libSelCols('lib_id,item,saved_at')+'&'+q,{headers:hj(at)})
+        return syncFetch('library_body',BASE+'/rest/v1/ps_library?workspace_id=eq.'+wid+'&select='+libSelCols('lib_id,item,saved_at,updated_at')+'&'+q,{headers:hj(at)})
           .then(function(r){ if(!r.ok)throw syncHttpError('library_body',r.status); return r.text(); })
           .then(function(t){ bytes+=t.length; return JSON.parse(t); })
           .then(function(rows2){   /* 2.727 — psblob: 참조를 사진으로 되돌린 뒤 적용 */
@@ -6089,7 +6092,11 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
           })
           .then(function(rows2){ (rows2||[]).forEach(function(r0){
             if(!r0||!r0.item)return;
-            var it=r0.item; it.libId=r0.lib_id;delete it._teamSharePending;
+            var it=r0.item,prev=m.li[r0.lib_id],mine=locMap[r0.lib_id];
+            if(prev&&mine&&r0.owner_id===libUid()&&+it._vaultMetaAt>prev.s&&libTs(mine)>prev.s&&prev.h!==libHash(mine)){
+              metaBlocked=true;return;
+            }
+            it.libId=r0.lib_id;delete it._teamSharePending;
             /* 내 비공개 백업은 '팀 공유본'이 아니다 — 다른 기기에서 받아도 내 자료로 복원된다.
                공개본이면 주인을 남겨 둔다(_teamOwner) — 나중에 공유가 해제되면 이 표시로 내 기기에서 정리한다. */
             var _own=(libPriv&&r0.owner_id)||null;
@@ -6103,6 +6110,7 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
             if(!locMap[r0.lib_id])order.push(r0.lib_id);
             locMap[r0.lib_id]=it;
             m.li[r0.lib_id]={h:libHash(it),s:r0.saved_at||0};
+            if(r0.updated_at)m.li[r0.lib_id].u=r0.updated_at;
             applied++;
           }); });
       }); },Promise.resolve());
@@ -6139,7 +6147,9 @@ function _syncLibrary(at,m,now,wid,lib,ownerGuard,libExpectedRaw,libExpectedRev,
           if(localStorage.getItem(TOMBKEY)!==tombNextRaw)
             throw syncIssue('sync_storage','library_tomb_verify','보관함 삭제 표식을 저장하지 못했습니다');
         }
-        requireCurrent('library_commit_done');libCrumb('lbok');return {applied:applied,pushed:pushedOk,ackHash:hash(libAckRev),deferred:deferred};
+        requireCurrent('library_commit_done');
+        if(metaBlocked)return {applied:applied,pushed:pushedOk,deferred:deferred+1,metaBlocked:true};
+        libCrumb('lbok');return {applied:applied,pushed:pushedOk,ackHash:hash(libAckRev),deferred:deferred};
       });
     });
   });

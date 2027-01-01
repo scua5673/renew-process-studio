@@ -313,6 +313,7 @@
     ['ps_tomb_v1','device','ls','recovery','board.html',{of:'cs_drill_lib_v1'}],
     ['ps_undo_list_v1','device','ls','recovery','sync.js',{of:'*'}],
     ['ps_usage_pings','device','ls','diag','sync.js'],
+    ['ps_vault_pin_local:','device','ls','pref','train-coedit.js',{prefix:1}],
     ['ps_vault_px_v1','device','ls','cache','board.html'],
     ['ps_warm_tabs_v1','device','ls','cache','app.html'],
     ['ps_ws_list','device','ls','session','process.html'],
