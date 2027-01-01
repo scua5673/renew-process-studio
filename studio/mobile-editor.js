@@ -62,11 +62,14 @@ body.hand #phColors button{flex:1;min-width:0;max-width:48px;padding:0!important
 body.hand #phColors button::before{content:'';width:25px;height:25px;background:var(--ph-color);box-shadow:inset 0 0 0 1px #12264822;border-radius:50%}
 body.hand #phColors button[aria-pressed=true]::before{outline:2px solid #13294a;outline-offset:2px}
 /* Leave the goal line available to the thumb on shorter phones. */
-html body.hand.ph-edit:not(.ps-selection-open)[data-hand=""] #editorModal.on #editorBoardWrap #boardStage{
+html body.hand.ph-edit:not(.ps-selection-open)[data-hand=""] #editorModal.on #editorBoardWrap #boardStage:not(.ph-training-fit){
  margin-bottom:clamp(0px,150vw + 212px - 100dvh,76px)!important
 }
 html body.hand.ph-edit[data-hand=quick] #editorModal.on #editorBoardWrap #boardStage{
  margin-bottom:min(224px,65dvh)!important
+}
+html body.hand.ph-edit[data-hand=quick] #editorModal.on #editorBoardWrap #boardStage.ph-training-fit{
+ margin-bottom:min(232px,65dvh)!important
 }
 html body.hand.ph-edit.editing #cs-ftoast:not(#_):not(#__){top:66px!important;width:max-content;max-width:88vw;font-size:12px;padding:7px 12px}
 body.hand #cs-ftoast:empty{display:none!important}
@@ -291,6 +294,22 @@ window.PSHand = (()=>{
    back.disabled=!!t&&!t.steps.length
    back.textContent=from?'다시 선택':'하나 취소'
    controls.replaceChildren(kind,...(t&&PSBoardEdit.handEnabled?[gridButton(true)]:[]),back,button(t?'완료':'이동',stop,'ph-primary'))
+ }
+ // Keep the grid continuous behind the add button, including on short phones.
+ function trainingFit(){
+   return document.body.matches('.hand.editing:not(.bc-tilt3d)')&&editorDraft?.type!=='setpiece'&&
+     !editorReadOnly&&state.orientation==='v'&&pitchViewKey()==='full'&&!state.livePitch&&
+     state.fieldMode==='standard'&&(state.pitchN||1)===1&&pitchSpec()===PITCH_SPECS.fifa
+ }
+ function trainingBox(x,y,w,h,viewW,viewH,height){
+   // The bottom line should clear the 54px button and its 10px bottom inset.
+   // Centre on tall phones. Use only the missing clearance on shorter ones.
+   const bottom=document.body.dataset.hand?0:Math.min(72,height/2)
+   const gap=Math.min(8,height/4)
+   const scale=Math.max(viewH/height,h/(height-2*gap),(h-M)/(height-bottom-gap))
+   const width=viewW/viewH*height*scale
+   const top=Math.min((height*scale-h)/2,(height-bottom)*scale-(h-M))
+   return [x+(w-width)/2,y-top,width,height*scale]
  }
  // Keep the pinch centre anchored in the SVG, not in the browser page.
  let zoom=1,px=.5,py=.5,gesture=null,baseBox='',pointers=new Map(),interrupted=false
@@ -551,5 +570,5 @@ window.PSHand = (()=>{
    showBar()
    return !!stamp
  }
- return {gridContext,showGrid,clearGrid,preview,rememberInk,manualInk,restoreInk,place,pass,clearPass,sync,cancel,undo,leave,beforeDelete,suggest,project,interrupted:()=>interrupted}
+ return {trainingFit,trainingBox,gridContext,showGrid,clearGrid,preview,rememberInk,manualInk,restoreInk,place,pass,clearPass,sync,cancel,undo,leave,beforeDelete,suggest,project,interrupted:()=>interrupted}
 })()

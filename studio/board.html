@@ -4243,11 +4243,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.592"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.593"></script>
 <script src="board-broadcast.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.592"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.593"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -4911,9 +4911,10 @@ function applyView(){
   try{window.__baseVB=BASEVB.slice();}catch(_){}
   /* 2.800 — 폰(사용자 «운동장이 최대한 커졌으면»): 세로 폰은 폭이 한계라 터치라인 쪽 카드 여백(M=30 단위 ≈ 15px)이 그대로 크기를 깎는다.
      그 여백만 8 단위(≈4px)로 줄인다 — 골대 쪽 여백·BASEVB(셸 참조)·다른 기기·하프·작은 규격·멀티피치는 그대로. 375px 폰: 터치라인 345 → 366px. */
+  const trainFit=!!window.PSHand?.trainingFit?.();
   if(!_live&&a==="full"&&!_spSmall&&(state.pitchN||1)<=1){
     // The one-handed editor uses the tablet toolset. Keep a small touchline inset on tall screens.
-    const handPitch=o==="v"&&document.body.matches(".hand.board-view:not(.editing):not(.bc-tilt3d)")&&state.fieldMode==="standard";
+    const handPitch=o==="v"&&(trainFit||document.body.matches(".hand.board-view:not(.editing):not(.bc-tilt3d)"))&&state.fieldMode==="standard";
     const phone=typeof psBoardDevice==="function"&&psBoardDevice()==="phone";
     const trim=handPitch?M-14:phone?M-8:0;
     if(o==="v"){bx+=trim;bw-=2*trim;}else{by+=trim;bh-=2*trim;}
@@ -4924,6 +4925,7 @@ function applyView(){
   var _tbH=0;try{_tbH=window.PSTopBar?PSTopBar.topInset(svg,o):0;}catch(_){}
   const st=svg&&svg.parentElement;
   if(st){
+    st.classList.toggle("ph-training-fit",trainFit);
     const cs=getComputedStyle(st);
     const rp=$("rosterPanel"),rw=(st.classList.contains("roster-open")&&rp)?rp.offsetWidth:0;
     const aw=st.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0)-rw;
@@ -4941,7 +4943,11 @@ function applyView(){
   /* 드릴 편집일 때만 작업공간 확장 대신 운동장을 영역에 꽉 차게.
      하프코트도 전체처럼 여백을 잔디 작업영역으로 확장 — 회전(세로·오른쪽)해도 좌우 밴드가 어색하지 않게 */
   // 부분 운동장은 편집 중에도 좌우 여백을 좌표와 드래그 범위에 포함한다.
-  if(a==="full"&&document.body.classList.contains("editing")){fx=bx;fy=by;fw=bw;fh=bh;}
+  if(a==="full"&&document.body.classList.contains("editing")){
+    if(trainFit&&_ahExp>0&&!_abH){
+      [fx,fy,fw,fh]=PSHand.trainingBox(bx,by,bw,bh,fw,fh,_ahExp);
+    }else{fx=bx;fy=by;fw=bw;fh=bh;}
+  }
   /* 하단 도크 예약분도 잔디 작업영역으로 쓰되 위·아래에 절반씩 나눈다.
      아래쪽으로만 늘리면 축구 라인·선수·그림 전체가 카드 위로 치우쳐 보인다. */
   var _vbExt=false;
@@ -6206,7 +6212,7 @@ function psSelBarLayout(){
      ⚠ 예약값은 «한 줄(50px)» 기준이다 — 좁은 화면에서 띠가 두 줄로 접히면 그만큼만
         더 줄어든다(예전 52 → 38). 접힘까지 예약하면 안 접히는 화면이 늘 손해다. */
   var PS_SEL_ROW=50, _reserve=below+8+PS_SEL_ROW+6+4;
-  if(document.body.classList.contains('hand')&&!bars.length)_reserve=below+6;
+  if(document.body.classList.contains('hand')&&!bars.length)_reserve=below+(window.PSHand?.trainingFit?.()?0:6);
   if(!bars.length){
     stage.style.removeProperty("padding-top");
     stage.style.setProperty("padding-bottom",_reserve+"px","important");

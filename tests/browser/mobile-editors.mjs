@@ -33,6 +33,20 @@ try {
             return rect.top<=field.top&&rect.bottom>=field.bottom;
           });
       });
+    }else{
+      // The grid must reach both edges of the editor, even behind the add button.
+      const add=await fab.boundingBox(),host=await page.locator('#fBoard').boundingBox();
+      await frame.waitForFunction(buttonTop=>{
+        const tabs=document.querySelector('#phTrain')?.getBoundingClientRect();
+        const field=document.querySelector('#board').getBoundingClientRect();
+        const grid=document.querySelector('#trainGrid')?.getBoundingClientRect();
+        const r=PR(),m=document.querySelector('#world').getScreenCTM();
+        const a=new DOMPoint(r.L,r.T).matrixTransform(m),b=new DOMPoint(r.R,r.B).matrixTransform(m);
+        const inset=Math.min(a.x,b.x)-field.left;
+        return tabs&&grid&&Math.abs(field.top-tabs.bottom)<1&&Math.abs(field.bottom-innerHeight)<1&&
+          grid.top<=field.top&&grid.bottom>=field.bottom&&inset>=4&&inset<11&&
+          Math.min(a.y,b.y)>field.top+14&&Math.max(a.y,b.y)<buttonTop-4;
+      },add.y-host.y);
     }
     const before=await frame.evaluate(()=>state.players.length);
     await tap(fab);
@@ -102,6 +116,14 @@ try {
     }else{
       await tap(fab);
       await tap(dock('quick'));
+      await frame.waitForFunction(()=>{
+        const field=document.querySelector('#board').getBoundingClientRect();
+        const drawer=document.querySelector('#phDrawer').getBoundingClientRect();
+        const m=document.querySelector('#world').getScreenCTM();
+        // The vertical pitch includes the nets, which extend beyond the goal lines.
+        const a=new DOMPoint(0,H/2).matrixTransform(m),b=new DOMPoint(W,H/2).matrixTransform(m);
+        return drawer.height>0&&Math.min(a.y,b.y)>field.top&&Math.max(a.y,b.y)<Math.min(field.bottom,drawer.top);
+      });
       const title=frame.locator('#ph-epName');
       await title.fill('가상 간격 훈련');await title.blur();
       await tap(dock('pitch'));
