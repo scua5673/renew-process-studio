@@ -701,6 +701,7 @@ for(k in C)(function(m,o,j){for(j in C[k])o[j]={en:C[k][j]};(w.PS_I18N_CTX_EXTRA
 "백업을 만든 팀과 지금 선택한 팀이 달라 복구를 중단했습니다. 백업을 만든 팀으로 전환한 뒤 다시 시도해 주세요. 현재 팀에는 더 쓰지 않았습니다.":"The team that made the backup differs from the team selected now, so recovery was stopped. Switch to the team that made the backup and retry. Nothing more was written to the current team.",
 "백업을 확인하지 못했어요 — 다시 시도해 주세요":"Couldn't check the backups — please try again",
 "백업한 뒤 보관함에서 오래된 항목을 정리해 주세요.":"Back up, then tidy up old items in the Library.",
+"기기 사본이 달라 두 사본을 보존 파일에 담았습니다. 자동 복원은 지원하지 않습니다.":"Device copies differ. Both are included in a preservation file. Automatic restore is unavailable.",
 "백업할 안전 저장소를 확인하지 못해 파일을 만들지 않았습니다. 자료는 그대로입니다. 다시 시도해 주세요.":"Couldn't confirm the safe storage to back up, so no file was made. Your data is unchanged. Please try again.",
 "백업할 화면 자료를 읽지 못했습니다. 기존 자료는 그대로입니다. 다시 시도해 주세요.":"Couldn't read the screen data to back up. Existing data is unchanged. Please try again.",
 "번호를 확인해 주세요.":"Please check the number.",

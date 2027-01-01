@@ -4305,12 +4305,16 @@ window.psFailAlert=function(lead,e,stage){
   function backupKeyAllowed(k,uid){
     k=String(k||'');
     var privateKey='ps_private_board_draft_v1:'+encodeURIComponent(uid||'');
-    if(uid&&(k===privateKey||k.indexOf(privateKey+':kept:')===0))return true;
+    if(uid&&(k===privateKey||k===privateKey+':unsaved'||k.indexOf(privateKey+':kept:')===0))return true;
     if(backupHas(BACKUP_TEAM_KEYS,k)||backupHas(BACKUP_OWNER_KEYS,k)||k.indexOf('sq:')===0||k.indexOf('cs_idp_pub_v1_')===0)return true;
     return !!uid&&(k==='cs_idp_v1_'+uid||k==='cs_learn_v1_'+uid);
   }
-  function collectBackupImages(data){
-    var refs=Object.create(null),m,text=JSON.stringify(data),re=/psimg:(psimg_[A-Za-z0-9_-]+)/g;
+  function backupCopy(data,localData,copies,k,value){
+    if(backupHas(localData,k)&&localData[k]!==value)copies[k]=localData[k];
+    data[k]=value;
+  }
+  function collectBackupImages(data,copies){
+    var refs=Object.create(null),m,text=JSON.stringify([data,copies]),re=/psimg:(psimg_[A-Za-z0-9_-]+)/g;
     while((m=re.exec(text)))refs[m[1]]=1;
     if(!Object.keys(refs).length)return Promise.resolve();
     if(!window.storage||!window.storage.get)return Promise.reject(new Error('Image storage is unavailable'));
@@ -4327,9 +4331,9 @@ window.psFailAlert=function(lead,e,stage){
       PSTeamFiles.exportCurrent().catch(function(e){psFailAlert('파일을 저장하지 못했습니다. 자료는 그대로입니다 — 기기의 저장 공간을 확인하고 다시 시도해 주세요.',e,'file_export');});
       return;
     }
-    var ctx=backupContext(),data=Object.create(null),localData=Object.create(null);
+    var ctx=backupContext(),copies=Object.create(null),data=Object.create(null),localData=Object.create(null);
     if(!ctx.uid||!ctx.wid){alert('백업 소유 계정과 팀을 확인하지 못했습니다. 다시 로그인한 뒤 시도해 주세요.');return;}
-    try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(backupKeyAllowed(k,ctx.uid)){var raw=localStorage.getItem(k);data[k]=raw;localData[k]=raw;}}}
+    try{void localStorage.length;}
     catch(e){alert('백업할 화면 자료를 읽지 못했습니다. 기존 자료는 그대로입니다. 다시 시도해 주세요.');return;}
     /* 노트·보관함·분석·일정 등은 IndexedDB가 정본이고 localStorage 거울을 지운다.
        손으로 적은 네 키만 읽으면 다음 IDB 전용 키가 또 백업에서 빠진다. 실제 키를 훑되
@@ -4337,7 +4341,6 @@ window.psFailAlert=function(lead,e,stage){
     var flush=typeof window.psFlushAllPendingReady==='function'?Promise.resolve().then(function(){return window.psFlushAllPendingReady();}):Promise.resolve(true);
     var pre=flush.then(function(){return (window.PSStorage&&PSStorage.sharedReady)?PSStorage.sharedReady():true;}).then(function(){
       var now=backupContext();if(now.uid!==ctx.uid||now.wid!==ctx.wid||now.seal!==ctx.seal)throw new Error('Backup identity changed');
-      data=Object.create(null);localData=Object.create(null);
       for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(backupKeyAllowed(k,ctx.uid)){var raw=localStorage.getItem(k);data[k]=raw;localData[k]=raw;}}
       if(!window.storage||!window.storage.keys||!window.storage.get)throw new Error('안전 저장소 목록을 읽을 수 없습니다');
       return window.storage.keys().then(function(keys){
@@ -4345,46 +4348,47 @@ window.psFailAlert=function(lead,e,stage){
         keys=keys.filter(function(k){return backupKeyAllowed(k,ctx.uid);});
         return Promise.all(keys.map(function(k){return window.storage.get(k).then(function(r){
           if(!r||r.value==null)return;
-          if(backupHas(localData,k)&&localData[k]!==r.value)throw new Error('Backup storage mirror conflict: '+k);
-          data[k]=r.value;
+          backupCopy(data,localData,copies,k,r.value);
         });}));
       });
     });
     pre.then(function(){
-      Object.keys(data).forEach(function(k){
+      [data,copies].forEach(function(source){Object.keys(source).forEach(function(k){
         if(k.indexOf('ps_private_board_draft_v1:')!==0)return;
-        var record=JSON.parse(data[k]);
+        var record=JSON.parse(source[k]);
         if(!record||record.v!==1||record.uid!==ctx.uid||typeof record.wid!=='string'||!record.wid||typeof record.raw!=='string')throw new Error('Private board backup owner mismatch');
         JSON.parse(record.raw);
-      });
-      return collectBackupImages(data);
-    }).then(function(){_makeBackup(data,ctx);}).catch(function(e){
+      });});
+      return collectBackupImages(data,copies);
+    }).then(function(){_makeBackup(data,ctx,copies);}).catch(function(e){
       var locationLabel='',reason='';
       try{
         var areas={fBoard:'작전판',fScout:'팀 운영',fProcess:'일정',fScouting:'스카우팅',fNote:'노트',fIdp:'IDP',fGameModel:'게임모델',shell:'공유 저장소'};
         if(e&&Object.prototype.hasOwnProperty.call(areas,e.psFrame))locationLabel=areas[e.psFrame];
-        if(e&&/^Backup storage mirror conflict:/.test(e.message))locationLabel='기기 사본 불일치';
         if(window.PSSaveState&&PSSaveState.describeFailure)reason=PSSaveState.describeFailure(e);
       }catch(_){}
       alert(['백업할 안전 저장소를 확인하지 못해 파일을 만들지 않았습니다. 자료는 그대로입니다. 다시 시도해 주세요.',locationLabel,reason].filter(Boolean).join(' · '));
     });
   });
-  function _makeBackup(data,ctx){
+  function _makeBackup(data,ctx,copies){
     if(!fileDataUnlocked(true))return;
     var now=backupContext();
     /* 3.039 — 영어 경고창 하나와 한국어 경고창 하나가 같은 일을 말했다(피드백 CP-20) — 한 문장으로 */
     if((ctx&&now.seal!==ctx.seal)||!ctx||!ctx.uid||!ctx.wid||now.uid!==ctx.uid||now.wid!==ctx.wid){alert('백업 중에 계정이나 팀이 바뀌어 파일 만들기를 멈췄어요.\n\n원래 팀으로 돌아가 다시 시도해 주세요.');return;}
     var payload={type:'process-studio-backup',version:2,date:new Date().toISOString(),ownerUid:ctx.uid,workspaceId:ctx.wid,data:data};
+    var split=Object.keys(copies).length>0;
+    if(split){payload.type='process-studio-preservation';payload.localCopies=copies;}
+    function finished(){if(split)alert('기기 사본이 달라 두 사본을 보존 파일에 담았습니다. 자동 복원은 지원하지 않습니다.');else backupDone();}
     var json=JSON.stringify(payload);
     var dt=new Date(),p=function(n){return (n<10?'0':'')+n;};
-    var fname='process-studio-backup-'+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'.json';
+    var fname=(split?'process-studio-preservation-':'process-studio-backup-')+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'.json';
     /* 아이패드·폰: 공유 시트로 원탭 백업(파일 앱·카톡·드라이브에 바로 저장) — 성공 시에만 기록 */
     var isTouch=/iPad|iPhone|iPod|Android/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent));
     if(isTouch&&navigator.share&&window.File){
       try{
         var file=new File([json],fname,{type:'application/json'});
         if(!navigator.canShare||navigator.canShare({files:[file]})){
-          navigator.share({files:[file],title:'PROCESS STUDIO 백업'}).then(backupDone,function(){/* 취소 — 기록 안 함 */});
+          navigator.share({files:[file],title:'PROCESS STUDIO 백업'}).then(finished,function(){/* 취소 — 기록 안 함 */});
           return;
         }
       }catch(_){}
@@ -4394,7 +4398,7 @@ window.psFailAlert=function(lead,e,stage){
     a.download=fname;
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
-    backupDone();
+    finished();
   }
   u.addEventListener('click',function(){if(fileDataUnlocked(true))f.click();});
   try{var _bt=document.getElementById('bkTest'); if(_bt) _bt.addEventListener('click',function(){ try{ var bw=document.getElementById('fBoard').contentWindow; if(!bw||!bw.__psSelfTest){alert('작전판을 먼저 열어주세요');return;}

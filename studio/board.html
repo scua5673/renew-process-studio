@@ -9167,7 +9167,7 @@ async function restoreLiveBoard(){
     if(!current())return false;
     boardLiveApply(live,!(chosen&&chosen.pending));
     _bliveDirty=!!(chosen&&chosen.pending);
-    if(chosen&&remote&&!chosen.pending)await boardPrivatePersist(owner,chosen);
+    if(chosen&&remote&&!chosen.pending)await PSBoardDraft.persistHead(window,owner,chosen,true);
     if(!current())return false;
     if(chosen&&chosen.pending&&!remoteError)boardPrivateSend(owner).then(function(){if(current())_bliveDirty=!!(_boardPrivateRecord&&_boardPrivateRecord.pending);}).catch(function(){});
     // Training editor drafts retain their existing separate workflow. They are
