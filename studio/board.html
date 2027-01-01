@@ -4243,11 +4243,11 @@ try{ if(window.self===window.top){ document.body.classList.add("ps-tb-show"); }
 
 <script src="balls.js"></script>
 <script src="pitches.js"></script>
-<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.601"></script>
+<script src="board-page-video-files.js"></script><script src="board-teams.js"></script><script src="board-name-font.js"></script><script src="board-settings-skin.js"></script><script src="board-navy.js"></script><script src="board-token-depth.js"></script><script src="board-pitch-photo.js"></script><script src="board-shortcuts.js?v=3.602"></script>
 <script src="board-broadcast.js"></script><link rel="stylesheet" href="board-draft-menu.css"><script src="board-draft-menu.js"></script><script src="board-draft.js"></script><script src="board-vault-draft.js"></script><script src="board-bounds.js"></script><script src="board-rescue.js"></script><script src="board-smooth.js"></script><script src="board-mow.js"></script><script src="board-stadium-ground.js"></script><script src="board-flat-turf.js"></script><script src="board-train-grid.js"></script><script src="board-multipitch.js"></script>
 <script src="team-emblem.js"></script><script src="team-uniform.js"></script>
 <script src="board-dock-float.js"></script><script src="board-dock-skin.js"></script><script src="board-topbar.js"></script><script src="board-dock-film.js"></script><script src="board-inspector.js"></script><script src="board-tv-fold.js"></script><script src="board-player-panel-drag.js"></script><script src="board-real-size.js"></script><script src="board-kit.js"></script><script src="board-create-frame.js"></script><script src="board-tweaks.js"></script><script src="board-comm-look.js"></script>
-<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.601"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
+<script src="lib-diet.js"></script><script src="board-motion-marks.js"></script><script src="board-pitch-look.js"></script><script src="board-sched-show.js"></script><script src="board-manager.js"></script><script src="board-anim-pause.js"></script><script src="board-training-view.js"></script><link rel="stylesheet" href="board-training-view.css"><script src="board-arrange.js"></script><script src="board-page-history.js"></script><script src="board-actions.js"></script><script src="board-vault-lazy.js"></script><script src="board-guest.js"></script><script src="board-save-ask.js"></script><script src="board-open-chooser.js"></script><script src="board-vault-browse.js"></script><script src="board-vault-multi.js"></script><script src="board-vault-import.js"></script><script src="board-quick-export.js"></script><script src="board-pdf-save.js"></script><script src="board-meet-8.js"></script><script src="board-import-safe.js"></script><script src="board-look-group.js"></script><script src="board-meet-look.js"></script><script src="board-export-name.js"></script><script src="board-meet-cover.js"></script><link rel="stylesheet" href="board-meet-cover.css"><script src="board-jersey.js"></script><script src="board-edit-view.js"></script><script src="board-meet-reserve.js"></script><script src="board-meet-slide.js"></script><link rel="stylesheet" href="board-meet-reserve.css"><script src="board-meet-form.js?v=3.167"></script><script src="board-shape-menu.js?v=3.602"></script><script src="board-popups.js?v=3.161"></script><script src="board-text-polish.js"></script><link rel="stylesheet" href="board-training-edit.css"><script src="board-training-edit.js"></script><link rel="stylesheet" href="board-selection-menu.css"><script src="board-selection-menu.js"></script><script src="board-quick-depth.js"></script><script src="match-live-pitch.js"></script><script src="board-phone-board.js"></script><script src="board-print-pick.js"></script>
 <script src="train-coedit.js?v=3.462"></script><script src="board-color-input.js?v=3.462"></script>
 
 <script>
@@ -4947,6 +4947,11 @@ function applyView(){
     if(trainFit&&_ahExp>0&&!_abH){
       [fx,fy,fw,fh]=PSHand.trainingBox(bx,by,bw,bh,fw,fh,_ahExp);
     }else{fx=bx;fy=by;fw=bw;fh=bh;}
+  }else if(_ahExp>0&&!_abH&&o==="v"&&a==="full"&&!_live&&!_spSmall&&(state.pitchN||1)===1&&
+      state.fieldMode==="standard"&&document.body.matches(".hand.board-view:not(.bc-tilt3d):not(.ps-selection-open)[data-hand='']")&&
+      window.PSHand?.trainingBox&&(by+bh-M-fy)*_ahExp/fh>_ahExp-72){
+    // On short phones the add button and the active tool bar would cover the goal line.
+    [fx,fy,fw,fh]=PSHand.trainingBox(bx,by,bw,bh,fw,fh,_ahExp);
   }
   /* 하단 도크 예약분도 잔디 작업영역으로 쓰되 위·아래에 절반씩 나눈다.
      아래쪽으로만 늘리면 축구 라인·선수·그림 전체가 카드 위로 치우쳐 보인다. */
@@ -5437,8 +5442,8 @@ function playerTeamCol(p){   // p.color 없을 때의 유효 팀색 — 렌더 �
   if(p.coach)return coachColor();   /* 2.928 */
   return ov||TEAMCOL[p.team]||TEAMCOL.blue;
 }
-function eraseToken(p){if(p.id==="ball"){pushUndo();state.ball=null;sel=null;renderTokens();updateDelUI();toast("공 제거됨");return;}
-  pushUndo();
+function eraseToken(p,tool){if(p.id==="ball"){pushUndo(tool);state.ball=null;sel=null;renderTokens();updateDelUI();toast("공 제거됨");return;}
+  pushUndo(tool);
   state.players=state.players.filter(x=>x!==p);
   state.equipment=state.equipment.filter(x=>x!==p);
   if(sel&&sel.ref===p)sel=null;renderTokens();updateDelUI();try{if(document.body.classList.contains("match-mode"))renderMsRoster();}catch(_){}toast("제거됨");}
@@ -5457,7 +5462,7 @@ function enableDrag(g,p,removable,kind){
 	    /* 2.975 — 오른쪽 클릭(맥은 ⌃클릭도) = 고르고 정보 창. 끌기·지우개·연결선으로 넘어가지 않는다 */
 	    if(e.pointerType==="mouse"&&(e.button===2||(e.button===0&&e.ctrlKey&&!e.metaKey&&_PTR_MAC))){ e.stopPropagation(); e.preventDefault(); openTokenInfo(kind,p); return; }
 	    if(e.pointerType==="mouse"&&e.button===0&&!(sel&&sel.ref===p)&&!(multiSel.length>=2&&multiSel.indexOf(p)>=0))selPanelOpen=false;
-	    if(state.tool==="eraser"){e.stopPropagation();eraseToken(p);return;}
+	    if(state.tool==="eraser"){e.stopPropagation();eraseToken(p,"eraser");return;}
 	    if(state.tool==="link"){e.stopPropagation();linkTap(p);return;}   /* 2.679 — 연결선: 선수를 차례로 누른다 */
 	    if(state.tool==="poly"){e.stopPropagation();polyTap({x:p.x,y:p.y});return;}   /* 2.980 — 다각형: 선수 자리도 꼭짓점으로(묶이지는 않는다) */
 	    if(_lookPick){e.stopPropagation();lookPickTarget(p);return;}   /* 2.680 — 시선 대상 고르기 */
@@ -5803,7 +5808,7 @@ function renderMultiGuides(){
   try{ if(multiSel.length>=2)positionAlignBar(); }catch(_){}   // 끌기·정렬 후에도 바가 선택을 따라간다
   window.psRenderMeasurements?.();
 }
-function removeDrawing(d){pushUndo();state.drawings=state.drawings.filter(x=>x!==d);
+function removeDrawing(d,tool){pushUndo(tool);state.drawings=state.drawings.filter(x=>x!==d);
   if(sel&&sel.ref===d)sel=null;renderDrawings();updateDelUI();try{autoSaveAnimFrame();}catch(_){}toast("제거됨");}   /* 2.975 — 지운 것을 지금 장면에 바로 */
 function deleteSelected(){
   // 선택 대상 수집(다중 우선, 없으면 단일)
@@ -6728,7 +6733,7 @@ function enableDrawingDrag(g,d){
   let dragging=false,moved=false,p0=null,grp=null,grpUndo=false;
   g.style.cursor="grab";
 	  g.addEventListener("pointerdown",e=>{
-	    if(state.tool==="eraser"){e.stopPropagation();removeDrawing(d);return;}
+	    if(state.tool==="eraser"){e.stopPropagation();removeDrawing(d,"eraser");return;}
 	    if(state.tool==="text"){e.stopPropagation();const _u=toUnit(e);addText(_u,d.type==="text"?d:findTextAt(_u));return;}
 	    if(state.tool!=="move")return;e.stopPropagation();
 	    if(state.boardLocked){selectItem("drawing",d);toast("배치가 고정되어 있습니다");return;}
@@ -6916,7 +6921,7 @@ function drawingEl(d){const g=el("g");const isSel=(sel&&sel.ref===d)||(typeof mu
       if(!d._tmp){
         const hit=el("path",{d:dd,fill:"none",stroke:"#000","stroke-width":22,opacity:"0","pointer-events":"stroke"});hit.style.cursor="pointer";
         hit.addEventListener("pointerdown",e=>{
-          if(state.tool==="eraser"){e.stopPropagation();removeDrawing(d);return;}
+          if(state.tool==="eraser"){e.stopPropagation();removeDrawing(d,"eraser");return;}
           if(state.tool!=="move")return;
           e.stopPropagation();selectItem("drawing",d);
         });
@@ -6953,7 +6958,7 @@ function drawingEl(d){const g=el("g");const isSel=(sel&&sel.ref===d)||(typeof mu
       const inner=el("rect",{x,y,width:w,height:h,rx:4,fill:"#000",opacity:"0","pointer-events":"fill"});
       inner.style.cursor="pointer";
       inner.addEventListener("pointerdown",e=>{
-        if(state.tool==="eraser"){e.stopPropagation();removeDrawing(d);return;}
+        if(state.tool==="eraser"){e.stopPropagation();removeDrawing(d,"eraser");return;}
         if(state.tool!=="move")return;            /* 그리기 도구면 통과 → 구역 위에 새로 그릴 수 있음 */
         if(d.locked){e.stopPropagation();selectItem("drawing",d);try{toast("고정된 항목입니다 · 고정 해제 후 이동하세요");}catch(_){}}
       });
@@ -7247,7 +7252,7 @@ function addText(u,existing){
         if(_bg)d.bg=_bg;else delete d.bg;if(_bgOp<1)d.bgOp=_bgOp;else delete d.bgOp;if(_w)d.w=_w;else delete d.w;if(_al!=="center")d.align=_al;else delete d.align;}   /* 2.578 */
       _activateMoveTool();renderDrawings();selectItem("drawing",d);toast(before!==after?"텍스트 수정 완료":"변경된 내용이 없습니다");
     }else if(v.trim()){
-      pushUndo();const nd=Object.assign({type:"text",pts:[{x:u.x,y:u.y}],text:v,color:_baseColor,size:_fs},_ts);
+      pushUndo("text");const nd=Object.assign({type:"text",pts:[{x:u.x,y:u.y}],text:v,color:_baseColor,size:_fs},_ts);
       if(_bgOp<1)nd.bgOp=_bgOp;if(_tc)nd.textColor=_tc;if(_bg)nd.bg=_bg;if(_w)nd.w=_w;if(_al!=="center")nd.align=_al;state.drawings.push(nd);   /* 2.578 */
       _activateMoveTool();renderDrawings();selectItem("drawing",nd);toast("텍스트 추가 완료");
     }
@@ -7470,7 +7475,7 @@ function linkFinish(closed){
   const L=_link,ids=L.ids;_link=null;
   try{if(_linkTmp)_linkTmp.remove();}catch(_){} _linkTmp=null;
   if(ids.length<2){if(ids.length)toast("선수를 2명 이상 눌러야 선이 됩니다");return;}
-  pushUndo();
+  pushUndo("link");
   state.drawings.push({type:"link",ids:ids,closed:!!closed,color:L.color,lw:L.lw,op:L.op,pts:[],
     dot:(state.drawLineStyle==="dot")||undefined,dash:(state.drawLineStyle==="dash")||undefined,fillStyle:(state.drawFillStyle&&state.drawFillStyle!=="solid")?state.drawFillStyle:undefined});
   renderDrawings();try{autoSaveAnimFrame();}catch(_){}
@@ -7508,7 +7513,7 @@ function polyFinish(closed,quiet){   /* quiet = 도구를 바꾸며 마무리(�
   try{if(_polyTmp)_polyTmp.remove();}catch(_){} _polyTmp=null;
   if(pts.length<2){if(pts.length&&!quiet)toast("꼭짓점을 2개 이상 눌러야 선이 됩니다");return null;}
   if(pts.length<3)closed=false;
-  pushUndo();
+  pushUndo("poly");
   const d={type:"poly",pts:pts,closed:!!closed,color:L.color,lw:L.lw,op:L.op,
     dot:(state.drawLineStyle==="dot")||undefined,dash:(state.drawLineStyle==="dash")||undefined,fillStyle:(state.drawFillStyle&&state.drawFillStyle!=="solid")?state.drawFillStyle:undefined};
   state.drawings.push(d);renderDrawings();
@@ -7544,7 +7549,7 @@ function endDraw(){hideMeas();_inkEnd();if(!_draw)return;const t=_draw.type;let 
   if(t==="free")keep=_draw.pts.length>1;
   else{const a=_draw.pts[0],b=_draw.pts[1];
     keep=(t==="rect"||t==="rectline"||t==="rectdash")?(Math.abs(b.x-a.x)>8&&Math.abs(b.y-a.y)>8):(Math.hypot(b.x-a.x,b.y-a.y)>8);}
-  if(keep){pushUndo();if(_anchorEnds(_draw))_anchorHint();state.drawings.push(_draw);}   /* 2.719 — 끝점이 토큰 위면 묶는다 */
+  if(keep){pushUndo(t);if(_anchorEnds(_draw))_anchorHint();state.drawings.push(_draw);}   /* 2.719 — 끝점이 토큰 위면 묶는다 */
   const _new=keep?_draw:null;
   _draw=null;_drawTmp=null;renderDrawings();
   if(_new){ window.__lastDrawn=_new; try{autoSaveAnimFrame();}catch(_){} }   /* 2.975 — 그린 것을 지금 장면에 바로 · 방금 그린 것은 Delete 로 지운다 */
@@ -8509,7 +8514,11 @@ function _animSnapForUndo(){ try{ return {frames:(anim.frames||[]).map(function(
 function _animApplyUndo(a){ if(!a||!Array.isArray(a.frames))return; anim.frames=a.frames; animActive=Math.max(-1,Math.min(+a.active,anim.frames.length-1)); try{renderAnimFrames();}catch(_){} try{renderOnion();}catch(_){} try{_animFitPad();}catch(_){} }
 function _undoEntry(e){ if(e&&e.board){ loadSnap(e.board); _animApplyUndo(e.anim); } else loadSnap(e); }
 function _boardHistoryEntry(){var e={board:captureSnap(),anim:_animSnapForUndo()};return window.PSBoardPageHistory?PSBoardPageHistory.tag(e):e;}
-function pushUndo(){try{undoStack.push(_boardHistoryEntry());if(undoStack.length>50)undoStack.shift();redoStack.length=0;}catch(_){} try{_boardUserTouched=true;}catch(_){}}   /* 2.903 — 사용자가 손댐 */
+function pushUndo(drawTool){try{
+  const entry=_boardHistoryEntry();
+  undoStack.push(entry);if(undoStack.length>50)undoStack.shift();redoStack.length=0;
+  if(drawTool)window.PSHand?.recordDraw?.(drawTool,entry);
+}catch(_){} try{_boardUserTouched=true;}catch(_){}}   /* 2.903 — 사용자가 손댐 */
 try{document.addEventListener("input",function(e){ try{ var t=e.target; if(t&&e.isTrusted!==false&&t.closest&&t.closest(".sel-ctl,#lsPop"))_boardUserTouched=true; }catch(_){} },true);}catch(_){}
 function undoLast(){if(psPhoneBoardReadOnly())return psPhoneBoardNotice();try{if(typeof animPlaying!=="undefined"&&animPlaying){animRestore=null;stopAnim();}}catch(_){}if(!undoStack.length){toast("되돌릴 작업이 없어요");return;}var _ue=null;try{redoStack.push(_boardHistoryEntry());if(redoStack.length>50)redoStack.shift();_ue=undoStack.pop();_undoEntry(_ue);}catch(_){}toast("되돌렸습니다 ↩");  /* 2.927 — «보드 가져오기»를 되돌리면 그 연결도 끊는다(안 그러면 «보드 저장» 때 예전 보드가 보관함 자료를 덮는다) */
   try{ if(_ue&&_ue.__linkMark&&window.__psPages&&window.__psPages.linkClear){ window.__psPages.linkClear(_ue.__linkMark); toast("가져오기를 되돌렸어요 · 보관함 연결도 끊었어요"); } }catch(_){}
@@ -11606,7 +11615,15 @@ async function saveToLib(d){if(!psVaultRequireLogin())return false;const copy=dc
   copy.libId="L"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);copy.savedAt=Date.now();
   stampCreator(copy);
   await libTurn(async()=>{const lib=await libGet();lib.unshift(copy);await libWrite(lib);libTouch();});
-  renderLibDock();toast("라이브러리에 저장됨");return copy.libId;}   /* 2.924 — 새 항목 번호를 돌려준다(커뮤니티 «새로 만들기»가 저장 뒤 그 항목을 바로 고른다) */
+  const refresh=renderLibDock();
+  if(typeof document!=="undefined"&&document.body?.classList.contains("hand")&&window.__csView==="session"){
+    Promise.resolve(refresh).then(()=>requestAnimationFrame(()=>{
+      if(window.__csView!=="session"||document.body.classList.contains("editing"))return;
+      const row=Array.from(document.querySelectorAll("#drillFiles .vcard")).find(el=>el.__libId===copy.libId);
+      if(row)row.scrollIntoView({block:"nearest",inline:"nearest"});
+    }));
+  }
+  toast("라이브러리에 저장됨");return copy.libId;}   /* 2.924 — 새 항목 번호를 돌려준다(커뮤니티 «새로 만들기»가 저장 뒤 그 항목을 바로 고른다) */
 async function delFromLib(libId){if(!psVaultRequireLogin())return false;await libTurn(async()=>{let lib=await libGet();lib=lib.filter(x=>x.libId!==libId);await libWrite(lib);libTouch();});
   try{var _tb=JSON.parse(localStorage.getItem("ps_tomb_v1")||"[]");_tb.push({id:libId,at:Date.now()});var _cut=Date.now()-7776e6;_tb=_tb.filter(function(t){return t.at>_cut;});localStorage.setItem("ps_tomb_v1",JSON.stringify(_tb));}catch(_){}   /* 삭제 무덤돌(90일) — 기기 간 동기화 병합 시 삭제가 부활하지 않게 */
   renderLib();renderLibDock();}
@@ -11728,8 +11745,8 @@ function dfRow(d){
 }
 async function renderLibDock(){
   if(!psVaultRenderReady())return;
-  try{renderDrillFiles();}catch(_){}
-  const strip=$("dockStrip");if(!strip||!strip.getClientRects().length)return;
+  let refresh;try{refresh=renderDrillFiles();}catch(_){}
+  const strip=$("dockStrip");if(!strip||!strip.getClientRects().length)return refresh;
   const lib=await psVaultReadForRender();if(!lib||!strip.getClientRects().length)return;
   const arr=lib.filter(d=>{
     if(dockFilter.q && !((d.name||"").toLowerCase().includes(dockFilter.q.toLowerCase())))return false;
@@ -16817,16 +16834,17 @@ try{ if(localStorage.getItem("ps_board_tilt3d")==="1"&&window.__tiltBootOk!==fal
        두 꼭짓점이며, 고르는 기준(운동장 위치가 상자 안)과 정확히 같은 구역이다. */
     clearMarquee();   /* 3.032 — 끝나지 않은 앞 사각형(둘째 손가락 등)이 판에 남거나 id 가 겹치지 않게 */
     const rect=el("rect",{id:"lassoRect",x:u.x,y:u.y,width:0,height:0,fill:"rgba(47,168,255,.16)",stroke:"#2fa8ff","stroke-width":2,"stroke-dasharray":"7 5","pointer-events":"none"});
-    (world||svg).appendChild(rect);_mq={x0:u.x,y0:u.y,rect:rect};
+    (world||svg).appendChild(rect);_mq={x0:u.x,y0:u.y,rect:rect,touch:window.PSHand?.pitchTouch?.(e)};
     try{svg.setPointerCapture(e.pointerId);}catch(_){}
   });
   svg.addEventListener("pointermove",e=>{
-    if(!_mq)return;const u=toUnit(e);
+    if(!_mq||_mq.touch?.(e))return;const u=toUnit(e);
     const x=Math.min(_mq.x0,u.x),y=Math.min(_mq.y0,u.y),w=Math.abs(u.x-_mq.x0),h=Math.abs(u.y-_mq.y0);
     _mq.rect.setAttribute("x",x);_mq.rect.setAttribute("y",y);_mq.rect.setAttribute("width",w);_mq.rect.setAttribute("height",h);
   });
   const mqEnd=e=>{
     if(!_mq)return;const box=_mq;clearMarquee();_mq=null;
+    if(box.touch?.(e))return;
     const u=toUnit(e);
     const x1=Math.min(box.x0,u.x),y1=Math.min(box.y0,u.y),x2=Math.max(box.x0,u.x),y2=Math.max(box.y0,u.y);
     const drag=(x2-x1>6||y2-y1>6);
@@ -23632,7 +23650,16 @@ html.ps-page-board .vx-preview-actions.v2:not(#_) .vx-pub,html.ps-page-board .vx
   background:var(--panel2,#F1F3F5);color:var(--txt,#14161A);border:1px solid var(--line,#E3E6EA);font-weight:600}
 html.ps-page-board .vx-preview-actions.v2:not(#_) .vx-pub:hover,html.ps-page-board .vx-preview-actions.v2:not(#_) .vx-note:hover{border-color:var(--blue,var(--ps-navy,#14213D));color:var(--blue,var(--ps-navy,#14213D))}
 /* ③ «＋ 만들기» — 넓은 화면에서는 오른쪽 아래 떠 있는 단추가 미리보기 칸 아래 버튼을 가렸다. 머리줄 오른쪽 끝(원래 자리, .df-head)에 앉힌다. ⚠ 셸 안 보관함 화면에는 body.vault-full 이 붙지 않는다(실측) — #sessionView 로 가른다.
-      폰·좁은 화면(≤900)은 지금처럼 떠 있는 단추(엄지 자리). 단추 하나를 옮길 뿐 — 만드는 문은 여전히 하나다(2.298). */
+      폰에서도 자료의 편집과 더보기를 덮지 않도록 원래 머리줄의 단추 하나를 쓴다. */
+@media (max-width:767px){
+  html.ps-page-board #sessionView .df-head #dfNew{position:static!important;margin-left:auto;flex:0 0 auto;min-height:44px!important;padding:0 11px!important;font-size:13px!important;border-radius:10px!important;box-shadow:none!important;z-index:auto}
+  html.ps-page-board #sessionView .df-head .vault-section-seg{margin-left:0;min-width:0;flex:1 1 0}
+  html.ps-page-board #sessionView .df-head .vault-section-seg button{flex:1 0 auto;padding-inline:6px}
+  html.ps-page-board #sessionView .vcard{scroll-margin-block:10px}
+}
+@media (max-width:365px){
+  html.ps-page-board #sessionView .df-head .vault-section-seg{order:1;flex-basis:100%}
+}
 @media (min-width:901px){
   html.ps-page-board #sessionView .df-head #dfNew:not(#_){position:static!important;margin-left:auto!important;right:auto!important;bottom:auto!important;
     min-height:34px!important;padding:7px 14px!important;font-size:13px!important;border-radius:9px!important;box-shadow:none!important;z-index:auto!important;flex:0 0 auto}
