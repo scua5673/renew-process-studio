@@ -1,6 +1,7 @@
 // Use the normal coach entry and the real controls, with only synthetic storage.
 import assert from 'node:assert/strict';
 import {startFixture,openApp,SIZES} from '../fixtures/team-app.mjs';
+import {checkVaultHit} from './mobile-vault-hit.mjs';
 
 const fx=await startFixture(),browsers={};
 SIZES.phone.engine=process.env.PS_BROWSER_ENGINE||'chromium';
@@ -56,6 +57,25 @@ try {
       },add.y-host.y);
     }
     const before=await frame.evaluate(()=>state.players.length);
+    // Remember the chosen hand when moving between editors. Keep Done next to +.
+    const right=kind==='board';
+    assert.equal(await fab.getAttribute('data-side'),right?'left':'right');
+    await tap(fab);
+    await tap(dock('more'));
+    await tap(frame.locator('#phHandSide').getByText(right?'오른손':'왼손',{exact:true}));
+    const thumb=await fab.boundingBox();
+    assert.equal(thumb.x>page.viewportSize().width/2,right);
+    const zoom=frame.locator('#phPitchView');
+    await tap(fab);
+    await tap(zoom.getByText('위쪽 확대',{exact:true}));
+    await frame.locator('#phZoom button').filter({hasText:'200%'}).waitFor();
+    const top=await frame.evaluate(()=>svg.viewBox.baseVal.y);
+    await tap(fab);
+    await tap(zoom.getByText('아래쪽 확대',{exact:true}));
+    await frame.waitForFunction(y=>svg.viewBox.baseVal.y>y,top);
+    await tap(fab);
+    await tap(zoom.getByText('전체 보기',{exact:true}));
+    await frame.locator('#phZoom').waitFor({state:'hidden'});
     await tap(fab);
     // Keyboard and placement controls are reached from More on small screens.
     await tap(dock('more'));
@@ -93,6 +113,20 @@ try {
     const expected=[[16,9],[16,17],[16,25]];
     assert.deepEqual(await positions(),expected);
     assert.equal(await frame.locator('#phGridGuide').count(),0);
+    const done=await frame.locator('#phTools .ph-primary').boundingBox();
+    assert.ok(Math.abs(thumb.x+thumb.width/2-done.x-done.width/2)<90);
+    await tap(frame.locator('#phTools .ph-primary'));
+    await tap(fab);
+    await tap(extra.getByText('패스',{exact:true}));
+    const back=frame.locator('#phTools .ph-undo');
+    assert.ok(await back.isDisabled(),'no pass yet, protect the previous placement');
+    const lines=await frame.evaluate(()=>state.drawings.length);
+    await add(9,16);await add(17,16);
+    await frame.waitForFunction(n=>state.drawings.length===n+1,lines);
+    await tap(back);
+    await frame.waitForFunction(n=>state.drawings.length===n,lines);
+    assert.ok(await back.isDisabled());
+    assert.deepEqual(await positions(),expected);
     await tap(frame.locator('#phTools .ph-primary'));
     await tap(fab);
     await tap(dock('gear'));
@@ -121,6 +155,15 @@ try {
       await tap(page.locator('#appSeg [data-app=home]'));
       await home.waitFor();
     }else{
+      const links=frame.locator('#phSessionLinks');
+      await tap(fab);
+      await tap(links.getByText('＋ 훈련',{exact:true}));
+      await frame.waitForFunction(()=>editorTrainings.length===2);
+      await tap(fab);
+      await tap(links.getByText('훈련 목록',{exact:true}));
+      const list=frame.locator('.ph-sessions button');
+      await tap(list.first());
+      assert.deepEqual(await positions(),expected);
       await tap(fab);
       await tap(dock('quick'));
       await frame.waitForFunction(()=>{
@@ -136,6 +179,7 @@ try {
       await tap(dock('pitch'));
       await tap(ribbon.last());
       await frame.waitForFunction(async()=>!!(await libGet()).find(x=>x.name==='가상 간격 훈련'));
+      await checkVaultHit(page,frame);
       await tap(frame.locator('.vc-act.edit:visible').first());
       await fab.waitFor();
       await frame.waitForFunction(()=>state.players.length>=3);
