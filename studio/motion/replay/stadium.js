@@ -17,7 +17,7 @@ function buildStage(canvas){
  function load(index,natural,recovery=0){
   plan=makePlan(BUILD[index],natural,recovery)
   venue.update(plan.page.pitch,'full','PROCESS    /    FOOTBALL','#0b1e3c')
-  const code=JSON.stringify(plan.rows.map(r=>[r.team,r.num,r.pos,r.color,r.height,r.weight]))
+  const code=JSON.stringify(plan.rows.map(r=>[r.team,r.num,r.pos,r.uniform,r.height,r.weight]))
   if(code!==load.code){
    for(const p of actors)lib.dispose(p.body)
    for(const group of shadows)for(const o of group)o.visible=false

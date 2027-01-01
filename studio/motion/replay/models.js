@@ -113,22 +113,26 @@ function jersey(cfg,no){
  const c=compact?canvas(512,256):canvas(1024,512),g=c.getContext('2d'),base=(cfg.color||kitColors[cfg.kit]),ink=darkInk(cfg)?'#101c34':'#ffffff';
  if(compact)g.scale(.5,.5);
  g.fillStyle=base;g.fillRect(0,0,1024,512);
+ if(cfg.pattern)window.PSUniform3D.fabric(g,cfg);
  for(let x=0;x<1024;x+=10){g.fillStyle=x%20?'#ffffff0a':'#040e3010';g.fillRect(x,0,4,512)}
  const relief=g.createLinearGradient(0,0,0,512);
  for(const [t,color] of [[0,'#00112c6e'],[.13,'#14223a03'],[.37,'#ffffff08'],[.6,'#0b0d291c'],[.8,'#11192908'],[.94,'#11152d38'],[1,'#11152d90']])relief.addColorStop(t,color);
  g.fillStyle=relief;g.fillRect(0,0,1024,512);
  for(const x of [0,512,1024]){
    g.fillStyle='#06163866';g.beginPath();g.moveTo(x-57,450);g.lineTo(x-16,0);g.lineTo(x+38,0);g.lineTo(x+68,450);g.fill();
-   g.strokeStyle=ink;g.lineWidth=7;g.beginPath();g.moveTo(x+65,455);g.lineTo(x+32,0);g.stroke()
+   g.strokeStyle=cfg.trim||ink;g.lineWidth=5;g.beginPath();g.moveTo(x+65,455);g.lineTo(x+32,0);g.stroke()
  }
- g.textAlign='center';g.fillStyle=ink;g.font='bold 33px Arial';g.fillText('P R O C E S S',768,115);
- g.save();g.translate(768,379);g.scale(.83,1);g.font='1000 312px Arial';g.fillText(String(no),0,0);g.restore();
- g.font='900 48px Arial';g.fillText('PROCESS',256,228);
- g.font='bold 18px Arial';g.fillText('S T U D I O',256,254);
- g.font='900 47px Arial';g.fillText(String(no),196,139);
- g.fillStyle=ink;g.beginPath();g.moveTo(297,102);g.lineTo(337,102);g.lineTo(334,133);g.lineTo(317,145);g.lineTo(300,133);g.fill();
- g.fillStyle=base;g.font='bold 25px Arial';g.fillText('P',317,128);
+ if(cfg.pattern)window.PSUniform3D.print(g,cfg,no);
+ else{
+   g.textAlign='center';g.fillStyle=ink;g.font='bold 33px Arial';g.fillText('P R O C E S S',768,115);
+   g.save();g.translate(768,379);g.scale(.83,1);g.font='1000 312px Arial';g.fillText(String(no),0,0);g.restore();
+   g.font='900 48px Arial';g.fillText('PROCESS',256,228);
+   g.font='bold 18px Arial';g.fillText('S T U D I O',256,254);
+   g.font='900 47px Arial';g.fillText(String(no),196,139);
+   g.fillStyle=ink;g.beginPath();g.moveTo(297,102);g.lineTo(337,102);g.lineTo(334,133);g.lineTo(317,145);g.lineTo(300,133);g.fill();
+   g.fillStyle=base;g.font='bold 25px Arial';g.fillText('P',317,128);
 
+ }
  g.fillStyle='#ffffff25';g.fillRect(0,483,1024,7);
  for(let i=0;i<60;i++){g.fillStyle=i%2?'#ffffff05':'#00000003';g.fillRect(0,i*9,1024,3)}
  // Stretch lines fan in from the side seams, away from the printed number.
@@ -139,6 +143,7 @@ function jersey(cfg,no){
      g.lineTo(seam,y+13+h*10);g.fillStyle=h?'#ffffff12':'#04092635';g.fill()
    }
  }
+ if(cfg.collar)window.PSUniform3D.neckline(g,cfg,skinColors[cfg.skin]);
  return mat(0xffffff,{map:texture(c),roughness:.78})
 }
 function makeHead(h,cfg){
@@ -208,7 +213,7 @@ function makeHead(h,cfg){
 }
 function athlete(i,cfg,no){
  const body= new T.Group(),hip=group(body),torso=group(hip),head=group(torso,0,.688,.022);
- const kit=mat((cfg.color||kitColors[cfg.kit])),navy=mat('#121f37'),white=mat('#f7f8fb'),trim=(darkInk(cfg)?navy:white),skin=mat(skinColors[cfg.skin]),sock=cfg.sock?mat(cfg.sock):kit,shorts=cfg.shorts?mat(cfg.shorts):cfg.kit===2?navy:cfg.kit===4?navy:mat('#eef3fa'),sole=mat('#171d29'),boots=mat(bootColors[cfg.boot]),accent=mat('#ffd235');
+ const kit=mat((cfg.color||kitColors[cfg.kit])),navy=mat('#121f37'),white=mat('#f7f8fb'),trim=cfg.trim?mat(cfg.trim):(darkInk(cfg)?navy:white),sleeve=cfg.sleeve?mat(cfg.sleeve):kit,skin=mat(skinColors[cfg.skin]),sock=cfg.sock?mat(cfg.sock):kit,shorts=cfg.shorts?mat(cfg.shorts):cfg.kit===2?navy:cfg.kit===4?navy:mat('#eef3fa'),sole=mat('#171d29'),boots=mat(bootColors[cfg.boot]),accent=mat('#ffd235');
  const breadth=[.955,1,1.052][cfg.build];
  const muscle=cfg.leg||1;
  // The sock ends at the narrow ankle. Bulk is distributed over the quadriceps
@@ -231,13 +236,16 @@ function athlete(i,cfg,no){
   return p
  });
  loft(torso,skin,[[.521,.067,.071,.003],[.58,.057,.061,.011],[.665,.058,.066,.013]],20);
- loft(torso,trim,[[.548,.10,.082,0],[.566,.085,.073,.003],[.574,.068,.065,.004]],30,(p,s,c)=>{p[1]-=.041*Math.max(0,c)**3;return p});
+ loft(torso,trim,[[.548,.10,.082,0],[.566,.085,.073,.003],[.574,.068,.065,.004]],30,(p,s,c)=>{
+   // The stitched front follows the shirt UVs. Keep the raised rim at the back.
+   p[1]-=(cfg.collar ? .078 : .041)*Math.max(0,c)**3;return p
+ });
  makeHead(head,cfg);
  const legs=[],arms=[],bindings=[];
  for(const s of [-1,1]){
    const upper=group(torso,s*.193,.474,.004),fore=group(upper,0,-.312,0);
-   oval(upper,kit,0,-.015,0,.077,.078,.088);
-   loft(upper,kit,[[-.158,.064,.07],[-.09,.069,.08],[-.035,.076,.087],[.012,.074,.083],[.047,.056,.060],[.06,.029,.034],[.066,.002,.003]],18);
+   oval(upper,sleeve,0,-.015,0,.077,.078,.088);
+   loft(upper,sleeve,[[-.158,.064,.07],[-.09,.069,.08],[-.035,.076,.087],[.012,.074,.083],[.047,.056,.060],[.06,.029,.034],[.066,.002,.003]],18);
    loft(upper,trim,[[-.161,.065,.071],[-.151,.066,.073]],18);
    if(i===0&&s>0)loft(upper,accent,[[-.136,.073,.079],[-.083,.076,.085]],18);
    bridge(upper,fore,skin,[
@@ -275,7 +283,13 @@ function athlete(i,cfg,no){
      [-.373,.062,.07,.002],[-.337,.073,.081,.006],[-.302,.08,.091,.009],[-.266,.081,.087,.003],
      [-.206,.077,.084],[-.164,.074,.08]
    ]),.098,s,false,bindings);
-   loft(thigh,shorts,[[-.261,.097,.114],[-.237,.096,.114],[-.202,.099,.119],[-.154,.101,.121],[-.087,.098,.119],[-.022,.071,.085],[.024,.056,.066]],24,(p,s,c,j)=>{if(j>0&&j<6){p[2]+=.006*c*cos(12*s+j);p[0]+=.005*s*cos(c*10-2*j)}return p});
+   let panel=shorts;
+   if(s===-1&&cfg.pattern&&no){
+     const cloth=canvas(256,112);
+     window.PSUniform3D.shortsPrint(cloth.getContext('2d'),cfg,no);
+     panel=mat('#fff',{map:texture(cloth)})
+   }
+   loft(thigh,panel,[[-.261,.097,.114],[-.237,.096,.114],[-.202,.099,.119],[-.154,.101,.121],[-.087,.098,.119],[-.022,.071,.085],[.024,.056,.066]],24,(p,s,c,j)=>{if(j>0&&j<6){p[2]+=.006*c*cos(12*s+j);p[0]+=.005*s*cos(c*10-2*j)}return p});
    loft(thigh,kit,[[-.262,.099,.116],[-.248,.101,.119]],24);
    // Sew the side stripe to the same curved surface as the shorts.
    const seam=new T.BufferGeometry(),edge=[],ix=[];

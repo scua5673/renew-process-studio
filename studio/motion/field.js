@@ -466,13 +466,14 @@ win.PSFieldRenderer=function(T,stage,api){
   }
   function player(item,id){
     const keeper=api.gk(item),slot=keeper?3:item.team==='red'?2:1;
-    const cfg=api.getLook(item,slot),kit=win.__kitOf?.(item);
+    const cfg=api.getLook(item,slot);
     if(!item.motion3d){
       const seed=Math.abs(parseInt(item.num,10)||0);
       cfg.boot=[1,2,0,2,4,3][seed%6];cfg.hair=[0,1,1,2][seed%4];
       cfg.skin=1
     }
-    cfg.sock=kit?.socks;cfg.shorts=kit?.shorts;
+    // Include every visible kit option in the actor cache key.
+    Object.assign(cfg,win.PSUniform3D.resolve(state,item,keeper));
     const number=String(item.num??'').slice(0,3);
     const key=JSON.stringify([cfg,slot,number]);
     let row=squad.get(id);

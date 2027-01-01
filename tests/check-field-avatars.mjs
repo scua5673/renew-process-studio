@@ -29,6 +29,8 @@ try{
     try{
       await f.evaluate(async training=>{
         if(document.body.classList.contains('bc-tilt3d'))__setTilt(false);
+        // Tilt and player representation are independent board settings.
+        setTokShape('person');
         applyFormationTo('blue','433');applyFormationTo('red','442');
         if(training)state.players=[state.players[0],state.players[1],state.players.at(-1),state.players.at(-2)];
         const [g,a,b,c]=state.players;
@@ -106,7 +108,8 @@ try{
       await f.evaluate(()=>{pan.length=0});
       assert.deepEqual(await snapshot(),before);
       console.log(engine,mode,'stadium preview, full/simple/grass, tactical view and return to editing passed');
-      const player=f.locator('#board [data-rendered]').nth(2);
+      // DOM order changes with depth. The ball covers the passer’s drag handle.
+      const player=f.locator('#board [data-rendered][data-id="'+before[1][0]+'"]');
       const hit=await player.locator('.ps-foot').boundingBox();
       if(!touch){
         const x=hit.x+hit.width/2,y=hit.y+hit.height/2;

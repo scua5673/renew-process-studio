@@ -42,6 +42,18 @@ test('upright goal posts use the pitch meet scale in horizontal and vertical vie
  let m=matrix(fronts[0]);assert.equal(m[12],125);assert.ok(near(m[13],(400-73.2*K.mouth/2)*.75));assert.equal(m[6],-1);assert.ok(near(m[14],1.83*K.height));assert.ok(near(parseFloat(fronts[0].style.height),1.83*K.height));
  // 3.009 — nothing changed: no second measurement (the transform toggle is what made Safari repaint the 3D board)
  let toggles=0;const st=svg.style;svg.style=new Proxy(st,{set(o,k,v){if(k==='transform')toggles++;o[k]=v;return true;}});c.window.tiltGoalsSync();assert.equal(toggles,0,'an unchanged board is not measured again');svg.style=st;
+ // A zoomed view may resync on any redraw. A separate CSS scale remains
+ // effective when only transform is disabled, and must not leak into the layout.
+ const bounds=svg.getBoundingClientRect;
+ svg.getBoundingClientRect=()=>{
+   const factor=svg.style.scale==='none'?1:1.08;
+   return {...bounds(),left:500*(1-factor),top:330*(1-factor),width:1000*factor,height:600*factor};
+ };
+ stage.getAttribute=key=>key==='style'?'--field-zoom:1.08':null;
+ svg.style.scale='';c.window.tiltGoalsSync();
+ assert.equal(elements.tiltGoals.style.width,'1000px');assert.equal(elements.tiltGoals.style.left,'0px');
+ assert.equal(elements.tiltSurface.style.height,'600px');assert.equal(elements.tiltSurface.style.top,'0px');
+ assert.equal(svg.style.scale,'','zoom must be restored after measuring');
  c.state.orientation='v';svg.viewBox.baseVal={x:0,y:0,width:800,height:1200};c.window.tiltGoalsSync();fronts=elements.tiltGoals.children.filter(n=>n.className==='goal-plane goal-front');assert.equal(fronts.length,2);m=matrix(fronts[0]);assert.ok(near(m[12],(400-73.2*K.mouth/2)*.5+300));assert.equal(m[13],550);assert.equal(m[0],1);assert.equal(m[1],0);assert.equal(m[6],-1);
 });
 test('perspective fitting coalesces layout changes and stays idle without a resize',()=>{
