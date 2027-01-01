@@ -20959,7 +20959,7 @@ window.addEventListener("message",function(e){var d=e.data||{};if(d&&d.type==="s
     if(!frame)return '';
     var land=meetingPdfOrientation(anim.slides)==='landscape',old=frame.contentDocument,W=(old&&old.documentElement&&old.documentElement.clientWidth)||frame.clientWidth,H=frame.clientHeight;
     var css='.mp-page:not([data-slide-index="'+index+'"]){display:none!important}'+deskCss(land);
-    if(W>0&&H>0){var m=fitCalc(W,H);css+='body{--mp-small:'+m.z+';zoom:'+m.z+';margin-top:'+m.top+'px;margin-bottom:'+m.bottom+'px}';}
+    if(W>0&&H>0){var m=fitCalc(W,H);css+='body{zoom:'+m.z+';margin-top:'+m.top+'px;margin-bottom:'+m.bottom+'px;--mp-small:'+m.z+'}';}
     return '<style id="mpFirstPaint">'+css+'</style>';
   }
   /* 문서가 선 뒤의 손질 — 그 장만 남기고 · 책상 CSS · 화면 맞춤 · (고칠 수 있으면) 빈 메모 줄. load 와 swap 이 같이 쓴다 */
