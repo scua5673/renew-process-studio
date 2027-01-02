@@ -44,7 +44,7 @@ test('sesMoments takes every topic moment, then gmMoment, then sub-phase moments
 test('season counts every topic moment once per day — the row cannot say «85분 this week, 0일 this season»',()=>{
   const mon=thisMonday(),todayIdx=(new Date().getDay()+6)%7;
   const wk=[0,1,2,3,4,5,6].map(()=>({trainings:[],board:{}}));
-  wk[0]=day();
+  wk[todayIdx]=day();
   const local=new Map([['process_coach_v1',JSON.stringify({anchorMonday:ymd(mon),weeks:{0:wk}})],
     ['cs_gamemodel_v1',JSON.stringify({moments:[{key:'dt',name:'공격 → 수비 전환',phases:[]},{key:'at',name:'수비 → 공격 전환',phases:[]},{key:'set',name:'세트피스',phases:[{id:'p_set',name:'코너'}]}]})]]);
   const c=scheduleApi(local);
@@ -80,4 +80,23 @@ test('IDP head counts linked accounts like the roster; month view marks planned-
   assert.ok(/else if\(bd\.sched==='훈련'&&!\(day\.match\|\|bd\.sched==='경기'\)&&!day\.off\)o\.plan=\(o\.plan\|\|0\)\+1;/.test(sum));
   assert.equal((P.match(/c\.plan\?\('계획만 '\+c\.plan\+'일'\):''/g)||[]).length,2,'요약 띠 두 곳');
   assert.ok(/class="mtxt mtrain plan"/.test(P)&&/\.mcell \.mkind\.k-train\.plan\{/.test(P));
+});
+
+test('Jan 1 starts the totals even inside a negative week',()=>{
+  const schedule={anchorMonday:'2027-01-04',weeks:{
+    '-1':[{off:true},{match:true},day(),day(),day(),{off:true},{match:true}],
+    '0':[day()]
+  }};
+  const local=new Map([['process_coach_v1',JSON.stringify(schedule)]]);
+  const c=scheduleApi(local);
+  c.PSSafe={sched:d=>d};
+  c.PSSchedule.hasMatch=d=>!!d.match;
+  c.PSSchedule.effectiveDay=d=>d;
+  vm.runInContext(part(SC,'function ckSeasonStats(){','function tgeTrainCount('),c);
+  for(const n of [1,2,3]){
+    c.Date=class extends Date{constructor(...args){super(...(args.length?args:[2027,0,n,12]));}};
+    const st=c.ckSeasonStats();
+    assert.deepEqual([st.since,st.train,st.off,st.match,st.byMoment.dt,st.detail.dt.last],
+      ['1/1',1,Number(n>=2),Number(n>=3),1,'2027-01-01']);
+  }
 });
